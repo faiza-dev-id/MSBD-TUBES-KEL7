@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\PageController;
 use App\Http\Middleware\EnsureRole;
 use App\Models\Pengguna;
+use App\Services\BerkasPreviewService;
 use App\Services\PpdbService;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
@@ -38,14 +39,11 @@ class PpdbFormulirFeatureTest extends TestCase
         Schema::dropIfExists('ppdb_periodik');
         Schema::dropIfExists('ppdb_alamat');
         Schema::dropIfExists('pendaftaran_ppdb');
-        Schema::dropIfExists('ref_checklist_item');
         Schema::dropIfExists('ref_alasan_pengembalian');
         Schema::dropIfExists('jenis_dokumen');
         Schema::dropIfExists('log_login');
         Schema::dropIfExists('siswa');
         Schema::dropIfExists('agama');
-        Schema::dropIfExists('role_hak_akses');
-        Schema::dropIfExists('hak_akses');
         Schema::dropIfExists('role');
         Schema::dropIfExists('pengguna');
         Schema::dropIfExists('kelas');
@@ -131,18 +129,6 @@ class PpdbFormulirFeatureTest extends TestCase
             $table->string('kode_role', 40)->nullable();
         });
 
-        Schema::create('hak_akses', function (Blueprint $table) {
-            $table->id('id_hak_akses');
-            $table->string('kode_hak_akses', 80);
-            $table->string('nama_hak_akses', 160);
-        });
-
-        Schema::create('role_hak_akses', function (Blueprint $table) {
-            $table->unsignedBigInteger('id_role');
-            $table->unsignedBigInteger('id_hak_akses');
-            $table->primary(['id_role', 'id_hak_akses']);
-        });
-
         Schema::create('pekerjaan', function (Blueprint $table) {
             $table->id('id_pekerjaan');
             $table->string('nama_pekerjaan', 120);
@@ -171,13 +157,6 @@ class PpdbFormulirFeatureTest extends TestCase
         Schema::create('jenis_dokumen', function (Blueprint $table) {
             $table->id('id_jenis_dokumen');
             $table->string('nama_dokumen', 120);
-        });
-
-        Schema::create('ref_checklist_item', function (Blueprint $table) {
-            $table->id('id_item');
-            $table->unsignedBigInteger('id_jenis_dokumen');
-            $table->string('nama_item', 180);
-            $table->boolean('wajib')->default(true);
         });
 
         Schema::create('ref_alasan_pengembalian', function (Blueprint $table) {
@@ -354,10 +333,6 @@ class PpdbFormulirFeatureTest extends TestCase
             ['id_role' => 2, 'nama_role' => 'Siswa', 'kode_role' => 'siswa'],
         ]);
 
-        DB::table('hak_akses')->insert([
-            ['id_hak_akses' => 1, 'kode_hak_akses' => 'ppdb.verify', 'nama_hak_akses' => 'Verifikasi PPDB'],
-        ]);
-
         DB::table('pekerjaan')->insert([
             ['id_pekerjaan' => 1, 'nama_pekerjaan' => 'Tidak Bekerja', 'kode_pekerjaan' => '01'],
             ['id_pekerjaan' => 2, 'nama_pekerjaan' => 'Nelayan', 'kode_pekerjaan' => '02'],
@@ -370,10 +345,6 @@ class PpdbFormulirFeatureTest extends TestCase
             ['id_pekerjaan' => 9, 'nama_pekerjaan' => 'Buruh', 'kode_pekerjaan' => '11'],
             ['id_pekerjaan' => 10, 'nama_pekerjaan' => 'Pensiunan', 'kode_pekerjaan' => '12'],
             ['id_pekerjaan' => 11, 'nama_pekerjaan' => 'Lainnya', 'kode_pekerjaan' => '13'],
-        ]);
-
-        DB::table('role_hak_akses')->insert([
-            ['id_role' => 1, 'id_hak_akses' => 1],
         ]);
 
         DB::table('pengguna')->insert([
@@ -491,11 +462,11 @@ class PpdbFormulirFeatureTest extends TestCase
             ->assertSee('Pilih Provinsi')
             ->assertSee('id="w-kec" name="kec" type="text"', false)
             ->assertSee('id="w-kel" name="kel" type="text"', false)
-            ->assertSee('value="05">lain-lain', false)
+            ->assertSee('value="13" >Lain-lain', false)
             ->assertDontSee('A) PNS')
             ->assertDontSee('1) kurang dari 1 km')
             ->assertDontSee('09) D4/S1')
-            ->assertSee('value="SMA" selected', false)
+            ->assertSee('id="pendaftaran_untuk" type="text" value="SMA" readonly', false)
             ->assertSee('value="X MIA 1"', false)
             ->assertSee('value="XII MIA 2"', false)
             ->assertSee('value="XI IIS 1"', false)
@@ -596,7 +567,11 @@ class PpdbFormulirFeatureTest extends TestCase
             'diajukan_pada' => now(),
         ]);
 
-        $view = (new PageController)->verifikasi($idPendaftaran, app(PpdbService::class));
+        $view = (new PageController)->verifikasi(
+            $idPendaftaran,
+            app(PpdbService::class),
+            app(BerkasPreviewService::class)
+        );
         $this->assertArrayNotHasKey('checklist', $view->getData());
         $this->assertArrayHasKey('berkas', $view->getData());
         $this->assertArrayHasKey('alasan', $view->getData());
@@ -1731,7 +1706,7 @@ class PpdbFormulirFeatureTest extends TestCase
         ]);
     }
 
-    public function test_endpoint_api_public_dan_endpoint_verifikasi_memiliki_hak_akses_yang_sesuai(): void
+    public function test_endpoint_api_public_dan_endpoint_verifikasi_memiliki_akses_yang_sesuai(): void
     {
         $public = $this->postJson('/api/ppdb', array_merge($this->validPpdbPayload([
             'nisn' => '4444444444',

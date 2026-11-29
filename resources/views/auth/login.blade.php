@@ -74,6 +74,16 @@
                             Masuk
                         </button>
 
+                        {{-- Lupa kata sandi --}}
+                        <p class="text-sm text-center text-mute -mt-1">
+                            <a
+                                href="{{ route('password.request') }}"
+                                class="font-semibold text-flame"
+                            >
+                                Lupa kata sandi?
+                            </a>
+                        </p>
+
                         {{-- Link PPDB --}}
                         <p class="text-sm text-center text-mute">
                             Calon siswa?

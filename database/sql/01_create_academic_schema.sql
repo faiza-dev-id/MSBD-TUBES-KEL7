@@ -8,19 +8,8 @@ CREATE TABLE IF NOT EXISTS public.role (
     dibuat_pada TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS public.hak_akses (
-    id_hak_akses BIGSERIAL PRIMARY KEY,
-    nama_hak_akses VARCHAR(100) NOT NULL UNIQUE,
-    deskripsi TEXT,
-    dibuat_pada TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS public.role_hak_akses (
-    id_role_hak_akses BIGSERIAL PRIMARY KEY,
-    id_role BIGINT NOT NULL REFERENCES public.role(id_role) ON DELETE CASCADE,
-    id_hak_akses BIGINT NOT NULL REFERENCES public.hak_akses(id_hak_akses) ON DELETE CASCADE,
-    UNIQUE (id_role, id_hak_akses)
-);
+-- hak_akses / role_hak_akses sengaja tidak dibuat lagi: sudah dihapus oleh
+-- migrasi cleanup 2026_11_29_165126 dan tidak dipakai sistem.
 
 CREATE TABLE IF NOT EXISTS public.pengguna (
     id_pengguna BIGSERIAL PRIMARY KEY,

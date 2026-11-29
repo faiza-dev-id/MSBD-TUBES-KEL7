@@ -123,25 +123,6 @@ class ReferensiDataSeeder extends Seeder
                 ['nama_dokumen' => $nama]
             );
         }
-
-        $checklist = [
-            'Kartu Keluarga' => ['Nomor KK terbaca jelas', 'Data anggota keluarga sesuai'],
-            'Akta Kelahiran' => ['Nama dan tanggal lahir sesuai', 'Tercatat di catatan sipil'],
-            'Ijazah/SKL' => ['Tercap resmi sekolah', 'Nilai dan identitas terbaca'],
-            'Pas Foto 3x4' => ['Latar belakang merah atau biru', 'Wajah terlihat jelas'],
-            'Lainnya' => ['Dokumen pendukung relevan'],
-        ];
-
-        foreach ($checklist as $namaDokumen => $items) {
-            $id = DB::table('jenis_dokumen')->where('nama_dokumen', $namaDokumen)->value('id_jenis_dokumen');
-
-            foreach ($items as $item) {
-                DB::table('ref_checklist_item')->updateOrInsert(
-                    ['id_jenis_dokumen' => $id, 'nama_item' => $item],
-                    ['id_jenis_dokumen' => $id, 'nama_item' => $item, 'wajib' => true]
-                );
-            }
-        }
     }
 
     private function alasanDanKehadiran(): void

@@ -296,7 +296,6 @@ class SiswaController extends Controller
             'keanggotaan_kelas',
             'detail_absensi',
             'catatan_wali_kelas',
-            'izin_siswa',
             'mutasi_siswa',
             'konfirmasi_data',
             'pengajuan_perubahan',

@@ -17,7 +17,7 @@ class RaporService
 {
     public function assertSchemaAvailable(): void
     {
-        foreach (['nilai_siswa', 'komponen_penilaian', 'skala_predikat', 'rapor', 'detail_rapor', 'cetak_rapor'] as $t) {
+        foreach (['nilai_siswa', 'komponen_penilaian', 'skala_predikat', 'rapor', 'detail_rapor'] as $t) {
             if (! DB::getSchemaBuilder()->hasTable($t)) {
                 throw new RuntimeException("Tabel target {$t} belum ada; implementasi final memerlukan schema approval.");
             }

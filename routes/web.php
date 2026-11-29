@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\PengaturanController;
 use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\AksiFormController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\LupaSandiController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PendaftaranPpdbController;
 use App\Http\Controllers\SiswaController;
@@ -33,6 +34,21 @@ Route::post('/masuk', [WebAuthController::class, 'login'])
 
 Route::post('/keluar', [WebAuthController::class, 'logout'])
     ->name('logout');
+
+// Lupa kata sandi mandiri untuk semua role (tanpa SMTP).
+Route::middleware('guest')->group(function () {
+    Route::get('/lupa-sandi', [LupaSandiController::class, 'showRequestForm'])
+        ->name('password.request');
+
+    Route::post('/lupa-sandi', [LupaSandiController::class, 'verify'])
+        ->name('password.verify');
+
+    Route::get('/reset-sandi/{token}', [LupaSandiController::class, 'showResetForm'])
+        ->name('password.reset');
+
+    Route::post('/reset-sandi/{token}', [LupaSandiController::class, 'reset'])
+        ->name('password.update');
+});
 
 // =====================================================
 // AUTENTIKASI API

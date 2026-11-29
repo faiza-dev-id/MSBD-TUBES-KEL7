@@ -132,8 +132,6 @@ class PenggunaController extends Controller
         }
 
         foreach ([
-            'cetak_rapor' => 'id_pencetak',
-            'ekspor_laporan' => 'id_pengguna',
             'mutasi_siswa' => 'id_pengaju',
             'nilai_siswa' => 'id_penginput',
             'rapor' => 'id_penyusun',

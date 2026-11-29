@@ -208,8 +208,6 @@ class PenggunaControllerTest extends TestCase
     private function createSchema(): void
     {
         foreach ([
-            'cetak_rapor',
-            'ekspor_laporan',
             'mutasi_siswa',
             'nilai_siswa',
             'rapor',
@@ -293,8 +291,6 @@ class PenggunaControllerTest extends TestCase
         });
 
         foreach ([
-            'cetak_rapor' => 'id_pencetak',
-            'ekspor_laporan' => 'id_pengguna',
             'mutasi_siswa' => 'id_pengaju',
             'nilai_siswa' => 'id_penginput',
             'rapor' => 'id_penyusun',

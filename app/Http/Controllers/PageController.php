@@ -2459,6 +2459,13 @@ class PageController extends Controller
      */
     private function dokumenSiswaQuery(): Builder
     {
+        // Koneksi role_siswa hanya diperlukan saat aplikasi benar-benar memakai
+        // PostgreSQL. Pada lingkungan SQLite (test) tidak ada pembatasan hak
+        // per-role, jadi pakai koneksi utama yang sama dengan skema aktif.
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            return DB::table('dokumen_siswa');
+        }
+
         return DB::connection('pgsql_login')->table('dokumen_siswa');
     }
 

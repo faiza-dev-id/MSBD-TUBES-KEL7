@@ -61,7 +61,7 @@ class ReferensiService
                 'fields' => [
                     ['name' => 'nama_dokumen', 'label' => 'Nama dokumen', 'type' => 'text', 'max' => 120, 'required' => true, 'unique' => true],
                 ],
-                'dipakai' => [['ref_checklist_item', 'id_jenis_dokumen'], ['ref_field_data', 'id_jenis_dokumen_bukti']],
+                'dipakai' => [['ref_field_data', 'id_jenis_dokumen_bukti']],
             ],
         ];
     }

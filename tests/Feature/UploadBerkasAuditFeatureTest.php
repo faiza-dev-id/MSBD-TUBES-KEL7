@@ -42,8 +42,6 @@ class UploadBerkasAuditFeatureTest extends TestCase
         Schema::dropIfExists('ppdb_alamat');
         Schema::dropIfExists('pendaftaran_ppdb');
         Schema::dropIfExists('siswa');
-        Schema::dropIfExists('role_hak_akses');
-        Schema::dropIfExists('hak_akses');
         Schema::dropIfExists('role');
         Schema::dropIfExists('pengguna');
         Schema::dropIfExists('notifikasi');
@@ -113,18 +111,6 @@ class UploadBerkasAuditFeatureTest extends TestCase
             $table->id('id_role');
             $table->string('nama_role', 80);
             $table->string('kode_role', 40)->nullable();
-        });
-
-        Schema::create('hak_akses', function (Blueprint $table) {
-            $table->id('id_hak_akses');
-            $table->string('kode_hak_akses', 80);
-            $table->string('nama_hak_akses', 160);
-        });
-
-        Schema::create('role_hak_akses', function (Blueprint $table) {
-            $table->unsignedBigInteger('id_role');
-            $table->unsignedBigInteger('id_hak_akses');
-            $table->primary(['id_role', 'id_hak_akses']);
         });
 
         Schema::create('pengguna', function (Blueprint $table) {
@@ -319,14 +305,6 @@ class UploadBerkasAuditFeatureTest extends TestCase
         DB::table('role')->insert([
             ['id_role' => 1, 'nama_role' => 'tu', 'kode_role' => 'tu'],
             ['id_role' => 2, 'nama_role' => 'siswa', 'kode_role' => 'siswa'],
-        ]);
-
-        DB::table('hak_akses')->insert([
-            ['id_hak_akses' => 1, 'kode_hak_akses' => 'ppdb.verify', 'nama_hak_akses' => 'Verifikasi PPDB'],
-        ]);
-
-        DB::table('role_hak_akses')->insert([
-            ['id_role' => 1, 'id_hak_akses' => 1],
         ]);
 
         DB::table('pengguna')->insert([
@@ -1098,7 +1076,7 @@ class UploadBerkasAuditFeatureTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_akses_file_lama_di_public_storage_ditolak_via_route_tu(): void
+    public function test_file_lama_di_public_storage_disajikan_via_route_tu_tanpa_url_langsung(): void
     {
         $path = 'dokumen-siswa/legacy-berkas.pdf';
         Storage::disk('public')->put($path, 'LEGACY-PDF');
@@ -1115,7 +1093,9 @@ class UploadBerkasAuditFeatureTest extends TestCase
         $this->withoutMiddleware([ValidateCsrfToken::class])
             ->withSession(['id_pengguna' => 10, 'role' => 'tu'])
             ->get('/tu/dokumen/'.$dokumenId)
-            ->assertNotFound();
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertDontSee(Storage::disk('public')->url($path), false);
     }
 
     public function test_file_lama_remains_unchanged_until_formulir_submission(): void
