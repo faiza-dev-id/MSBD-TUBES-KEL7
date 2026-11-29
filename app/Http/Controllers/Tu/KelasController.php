@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Tu;
 
 use App\Http\Controllers\Controller;
+use App\Models\Siswa;
 use App\Services\KelasMassalService;
 use App\Support\AuditCatat;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -388,23 +391,28 @@ class KelasController extends Controller
         return view('tu.kelas-detail', compact('kelas', 'semesters', 'sem', 'wali', 'siswa', 'cari'));
     }
 
+    /** Rekap data induk & periodik siswa per kelas untuk pemutakhiran Dapodik (PDF A4 landscape). */
     public function unduh(Request $r, int $id)
     {
-        [$kelas, , $sem, , $siswa] = $this->dataDetail($r, $id, true);
+        // Filter semester dikirim dari halaman detail. Kata kunci pencarian ikut diteruskan
+        // lewat URL, tetapi rekap resmi tetap memuat seluruh siswa aktif di rombel tersebut.
+        [$kelas, , $sem, $wali] = $this->dataDetail($r, $id, true);
         abort_unless($sem, 404);
 
-        $aman = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v;   // cegah formula Excel
-        $nama = 'kelas-'.preg_replace('/[^A-Za-z0-9]+/', '-', $kelas->nama_kelas).'.csv';
+        $siswa = $this->dataSiswaPdf((int) $kelas->id_kelas, (int) $sem->id_semester);
+        $logo = $this->logoSekolahDataUri();
 
-        return response()->streamDownload(function () use ($siswa, $aman) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['No', 'Nama', 'NIS', 'NISN']);
-            foreach ($siswa as $i => $s) {
-                fputcsv($out, [$i + 1, $aman($s->nama_lengkap), $aman($s->nis), $aman($s->nisn)]);
-            }
-            fclose($out);
-        }, $nama, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        $pdf = Pdf::loadView('tu.pdf.daftar-siswa-kelas', [
+            'kelas' => $kelas,
+            'sem' => $sem,
+            'wali' => $wali,
+            'siswa' => $siswa,
+            'logo' => $logo,
+            'sekolah' => config('sekolah'),
+            'tanggalCetak' => now()->locale('id')->translatedFormat('d F Y'),
+        ])->setPaper('A4', 'landscape');
+
+        return $pdf->download($this->namaFilePdf($kelas, $sem));
     }
 
     /* ---------------- helper ---------------- */
@@ -529,13 +537,141 @@ class KelasController extends Controller
             ->first(['g.id_guru', 'g.nama_guru']);
     }
 
+    /** Data lengkap siswa aktif rombel, siap dicetak sebagai rekap Dapodik. */
+    private function dataSiswaPdf(int $idKelas, int $idSemester): array
+    {
+        $idSiswa = DB::table('keanggotaan_kelas')
+            ->where('id_kelas', $idKelas)
+            ->where('id_semester', $idSemester)
+            ->where('status', 'aktif')
+            ->orderBy('id_keanggotaan')
+            ->pluck('id_siswa')
+            ->filter()
+            ->all();
+
+        if ($idSiswa === []) {
+            return [];
+        }
+
+        $baris = Siswa::query()
+            ->whereIn('id_siswa', $idSiswa)
+            ->with([
+                'agama',
+                'alamatSiswa' => fn ($q) => $q->orderBy('id_alamat'),
+                'orangTuaWali' => fn ($q) => $q
+                    ->orderByRaw("case when lower(hubungan) = 'ayah' then 0 when lower(hubungan) = 'ibu' then 1 else 2 end")
+                    ->orderBy('id_orang_tua_wali'),
+                'pendaftaranPpdb' => fn ($q) => $q->orderByDesc('diajukan_pada')->orderByDesc('id_pendaftaran'),
+            ])
+            ->orderBy('nama_lengkap', 'asc')
+            ->get();
+
+        return $baris->map(function (Siswa $s, int $i) {
+            $alamat = $s->alamatSiswa?->first();
+            $orangTua = $s->orangTuaWali ?? collect();
+            $cariHubungan = fn (string $hubungan) => $orangTua->first(
+                fn ($o) => strtolower(trim((string) ($o?->hubungan ?? ''))) === $hubungan
+            );
+            $ayah = $cariHubungan('ayah');
+            $ibu = $cariHubungan('ibu');
+            $wali = $cariHubungan('wali');
+
+            $bagianAlamat = array_values(array_filter([
+                trim((string) ($alamat?->alamat ?? '')),
+                trim((string) ($alamat?->kelurahan ?? '')),
+                trim((string) ($alamat?->kecamatan ?? '')),
+            ], fn ($bagian) => $bagian !== ''));
+            $alamatRingkas = $bagianAlamat !== [] ? implode(', ', $bagianAlamat) : '-';
+
+            $namaAyah = trim((string) ($ayah?->nama_lengkap ?? ''));
+            $namaIbu = trim((string) ($ibu?->nama_lengkap ?? ''));
+            $namaWali = trim((string) ($wali?->nama_lengkap ?? ''));
+            if ($namaAyah !== '' || $namaIbu !== '') {
+                $namaOrtu = ($namaAyah !== '' ? $namaAyah : '-')
+                    .' / '.($namaIbu !== '' ? $namaIbu : '-');
+            } else {
+                $namaOrtu = $namaWali !== '' ? 'Wali: '.$namaWali : '-';
+            }
+
+            $hp = trim((string) ($s->no_telepon ?? ''));
+            if ($hp === '') {
+                $hp = trim((string) ($ayah?->no_telepon ?? ''))
+                    ?: trim((string) ($ibu?->no_telepon ?? ''))
+                    ?: trim((string) ($wali?->no_telepon ?? ''));
+            }
+
+            $tanggalLahir = '-';
+            if ($s->tanggal_lahir !== null && $s->tanggal_lahir !== '') {
+                try {
+                    $tanggalLahir = Carbon::parse($s->tanggal_lahir)->format('d-m-Y');
+                } catch (\Throwable) {
+                    $tanggalLahir = '-';
+                }
+            }
+            $tempatLahir = trim((string) ($s->tempat_lahir ?? ''));
+            $ttl = $tempatLahir !== '' ? $tempatLahir.', '.$tanggalLahir : $tanggalLahir;
+
+            $layakPip = $s->nisn
+                ? strtoupper(trim((string) ($s->pendaftaranPpdb?->layak_pip ?? '')))
+                : '';
+            $statusPip = match ($layakPip) {
+                'YA', 'Y', '1', 'TRUE' => 'Layak',
+                'TIDAK', 'N', '0', 'FALSE' => 'Tidak',
+                default => '-',
+            };
+
+            return [
+                'no' => $i + 1,
+                'nis' => trim((string) ($s->nis ?? '')) ?: '-',
+                'nisn' => trim((string) ($s->nisn ?? '')) ?: '-',
+                'nik' => trim((string) ($s->nik ?? '')) ?: '-',
+                'nama' => trim((string) ($s->nama_lengkap ?? '')) ?: '-',
+                'jenis_kelamin' => trim((string) ($s->jenis_kelamin ?? '')) ?: '-',
+                'ttl' => $ttl !== '' ? $ttl : '-',
+                'agama' => trim((string) ($s->agama?->nama_agama ?? '')) ?: '-',
+                'alamat' => $alamatRingkas,
+                'orang_tua' => $namaOrtu,
+                'hp' => $hp !== '' ? $hp : '-',
+                'pip' => $statusPip,
+            ];
+        })->all();
+    }
+
+    /** Logo sekolah sebagai data URI agar DomPDF merender tanpa bergantung pada URL/path. */
+    private function logoSekolahDataUri(): ?string
+    {
+        $path = public_path((string) config('sekolah.logo', 'images/logo.png'));
+        if (! is_file($path)) {
+            return null;
+        }
+
+        $mime = mime_content_type($path) ?: 'image/png';
+
+        return 'data:'.$mime.';base64,'.base64_encode((string) file_get_contents($path));
+    }
+
+    /** Nama file unduhan: Data-Siswa-X-MIA-1-Ganjil-2026-2027.pdf. */
+    private function namaFilePdf(object $kelas, object $sem): string
+    {
+        $slug = fn ($nilai) => trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', (string) $nilai), '-');
+        $bagian = array_filter([
+            'Data-Siswa',
+            $slug($kelas->nama_kelas ?? ''),
+            $slug($sem->nama_semester ?? ''),
+            $slug($sem->nama_tahun_ajaran ?? ''),
+        ], fn ($nilai) => $nilai !== '');
+
+        return implode('-', $bagian).'.pdf';
+    }
+
     private function dataDetail(Request $r, int $id, bool $semuaSiswa = false): array
     {
         $kelas = DB::table('kelas as k')
             ->leftJoin('tingkat as t', 't.id_tingkat', '=', 'k.id_tingkat')
             ->leftJoin('jurusan as j', 'j.id_jurusan', '=', 'k.id_jurusan')
             ->where('k.id_kelas', $id)
-            ->first(['k.id_kelas', 'k.nama_kelas', 'k.kapasitas', 't.nama_tingkat', 'j.nama_jurusan', 'j.kode_jurusan']);
+            ->first(['k.id_kelas', 'k.nama_kelas', 'k.kapasitas', 'k.id_tahun_ajaran',
+                't.nama_tingkat', 'j.nama_jurusan', 'j.kode_jurusan']);
         abort_unless($kelas, 404);
 
         $semesters = $this->daftarSemester();

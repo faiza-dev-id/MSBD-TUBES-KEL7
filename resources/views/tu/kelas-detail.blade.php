@@ -17,7 +17,7 @@
                 </select></div>
             <input class="input !w-56" name="cari" value="{{ $cari }}" placeholder="Cari nama / NISN">
         </div>
-        <a class="btn btn-ghost" href="{{ route('tu.kelas.unduh', ['id' => $kelas->id_kelas, 'semester' => $sem->id_semester]) }}">Unduh daftar (CSV)</a>
+        <a class="btn btn-ghost" href="{{ route('tu.kelas.unduh', ['id' => $kelas->id_kelas, 'semester' => $sem->id_semester, 'cari' => $cari]) }}">Unduh daftar (PDF)</a>
     </form>
     <table class="w-full text-sm">
         <thead><tr class="text-left text-xs text-mute border-b-2 border-line"><th class="p-2 w-12">No</th><th class="p-2">Nama</th><th class="p-2">NIS</th><th class="p-2">NISN</th></tr></thead>

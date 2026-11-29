@@ -8,7 +8,7 @@ return [
     'sistem' => 'Data Siswa & PPDB',
     'logo' => 'images/logo.png', // PNG transparan, letakkan di public/images/logo.png
     'akreditasi' => 'A',
-    'npsn' => '10257325',
+    'npsn' => '10210903',
 
     // Role yang boleh mengganti kata sandi sendiri.
     // Role yang tidak ada di daftar ini tidak melihat menu "Ganti Sandi"
