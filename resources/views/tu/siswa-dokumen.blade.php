@@ -51,8 +51,46 @@
         </div>
         <x-field label="Nomor dokumen" name="nomor_dokumen" hint="Kosongkan jika tidak ada nomornya" />
         <div>
-            <label class="label" for="berkas">Berkas</label>
-            <input class="input" type="file" id="berkas" name="berkas" accept=".pdf,.jpg,.jpeg,.png" data-wajib>
+            <label class="label" for="berkas">Berkas <span class="text-bad">*</span></label>
+            <div x-cloak x-data="{
+                namaFile: '',
+                pilihBerkas(event) {
+                    const berkas = event.target.files && event.target.files[0];
+                    this.namaFile = berkas ? berkas.name : '';
+                },
+                batalkanBerkas() {
+                    this.$refs.berkas.value = '';
+                    this.namaFile = '';
+                    this.$refs.berkas.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }">
+                <label for="berkas"
+                       class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-3.5 py-2.5 cursor-pointer hover:border-flame focus-within:border-flame focus-within:ring-4 focus-within:ring-flame/15 transition">
+                    {{-- Empty state --}}
+                    <span x-show="!namaFile" class="flex min-w-0 items-center gap-2 text-sm text-mute">
+                        <x-icon name="file" size="w-4 h-4" />
+                        <span>Belum ada file dipilih</span>
+                    </span>
+                    <span x-show="!namaFile" class="btn btn-ghost !py-1.5 !min-h-0 pointer-events-none">Pilih berkas</span>
+
+                    {{-- Selected state: "Pilih berkas" tidak ditampilkan lagi --}}
+                    <span x-show="namaFile" class="flex min-w-0 items-center gap-2 text-sm text-ink">
+                        <x-icon name="file" size="w-4 h-4 text-flame" />
+                        <span class="truncate font-medium" x-text="namaFile"></span>
+                    </span>
+
+                    <input id="berkas" name="berkas" type="file" accept=".pdf,.jpg,.jpeg,.png"
+                           class="sr-only" data-wajib data-nama="Berkas" data-maks-mb="2"
+                           x-ref="berkas" @change="pilihBerkas($event)">
+                </label>
+                <div x-show="namaFile" class="mt-2 flex items-center justify-end gap-2">
+                    <label for="berkas" class="text-xs font-semibold text-flame-dark hover:underline cursor-pointer">Ganti</label>
+                    <button type="button" @click="batalkanBerkas()" aria-label="Batalkan pilihan berkas"
+                            class="inline-flex size-6 items-center justify-center rounded-full border border-line text-mute hover:bg-paper hover:text-bad cursor-pointer">
+                        <x-icon name="close" size="w-3.5 h-3.5" />
+                    </button>
+                </div>
+            </div>
             <p class="mt-1 text-[11px] text-mute">PDF, JPG, atau PNG. Maksimal 2 MB.</p>
         </div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="ada_fisik" value="1" class="size-4 accent-flame"> Dokumen fisik sudah diterima sekolah</label>

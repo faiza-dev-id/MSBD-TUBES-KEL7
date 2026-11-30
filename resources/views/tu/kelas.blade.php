@@ -264,15 +264,29 @@
     var hapusNama = document.getElementById('hapusNamaKelas');
     var baseHapus = @json(url('tu/kelas/wali'));
 
+    // Nilai <option> selalu berupa string, sementara data-* dan ID database bisa
+    // berupa angka. Samakan tipe sebagai string agar opsi benar-benar terpilih,
+    // tampil di field dropdown, dan ikut terkirim saat form disimpan.
+    function pilihOpsi(select, nilai) {
+        var teks = String(nilai == null ? '' : nilai).trim();
+        var cocok = Array.from(select.options).find(function (o) {
+            return String(o.value).trim() === teks;
+        });
+        select.disabled = false; // jangan sampai terkunci oleh atribut disabled
+        select.value = cocok ? cocok.value : '';
+        // Beri tahu dropdown kustom (dropdown.js) agar label tombolnya ikut segar.
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
     window.bukaKelasUbah = function (tombol) {
         var tr = tombol.closest('tr');
-        id.value = tr.dataset.id || '';
+        id.value = String(tr.dataset.id || '');
         nama.value = tr.dataset.nama || '';
-        tahun.value = tr.dataset.tahun || '{{ $sem->id_tahun_ajaran }}';
-        tingkat.value = tr.dataset.tingkat || '';
-        jurusan.value = tr.dataset.jurusan || '';
+        pilihOpsi(tahun, tr.dataset.tahun || '{{ $sem->id_tahun_ajaran }}');
+        pilihOpsi(tingkat, tr.dataset.tingkat);
+        pilihOpsi(jurusan, tr.dataset.jurusan);
+        pilihOpsi(guru, tr.dataset.guru);
         kapasitas.value = tr.dataset.kapasitas || '';
-        guru.value = tr.dataset.guru || '';
         judul.textContent = 'Ubah kelas';
         sub.textContent = 'Perubahan disimpan setelah tombol simpan diklik.';
         dlg.showModal();

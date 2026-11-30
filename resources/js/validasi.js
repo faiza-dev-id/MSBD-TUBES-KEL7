@@ -22,7 +22,14 @@ function nama(el) {
 }
 
 function induk(el) {
-    return (adaFile(el) || adaCek(el)) ? el.closest('label').parentNode : el.parentNode;
+    // Berkas/centang biasanya berada di dalam <label>. Kalau tidak (mis. input
+    // disembunyikan dan dikendalikan lewat label lain), jangan sampai throw:
+    // pesan error tetap bisa dipasang pada induk biasa.
+    if (adaFile(el) || adaCek(el)) {
+        const label = el.closest('label');
+        if (label && label.parentNode) return label.parentNode;
+    }
+    return el.parentNode;
 }
 
 function kotakPesan(host) {
@@ -75,7 +82,10 @@ export function tampil(el) {
     const msg = cek(el), p = kotakPesan(induk(el));
     p.textContent = msg;
     p.classList.toggle('hidden', !msg);
-    if (!adaCek(el)) (adaFile(el) ? el.closest('label') : (el._dd || el)).classList.toggle('!border-bad', !!msg);
+    if (!adaCek(el)) {
+        const penanda = adaFile(el) ? (el.closest('label') || el) : (el._dd || el);
+        penanda.classList.toggle('!border-bad', !!msg);
+    }
     return msg;
 }
 
@@ -135,7 +145,9 @@ function pasang(form) {
         el.addEventListener('input', () => { if (!kotakPesan(induk(el)).classList.contains('hidden')) tampil(el); });
         if (adaFile(el)) {
             el.addEventListener('change', () => {
-                const f = el.files[0], s = el.closest('label').querySelector('.nama-file');
+                const f = el.files[0];
+                const label = el.closest('label');
+                const s = label ? label.querySelector('.nama-file') : null;
                 if (s) s.textContent = f ? f.name : 'Belum ada file';
             });
         }

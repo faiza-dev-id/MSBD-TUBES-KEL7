@@ -35,6 +35,15 @@ function pasang(sel) {
     sel.insertAdjacentElement('afterend', btn);
     sel._dd = btn; // dipakai validasi.js untuk memberi garis merah pada tombol
 
+    // Panel dropdown yang dipasang di <dialog> harus ikut ditutup saat dialog
+    // ditutup (tombol Batal, Escape, atau klik backdrop).
+    const dialog = sel.closest('dialog');
+    if (dialog) {
+        dialog.addEventListener('close', () => {
+            if (tutupYangTerbuka) tutupYangTerbuka();
+        });
+    }
+
     function segarkan() {
         const o = sel.options[sel.selectedIndex];
         teks.textContent = o ? o.textContent : '';
@@ -52,7 +61,7 @@ function pasang(sel) {
 
         const opsi = Array.from(sel.options);
         const panel = document.createElement('div');
-        panel.className = 'dd-panel fixed z-[70] rounded-xl border border-line bg-white shadow-xl shadow-navy/15 overflow-hidden overscroll-contain';
+        panel.className = 'dd-panel fixed z-[100] rounded-xl border border-line bg-white shadow-xl shadow-navy/15 overflow-hidden overscroll-contain';
         panel.setAttribute('data-lenis-prevent', '');
 
         let cari = null;
@@ -157,7 +166,11 @@ function pasang(sel) {
             tutupYangTerbuka = null;
         }
 
-        document.body.appendChild(panel);
+        // <dialog open> berada di top layer browser. Panel yang ditempel di
+        // document.body akan berada di bawah ::backdrop dialog sehingga pilihannya
+        // terlihat/terkunci. Tempelkan panel ke dalam dialog agar ikut ke top layer
+        // dan tidak terpotong overflow elemen di halaman.
+        (dialog && dialog.open ? dialog : document.body).appendChild(panel);
         gambar('');
         posisi();
         btn.setAttribute('aria-expanded', 'true');
