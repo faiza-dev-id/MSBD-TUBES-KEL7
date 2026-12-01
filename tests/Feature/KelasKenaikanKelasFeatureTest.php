@@ -384,35 +384,6 @@ class KelasKenaikanKelasFeatureTest extends TestCase
         $this->assertDatabaseCount('kelas', 120);
     }
 
-    public function test_struktur_kelas_tahun_sebelumnya_dapat_diduplikasi_tanpa_menyalin_siswa(): void
-    {
-        $this->seedYear(2024, '2024/2025', '2024-07-01', '2025-06-30');
-        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
-
-        DB::table('kelas')->insert([
-            ['id_kelas' => 10, 'nama_kelas' => 'X MIA 1', 'id_tahun_ajaran' => 2024, 'id_tingkat' => 1, 'id_jurusan' => 1, 'kapasitas' => 32, 'is_aktif' => true],
-            ['id_kelas' => 11, 'nama_kelas' => 'XI MIA 1', 'id_tahun_ajaran' => 2024, 'id_tingkat' => 2, 'id_jurusan' => 1, 'kapasitas' => 32, 'is_aktif' => true],
-        ]);
-
-        $siswa = $this->attachStudents(['Siswa Lama 1', 'Siswa Lama 2']);
-        DB::table('keanggotaan_kelas')->insert([
-            ['id_keanggotaan' => 1, 'id_siswa' => $siswa[0], 'id_kelas' => 10, 'id_semester' => 20241, 'tanggal_mulai' => '2024-07-01', 'tanggal_selesai' => null, 'status' => 'aktif'],
-            ['id_keanggotaan' => 2, 'id_siswa' => $siswa[1], 'id_kelas' => 10, 'id_semester' => 20241, 'tanggal_mulai' => '2024-07-01', 'tanggal_selesai' => null, 'status' => 'aktif'],
-        ]);
-
-        $request = Request::create('/kelas', 'POST', [
-            'id_tahun_ajaran' => 2025,
-            'id_semester' => 20251,
-        ]);
-
-        $response = (new KelasController)->duplikat($request);
-
-        $this->assertSame(302, $response->getStatusCode());
-        $this->assertDatabaseHas('kelas', ['nama_kelas' => 'X MIA 1', 'id_tahun_ajaran' => 2025]);
-        $this->assertDatabaseHas('kelas', ['nama_kelas' => 'XI MIA 1', 'id_tahun_ajaran' => 2025]);
-        $this->assertSame(2, DB::table('keanggotaan_kelas')->count());
-    }
-
     public function test_kenaikan_kelas_massal_menaikkan_seluruh_kelas_asal_dan_mengecualikan_xii(): void
     {
         $this->seedYear(2024, '2024/2025', '2024-07-01', '2025-06-30');

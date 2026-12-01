@@ -17,6 +17,7 @@ use App\Services\KenaikanKelasService;
 use App\Services\PengajuanPerubahanService;
 use App\Services\PengaturanService;
 use App\Services\PpdbService;
+use App\Support\MapelNonAkademik;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -426,13 +427,35 @@ class PageController extends Controller
         $hariAktif = self::daftarHariJadwal();
 
         if ($guru && $semester) {
+            $idKelasTerkait = DB::table('jadwal_pelajaran')
+                ->where('id_guru', $guru->id_guru)
+                ->where('id_semester', $semester->id_semester)
+                ->pluck('id_kelas')
+                ->concat(DB::table('penugasan_wali_kelas')
+                    ->where('id_guru', $guru->id_guru)
+                    ->where('id_semester', $semester->id_semester)
+                    ->pluck('id_kelas'))
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
             $rows = DB::table('jadwal_pelajaran as j')
                 ->join('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'j.id_mata_pelajaran')
                 ->join('kelas as k', 'k.id_kelas', '=', 'j.id_kelas')
-                ->join('guru as g', 'g.id_guru', '=', 'j.id_guru')
+                ->leftJoin('guru as g', 'g.id_guru', '=', 'j.id_guru')
                 ->where('j.id_semester', $semester->id_semester)
-                ->where('j.id_guru', $guru->id_guru)
                 ->whereIn('j.hari', self::daftarNomorHariJadwal())
+                ->where(function ($q) use ($guru, $idKelasTerkait) {
+                    $q->where('j.id_guru', $guru->id_guru);
+
+                    if ($idKelasTerkait) {
+                        $q->orWhere(function ($q2) use ($idKelasTerkait) {
+                            MapelNonAkademik::filterQuery($q2, 'm');
+                            $q2->whereIn('j.id_kelas', $idKelasTerkait);
+                        });
+                    }
+                })
                 ->orderBy('j.hari')
                 ->orderBy('j.jam_mulai')
                 ->get([
@@ -459,7 +482,7 @@ class PageController extends Controller
                     'selesai' => substr((string) $row->jam_selesai, 0, 5),
                     'kelas' => $row->nama_kelas,
                     'mapel' => $row->nama_mapel,
-                    'guru' => $row->nama_guru,
+                    'guru' => $row->nama_guru ?? '-',
                     'ruang' => $row->ruang ?: '-',
                 ];
             }
@@ -790,6 +813,7 @@ class PageController extends Controller
         $idRaporPerSiswa = [];
         $idRaporSiapDikunci = [];
         $rekapKelas = ['hadir' => 0, 'izin' => 0, 'sakit' => 0, 'alpha' => 0];
+        $idKegiatan = MapelNonAkademik::ids();
 
         if ($kelas && $semester) {
             $siswa = DB::table('keanggotaan_kelas as kk')
@@ -807,11 +831,14 @@ class PageController extends Controller
                 ])
                 ->all();
 
-            $mapel = DB::table('jadwal_pelajaran as j')
+            $queryMapel = DB::table('jadwal_pelajaran as j')
                 ->join('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'j.id_mata_pelajaran')
                 ->where('j.id_kelas', $kelas['id'])
                 ->where('j.id_semester', $semester->id_semester)
-                ->whereIn('j.hari', self::daftarNomorHariJadwal())
+                ->whereIn('j.hari', self::daftarNomorHariJadwal());
+            MapelNonAkademik::filterQuery($queryMapel, 'm');
+
+            $mapel = $queryMapel
                 ->distinct()
                 ->orderBy('m.nama_mapel')
                 ->get(['m.id_mata_pelajaran', 'm.nama_mapel'])
@@ -823,7 +850,9 @@ class PageController extends Controller
                     ->where('is_aktif', true)
                     ->orderBy('nama_mapel')
                     ->get(['id_mata_pelajaran', 'nama_mapel'])
+                    ->filter(fn ($m) => ! MapelNonAkademik::adalah($m->nama_mapel))
                     ->map(fn ($m) => ['id' => $m->id_mata_pelajaran, 'nama' => $m->nama_mapel])
+                    ->values()
                     ->all();
             }
 
@@ -871,6 +900,7 @@ class PageController extends Controller
                     $detailRows = DB::table('detail_rapor')
                         ->whereIn('id_rapor', array_values($idRaporPerSiswa))
                         ->where('id_mapel', $mapelTerpilih['id'])
+                        ->whereNotIn('id_mapel', $idKegiatan)
                         ->get(['id_rapor', 'nilai_akhir']);
                     $detailPerRapor = $detailRows->pluck('nilai_akhir', 'id_rapor')->all();
 
@@ -896,6 +926,7 @@ class PageController extends Controller
                 $rawRows = DB::table('nilai_siswa')
                     ->whereIn('id_anggota', $idAnggota)
                     ->where('id_mapel', $mapelTerpilih['id'])
+                    ->whereNotIn('id_mapel', $idKegiatan)
                     ->where('id_semester', $semester->id_semester)
                     ->whereIn('id_komponen', $komponenAda)
                     ->get(['id_anggota', 'id_komponen', 'nilai']);
@@ -959,6 +990,7 @@ class PageController extends Controller
                 $idRaporSiapDikunci = DB::table('detail_rapor')
                     ->whereIn('id_rapor', $idRaporDraft)
                     ->where('id_mapel', $idMapel)
+                    ->whereNotIn('id_mapel', $idKegiatan)
                     ->distinct()
                     ->orderBy('id_rapor')
                     ->pluck('id_rapor')
@@ -1054,7 +1086,7 @@ class PageController extends Controller
 
                 $rows = DB::table('jadwal_pelajaran as j')
                     ->join('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'j.id_mata_pelajaran')
-                    ->join('guru as g', 'g.id_guru', '=', 'j.id_guru')
+                    ->leftJoin('guru as g', 'g.id_guru', '=', 'j.id_guru')
                     ->where('j.id_kelas', $anggota->id_kelas)
                     ->where('j.id_semester', $semester->id_semester)
                     ->whereIn('j.hari', self::daftarNomorHariJadwal())
@@ -1072,9 +1104,11 @@ class PageController extends Controller
                     $mulai = substr((string) $r->jam_mulai, 0, 5);
                     $selesai = substr((string) $r->jam_selesai, 0, 5);
 
+                    $kegiatan = MapelNonAkademik::adalah($r->nama_mapel);
                     $item = [
                         'mapel' => $r->nama_mapel,
-                        'guru' => $r->nama_guru,
+                        'guru' => $kegiatan ? '-' : ($r->nama_guru ?? '-'),
+                        'kegiatan_non_akademik' => $kegiatan,
                         'mulai' => $mulai,
                         'selesai' => $selesai,
                         'ruang' => $r->ruang ?: '-',
@@ -1225,10 +1259,16 @@ class PageController extends Controller
         $detail = [];
 
         if ($rapor) {
-            $rataRata = DB::table('vw_nilai_rata_siswa')
+            $idKegiatan = MapelNonAkademik::ids();
+            $queryRata = DB::table('vw_nilai_rata_siswa')
                 ->where('id_anggota', $rapor->id_anggota)
-                ->where('id_semester', $rapor->id_semester)
-                ->avg('nilai_rata_rata');
+                ->where('id_semester', $rapor->id_semester);
+
+            if ($idKegiatan) {
+                $queryRata->whereNotIn('id_mapel', $idKegiatan);
+            }
+
+            $rataRata = $queryRata->avg('nilai_rata_rata');
 
             if ($rataRata === null && $rapor->rata_rata !== null) {
                 $rataRata = (float) $rapor->rata_rata;
@@ -1246,6 +1286,7 @@ class PageController extends Controller
                 ->join('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'dr.id_mapel')
                 ->leftJoin('skala_predikat as sp', 'sp.id_predikat', '=', 'dr.id_predikat')
                 ->where('dr.id_rapor', $rapor->id_rapor)
+                ->whereNotIn('dr.id_mapel', $idKegiatan)
                 ->orderBy('m.nama_mapel')
                 ->get(['m.nama_mapel', 'dr.nilai_akhir', 'sp.huruf'])
                 ->map(fn ($d) => [
@@ -1748,7 +1789,11 @@ class PageController extends Controller
             ->where('is_aktif', true)
             ->orderBy('nama_mapel')
             ->get(['id_mata_pelajaran', 'nama_mapel'])
-            ->map(fn ($m) => ['id' => (int) $m->id_mata_pelajaran, 'nama' => $m->nama_mapel])
+            ->map(fn ($m) => [
+                'id' => (int) $m->id_mata_pelajaran,
+                'nama' => $m->nama_mapel,
+                'kegiatan_non_akademik' => MapelNonAkademik::adalah($m->nama_mapel),
+            ])
             ->all();
 
         $jadwalTersimpan = [];
@@ -1779,10 +1824,11 @@ class PageController extends Controller
                     'jam_mulai' => substr((string) $j->jam_mulai, 0, 5),
                     'jam_selesai' => substr((string) $j->jam_selesai, 0, 5),
                     'id_mata_pelajaran' => (int) $j->id_mata_pelajaran,
-                    'id_guru' => (int) $j->id_guru,
+                    'id_guru' => $j->id_guru !== null ? (int) $j->id_guru : null,
                     'ruang' => $j->ruang ?? '',
                     'nama_mapel' => $j->nama_mapel,
-                    'nama_guru' => $j->nama_guru,
+                    'nama_guru' => $j->nama_guru ?? '',
+                    'kegiatan_non_akademik' => MapelNonAkademik::adalah($j->nama_mapel),
                 ])
                 ->all();
         }

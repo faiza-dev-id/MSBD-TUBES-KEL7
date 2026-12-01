@@ -79,7 +79,7 @@
                                         <td class="border border-line p-2 text-center align-middle {{ in_array($s, [3, 6]) ? 'border-r-4 border-r-line' : '' }} {{ $cell ? 'bg-tint/5' : '' }}">
                                             @if ($cell)
                                                 <div class="font-semibold text-ink text-sm leading-tight">{{ $cell['mapel'] }}</div>
-                                                @if (!empty($cell['guru']) && !in_array(strtolower($cell['mapel']), ['upacara', 'kebaktian', 'istirahat']))
+                                                @if (!($cell['kegiatan_non_akademik'] ?? false) && !empty($cell['guru']) && strtolower((string) $cell['mapel']) !== 'istirahat')
                                                     <div class="text-[11px] text-mute mt-1 line-clamp-1" title="{{ $cell['guru'] }}">{{ $cell['guru'] }}</div>
                                                 @endif
                                                 @if (!empty($cell['ruang']) && $cell['ruang'] !== '-')

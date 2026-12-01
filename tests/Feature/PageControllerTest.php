@@ -175,6 +175,38 @@ class PageControllerTest extends TestCase
             ->assertDontSee('data-hari-tab="7"', false);
     }
 
+    public function test_student_schedule_shows_non_academic_block_without_teacher(): void
+    {
+        $idRole = $this->createRole('siswa');
+        $idPengguna = $this->createAccount('siswa-kegiatan', $idRole);
+        $idSemester = $this->createSemester();
+        $idKelas = $this->createClass('X MIA 1');
+        $idSiswa = $this->createStudent('Siswa Kegiatan', $idPengguna);
+        $this->assignStudent($idSiswa, $idKelas, $idSemester);
+        $idMapel = (int) DB::table('mata_pelajaran')->insertGetId([
+            'nama_mapel' => 'Kebaktian',
+            'is_aktif' => true,
+        ], 'id_mata_pelajaran');
+
+        DB::table('jadwal_pelajaran')->insert([
+            'id_kelas' => $idKelas,
+            'id_semester' => $idSemester,
+            'id_mata_pelajaran' => $idMapel,
+            'id_guru' => null,
+            'hari' => 1,
+            'jam_mulai' => '07:00:00',
+            'jam_selesai' => '07:40:00',
+        ]);
+
+        $this->withSession($this->sessionFor($idPengguna, 'siswa-kegiatan', 'siswa'))
+            ->get(route('siswa.jadwal'))
+            ->assertOk()
+            ->assertSee('Kebaktian')
+            ->assertSee('Guru Pengajar')
+            ->assertSee('<b class="font-semibold text-ink">-</b>', false)
+            ->assertDontSee('Wali Test');
+    }
+
     public function test_student_navigation_exposes_rapor_route_but_unlinked_accounts_are_rejected(): void
     {
         $idRole = $this->createRole('siswa');

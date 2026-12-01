@@ -201,7 +201,7 @@ class AksiFormControllerTest extends TestCase
         ]);
     }
 
-    public function test_matriks_jadwal_otomatis_fallback_ke_wali_kelas_jika_guru_kosong(): void
+    public function test_matriks_jadwal_kegiatan_non_akademik_tidak_memakai_guru(): void
     {
         $idUpacara = DB::table('mata_pelajaran')->where('nama_mapel', 'UPACARA')->value('id_mata_pelajaran');
 
@@ -232,11 +232,100 @@ class AksiFormControllerTest extends TestCase
             'id_kelas' => 1,
             'id_semester' => 1,
             'id_mata_pelajaran' => $idUpacara,
-            'id_guru' => 1,
+            'id_guru' => null,
             'hari' => 1,
             'jam_mulai' => '07:00',
             'jam_selesai' => '07:40',
         ]);
+    }
+
+    public function test_matriks_kebaktian_menolak_guru_yang_dikirim_manual(): void
+    {
+        $idKebaktian = DB::table('mata_pelajaran')->where('nama_mapel', 'Kebaktian')->value('id_mata_pelajaran');
+
+        DB::table('penugasan_wali_kelas')->insert([
+            'id_penugasan_wali_kelas' => 1,
+            'id_kelas' => 1,
+            'id_guru' => 1,
+            'id_semester' => 1,
+        ]);
+
+        $this->withSession($this->sesiTu())
+            ->post(route('akademik.jadwal.simpan'), [
+                'id_semester' => 1,
+                'id_kelas' => 1,
+                'matriks' => [
+                    1 => [
+                        1 => [
+                            'id_mata_pelajaran' => $idKebaktian,
+                            'nama_guru_mapel' => 'Budi Santoso',
+                            'id_guru' => 1,
+                        ],
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('akademik.jadwal', ['semester' => 1, 'kelas' => 1]))
+            ->assertSessionHas('success', 'Jadwal pelajaran berhasil disimpan.');
+
+        $this->assertDatabaseHas('jadwal_pelajaran', [
+            'id_kelas' => 1,
+            'id_mata_pelajaran' => $idKebaktian,
+            'id_guru' => null,
+        ]);
+    }
+
+    public function test_matriks_mapel_akademik_kosong_tetap_memakai_wali_kelas(): void
+    {
+        $idBiologi = DB::table('mata_pelajaran')->where('nama_mapel', 'Biologi')->value('id_mata_pelajaran');
+
+        DB::table('penugasan_wali_kelas')->insert([
+            'id_penugasan_wali_kelas' => 1,
+            'id_kelas' => 1,
+            'id_guru' => 1,
+            'id_semester' => 1,
+        ]);
+
+        $this->withSession($this->sesiTu())
+            ->post(route('akademik.jadwal.simpan'), [
+                'id_semester' => 1,
+                'id_kelas' => 1,
+                'matriks' => [
+                    1 => [
+                        1 => [
+                            'id_mata_pelajaran' => $idBiologi,
+                            'nama_guru_mapel' => '',
+                        ],
+                    ],
+                ],
+            ])
+            ->assertSessionHas('success', 'Jadwal pelajaran berhasil disimpan.');
+
+        $this->assertDatabaseHas('jadwal_pelajaran', [
+            'id_kelas' => 1,
+            'id_mata_pelajaran' => $idBiologi,
+            'id_guru' => 1,
+        ]);
+    }
+
+    public function test_form_jadwal_tu_menyembunyikan_input_guru_untuk_kegiatan_non_akademik(): void
+    {
+        $idUpacara = DB::table('mata_pelajaran')->where('nama_mapel', 'UPACARA')->value('id_mata_pelajaran');
+
+        DB::table('jadwal_pelajaran')->insert([
+            'id_kelas' => 1,
+            'id_semester' => 1,
+            'id_mata_pelajaran' => $idUpacara,
+            'id_guru' => null,
+            'hari' => 1,
+            'jam_mulai' => '07:00:00',
+            'jam_selesai' => '07:40:00',
+        ]);
+
+        $this->withSession($this->sesiTu())
+            ->get(route('akademik.jadwal', ['semester' => 1, 'kelas' => 1]))
+            ->assertOk()
+            ->assertSee('Tanpa guru (kegiatan non-akademik)')
+            ->assertDontSee('matriks[1][1][nama_guru_mapel]', false);
     }
 
     public function test_list_kelas_diurutkan_secara_natural_1_sampai_20(): void
@@ -340,7 +429,7 @@ class AksiFormControllerTest extends TestCase
             $table->unsignedBigInteger('id_kelas');
             $table->unsignedBigInteger('id_semester');
             $table->unsignedBigInteger('id_mata_pelajaran');
-            $table->unsignedBigInteger('id_guru');
+            $table->unsignedBigInteger('id_guru')->nullable();
             $table->unsignedSmallInteger('hari');
             $table->time('jam_mulai');
             $table->time('jam_selesai');

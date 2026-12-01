@@ -49,7 +49,7 @@
 
 <div class="grid lg:grid-cols-[1.4fr_1fr] gap-4 items-start">
     <div class="card">
-        <div class="flex flex-wrap items-start justify-between gap-3 pb-3 mb-1 border-b border-line">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-1 border-b border-line">
             <div>
                 <h2 class="sec-title !border-0 !pb-0 !mb-1">Daftar kelas</h2>
                 <p class="text-xs text-mute">Tahun ajaran {{ $sem->nama_tahun_ajaran }} · {{ $kelas->count() }} kelas</p>
@@ -62,15 +62,6 @@
                     <input type="hidden" name="id_semester" value="{{ $sem->id_semester }}">
                     <button type="submit" class="btn btn-ghost !py-1.5" title="Buat 120 kelas standar secara otomatis">
                         <x-icon name="file" size="w-4 h-4" /> Buat 120 kelas
-                    </button>
-                </form>
-                <form method="POST" action="{{ route('tu.kelas.wali') }}" onsubmit="return confirm('Duplikat semua kelas dari tahun ajaran sebelumnya ke {{ e($sem->nama_tahun_ajaran) }}? Kelas yang namanya sudah ada akan dilewati.')">
-                    @csrf
-                    <input type="hidden" name="aksi" value="duplikat">
-                    <input type="hidden" name="id_tahun_ajaran" value="{{ $sem->id_tahun_ajaran }}">
-                    <input type="hidden" name="id_semester" value="{{ $sem->id_semester }}">
-                    <button type="submit" class="btn btn-ghost !py-1.5" title="Salin daftar kelas dari tahun ajaran sebelumnya">
-                        <x-icon name="file" size="w-4 h-4" /> Duplikat tahun lalu
                     </button>
                 </form>
             </div>

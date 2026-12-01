@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\MapelNonAkademik;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -27,6 +28,11 @@ class RaporService
     public function nilaiAkhir(int $anggota, int $mapel, int $semester): array
     {
         $this->assertSchemaAvailable();
+
+        if (in_array($mapel, MapelNonAkademik::ids(), true)) {
+            return ['nilai_akhir' => null, 'id_predikat' => null, 'huruf' => null];
+        }
+
         $rows = DB::table('nilai_siswa as n')->join('komponen_penilaian as c', 'c.id_komponen', '=', 'n.id_komponen')->where('n.id_anggota', $anggota)->where('n.id_mapel', $mapel)->where('n.id_semester', $semester)->select('n.nilai', 'c.bobot_persen')->get();
         if ($rows->isEmpty()) {
             throw new RuntimeException('Nilai komponen belum tersedia.');
@@ -142,9 +148,14 @@ class RaporService
     /** Rata-rata nilai akhir yang sudah tersimpan pada satu rapor. */
     public function rataRataRapor(int $idRapor): ?float
     {
-        $rataRata = DB::table('detail_rapor')
-            ->where('id_rapor', $idRapor)
-            ->avg('nilai_akhir');
+        $query = DB::table('detail_rapor')->where('id_rapor', $idRapor);
+        $idKegiatan = MapelNonAkademik::ids();
+
+        if ($idKegiatan) {
+            $query->whereNotIn('id_mapel', $idKegiatan);
+        }
+
+        $rataRata = $query->avg('nilai_akhir');
 
         return $rataRata !== null ? round((float) $rataRata, 2) : null;
     }

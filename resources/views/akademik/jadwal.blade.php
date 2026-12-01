@@ -18,7 +18,7 @@
 
 <div class="space-y-3 mb-4">
     <div class="card bg-white !border-warn/40 text-sm text-warn">
-        <b>Petunjuk:</b> Isi mata pelajaran pada jam yang ditentukan (1-8). Untuk jam istirahat tidak perlu diisi. Guru mata pelajaran bersifat opsional (jika dikosongkan otomatis memakai wali kelas).
+        <b>Petunjuk:</b> Isi mata pelajaran pada jam yang ditentukan (1-8). Untuk jam istirahat tidak perlu diisi. Guru mata pelajaran bersifat opsional (jika dikosongkan otomatis memakai wali kelas). Kebaktian dan Upacara adalah kegiatan non-akademik sehingga tidak memakai guru dan tidak dinilai.
     </div>
     @if (!$mapel)
         <div class="card bg-white !border-warn/40 text-sm text-warn">
@@ -110,6 +110,8 @@
                                     $idTerpilih = old("matriks.$h.$s.id_mata_pelajaran", $cell['id_mata_pelajaran'] ?? '');
                                     $guruTerpilih = old("matriks.$h.$s.nama_guru_mapel", $cell['nama_guru'] ?? '');
                                     $idJadwal = $cell['id_jadwal'] ?? '';
+                                    $mapelTerpilih = collect($mapel)->firstWhere('id', (int) $idTerpilih);
+                                    $kegiatanNonAkademik = (bool) ($mapelTerpilih['kegiatan_non_akademik'] ?? false);
                                 @endphp
                                 <td class="border border-line p-1.5 align-top {{ in_array($s, [3, 6]) ? 'border-r-4 border-r-line' : '' }}">
                                     @if ($idJadwal)
@@ -122,7 +124,11 @@
                                                 <option value="{{ $m['id'] }}" @selected((string) $idTerpilih === (string) $m['id'])>{{ $m['nama'] }}</option>
                                             @endforeach
                                         </select>
-                                        <input list="list_guru" name="matriks[{{ $h }}][{{ $s }}][nama_guru_mapel]" value="{{ $guruTerpilih }}" placeholder="Guru (opsional)" class="input !text-[11px] !py-0.5 !px-1.5 w-full text-mute" aria-label="Guru {{ $namaHari }} Jam {{ $s }}">
+                                        @if ($kegiatanNonAkademik)
+                                            <div class="text-[11px] text-mute italic px-1">Tanpa guru (kegiatan non-akademik)</div>
+                                        @else
+                                            <input list="list_guru" name="matriks[{{ $h }}][{{ $s }}][nama_guru_mapel]" value="{{ $guruTerpilih }}" placeholder="Guru (opsional)" class="input !text-[11px] !py-0.5 !px-1.5 w-full text-mute" aria-label="Guru {{ $namaHari }} Jam {{ $s }}">
+                                        @endif
                                     </div>
                                 </td>
                             @endforeach

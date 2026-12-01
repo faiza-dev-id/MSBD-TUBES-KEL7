@@ -651,7 +651,7 @@ CREATE TABLE public.jadwal_pelajaran (
     id_kelas bigint NOT NULL,
     id_semester bigint NOT NULL,
     id_mata_pelajaran bigint NOT NULL,
-    id_guru bigint NOT NULL,
+    id_guru bigint,
     hari smallint NOT NULL,
     jam_mulai time without time zone NOT NULL,
     jam_selesai time without time zone NOT NULL,

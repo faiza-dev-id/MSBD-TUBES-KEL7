@@ -94,7 +94,7 @@ beforeEach(function () {
         $table->unsignedBigInteger('id_pengguna');
         $table->boolean('dibaca')->default(false);
     });
-    DB::statement('CREATE VIEW vw_nilai_rata_siswa AS SELECT NULL AS id_anggota, NULL AS id_semester, NULL AS nilai_rata_rata WHERE 0');
+    DB::statement('CREATE VIEW vw_nilai_rata_siswa AS SELECT NULL AS id_anggota, NULL AS id_semester, NULL AS id_mapel, NULL AS nilai_rata_rata WHERE 0');
 
     DB::table('role')->insert(['id_role' => 1, 'nama_role' => 'siswa', 'kode_role' => 'siswa']);
     DB::table('pengguna')->insert([
@@ -161,4 +161,28 @@ it('returns not found when a student requests another student report id', functi
         'role' => 'siswa',
     ])->get(route('siswa.rapor', ['id' => 200]))
         ->assertNotFound();
+});
+
+it('hides non academic activities from the report preview', function () {
+    DB::table('mata_pelajaran')->insert([
+        ['id_mata_pelajaran' => 1, 'nama_mapel' => 'Biologi'],
+        ['id_mata_pelajaran' => 2, 'nama_mapel' => 'UPACARA'],
+        ['id_mata_pelajaran' => 3, 'nama_mapel' => 'Kebaktian'],
+    ]);
+    DB::table('skala_predikat')->insert(['id_predikat' => 1, 'huruf' => 'A']);
+    DB::table('detail_rapor')->insert([
+        ['id_rapor' => 100, 'id_mapel' => 1, 'id_predikat' => 1, 'nilai_akhir' => 88],
+        ['id_rapor' => 100, 'id_mapel' => 2, 'id_predikat' => 1, 'nilai_akhir' => 99],
+        ['id_rapor' => 100, 'id_mapel' => 3, 'id_predikat' => 1, 'nilai_akhir' => 99],
+    ]);
+
+    $this->withSession([
+        'id_pengguna' => 1,
+        'username' => 'student-one',
+        'role' => 'siswa',
+    ])->get(route('siswa.rapor', ['id' => 100]))
+        ->assertOk()
+        ->assertSee('Biologi')
+        ->assertDontSee('UPACARA')
+        ->assertDontSee('Kebaktian');
 });

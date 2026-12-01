@@ -12,6 +12,7 @@ use App\Services\PengaturanService;
 use App\Services\PpdbService;
 use App\Services\RaporService;
 use App\Support\AuditCatat;
+use App\Support\MapelNonAkademik;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -436,7 +437,9 @@ class AksiFormController extends Controller
             return $this->gagal('Isi minimal satu nilai mata pelajaran.');
         }
 
+        $idKegiatan = MapelNonAkademik::ids();
         $mapelValid = DB::table('mata_pelajaran')
+            ->whereNotIn('id_mata_pelajaran', $idKegiatan)
             ->pluck('id_mata_pelajaran')
             ->map(fn ($id) => (int) $id)
             ->all();
@@ -470,7 +473,10 @@ class AksiFormController extends Controller
             }
         }
 
-        $mapelForm = array_map('intval', array_keys($semuaNilai));
+        $mapelForm = array_values(array_filter(
+            array_map('intval', array_keys($semuaNilai)),
+            fn ($id) => ! in_array($id, $idKegiatan, true)
+        ));
         $raporService = app(RaporService::class);
 
         DB::transaction(function () use ($data, $semester, $anggota, $terisi, $rataRata, $rekap, $mapelForm, $raporService) {
@@ -566,8 +572,10 @@ class AksiFormController extends Controller
         }
 
         $terkunci = 0;
+        $raporService = app(RaporService::class);
+        $idKegiatan = MapelNonAkademik::ids();
 
-        DB::transaction(function () use ($daftarIdRapor, $idGuru, &$terkunci) {
+        DB::transaction(function () use ($daftarIdRapor, $idGuru, $raporService, $idKegiatan, &$terkunci) {
             foreach ($daftarIdRapor as $idRapor) {
                 $rapor = DB::table('rapor as r')
                     ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_anggota')
@@ -592,6 +600,17 @@ class AksiFormController extends Controller
 
                 if ($rapor->status_rapor === 'final') {
                     continue;
+                }
+
+                if ($idKegiatan) {
+                    DB::table('detail_rapor')
+                        ->where('id_rapor', $rapor->id_rapor)
+                        ->whereIn('id_mapel', $idKegiatan)
+                        ->delete();
+
+                    DB::table('rapor')
+                        ->where('id_rapor', $rapor->id_rapor)
+                        ->update(['rata_rata' => $raporService->rataRataRapor((int) $rapor->id_rapor)]);
                 }
 
                 if (! DB::table('detail_rapor')->where('id_rapor', $rapor->id_rapor)->exists()) {
@@ -697,6 +716,12 @@ class AksiFormController extends Controller
 
         if (! $mapel) {
             return $this->gagal('Mata pelajaran yang dipilih tidak ditemukan.');
+        }
+
+        $kodeMapel = property_exists($mapel, 'kode_mapel') ? $mapel->kode_mapel : null;
+
+        if (MapelNonAkademik::adalah($mapel->nama_mapel ?? null, $kodeMapel)) {
+            return $this->gagal('Kebaktian dan Upacara adalah kegiatan non-akademik dan tidak dinilai dalam rapor.');
         }
 
         $komponen = $this->komponenRapor();
@@ -2068,6 +2093,8 @@ class AksiFormController extends Controller
         ]);
 
         $isMatriks = $request->has('matriks');
+        $idKegiatan = MapelNonAkademik::ids();
+        $idSemester = (int) $data['id_semester'];
 
         if ($isMatriks) {
             $slotDefinisi = PageController::daftarSlotJadwal();
@@ -2129,13 +2156,20 @@ class AksiFormController extends Controller
             'jadwal.*.id_mata_pelajaran.required' => 'Mata pelajaran wajib dipilih pada setiap baris jadwal.',
             'jadwal.*.id_mata_pelajaran.exists' => 'Mata pelajaran yang dipilih tidak ditemukan.',
             'jadwal.*.id_guru.exists' => 'Guru mata pelajaran yang dipilih tidak ditemukan.',
+            'jadwal.*.id_guru' => 'Guru ini sudah memiliki jadwal pada jam yang sama.',
             'jadwal.*.nama_guru_mapel.required' => 'Nama guru mata pelajaran wajib diisi pada setiap baris jadwal.',
             'jadwal.*.nama_guru_mapel.max' => 'Nama guru mata pelajaran maksimal 150 karakter.',
             'jadwal.*.ruang.max' => 'Nama ruang maksimal 50 karakter.',
         ]);
 
-        $validator->after(function ($validator) use ($baris) {
+        $validator->after(function ($validator) use ($baris, $idSemester, $idKegiatan) {
             $terpakai = [];
+            $guruTerpakai = [];
+            $idJadwalDiedit = collect($baris)
+                ->pluck('id_jadwal')
+                ->filter(fn ($id) => filled($id))
+                ->map(fn ($id) => (int) $id)
+                ->all();
 
             foreach ($baris as $i => $row) {
                 $mulai = $row['jam_mulai'] ?? '';
@@ -2165,6 +2199,45 @@ class AksiFormController extends Controller
                 }
 
                 $terpakai[] = [
+                    'hari' => $hari,
+                    'jam_mulai' => $mulai,
+                    'jam_selesai' => $selesai,
+                ];
+
+                // Kegiatan non-akademik tidak punya guru; lewati pemeriksaan bentrok guru.
+                $kegiatan = in_array((int) ($row['id_mata_pelajaran'] ?? 0), $idKegiatan, true);
+                $idGuru = filled($row['id_guru'] ?? null) ? (int) $row['id_guru'] : null;
+
+                if ($kegiatan || ! $idGuru) {
+                    continue;
+                }
+
+                foreach ($guruTerpakai as $lain) {
+                    if ((int) $lain['id_guru'] !== $idGuru || (int) $lain['hari'] !== $hari) {
+                        continue;
+                    }
+
+                    if ($mulai < $lain['jam_selesai'] && $lain['jam_mulai'] < $selesai) {
+                        $validator->errors()->add("jadwal.$i.id_guru", 'Guru ini sudah memiliki jadwal pada jam yang sama.');
+                        break;
+                    }
+                }
+
+                $bentrokTersimpan = DB::table('jadwal_pelajaran')
+                    ->where('id_semester', $idSemester)
+                    ->where('id_guru', $idGuru)
+                    ->where('hari', $hari)
+                    ->when($idJadwalDiedit, fn ($q) => $q->whereNotIn('id_jadwal', $idJadwalDiedit))
+                    ->where('jam_mulai', '<', $selesai)
+                    ->where('jam_selesai', '>', $mulai)
+                    ->exists();
+
+                if ($bentrokTersimpan) {
+                    $validator->errors()->add("jadwal.$i.id_guru", 'Guru ini sudah memiliki jadwal pada jam yang sama.');
+                }
+
+                $guruTerpakai[] = [
+                    'id_guru' => $idGuru,
                     'hari' => $hari,
                     'jam_mulai' => $mulai,
                     'jam_selesai' => $selesai,
@@ -2203,21 +2276,36 @@ class AksiFormController extends Controller
             return $this->gagal('Ada jadwal yang sudah dipakai untuk absensi sehingga tidak bisa dihapus. Hapus sesi absensi terkait terlebih dahulu.');
         }
 
-        DB::transaction(function () use ($data, $jadwal, $dihapus) {
-            $waliGuruId = DB::table('penugasan_wali_kelas')
-                ->where('id_kelas', $data['id_kelas'])
-                ->where('id_semester', $data['id_semester'])
-                ->value('id_guru');
-            $defaultGuruId = $waliGuruId ?: DB::table('guru')->where('is_aktif', true)->orderBy('id_guru')->value('id_guru');
+        DB::transaction(function () use ($data, $jadwal, $dihapus, $idKegiatan) {
+            $adaMapelAkademik = collect($jadwal)
+                ->contains(fn ($row) => ! in_array((int) ($row['id_mata_pelajaran'] ?? 0), $idKegiatan, true));
 
-            if (! $defaultGuruId) {
-                $defaultGuruId = DB::table('guru')->insertGetId([
-                    'nama_guru' => 'Guru Pengampu',
-                    'is_aktif' => true,
-                ], 'id_guru');
+            $defaultGuruId = null;
+
+            if ($adaMapelAkademik) {
+                $waliGuruId = DB::table('penugasan_wali_kelas')
+                    ->where('id_kelas', $data['id_kelas'])
+                    ->where('id_semester', $data['id_semester'])
+                    ->value('id_guru');
+                $defaultGuruId = $waliGuruId ?: DB::table('guru')->where('is_aktif', true)->orderBy('id_guru')->value('id_guru');
+
+                if (! $defaultGuruId) {
+                    $defaultGuruId = DB::table('guru')->insertGetId([
+                        'nama_guru' => 'Guru Pengampu',
+                        'is_aktif' => true,
+                    ], 'id_guru');
+                }
             }
 
             foreach ($jadwal as $i => $row) {
+                // Kebaktian/Upacara tetap tampil di jadwal, tetapi tanpa guru.
+                if (in_array((int) ($row['id_mata_pelajaran'] ?? 0), $idKegiatan, true)) {
+                    $jadwal[$i]['id_guru'] = null;
+                    $jadwal[$i]['nama_guru_mapel'] = '';
+
+                    continue;
+                }
+
                 $namaGuru = trim((string) ($row['nama_guru_mapel'] ?? ''));
 
                 if ($namaGuru === '') {

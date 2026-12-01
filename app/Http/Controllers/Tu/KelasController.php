@@ -59,9 +59,6 @@ class KelasController extends Controller
         if ($r->input('aksi') === 'kelas') {
             return $this->simpan($r);
         }
-        if ($r->input('aksi') === 'duplikat') {
-            return $this->duplikat($r);
-        }
         if ($r->input('aksi') === 'buat') {
             return $this->buatOtomatis($r, app(KelasMassalService::class));
         }
@@ -279,88 +276,6 @@ class KelasController extends Controller
         }
 
         return back()->with('success', "Kelas {$kelas->nama_kelas} dihapus.");
-    }
-
-    /** Salin daftar kelas dari tahun ajaran sebelumnya ke tahun ajaran yang sedang dipilih. */
-    public function duplikat(Request $r)
-    {
-        $d = $r->validate([
-            'id_tahun_ajaran' => 'required|integer|exists:tahun_ajaran,id_tahun_ajaran',
-            'id_semester' => 'nullable|integer|exists:semester,id_semester',
-        ]);
-
-        $target = DB::table('tahun_ajaran')->where('id_tahun_ajaran', $d['id_tahun_ajaran'])->first();
-        $sumberTahun = DB::table('tahun_ajaran')
-            ->where('tanggal_mulai', '<', $target->tanggal_mulai)
-            ->orderByDesc('tanggal_mulai')
-            ->first();
-
-        if (! $sumberTahun) {
-            return back()->with('error', 'Tidak ada tahun ajaran sebelumnya untuk diduplikat.');
-        }
-
-        $sumber = DB::table('kelas')
-            ->where('id_tahun_ajaran', $sumberTahun->id_tahun_ajaran)
-            ->where('is_aktif', true)
-            ->orderBy('nama_kelas')
-            ->get(['nama_kelas', 'kapasitas', 'id_tingkat', 'id_jurusan']);
-
-        if ($sumber->isEmpty()) {
-            return back()->with('error', "Tidak ada kelas pada tahun ajaran {$sumberTahun->nama_tahun_ajaran} untuk diduplikat.");
-        }
-
-        $namaAda = DB::table('kelas')
-            ->where('id_tahun_ajaran', $target->id_tahun_ajaran)
-            ->pluck('nama_kelas')
-            ->map(fn ($n) => mb_strtolower(trim((string) $n)))
-            ->all();
-
-        $jumlah = 0;
-        $dilewati = 0;
-
-        try {
-            DB::transaction(function () use ($sumber, $target, $sumberTahun, $namaAda, &$jumlah, &$dilewati) {
-                foreach ($sumber as $k) {
-                    $nama = trim((string) $k->nama_kelas);
-                    $kunci = mb_strtolower($nama);
-
-                    if (in_array($kunci, $namaAda, true)) {
-                        $dilewati++;
-
-                        continue;
-                    }
-
-                    $id = DB::table('kelas')->insertGetId([
-                        'nama_kelas' => $nama,
-                        'kapasitas' => $k->kapasitas,
-                        'id_tahun_ajaran' => $target->id_tahun_ajaran,
-                        'id_tingkat' => $k->id_tingkat,
-                        'id_jurusan' => $k->id_jurusan,
-                        'is_aktif' => true,
-                    ], 'id_kelas');
-
-                    $namaAda[] = $kunci;
-                    $jumlah++;
-
-                    AuditCatat::tulis('kelas', 'INSERT', $id, null, [
-                        'nama_kelas' => $nama,
-                        'id_tahun_ajaran' => $target->id_tahun_ajaran,
-                        'id_tingkat' => $k->id_tingkat,
-                        'id_jurusan' => $k->id_jurusan,
-                        'duplikat_dari' => $sumberTahun->nama_tahun_ajaran,
-                    ]);
-                }
-            });
-        } catch (QueryException $e) {
-            return back()->with('error', 'Duplikat kelas gagal disimpan. Coba muat ulang halaman lalu ulangi.');
-        }
-
-        $pesan = "{$jumlah} kelas diduplikat dari tahun ajaran {$sumberTahun->nama_tahun_ajaran}.";
-        if ($dilewati > 0) {
-            $pesan .= " {$dilewati} kelas dilewati karena namanya sudah ada.";
-        }
-
-        return back()->with('success', $pesan);
     }
 
     /** Buat struktur kelas standar (X–XII, MIA & IIS, 1–20) pada tahun ajaran terpilih. */
