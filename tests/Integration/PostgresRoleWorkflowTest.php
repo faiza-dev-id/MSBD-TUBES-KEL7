@@ -520,7 +520,7 @@ class PostgresRoleWorkflowTest extends TestCase
             'id_rapor' => $report->id_rapor,
         ])
             ->assertRedirect(route('guru.rapor'))
-            ->assertSessionHas('success', 'Rapor siswa berhasil dikunci.');
+            ->assertSessionHas('success', '1 rapor berhasil dikunci.');
 
         $this->assertSame(
             'final',
@@ -542,7 +542,8 @@ class PostgresRoleWorkflowTest extends TestCase
             ],
         ])
             ->assertRedirect()
-            ->assertSessionHasErrors('nilai_mentah');
+            ->assertSessionHas('success', 'Tidak ada nilai baru yang perlu disimpan.')
+            ->assertSessionDoesntHaveErrors();
 
         $this->assertEquals(
             80.0,

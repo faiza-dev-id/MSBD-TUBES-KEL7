@@ -957,7 +957,7 @@ class AksiFormController extends Controller
 
         $redirect = redirect()
             ->back()
-            ->with('success', 'Nilai siswa berhasil disimpan.');
+            ->with('success', 'Nilai rapor berhasil disimpan untuk seluruh siswa.');
 
         if ($dilewati > 0) {
             $redirect->with('info', "{$dilewati} rapor terkunci dilewati dan tidak diubah.");

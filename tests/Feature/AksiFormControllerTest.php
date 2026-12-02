@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\EnsureRole;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -352,6 +353,111 @@ class AksiFormControllerTest extends TestCase
         $this->assertTrue($posKelas1 < $posKelas2);
         $this->assertTrue($posKelas2 < $posKelas10);
         $this->assertTrue($posKelas10 < $posKelas20);
+    }
+
+    public function test_nilai_rapor_menerima_batas_nol_dan_seratus(): void
+    {
+        $this->createSiswaValidationSchema();
+        $this->withoutMiddleware(EnsureRole::class);
+
+        $this->from(route('guru.rapor'))
+            ->post(route('guru.rapor.simpan'), [
+                'id_kelas' => 1,
+                'id_siswa' => 9001,
+                'nilai' => [
+                    1 => 0,
+                    2 => 100,
+                ],
+            ])
+            ->assertRedirect(route('guru.rapor'))
+            ->assertSessionHasErrors()
+            ->assertSessionDoesntHaveErrors(['nilai.1', 'nilai.2']);
+
+        $this->from(route('guru.rapor'))
+            ->post(route('guru.rapor.simpan'), [
+                'id_kelas' => 1,
+                'id_mapel' => 1,
+                'nilai_mentah' => [
+                    9001 => [
+                        'tugas' => 0,
+                        'keterampilan' => 100,
+                        'ujian' => 0,
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('guru.rapor'))
+            ->assertSessionHasErrors()
+            ->assertSessionDoesntHaveErrors([
+                'nilai_mentah.9001.tugas',
+                'nilai_mentah.9001.keterampilan',
+                'nilai_mentah.9001.ujian',
+            ]);
+    }
+
+    public function test_nilai_rapor_tunggal_menolak_nilai_di_luar_rentang(): void
+    {
+        $this->createSiswaValidationSchema();
+        $this->withoutMiddleware(EnsureRole::class);
+
+        $this->from(route('guru.rapor'))
+            ->post(route('guru.rapor.simpan'), [
+                'id_kelas' => 1,
+                'id_siswa' => 9001,
+                'nilai' => [
+                    1 => -0.01,
+                    2 => 100.01,
+                ],
+            ])
+            ->assertRedirect(route('guru.rapor'))
+            ->assertSessionHasErrors(['nilai.1', 'nilai.2']);
+    }
+
+    public function test_nilai_rapor_massal_menolak_nilai_di_luar_rentang(): void
+    {
+        $this->withoutMiddleware(EnsureRole::class);
+
+        $nilai = [
+            9001 => [
+                'tugas' => -0.01,
+                'keterampilan' => 100.01,
+                'ujian' => 101,
+            ],
+        ];
+
+        $this->from(route('guru.rapor'))
+            ->post(route('guru.rapor.simpan'), [
+                'id_kelas' => 1,
+                'id_mapel' => 1,
+                'nilai' => $nilai,
+            ])
+            ->assertRedirect(route('guru.rapor'))
+            ->assertSessionHasErrors([
+                'nilai.9001.tugas',
+                'nilai.9001.keterampilan',
+                'nilai.9001.ujian',
+            ]);
+
+        $this->from(route('guru.rapor'))
+            ->post(route('guru.rapor.simpan'), [
+                'id_kelas' => 1,
+                'id_mapel' => 1,
+                'nilai_mentah' => $nilai,
+            ])
+            ->assertRedirect(route('guru.rapor'))
+            ->assertSessionHasErrors([
+                'nilai_mentah.9001.tugas',
+                'nilai_mentah.9001.keterampilan',
+                'nilai_mentah.9001.ujian',
+            ]);
+    }
+
+    private function createSiswaValidationSchema(): void
+    {
+        Schema::create('siswa', function (Blueprint $table) {
+            $table->id('id_siswa');
+        });
+
+        DB::table('siswa')->insert(['id_siswa' => 9001]);
     }
 
     private function createJadwalSchema(): void

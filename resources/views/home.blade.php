@@ -14,12 +14,12 @@
 @endphp
 
 @section('content')
-<section data-slider data-reveal-up class="relative isolate overflow-hidden bg-navy text-white"
+<section data-slider data-reveal-up class="relative isolate flex flex-1 flex-col overflow-hidden bg-navy text-white"
          aria-roledescription="carousel" aria-label="Sorotan sekolah">
     <h1 class="sr-only">{{ config('sekolah.nama') }}</h1>
 
     {{-- Area slide --}}
-    <div class="relative min-h-[30rem] sm:min-h-[34rem] lg:min-h-[38rem]">
+    <div class="relative min-h-[30rem] flex-1 sm:min-h-[34rem] lg:min-h-[38rem]">
         @foreach ($slides as $i => $s)
             <article data-slide
                      class="absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none {{ $i === 0 ? 'opacity-100' : 'pointer-events-none opacity-0' }}"

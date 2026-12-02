@@ -20,7 +20,6 @@ class ActiveSiakadDataPreparation
         'mariasimbolon' => 'Maria Simbolon',
         'danielsitorus' => 'Daniel Sitorus',
         'sansmorgan' => 'Sans Morgan',
-        'davidmorganneuron' => 'David Morgan Neuron',
         'ekasiraitspd' => 'Eka Sirait S.Pd',
     ];
 

@@ -26,7 +26,7 @@ const ATURAN = [
     '[data-pola]', '[data-rentang]', '[data-cocok]', '[data-beda]', '[data-setelah]',
 ].join(',');
 
-const penunda = new WeakMap();
+const penunda = new Map();
 
 function formDari(target) {
     if (!(target instanceof Element)) return null;

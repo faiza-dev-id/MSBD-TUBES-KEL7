@@ -8,10 +8,10 @@
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="theme-background min-h-screen bg-paper" style="--theme-foto: url('{{ asset('images/sekolah.jpeg') }}')">
+<body class="theme-background flex min-h-screen flex-col bg-paper" style="--theme-foto: url('{{ asset('images/sekolah.jpeg') }}')">
 <x-public-header />
 
-<main>
+<main class="flex flex-1 flex-col">
     @yield('content')
 </main>
 
