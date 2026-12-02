@@ -14,14 +14,8 @@
                 Berkas <b>{{ $nama }}</b> tercatat di sistem, tetapi file fisiknya belum tersedia di penyimpanan lokal.
             </p>
             <p class="mt-2 text-xs text-mute">Hubungi Tata Usaha jika berkas seharusnya sudah diunggah.</p>
-            <button type="button" class="btn btn-ghost mt-4"
-                    onclick="window.parent.postMessage({ type: 'tutup-preview-berkas' }, window.location.origin)">
-                Tutup pratinjau
-            </button>
+            <a href="{{ route('home') }}" class="btn btn-ghost mt-4">Kembali ke beranda</a>
         </div>
     </div>
-    <script>
-        window.parent.postMessage({ type: 'berkas-tidak-tersedia' }, window.location.origin);
-    </script>
 </body>
 </html>

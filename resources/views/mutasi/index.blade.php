@@ -146,15 +146,15 @@
             @if ($m['ada_lampiran'])
                 @php
                     $namaLampiran = $m['nama_lampiran'] ?: 'Lampiran mutasi';
-                    $tipeLampiran = strtolower(pathinfo($namaLampiran, PATHINFO_EXTENSION)) === 'pdf' ? 'pdf' : 'gambar';
                     $urlLampiran = route($lampiranRoute, $m['id']);
                     $urlUnduhLampiran = route($lampiranRoute, ['id' => $m['id'], 'download' => 1]);
                 @endphp
-                <button type="button"
-                        class="mt-3 inline-flex text-sm font-semibold text-flame-dark hover:underline cursor-pointer"
-                        @click='$dispatch("preview-berkas", { url: @json($urlLampiran), unduhUrl: @json($urlUnduhLampiran), nama: @json($namaLampiran), jenis: @json("Lampiran mutasi"), tipe: @json($tipeLampiran) })'>
-                    Lihat lampiran{{ $m['nama_lampiran'] ? ': '.$m['nama_lampiran'] : '' }}
-                </button>
+                <div class="mt-3 flex flex-wrap gap-3 text-sm font-semibold">
+                    <a href="{{ $urlLampiran }}" target="_blank" rel="noopener" class="text-flame-dark hover:underline">
+                        Lihat lampiran{{ $m['nama_lampiran'] ? ': '.$m['nama_lampiran'] : '' }}
+                    </a>
+                    <a href="{{ $urlUnduhLampiran }}" class="text-mute hover:underline">Unduh</a>
+                </div>
             @endif
 
             @if ($m['bisa_revisi'])

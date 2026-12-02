@@ -7,6 +7,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -110,12 +111,20 @@ class SiswaController extends Controller
             ? DB::table('ppdb_keluar')->where('id_pendaftaran', $ppdb->id_pendaftaran)->first()
             : null;
 
-        $dokumen = DB::table('dokumen_siswa')
-            ->where('id_siswa', $id)
-            ->where(function ($q) {
-                $q->whereNull('status_verifikasi')
-                    ->orWhere('status_verifikasi', '<>', 'ditolak');
-            })
+        $dokumenAktifTersedia = Schema::hasColumn('dokumen_siswa', 'is_aktif');
+        $dokumenQuery = DB::table('dokumen_siswa')
+            ->where('id_siswa', $id);
+
+        if ($dokumenAktifTersedia) {
+            $dokumenQuery->where('is_aktif', true);
+        } else {
+            $dokumenQuery->where(function ($query) {
+                $query->whereNull('status_verifikasi')
+                    ->orWhere('status_verifikasi', '!=', 'ditolak');
+            });
+        }
+
+        $dokumen = $dokumenQuery
             ->orderByDesc('diunggah_pada')
             ->get()
             ->map(function ($d) {
@@ -154,7 +163,8 @@ class SiswaController extends Controller
             'ppdbPrestasi',
             'ppdbBeasiswa',
             'ppdbKeluar',
-            'dokumen'
+            'dokumen',
+            'dokumenAktifTersedia'
         ));
     }
 

@@ -233,8 +233,6 @@
             <tbody>
                 @forelse ($dokumen as $item)
                     @php
-                        $namaBerkas = $item->nama_file_asli ?: basename((string) ($item->path_file ?? 'berkas'));
-                        $tipeBerkas = strtolower(pathinfo((string) ($item->path_file ?? ''), PATHINFO_EXTENSION)) === 'pdf' ? 'pdf' : 'gambar';
                         $urlPreview = route('siswa.dokumen.preview', ['idDokumen' => $item->id_dokumen]);
                         $urlUnduh = route('siswa.dokumen.preview', ['idDokumen' => $item->id_dokumen, 'download' => 1]);
                     @endphp
@@ -244,11 +242,10 @@
                         <td class="p-2.5">{{ $item->status_verifikasi ?? '-' }}</td>
                         <td class="p-2.5">{{ $item->diunggah_pada ?? '-' }}</td>
                         <td class="p-2.5">
-                            <button type="button"
-                                    class="text-xs font-semibold text-flame-dark hover:underline cursor-pointer"
-                                    @click='$dispatch("preview-berkas", { url: @json($urlPreview), unduhUrl: @json($urlUnduh), nama: @json($namaBerkas), jenis: @json($item->jenis_dokumen), tipe: @json($tipeBerkas) })'>
-                                Lihat
-                            </button>
+                            <div class="flex flex-wrap gap-2">
+                                <a href="{{ $urlPreview }}" target="_blank" rel="noopener" class="text-xs font-semibold text-flame-dark hover:underline">Lihat</a>
+                                <a href="{{ $urlUnduh }}" class="text-xs font-semibold text-mute hover:underline">Unduh</a>
+                            </div>
                         </td>
                     </tr>
                 @empty

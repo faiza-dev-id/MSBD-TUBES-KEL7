@@ -1,9 +1,15 @@
 @extends('layouts.app')
 @section('title', 'Dokumen Siswa')
 @section('heading', 'Dokumen siswa')
-@section('sub', ($nama ?? 'Siswa #' . $id) . ' · tambah, ganti, atau nonaktifkan dokumen.')
+@section('sub', ($nama ?? 'Siswa #' . $id) . ($activeStateAvailable ? ' · tambah, ganti, atau nonaktifkan dokumen.' : ' · lihat dan unduh dokumen.'))
 @section('content')
 <div class="mb-4"><a href="{{ route('tu.siswa.detail', $id) }}" class="text-sm font-semibold text-flame-dark hover:underline">Kembali ke detail siswa</a></div>
+
+@if (! $activeStateAvailable)
+    <div role="status" class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        Status aktif dokumen belum tersedia karena migrasi database belum diterapkan. Berkas yang ada tetap dapat dilihat dan diunduh, tetapi penambahan, penggantian, dan penonaktifan sementara dinonaktifkan.
+    </div>
+@endif
 
 <div class="grid items-start gap-4 lg:grid-cols-[1.3fr_1fr]">
     <div class="card">
@@ -17,26 +23,29 @@
                 <div class="min-w-0">
                     <b>{{ $d['jenis'] }}</b> <span class="text-mute">· {{ $d['format'] }}, {{ $d['ukuran'] }}</span>
                     <div class="text-xs text-mute">No. {{ $d['nomor'] }} · diunggah {{ $d['tgl'] }} · {{ $d['fisik'] ? 'fisik sudah diterima' : 'fisik belum diterima' }}</div>
+                    <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $d['is_aktif'] ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600' }}">
+                        {{ $d['is_aktif'] ? 'Aktif' : 'Nonaktif' }}
+                    </span>
                 </div>
                 @if (! empty($d['id_dokumen']))
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button"
-                                class="text-xs font-semibold text-flame-dark hover:underline cursor-pointer"
-                                @click='$dispatch("preview-berkas", { url: @json($urlPreview), unduhUrl: @json($urlUnduh), nama: @json($d["nama"] ?: "Berkas"), jenis: @json($d["jenis"]), tipe: @json($d["tipe"]) })'>
-                            Lihat
-                        </button>
-                        <form method="POST" action="{{ route('tu.siswa.dokumen.nonaktif', [$id, $d['id_dokumen']]) }}" data-konfirmasi="Nonaktifkan dokumen {{ $d['jenis'] }}?">
-                            @csrf @method('PATCH')
-                            <button class="btn btn-ghost !py-1.5 !text-bad">Nonaktifkan</button>
-                        </form>
+                        <a href="{{ $urlPreview }}" target="_blank" rel="noopener" class="text-xs font-semibold text-flame-dark hover:underline">Lihat</a>
+                        <a href="{{ $urlUnduh }}" class="text-xs font-semibold text-mute hover:underline">Unduh</a>
+                        @if ($activeStateAvailable && $d['is_aktif'])
+                            <form method="POST" action="{{ route('tu.siswa.dokumen.nonaktif', [$id, $d['id_dokumen']]) }}" data-konfirmasi="Nonaktifkan dokumen {{ $d['jenis'] }}?">
+                                @csrf @method('PATCH')
+                                <button class="btn btn-ghost !py-1.5 !text-bad">Nonaktifkan</button>
+                            </form>
+                        @endif
                     </div>
                 @endif
             </div>
         @empty
-            <p class="py-3 text-sm text-mute">Belum ada dokumen aktif. Dokumen yang dinonaktifkan tidak ditampilkan.</p>
+            <p class="py-3 text-sm text-mute">Belum ada dokumen tercatat.</p>
         @endforelse
     </div>
 
+    @if ($activeStateAvailable)
     <form class="card space-y-4" method="POST" action="{{ route('tu.siswa.dokumen.simpan', $id) }}" enctype="multipart/form-data" data-validasi>
         @csrf
         <h2 class="sec-title">Tambah atau ganti dokumen</h2>
@@ -96,5 +105,10 @@
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="ada_fisik" value="1" class="size-4 accent-flame"> Dokumen fisik sudah diterima sekolah</label>
         <button class="btn btn-flame w-full">Simpan dokumen</button>
     </form>
+    @else
+        <div class="card text-sm text-mute">
+            Formulir pengelolaan akan aktif setelah migrasi database selesai.
+        </div>
+    @endif
 </div>
 @endsection

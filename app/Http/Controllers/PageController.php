@@ -25,6 +25,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
@@ -1419,6 +1420,8 @@ class PageController extends Controller
 
     public function dokumenSiswa(int $id)
     {
+        $activeStateAvailable = Schema::hasColumn('dokumen_siswa', 'is_aktif');
+
         // Nama diambil dari database bila tersedia; kalau tidak, halaman tetap tampil dengan data contoh.
         try {
             $nama = DB::table('siswa')->where('id_siswa', $id)->value('nama_lengkap');
@@ -1428,13 +1431,9 @@ class PageController extends Controller
 
         $dokumen = DB::table('dokumen_siswa')
             ->where('id_siswa', $id)
-            ->where(function ($q) {
-                $q->whereNull('status_verifikasi')
-                    ->orWhere('status_verifikasi', '<>', 'ditolak');
-            })
             ->orderByDesc('diunggah_pada')
             ->get()
-            ->map(function ($d) {
+            ->map(function ($d) use ($activeStateAvailable) {
                 $path = $d->path_file;
                 $ext = strtoupper(pathinfo($path, PATHINFO_EXTENSION) ?: '-');
                 $ukuran = '-';
@@ -1463,6 +1462,9 @@ class PageController extends Controller
                 return [
                     'id_dokumen' => $d->id_dokumen,
                     'jenis' => $d->jenis_dokumen,
+                    'is_aktif' => $activeStateAvailable
+                        ? (bool) $d->is_aktif
+                        : $d->status_verifikasi !== 'ditolak',
                     'nama' => $d->nama_file_asli ?: basename((string) $path),
                     'nomor' => $nomor !== '' ? $nomor : '-',
                     'format' => $ext,
@@ -1485,6 +1487,7 @@ class PageController extends Controller
             'nama' => $nama,
             'dokumen' => $dokumen,
             'jenis' => $jenis,
+            'activeStateAvailable' => $activeStateAvailable,
         ]);
     }
 

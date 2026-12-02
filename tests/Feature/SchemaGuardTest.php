@@ -13,6 +13,8 @@ class SchemaGuardTest extends TestCase
         foreach (['pengguna', 'siswa', 'pendaftaran_ppdb'] as $table) {
             $this->assertStringContainsString('CREATE TABLE public.'.$table, $schema);
         }
+
+        $this->assertStringContainsString('is_aktif boolean DEFAULT true NOT NULL', $schema);
     }
 
     public function test_keanggotaan_kelas_allows_multiple_active_memberships_per_semester_and_tracks_statuses(): void

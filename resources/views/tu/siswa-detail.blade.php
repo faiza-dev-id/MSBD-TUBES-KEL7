@@ -19,6 +19,12 @@
         ->mapWithKeys(fn ($v, $k) => [ucfirst(str_replace('_', ' ', $k)) => \App\Support\Referensi\OpsiPpdb::label($k, $v)]);
 @endphp
 
+@if (! ($dokumenAktifTersedia ?? true))
+    <div role="status" class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        Data siswa tetap dapat diperiksa, tetapi pengelolaan status dokumen belum tersedia sampai migrasi database diterapkan.
+    </div>
+@endif
+
 <div class="grid items-start gap-4 lg:grid-cols-2">
     <div class="card">
         <h2 class="sec-title mb-3">Data induk</h2>
@@ -223,8 +229,6 @@
                 $diunggah = $d->diunggah_pada
                     ? \Illuminate\Support\Carbon::parse($d->diunggah_pada)->locale('id')->translatedFormat('d M Y')
                     : '-';
-                $namaBerkas = $d->nama_file_asli ?: basename((string) ($d->path_file ?? 'berkas'));
-                $tipeBerkas = strtolower(pathinfo((string) ($d->path_file ?? ''), PATHINFO_EXTENSION)) === 'pdf' ? 'pdf' : 'gambar';
                 $urlPreview = route('tu.dokumen.preview', ['idDokumen' => $d->id_dokumen]);
                 $urlUnduh = route('tu.dokumen.preview', ['idDokumen' => $d->id_dokumen, 'download' => 1]);
             @endphp
@@ -239,12 +243,9 @@
                     · {{ $fisik ? 'fisik sudah diterima' : 'fisik belum diterima' }}
                 </div>
                 @if (!empty($d->id_dokumen))
-                    <div class="mt-2">
-                        <button type="button"
-                                class="text-xs font-semibold text-flame-dark hover:underline cursor-pointer"
-                                @click='$dispatch("preview-berkas", { url: @json($urlPreview), unduhUrl: @json($urlUnduh), nama: @json($namaBerkas), jenis: @json($d->jenis_dokumen ?? "Dokumen"), tipe: @json($tipeBerkas) })'>
-                            Lihat berkas
-                        </button>
+                    <div class="mt-2 flex flex-wrap gap-3 text-xs font-semibold">
+                        <a href="{{ $urlPreview }}" target="_blank" rel="noopener" class="text-flame-dark hover:underline">Lihat berkas</a>
+                        <a href="{{ $urlUnduh }}" class="text-mute hover:underline">Unduh</a>
                     </div>
                 @endif
             </div>

@@ -295,6 +295,7 @@ class PpdbFormulirFeatureTest extends TestCase
             $table->string('path_file', 500)->nullable();
             $table->string('status_verifikasi', 30)->default('menunggu');
             $table->text('catatan')->nullable();
+            $table->boolean('is_aktif')->default(true);
             $table->timestamp('diunggah_pada')->nullable();
         });
     }
@@ -587,7 +588,7 @@ class PpdbFormulirFeatureTest extends TestCase
             'nisn' => '1234567890',
             'diajukan_pada' => now(),
         ]);
-        DB::table('dokumen_siswa')->insert([
+        $idDokumen = DB::table('dokumen_siswa')->insertGetId([
             'id_pendaftaran' => $idPendaftaran,
             'jenis_dokumen' => 'Akta Kelahiran',
             'nama_file_asli' => 'akta.pdf',
@@ -605,7 +606,10 @@ class PpdbFormulirFeatureTest extends TestCase
             ->assertSee('name="id_dokumen_perbaikan"', false)
             ->assertSee('Dokumen yang perlu diperbaiki (opsional)')
             ->assertDontSee('name="lolos[]"', false)
-            ->assertDontSee('name="hasil" value="tolak"', false);
+            ->assertDontSee('name="hasil" value="tolak"', false)
+            ->assertSee('href="'.route('tu.dokumen.preview', ['idDokumen' => $idDokumen]).'"', false)
+            ->assertSee('target="_blank" rel="noopener"', false)
+            ->assertSee('href="'.route('tu.dokumen.preview', ['idDokumen' => $idDokumen, 'download' => 1]).'"', false);
     }
 
     public function test_tu_dapat_mengembalikan_hanya_dokumen_terpilih_dengan_alasan_dan_catatan(): void

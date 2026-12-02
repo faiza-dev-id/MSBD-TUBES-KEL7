@@ -836,6 +836,7 @@ CREATE TABLE public.dokumen_siswa (
     jenis_dokumen character varying(80) NOT NULL,
     nama_file_asli character varying(255) NOT NULL,
     path_file character varying(500) NOT NULL,
+    is_aktif boolean DEFAULT true NOT NULL,
     status_verifikasi character varying(30) DEFAULT 'menunggu'::character varying NOT NULL,
     catatan text,
     diunggah_pada timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,

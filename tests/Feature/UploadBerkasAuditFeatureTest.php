@@ -284,6 +284,7 @@ class UploadBerkasAuditFeatureTest extends TestCase
             $table->string('path_file', 500)->nullable();
             $table->string('status_verifikasi', 30)->default('menunggu');
             $table->text('catatan')->nullable();
+            $table->boolean('is_aktif')->default(true);
             $table->timestamp('diunggah_pada')->nullable();
         });
     }
@@ -765,7 +766,7 @@ class UploadBerkasAuditFeatureTest extends TestCase
         ]);
     }
 
-    public function test_dokumen_nonaktif_mengubah_status_verifikasi_dan_menyimpan_catatan(): void
+    public function test_dokumen_nonaktif_tetap_tersimpan_dan_tidak_mengubah_status_verifikasi(): void
     {
         DB::table('dokumen_siswa')->insert([
             'id_siswa' => 1,
@@ -780,8 +781,50 @@ class UploadBerkasAuditFeatureTest extends TestCase
         $response = (new AksiFormController)->dokumenNonaktif(1, 1);
 
         $this->assertTrue($response->isRedirect());
-        $this->assertDatabaseHas('dokumen_siswa', ['id_dokumen' => 1, 'status_verifikasi' => 'ditolak']);
-        $this->assertNotNull(DB::table('dokumen_siswa')->where('id_dokumen', 1)->value('catatan'));
+        $this->assertDatabaseHas('dokumen_siswa', [
+            'id_dokumen' => 1,
+            'status_verifikasi' => 'menunggu',
+            'is_aktif' => false,
+        ]);
+        $this->assertDatabaseCount('dokumen_siswa', 1);
+    }
+
+    public function test_penggantian_dokumen_menyimpan_versi_lama_sebagai_nonaktif(): void
+    {
+        $oldPath = 'dokumen-siswa/akta-lama.pdf';
+        Storage::disk('private')->put($oldPath, '%PDF-old');
+        DB::table('dokumen_siswa')->insert([
+            'id_siswa' => 1,
+            'jenis_dokumen' => 'Akta Kelahiran',
+            'nama_file_asli' => 'akta-lama.pdf',
+            'path_file' => $oldPath,
+            'status_verifikasi' => 'valid',
+            'is_aktif' => true,
+            'diunggah_pada' => now(),
+        ]);
+
+        $this->withoutMiddleware([ValidateCsrfToken::class])
+            ->withSession(['id_pengguna' => 10, 'role' => 'tu'])
+            ->post('/tu/siswa/1/dokumen', [
+                'id_siswa' => '1',
+                'id_jenis_dokumen' => 'Akta Kelahiran',
+                'nomor_dokumen' => 'AK-2026-002',
+                'berkas' => $this->validUploadFixture('akta-baru.pdf', 'pdf'),
+            ])
+            ->assertRedirect('/tu/siswa/1/dokumen');
+
+        $dokumen = DB::table('dokumen_siswa')
+            ->where('id_siswa', 1)
+            ->orderBy('id_dokumen')
+            ->get();
+
+        $this->assertCount(2, $dokumen);
+        $this->assertFalse((bool) $dokumen[0]->is_aktif);
+        $this->assertSame('valid', $dokumen[0]->status_verifikasi);
+        $this->assertTrue((bool) $dokumen[1]->is_aktif);
+        $this->assertSame('menunggu', $dokumen[1]->status_verifikasi);
+        $this->assertTrue(Storage::disk('private')->exists($oldPath));
+        $this->assertTrue(Storage::disk('private')->exists($dokumen[1]->path_file));
     }
 
     public function test_reupload_status_perbaikan_mengarahkan_pendaftar_ke_formulir(): void
@@ -863,8 +906,19 @@ class UploadBerkasAuditFeatureTest extends TestCase
             ->patch('/tu/siswa/1/dokumen/1')
             ->assertRedirect('/tu/siswa/1/dokumen');
 
-        $this->assertDatabaseHas('dokumen_siswa', ['id_dokumen' => 1, 'status_verifikasi' => 'ditolak']);
-        $this->assertNotNull(DB::table('dokumen_siswa')->where('id_dokumen', 1)->value('catatan'));
+        $this->assertDatabaseHas('dokumen_siswa', [
+            'id_dokumen' => 1,
+            'status_verifikasi' => 'menunggu',
+            'is_aktif' => false,
+        ]);
+        $this->assertDatabaseCount('dokumen_siswa', 1);
+
+        $this->withoutVite()
+            ->withSession(['id_pengguna' => 10, 'role' => 'tu'])
+            ->get('/tu/siswa/1/dokumen')
+            ->assertOk()
+            ->assertSee('Akta Kelahiran')
+            ->assertSee('Nonaktif');
     }
 
     public function test_dokumen_siswa_lain_dan_route_tu_ditolak_oleh_middleware_role(): void
@@ -1069,6 +1123,20 @@ class UploadBerkasAuditFeatureTest extends TestCase
             ->get('/tu/dokumen/'.$dokumenId)
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
+
+        $this->assertStringStartsWith(
+            'inline;',
+            $this->withSession(['id_pengguna' => 10, 'role' => 'tu'])
+                ->get('/tu/dokumen/'.$dokumenId)
+                ->headers->get('Content-Disposition')
+        );
+
+        $this->assertStringStartsWith(
+            'attachment;',
+            $this->withSession(['id_pengguna' => 10, 'role' => 'tu'])
+                ->get('/tu/dokumen/'.$dokumenId.'?download=1')
+                ->headers->get('Content-Disposition')
+        );
 
         $this->withoutMiddleware([ValidateCsrfToken::class])
             ->withSession(['id_pengguna' => 10, 'role' => 'tu'])

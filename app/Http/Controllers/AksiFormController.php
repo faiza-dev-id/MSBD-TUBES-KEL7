@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -1949,6 +1950,10 @@ class AksiFormController extends Controller
 
     public function dokumenSimpan(Request $request, int $id, PengaturanService $pengaturan)
     {
+        if (! Schema::hasColumn('dokumen_siswa', 'is_aktif')) {
+            return $this->gagal('Pengelolaan dokumen belum dapat digunakan karena migrasi status aktif dokumen belum diterapkan.');
+        }
+
         $maksMb = max(1, (int) ($pengaturan->nilai('ukuran_berkas_mb') ?: 2));
         $maksKb = $maksMb * 1024;
 
@@ -1982,23 +1987,46 @@ class AksiFormController extends Controller
 
         $catatan = trim(($data['nomor_dokumen'] ?? '').($request->boolean('ada_fisik') ? ' · fisik sudah diterima' : ''));
 
-        DB::table('dokumen_siswa')->insert([
-            'id_siswa' => $id,
-            'jenis_dokumen' => $data['id_jenis_dokumen'],
-            'nama_file_asli' => $file->getClientOriginalName(),
-            'path_file' => $path,
-            'status_verifikasi' => 'menunggu',
-            'catatan' => $catatan !== '' ? $catatan : null,
-            'diunggah_pada' => now(),
-        ]);
+        try {
+            DB::transaction(function () use ($id, $data, $file, $path, $catatan) {
+                DB::table('dokumen_siswa')
+                    ->where('id_siswa', $id)
+                    ->where('jenis_dokumen', $data['id_jenis_dokumen'])
+                    ->where('is_aktif', true)
+                    ->update(['is_aktif' => false]);
+
+                DB::table('dokumen_siswa')->insert([
+                    'id_siswa' => $id,
+                    'jenis_dokumen' => $data['id_jenis_dokumen'],
+                    'nama_file_asli' => $file->getClientOriginalName(),
+                    'path_file' => $path,
+                    'status_verifikasi' => 'menunggu',
+                    'catatan' => $catatan !== '' ? $catatan : null,
+                    'is_aktif' => true,
+                    'diunggah_pada' => now(),
+                ]);
+            });
+        } catch (\Throwable $exception) {
+            try {
+                Storage::disk('private')->delete($path);
+            } catch (\Throwable $cleanupException) {
+                report($cleanupException);
+            }
+
+            throw $exception;
+        }
 
         return redirect()
             ->route('tu.siswa.dokumen', $id)
-            ->with('success', 'Dokumen berhasil diunggah.');
+            ->with('success', 'Dokumen berhasil disimpan. Versi sebelumnya tetap tersimpan sebagai nonaktif.');
     }
 
     public function dokumenNonaktif(int $id, int $idDokumen)
     {
+        if (! Schema::hasColumn('dokumen_siswa', 'is_aktif')) {
+            return $this->gagal('Pengelolaan dokumen belum dapat digunakan karena migrasi status aktif dokumen belum diterapkan.');
+        }
+
         $dokumen = DB::table('dokumen_siswa')
             ->where('id_dokumen', $idDokumen)
             ->where('id_siswa', $id)
@@ -2008,20 +2036,23 @@ class AksiFormController extends Controller
             return $this->gagal('Dokumen tidak ditemukan. Dokumen contoh pada tampilan tidak dapat dinonaktifkan.');
         }
 
-        $catatan = trim(($dokumen->catatan ? $dokumen->catatan.' — ' : '').'Dinonaktifkan oleh Tata Usaha');
+        if (! $dokumen->is_aktif) {
+            return redirect()
+                ->route('tu.siswa.dokumen', $id)
+                ->with('success', 'Dokumen sudah nonaktif.');
+        }
 
-        DB::transaction(function () use ($id, $dokumen, $idDokumen, $catatan) {
+        DB::transaction(function () use ($id, $dokumen, $idDokumen) {
             DB::table('dokumen_siswa')
                 ->where('id_dokumen', $idDokumen)
                 ->update([
-                    'status_verifikasi' => 'ditolak',
-                    'catatan' => $catatan,
+                    'is_aktif' => false,
                 ]);
 
             $idPengguna = DB::table('siswa')->where('id_siswa', $id)->value('id_pengguna');
             if ($idPengguna) {
-                $judul = 'Berkas ditolak';
-                $pesan = 'Dokumen "'.($dokumen->jenis_dokumen ?? 'Berkas').'" ditolak oleh Tata Usaha. Periksa catatan dan siapkan perbaikan jika diminta.';
+                $judul = 'Dokumen dinonaktifkan';
+                $pesan = 'Dokumen "'.($dokumen->jenis_dokumen ?? 'Berkas').'" dinonaktifkan oleh Tata Usaha.';
                 $sudahAda = DB::table('notifikasi')
                     ->where('id_pengguna', $idPengguna)
                     ->where('judul', $judul)
@@ -2041,7 +2072,7 @@ class AksiFormController extends Controller
 
         return redirect()
             ->route('tu.siswa.dokumen', $id)
-            ->with('success', 'Dokumen berhasil dinonaktifkan.');
+            ->with('success', 'Dokumen berhasil dinonaktifkan dan tetap tersimpan.');
     }
     /* ================= PPDB PUBLIK ================= */
 

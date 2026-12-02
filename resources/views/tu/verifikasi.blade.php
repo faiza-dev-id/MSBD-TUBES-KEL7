@@ -165,11 +165,10 @@
                         <div class="text-xs text-mute">{{ $b['nama'] }} · {{ $b['tgl'] }}</div>
                     </div>
                     @if (!empty($b['url']))
-                        <button type="button"
-                                class="text-sm font-semibold text-flame-dark hover:underline cursor-pointer"
-                                @click='$dispatch("preview-berkas", { url: @json($b["url"]), unduhUrl: @json($b["unduhUrl"]), nama: @json($b["nama"] ?: "Berkas"), jenis: @json($b["jenis"]), tipe: @json($b["tipe"]) })'>
-                            Lihat berkas
-                        </button>
+                        <div class="flex flex-wrap gap-3 text-sm font-semibold">
+                            <a href="{{ $b['url'] }}" target="_blank" rel="noopener" class="text-flame-dark hover:underline">Lihat berkas</a>
+                            <a href="{{ $b['unduhUrl'] }}" class="text-mute hover:underline">Unduh</a>
+                        </div>
                     @else
                         <span class="text-sm text-mute">Berkas tidak tersedia</span>
                     @endif

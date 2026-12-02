@@ -541,6 +541,8 @@ class KelasKenaikanKelasFeatureTest extends TestCase
 
     public function test_halaman_kenaikan_menjelaskan_prasyarat_kelas_dan_menonaktifkan_proses(): void
     {
+        $this->withoutVite();
+
         $this->seedYear(2024, '2024/2025', '2024-07-01', '2025-06-30');
         $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
 

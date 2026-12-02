@@ -14,7 +14,7 @@ REVOKE ALL (alamat, id_siswa, kecamatan, kelurahan, kode_pos, kota, provinsi, rt
 REVOKE ALL (id_sesi, id_siswa, id_status_hadir, keterangan) ON TABLE public.detail_absensi FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (id_detail_pengajuan, id_pengajuan, nama_field, nilai_baru, nilai_lama) ON TABLE public.detail_pengajuan FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (id_mapel, id_predikat, id_rapor, nilai_akhir) ON TABLE public.detail_rapor FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
-REVOKE ALL (catatan, diunggah_pada, id_pendaftaran, id_siswa, jenis_dokumen, nama_file_asli, status_verifikasi) ON TABLE public.dokumen_siswa FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
+REVOKE ALL (catatan, diunggah_pada, id_pendaftaran, id_siswa, is_aktif, jenis_dokumen, nama_file_asli, status_verifikasi) ON TABLE public.dokumen_siswa FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (id_guru, id_pengguna, is_aktif, nama_guru, nip, no_telepon) ON TABLE public.guru FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (hari, id_guru, id_kelas, id_mata_pelajaran, id_semester, jam_mulai, jam_selesai, ruang) ON TABLE public.jadwal_pelajaran FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (id_kelas, id_semester, id_siswa, status, tanggal_mulai, tanggal_selesai) ON TABLE public.keanggotaan_kelas FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
@@ -72,6 +72,7 @@ ALTER PROCEDURE public.sp_setujui_pengajuan(bigint,bigint,text) OWNER TO app_own
 GRANT EXECUTE ON PROCEDURE public.sp_setujui_pengajuan(bigint,bigint,text) TO role_wali_kelas;
 GRANT SELECT, USAGE ON ALL SEQUENCES IN SCHEMA public TO app_owner;
 GRANT USAGE ON SEQUENCE public.dokumen_siswa_id_dokumen_seq TO app_login;
+GRANT USAGE ON SEQUENCE public.dokumen_siswa_id_dokumen_seq TO role_tu;
 GRANT SELECT, USAGE ON SEQUENCE public.failed_jobs_id_seq TO app_login;
 GRANT USAGE ON SEQUENCE public.guru_id_guru_seq TO role_kepsek;
 GRANT SELECT, USAGE ON SEQUENCE public.jobs_id_seq TO app_login;
@@ -111,7 +112,8 @@ GRANT SELECT (id_rapor, id_mapel, nilai_akhir) ON TABLE public.detail_rapor TO r
 GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public.dokumen_siswa TO app_login;
 GRANT SELECT (id_siswa, id_pendaftaran, jenis_dokumen, nama_file_asli, status_verifikasi, catatan, diunggah_pada) ON TABLE public.dokumen_siswa TO role_siswa;
 GRANT SELECT ON TABLE public.dokumen_siswa TO role_tu;
-GRANT UPDATE (catatan, id_siswa, status_verifikasi) ON TABLE public.dokumen_siswa TO role_tu;
+GRANT INSERT (id_siswa, jenis_dokumen, nama_file_asli, path_file, status_verifikasi, catatan, is_aktif, diunggah_pada) ON TABLE public.dokumen_siswa TO role_tu;
+GRANT UPDATE (catatan, id_siswa, is_aktif, status_verifikasi) ON TABLE public.dokumen_siswa TO role_tu;
 GRANT SELECT (id_pengguna, nama_guru) ON TABLE public.guru TO app_login;
 GRANT SELECT (id_guru, id_pengguna, nama_guru, nip, no_telepon, is_aktif) ON TABLE public.guru TO role_kepsek;
 GRANT INSERT (id_pengguna, nama_guru, nip, no_telepon, is_aktif) ON TABLE public.guru TO role_kepsek;

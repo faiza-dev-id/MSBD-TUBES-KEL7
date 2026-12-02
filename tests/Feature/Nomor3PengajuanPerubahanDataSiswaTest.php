@@ -237,6 +237,7 @@ class Nomor3PengajuanPerubahanDataSiswaTest extends TestCase
             $table->string('nama_file_asli')->nullable();
             $table->string('status_verifikasi')->nullable();
             $table->text('catatan')->nullable();
+            $table->boolean('is_aktif')->default(true);
             $table->timestamp('diunggah_pada')->nullable();
         });
         Schema::create('pendaftaran_ppdb', function (Blueprint $table) {

@@ -45,16 +45,15 @@
                             <div class="rounded-md bg-ok/10 p-3"><div class="mb-1 text-xs text-mute">Data baru</div>{{ $detail['baru'] ?? '-' }}</div>
                             @if ($detail['bukti'])
                                 @php
-                                    $namaBukti = basename((string) $detail['bukti']);
-                                    $tipeBukti = strtolower(pathinfo((string) $detail['bukti'], PATHINFO_EXTENSION)) === 'pdf' ? 'pdf' : 'gambar';
                                     $urlBukti = route('guru.pengajuan.bukti', ['id' => $p['id'], 'idDetail' => $detail['id']]);
                                     $urlUnduhBukti = route('guru.pengajuan.bukti', ['id' => $p['id'], 'idDetail' => $detail['id'], 'download' => 1]);
                                 @endphp
-                                <button type="button"
-                                        class="text-sm font-semibold text-flame hover:underline sm:col-span-2 cursor-pointer"
-                                        @click='$dispatch("preview-berkas", { url: @json($urlBukti), unduhUrl: @json($urlUnduhBukti), nama: @json($namaBukti), jenis: @json($detail["field"] ?: "Bukti pendukung"), tipe: @json($tipeBukti) })'>
-                                    Lihat bukti pendukung
-                                </button>
+                                <div class="flex flex-wrap gap-3 text-sm font-semibold sm:col-span-2">
+                                    <a href="{{ $urlBukti }}" target="_blank" rel="noopener" class="text-flame hover:underline">
+                                        Lihat bukti pendukung
+                                    </a>
+                                    <a href="{{ $urlUnduhBukti }}" class="text-mute hover:underline">Unduh</a>
+                                </div>
                             @endif
                         </div>
                     @endforeach
