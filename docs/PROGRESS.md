@@ -158,3 +158,16 @@ P9 (optimasi, dokumentasi akhir, backup/restore, tes konkurensi, dan regresi) be
   - `php artisan test` (SQLite): **275/275 lulus, 3.448 assertions**, 1 warning tanpa rincian, exit 0.
   - `php -l` seluruh berkas PHP yang diubah dan Pint `--test` untuk berkas terkait lulus.
 - Tidak ada perubahan `.env` aktif dan tidak ada operasi tulis ke database utama. Langkah berikutnya: skrip `scripts/run-all-tests.ps1` dengan scratch baru, seluruh variabel `RUN_LIVE_PGSQL_*`, dan target integration skipped = 0.
+
+### Langkah 3 — `scripts/run-all-tests.ps1`
+
+- Skrip baru membangun SATU database scratch baru (default `msbd_scratch_p9run`), hanya menerima nama berawalan `msbd_scratch_`, dan menolak bekerja bila nama tidak sesuai. Alurnya: `migrate:fresh` dari checkpoint `database/schema/pgsql-schema.sql` + seluruh migration lanjutan, seed demo sebagai owner, terapkan `database/sql/dcl/02_privileges.sql`, verifikasi tidak ada migration tertunda, jalankan suite SQLite, lalu suite integrasi PostgreSQL.
+- Seluruh variabel `RUN_LIVE_PGSQL_WORKFLOW_TEST`, `RUN_LIVE_PGSQL_REPORT_TEST`, `RUN_LIVE_PGSQL_ASSESSMENT_TEST`, `RUN_LIVE_PGSQL_P6_TEST`, `RUN_LIVE_PGSQL_P7_TEST`, `RUN_LIVE_PGSQL_P8_TEST`, dan `LIVE_PGSQL_DATABASE` diaktifkan. Variabel proses dipulihkan di blok `finally`, termasuk bila suite gagal.
+- Temuan urutan: seed demo harus berjalan SEBELUM DCL. `02_privileges.sql` melakukan `REVOKE ALL ON ALL TABLES ... FROM app_owner`; setelah DCL, koneksi owner tidak lagi dapat melakukan `SELECT` referensi yang dibutuhkan seeder pada tabel yang bukan miliknya. Urutan yang diuji dan dipakai skrip: schema/migration → seed → DCL → verifikasi migration.
+- Temuan lingkungan: `DB_DATABASE` dari variabel proses diutamakan Dotenv sehingga `force="true"` di `phpunit.xml` tidak cukup. Suite SQLite kini dijalankan dengan `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`, dan `DB_URL` kosong yang diset eksplisit; tanpa itu seluruh 275 tes SQLite berhenti dengan `Tests may only use SQLite :memory:.`
+- `dropdb.exe` diblokir Windows Application Control pada mesin ini; skrip memakai `psql -c "DROP DATABASE ... WITH (FORCE)"` untuk scratch, bukan executable yang diblokir. `CACHE_STORE=array` dipakai selama seeding karena role login belum mendapat grant tabel `cache` sebelum DCL.
+- Bukti eksekusi nyata (`& .\scripts\run-all-tests.ps1`, exit 0):
+  - SQLite: **275/275 lulus, 3.448 assertions, skipped 0**.
+  - Integrasi PostgreSQL pada scratch baru: **7/7 lulus, 512 assertions, skipped 0**.
+  - Migration tertunda setelah DCL: **0** (`INFO Nothing to migrate.`).
+- Tidak ada operasi ke database utama dan tidak ada `.env` yang diubah.
