@@ -100,7 +100,7 @@ it('creates idempotent demo accounts and links the student account to its studen
     $this->assertDatabaseHas('pengguna', ['username' => 'demo_kepsek', 'id_role' => 3, 'is_aktif' => true]);
     $this->assertDatabaseHas('pengguna', ['username' => 'demo_wali_kelas', 'id_role' => 4, 'is_aktif' => true]);
     $this->assertDatabaseHas('pengguna_role', ['id_pengguna' => DB::table('pengguna')->where('username', 'demo_kepsek')->value('id_pengguna'), 'id_role' => 9, 'sumber' => 'manual']);
-    $this->assertDatabaseHas('staf', ['nama_staf' => 'Kepala Sekolah Demo', 'jabatan' => 'Kepala Sekolah']);
+    $this->assertDatabaseHas('staf', ['nama_staf' => 'Drs. Kusno', 'jabatan' => 'Kepala Sekolah']);
     $this->assertDatabaseHas('siswa', [
         'id_pengguna' => $studentUser->id_pengguna,
         'id_status_siswa' => 1,

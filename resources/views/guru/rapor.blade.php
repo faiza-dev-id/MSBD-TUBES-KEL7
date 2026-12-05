@@ -161,24 +161,7 @@
                 </p>
                 <div class="flex items-center gap-3">
                     <button type="submit" form="form-simpan-nilai" class="btn btn-flame">Simpan nilai</button>
-                    @if ($idRaporSiapDikunci)
-                        <form
-                            class="inline"
-                            method="POST"
-                            action="{{ route('guru.rapor.finalisasi') }}"
-                            data-validasi
-                            data-konfirmasi="Kunci {{ count($idRaporSiapDikunci) }} rapor yang sudah terisi? Nilai yang dikunci tidak dapat diubah lagi."
-                        >
-                            @csrf
-                            <input type="hidden" name="id_mapel" value="{{ $idMapel }}">
-                            @foreach ($idRaporSiapDikunci as $idRapor)
-                                <input type="hidden" name="id_rapor[]" value="{{ $idRapor }}">
-                            @endforeach
-                            <button class="btn bg-ok hover:bg-ok/90">Kunci rapor</button>
-                        </form>
-                    @else
-                        <button type="button" class="btn !bg-ok/40 !text-white cursor-not-allowed" disabled>Kunci rapor</button>
-                    @endif
+                    <a href="{{ route('wali.rapor.alur') }}" class="btn bg-ok hover:bg-ok/90">Alur finalisasi</a>
                 </div>
             </div>
         </section>

@@ -14,6 +14,7 @@ use App\Services\RaporService;
 use App\Support\MapelNonAkademik;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class AksiFormController extends Controller
@@ -77,6 +78,12 @@ class AksiFormController extends Controller
 
     public function raporSimpan(SaveReportRequest $request)
     {
+        if (Schema::hasColumn('rapor', 'id_periode_penilaian')) {
+            return redirect()
+                ->route('wali.rapor.alur')
+                ->with('warning', 'Pengisian nilai mata pelajaran dilakukan oleh guru mata pelajaran.');
+        }
+
         $nilaiInput = $request->input('nilai');
         $nilaiMassal = is_array($nilaiInput)
             && collect($nilaiInput)->contains(fn ($baris) => is_array($baris));
@@ -242,6 +249,12 @@ class AksiFormController extends Controller
 
     public function raporFinalisasi(FinalizeReportsRequest $request)
     {
+        if (Schema::hasColumn('rapor', 'id_periode_penilaian')) {
+            return redirect()
+                ->route('wali.rapor.alur')
+                ->with('warning', 'Finalisasi rapor dilakukan melalui alur rapor P6.');
+        }
+
         $data = $request->validated();
 
         $daftarIdRapor = collect(is_array($data['id_rapor']) ? $data['id_rapor'] : [$data['id_rapor']])

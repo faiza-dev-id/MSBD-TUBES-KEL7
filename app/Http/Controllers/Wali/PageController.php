@@ -336,6 +336,10 @@ class PageController extends Controller
     /** Rapor seluruh siswa di kelas yang diwalikan (nilai diisi sekaligus per mata pelajaran). */
     public function guruRapor(Request $request)
     {
+        if (Schema::hasColumn('rapor', 'id_periode_penilaian')) {
+            return redirect()->route('wali.rapor.alur');
+        }
+
         $guru = $this->guruSesi();
         $semester = $this->semesterAktif();
         $kelasWali = ($guru && $semester) ? $this->kelasWali((int) $guru->id_guru, (int) $semester->id_semester) : [];

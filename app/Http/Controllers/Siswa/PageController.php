@@ -325,7 +325,11 @@ class PageController extends Controller
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
             ->leftJoin('kelas as k', 'k.id_kelas', '=', 'kk.id_kelas')
             ->where('kk.id_siswa', $siswa->id_siswa)
-            ->where('r.status_rapor', 'final')
+            ->when(
+                Schema::hasColumn('rapor', 'status'),
+                fn ($query) => $query->where('r.status', 'dirilis'),
+                fn ($query) => $query->where('r.status_rapor', 'final')
+            )
             ->orderByDesc('sm.tanggal_mulai')
             ->orderByDesc('r.tgl_dibuat')
             ->get([

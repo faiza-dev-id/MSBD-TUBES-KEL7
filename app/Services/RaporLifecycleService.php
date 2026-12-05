@@ -1,0 +1,303 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use JsonException;
+use RuntimeException;
+use Throwable;
+
+class RaporLifecycleService
+{
+    public function __construct(private readonly TandaTanganService $tandaTangan)
+    {
+    }
+
+    public function generate(int $idKelas, int $idPeriode): void
+    {
+        DB::transaction(function () use ($idKelas, $idPeriode): void {
+            DB::statement('CALL public.sp_generate_rapor(?, ?)', [$idKelas, $idPeriode]);
+        });
+    }
+
+    public function finalize(int $idKelas, int $idPeriode, int $idPengguna): int
+    {
+        $paths = [];
+
+        try {
+            return DB::transaction(function () use ($idKelas, $idPeriode, $idPengguna, &$paths): int {
+                $signature = $this->activeSignature($idPengguna);
+                $waliName = DB::table('guru')
+                    ->where('id_pengguna', $idPengguna)
+                    ->where('is_aktif', true)
+                    ->value('nama_guru');
+
+                if (! is_string($waliName) || trim($waliName) === '') {
+                    throw new RuntimeException('Nama wali kelas aktif tidak ditemukan.');
+                }
+
+                $reportIds = DB::table('rapor as r')
+                    ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+                    ->where('kk.id_kelas', $idKelas)
+                    ->where('r.id_periode_penilaian', $idPeriode)
+                    ->where('r.status', 'draf')
+                    ->orderBy('r.id_rapor')
+                    ->pluck('r.id_rapor')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->all();
+
+                if ($reportIds === []) {
+                    throw new RuntimeException('Tidak ada rapor draf yang dapat difinalisasi.');
+                }
+
+                foreach ($reportIds as $idRapor) {
+                    $paths[] = $this->addDocumentSignature(
+                        $idRapor,
+                        $idPengguna,
+                        'wali_kelas',
+                        $waliName,
+                        'Wali Kelas',
+                        $signature->path_berkas
+                    );
+                }
+
+                DB::statement(
+                    'CALL public.sp_finalisasi_rapor(?, ?, ?)',
+                    [$idKelas, $idPeriode, $idPengguna]
+                );
+
+                foreach ($reportIds as $idRapor) {
+                    $hash = $this->contentHash($idRapor);
+                    DB::statement(
+                        'CALL public.sp_simpan_hash_rapor(?, ?, ?)',
+                        [$idRapor, $hash, $idPengguna]
+                    );
+                }
+
+                return count($reportIds);
+            });
+        } catch (Throwable $exception) {
+            $this->removeUncommittedCopies($paths);
+            throw $exception;
+        }
+    }
+
+    public function submit(int $idKelas, int $idPeriode, int $idPengguna): void
+    {
+        DB::transaction(function () use ($idKelas, $idPeriode, $idPengguna): void {
+            DB::statement(
+                'CALL public.sp_ajukan_rapor(?, ?, ?)',
+                [$idKelas, $idPeriode, $idPengguna]
+            );
+        });
+    }
+
+    public function approve(int $idKelas, int $idPeriode, int $idPengguna): int
+    {
+        $paths = [];
+
+        try {
+            return DB::transaction(function () use ($idKelas, $idPeriode, $idPengguna, &$paths): int {
+                $signature = $this->activeSignature($idPengguna);
+                $principalName = DB::table('staf')
+                    ->where('id_pengguna', $idPengguna)
+                    ->where('is_aktif', true)
+                    ->value('nama_staf');
+
+                if (! is_string($principalName) || trim($principalName) === '') {
+                    throw new RuntimeException('Nama Kepala Sekolah aktif tidak ditemukan.');
+                }
+
+                $reportIds = DB::table('rapor as r')
+                    ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+                    ->where('kk.id_kelas', $idKelas)
+                    ->where('r.id_periode_penilaian', $idPeriode)
+                    ->where('r.status', 'diajukan')
+                    ->orderBy('r.id_rapor')
+                    ->pluck('r.id_rapor')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->all();
+
+                if ($reportIds === []) {
+                    throw new RuntimeException('Tidak ada rapor yang diajukan untuk disahkan.');
+                }
+
+                $hashes = [];
+                foreach ($reportIds as $idRapor) {
+                    $paths[] = $this->addDocumentSignature(
+                        $idRapor,
+                        $idPengguna,
+                        'kepsek',
+                        $principalName,
+                        'Kepala Sekolah',
+                        $signature->path_berkas
+                    );
+                    $hashes[$idRapor] = $this->contentHash($idRapor);
+                    DB::statement(
+                        'CALL public.sp_simpan_hash_rapor(?, ?, ?)',
+                        [$idRapor, $hashes[$idRapor], $idPengguna]
+                    );
+                    DB::select(
+                        "SELECT set_config(?, ?, true)",
+                        ['app.rapor_hash_'.$idRapor, $hashes[$idRapor]]
+                    );
+                }
+
+                DB::statement(
+                    'CALL public.sp_sahkan_rapor(?, ?, ?)',
+                    [$idKelas, $idPeriode, $idPengguna]
+                );
+
+                return count($reportIds);
+            });
+        } catch (Throwable $exception) {
+            $this->removeUncommittedCopies($paths);
+            throw $exception;
+        }
+    }
+
+    public function release(int $idKelas, int $idPeriode, int $idPengguna): void
+    {
+        DB::transaction(function () use ($idKelas, $idPeriode, $idPengguna): void {
+            DB::statement(
+                'CALL public.sp_rilis_rapor(?, ?, ?)',
+                [$idKelas, $idPeriode, $idPengguna]
+            );
+        });
+    }
+
+    public function reopen(int $idKelas, int $idPeriode, string $alasan, int $idPengguna): void
+    {
+        DB::transaction(function () use ($idKelas, $idPeriode, $alasan, $idPengguna): void {
+            DB::statement(
+                'CALL public.sp_buka_kembali_rapor(?, ?, ?, ?)',
+                [$idKelas, $idPeriode, $alasan, $idPengguna]
+            );
+        });
+    }
+
+    public function content(int $idRapor): array
+    {
+        $result = DB::selectOne(
+            'SELECT public.fn_konten_kanonik_rapor(?) AS konten',
+            [$idRapor]
+        );
+
+        if (! $result || $result->konten === null) {
+            throw new RuntimeException('Rapor tidak ditemukan atau tidak dapat dilihat oleh pengguna ini.');
+        }
+
+        try {
+            $content = is_array($result->konten)
+                ? $result->konten
+                : json_decode($result->konten, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new RuntimeException('Konten rapor tidak dapat dibaca.', previous: $exception);
+        }
+
+        if (! is_array($content)) {
+            throw new RuntimeException('Konten rapor tidak valid.');
+        }
+
+        return $content;
+    }
+
+    public function contentHash(int $idRapor): string
+    {
+        $content = $this->content($idRapor);
+
+        return hash('sha256', $this->canonicalJson($content));
+    }
+
+    private function activeSignature(int $idPengguna): object
+    {
+        $signature = DB::table('tanda_tangan_pengguna')
+            ->where('id_pengguna', $idPengguna)
+            ->where('is_aktif', true)
+            ->first();
+
+        if (! $signature) {
+            throw new RuntimeException('Tanda tangan aktif belum tersedia.');
+        }
+
+        if (! Storage::disk('private')->exists($signature->path_berkas)) {
+            throw new RuntimeException('Berkas tanda tangan aktif tidak ditemukan pada penyimpanan privat.');
+        }
+
+        return $signature;
+    }
+
+    private function addDocumentSignature(
+        int $idRapor,
+        int $idPengguna,
+        string $role,
+        string $name,
+        string $title,
+        string $sourcePath
+    ): string {
+        $copyPath = $this->tandaTangan->buatSalinanDokumen($sourcePath);
+
+        try {
+            DB::table('tanda_tangan_dokumen')->insert([
+                'jenis_dokumen' => 'rapor',
+                'id_dokumen' => $idRapor,
+                'peran' => $role,
+                'id_pengguna' => $idPengguna,
+                'nama_snapshot' => $name,
+                'jabatan_snapshot' => $title,
+                'path_berkas_salinan' => $copyPath,
+                'ditandatangani_pada' => now(),
+                'status' => 'berlaku',
+            ]);
+        } catch (Throwable $exception) {
+            Storage::disk('private')->delete($copyPath);
+            throw $exception;
+        }
+
+        return $copyPath;
+    }
+
+    private function canonicalJson(array $value): string
+    {
+        $canonical = $this->canonicalize($value);
+        $json = json_encode(
+            $canonical,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR
+        );
+
+        return $json;
+    }
+
+    private function canonicalize(array $value): array
+    {
+        if (array_is_list($value)) {
+            return array_map(
+                fn ($item) => is_array($item) ? $this->canonicalize($item) : $item,
+                $value
+            );
+        }
+
+        ksort($value);
+
+        foreach ($value as $key => $item) {
+            if (is_array($item)) {
+                $value[$key] = $this->canonicalize($item);
+            }
+        }
+
+        return $value;
+    }
+
+    private function removeUncommittedCopies(array $paths): void
+    {
+        foreach (array_unique($paths) as $path) {
+            if (
+                Storage::disk('private')->exists($path)
+                && ! Storage::disk('private')->delete($path)
+            ) {
+                report(new RuntimeException("Gagal membersihkan salinan tanda tangan {$path}."));
+            }
+        }
+    }
+}
