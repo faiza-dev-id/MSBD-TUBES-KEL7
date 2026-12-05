@@ -90,7 +90,7 @@ class PostgresRoleWorkflowTest extends TestCase
             throw new RuntimeException('Live workflow test requires an active semester, active student status, and a configured subject group.');
         }
 
-        foreach (['siswa', 'wali_kelas', 'tu', 'kepsek'] as $role) {
+        foreach (['siswa', 'wali_kelas', 'tu', 'kepsek', 'pks_kesiswaan', 'admin'] as $role) {
             if (! isset($roleIds[$role])) {
                 throw new RuntimeException("Live workflow test requires the {$role} role.");
             }
@@ -155,10 +155,64 @@ class PostgresRoleWorkflowTest extends TestCase
             ];
         }
 
+        // Akun guru kedua (role wali kelas) untuk menguji penugasan wali pada
+        // kelas lain. Satu guru hanya boleh menjadi wali satu kelas per semester.
+        $usernameGuruKedua = 'it-wali-kedua-'.$suffix;
+        $idPenggunaGuruKedua = (int) $connection->table('pengguna')->insertGetId([
+            'id_role' => $roleIds['wali_kelas'],
+            'username' => $usernameGuruKedua,
+            'password_hash' => Hash::make($password),
+            'is_aktif' => true,
+        ], 'id_pengguna');
+        $userIdByRole['wali_kelas_kedua'] = $idPenggunaGuruKedua;
+
+        // Akun PKS Kesiswaan (PKS 2) untuk menguji tahap rekomendasi mutasi
+        // sebelum keputusan Kepala Sekolah.
+        $usernamePks = 'it-pks-kesiswaan-'.$suffix;
+        $idPenggunaPks = (int) $connection->table('pengguna')->insertGetId([
+            'id_role' => $roleIds['pks_kesiswaan'],
+            'username' => $usernamePks,
+            'password_hash' => Hash::make($password),
+            'is_aktif' => true,
+        ], 'id_pengguna');
+        $userIdByRole['pks_kesiswaan'] = $idPenggunaPks;
+        $sessions['pks_kesiswaan'] = [
+            'id_pengguna' => $idPenggunaPks,
+            'username' => $usernamePks,
+            'role' => 'pks_kesiswaan',
+            'nama' => 'PKS Kesiswaan Uji '.$suffix,
+        ];
+
+        // Akun admin khusus tindakan pengaturan/pengguna. Tidak dimasukkan ke
+        // daftar sesi umum karena menu admin diuji terpisah pada tes P8.
+        $usernameAdmin = 'it-admin-'.$suffix;
+        $idPenggunaAdmin = (int) $connection->table('pengguna')->insertGetId([
+            'id_role' => $roleIds['admin'],
+            'username' => $usernameAdmin,
+            'password_hash' => Hash::make($password),
+            'is_aktif' => true,
+        ], 'id_pengguna');
+        $userIdByRole['admin'] = $idPenggunaAdmin;
+        $adminSession = [
+            'id_pengguna' => $idPenggunaAdmin,
+            'username' => $usernameAdmin,
+            'role' => 'admin',
+            'nama' => 'Admin Uji '.$suffix,
+        ];
+
         $idGuru = $connection->table('guru')->insertGetId([
             'id_pengguna' => $userIdByRole['wali_kelas'],
             'nip' => 'IT'.$suffix,
             'nama_guru' => 'Guru Uji '.$suffix,
+            'id_rumpun' => $idRumpun,
+            'no_telepon' => '08123456789',
+            'is_aktif' => true,
+        ], 'id_guru');
+
+        $idGuruKedua = $connection->table('guru')->insertGetId([
+            'id_pengguna' => $userIdByRole['wali_kelas_kedua'],
+            'nip' => 'IW'.$suffix,
+            'nama_guru' => 'Guru Wali Uji '.$suffix,
             'id_rumpun' => $idRumpun,
             'no_telepon' => '08123456789',
             'is_aktif' => true,
@@ -370,7 +424,9 @@ class PostgresRoleWorkflowTest extends TestCase
             'username_by_role' => $usernameByRole,
             'user_id_by_role' => $userIdByRole,
             'sessions' => $sessions,
+            'admin_session' => $adminSession,
             'id_guru' => (int) $idGuru,
+            'id_guru_kedua' => (int) $idGuruKedua,
             'id_siswa' => (int) $idSiswa,
             'id_keanggotaan' => (int) $idKeanggotaan,
             'id_kelas' => (int) $kelas->id_kelas,
@@ -413,6 +469,9 @@ class PostgresRoleWorkflowTest extends TestCase
             ],
             'kepsek' => [
                 'kepsek.dashboard', 'kepsek.mutasi',
+            ],
+            'pks_kesiswaan' => [
+                'kesiswaan.dashboard', 'kesiswaan.mutasi',
             ],
         ];
 
@@ -458,8 +517,14 @@ class PostgresRoleWorkflowTest extends TestCase
             $this->callAs($fixture['sessions'][$role], 'GET', 'notifikasi')
                 ->assertOk()
                 ->assertSee('Notifikasi (2 belum dibaca)', false);
+
+            $bolehGantiSandi = in_array(
+                $role,
+                config('sekolah.role_ganti_sandi_sendiri', []),
+                true
+            );
             $this->callAs($fixture['sessions'][$role], 'GET', 'akun.sandi')
-                ->assertOk();
+                ->assertStatus($bolehGantiSandi ? 200 : 404);
         }
 
         $this->callAs($fixture['sessions']['tu'], 'GET', 'tu.siswa.detail', [$fixture['id_siswa']])
@@ -671,7 +736,7 @@ class PostgresRoleWorkflowTest extends TestCase
 
         $this->callAs($tu, 'POST', 'tu.kelas.wali', [], [
             'id_kelas' => $otherClass->id_kelas,
-            'id_guru' => $fixture['id_guru'],
+            'id_guru' => $fixture['id_guru_kedua'],
             'id_semester' => $fixture['id_semester'],
         ])
             ->assertRedirect()
@@ -728,6 +793,8 @@ class PostgresRoleWorkflowTest extends TestCase
     {
         $tu = $fixture['sessions']['tu'];
         $principal = $fixture['sessions']['kepsek'];
+        $pks = $fixture['sessions']['pks_kesiswaan'];
+        $admin = $fixture['admin_session'];
 
         $this->callAs($tu, 'POST', 'tu.mutasi.simpan', [], [
             'jenis' => 'pindah_keluar',
@@ -737,14 +804,26 @@ class PostgresRoleWorkflowTest extends TestCase
             'alasan' => 'Uji alur mutasi sementara.',
         ])
             ->assertRedirect(route('tu.mutasi'))
-            ->assertSessionHas('success', 'Pengajuan mutasi berhasil dikirim ke Kepala Sekolah.');
+            ->assertSessionHas('success', 'Pengajuan mutasi berhasil dikirim untuk rekomendasi PKS 2.');
 
         $idMutasi = (int) $connection->table('mutasi_siswa')
             ->where('id_pengaju', $fixture['user_id_by_role']['tu'])
             ->where('id_siswa', $fixture['id_siswa'])
             ->where('status', 'menunggu')
+            ->where('status_rekomendasi', 'menunggu')
             ->value('id_mutasi');
         $this->assertGreaterThan(0, $idMutasi);
+
+        $this->callAs($pks, 'POST', 'kesiswaan.mutasi.rekomendasi', ['id' => $idMutasi], [
+            'keputusan' => 'rekomendasikan',
+            'catatan_rekomendasi' => 'Direkomendasikan dalam pengujian.',
+        ])
+            ->assertRedirect(route('kesiswaan.mutasi'))
+            ->assertSessionHas('success', 'Rekomendasi mutasi dikirim kepada Kepala Sekolah.');
+        $this->assertSame(
+            'direkomendasikan',
+            $connection->table('mutasi_siswa')->where('id_mutasi', $idMutasi)->value('status_rekomendasi')
+        );
 
         $this->callAs($principal, 'POST', 'kepsek.mutasi.putuskan', ['id' => $idMutasi], [
             'keputusan' => 'setujui',
@@ -757,9 +836,9 @@ class PostgresRoleWorkflowTest extends TestCase
             $connection->table('mutasi_siswa')->where('id_mutasi', $idMutasi)->value('status')
         );
 
-        $this->runMutationTypeMatrix($connection, $fixture, $principal);
+        $this->runMutationTypeMatrix($connection, $fixture, $principal, $pks);
 
-        $this->callAs($principal, 'PUT', 'admin.pengaturan.simpan', [], [
+        $this->callAs($admin, 'PUT', 'admin.pengaturan.simpan', [], [
             'nama_sekolah' => 'Sekolah Uji '.$fixture['suffix'],
             'max_login_gagal' => 6,
             'durasi_kunci' => 20,
@@ -772,7 +851,7 @@ class PostgresRoleWorkflowTest extends TestCase
             ->assertRedirect(route('admin.pengaturan'))
             ->assertSessionHas('success', 'Pengaturan disimpan.');
 
-        $this->callAs($principal, 'PATCH', 'admin.pengguna.status', [
+        $this->callAs($admin, 'PATCH', 'admin.pengguna.status', [
             'id' => $fixture['user_id_by_role']['siswa'],
         ])
             ->assertRedirect(route('admin.pengguna'));
@@ -780,7 +859,7 @@ class PostgresRoleWorkflowTest extends TestCase
             ->where('id_pengguna', $fixture['user_id_by_role']['siswa'])
             ->value('is_aktif'));
 
-        $this->callAs($principal, 'PATCH', 'admin.pengguna.status', [
+        $this->callAs($admin, 'PATCH', 'admin.pengguna.status', [
             'id' => $fixture['user_id_by_role']['siswa'],
         ])->assertRedirect(route('admin.pengguna'));
         $this->assertTrue((bool) $connection->table('pengguna')
@@ -788,8 +867,9 @@ class PostgresRoleWorkflowTest extends TestCase
             ->value('is_aktif'));
 
         $roleWaliId = (int) $connection->table('role')->where('nama_role', 'wali_kelas')->value('id_role');
+        $idRumpun = (int) $connection->table('rumpun_mapel')->orderBy('id_rumpun')->value('id_rumpun');
         $usernameTuBaru = $fixture['username_by_role']['tu'].'-ubah';
-        $this->callAs($principal, 'PUT', 'admin.pengguna.update', [
+        $this->callAs($admin, 'PUT', 'admin.pengguna.update', [
             'id' => $fixture['user_id_by_role']['tu'],
         ], [
             'nama' => 'Petugas Diubah '.$fixture['suffix'],
@@ -797,6 +877,7 @@ class PostgresRoleWorkflowTest extends TestCase
             'id_role' => $roleWaliId,
             'nip' => 'ITW'.$fixture['suffix'],
             'no_hp' => '08123456789',
+            'id_rumpun' => $idRumpun,
         ])
             ->assertRedirect(route('admin.pengguna'))
             ->assertSessionHas('success', 'Pengguna berhasil diperbarui.');
@@ -806,6 +887,12 @@ class PostgresRoleWorkflowTest extends TestCase
                 ->join('pengguna as p', 'p.id_role', '=', 'r.id_role')
                 ->where('p.id_pengguna', $fixture['user_id_by_role']['tu'])
                 ->value('r.nama_role')
+        );
+        $this->assertSame(
+            $idRumpun,
+            (int) $connection->table('guru')
+                ->where('id_pengguna', $fixture['user_id_by_role']['tu'])
+                ->value('id_rumpun')
         );
     }
 
@@ -834,11 +921,29 @@ class PostgresRoleWorkflowTest extends TestCase
         $passwordBaru = 'NewTmpWorkflow456!';
 
         foreach ($fixture['sessions'] as $role => $session) {
-            $this->callAs($session, 'POST', 'akun.sandi.update', [], [
+            if (! in_array($role, config('sekolah.role_ganti_sandi_sendiri', []), true)) {
+                // Peran tanpa hak ganti sandi sendiri harus ditolak, bukan dialihkan.
+                $this->callAs($session, 'POST', 'akun.sandi.update', [], [
+                    'sandi_lama' => $fixture['password'],
+                    'sandi_baru' => $passwordBaru,
+                    'sandi_ulang' => $passwordBaru,
+                ])->assertNotFound();
+
+                continue;
+            }
+
+            $response = $this->callAs($session, 'POST', 'akun.sandi.update', [], [
                 'sandi_lama' => $fixture['password'],
                 'sandi_baru' => $passwordBaru,
                 'sandi_ulang' => $passwordBaru,
-            ])
+            ]);
+            $this->assertSame(
+                302,
+                $response->getStatusCode(),
+                "Ganti sandi role {$role} mengembalikan {$response->getStatusCode()}: "
+                    .substr(strip_tags($response->getContent()), 0, 600)
+            );
+            $response
                 ->assertRedirect(route('akun.sandi'))
                 ->assertSessionHas('success', 'Kata sandi berhasil diubah.');
 
@@ -875,7 +980,8 @@ class PostgresRoleWorkflowTest extends TestCase
     private function runMutationTypeMatrix(
         Connection $connection,
         array $fixture,
-        array $principal
+        array $principal,
+        array $pks
     ): void {
         $cases = [
             'pindah_keluar' => ['mutasi', 'pindah'],
@@ -921,6 +1027,13 @@ class PostgresRoleWorkflowTest extends TestCase
                 ], 'id_mutasi');
 
                 $catatan = $keputusan === 'tolak' ? 'Ditolak dalam pengujian.' : null;
+                $this->callAs($pks, 'POST', 'kesiswaan.mutasi.rekomendasi', ['id' => $idMutasi], [
+                    'keputusan' => 'rekomendasikan',
+                    'catatan_rekomendasi' => 'Direkomendasikan dalam matriks pengujian.',
+                ])
+                    ->assertRedirect(route('kesiswaan.mutasi'))
+                    ->assertSessionHas('success', 'Rekomendasi mutasi dikirim kepada Kepala Sekolah.');
+
                 $this->callAs($principal, 'POST', 'kepsek.mutasi.putuskan', ['id' => $idMutasi], [
                     'keputusan' => $keputusan,
                     'catatan_keputusan' => $catatan,
@@ -968,6 +1081,7 @@ class PostgresRoleWorkflowTest extends TestCase
 
         $this->assertSame(0, $connection->table('siswa')->where('nisn', $fixture['nisn'])->count());
         $this->assertSame(0, $connection->table('guru')->where('id_guru', $fixture['id_guru'])->count());
+        $this->assertSame(0, $connection->table('guru')->where('id_guru', $fixture['id_guru_kedua'])->count());
         $this->assertSame(1, $connection->table('kelas')->where('id_kelas', $fixture['id_kelas'])->count());
         $this->assertSame(0, $connection->table('kelas')->whereIn('id_kelas', [
             $fixture['source_class_id'],

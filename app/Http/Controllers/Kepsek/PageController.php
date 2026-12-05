@@ -234,6 +234,7 @@ class PageController extends Controller
             'nip' => ['nullable', 'string', 'max:40'],
             'no_hp' => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:8'],
+            'id_rumpun' => ['nullable', 'integer', Rule::exists('rumpun_mapel', 'id_rumpun')],
         ]);
 
         $role = Role::findOrFail($data['id_role']);
@@ -243,6 +244,14 @@ class PageController extends Controller
                 ->withInput()
                 ->withErrors([
                     'id_role' => 'Akun yang dapat ditambahkan hanya Wali Kelas atau Tata Usaha.',
+                ]);
+        }
+
+        if ($role->nama_role === 'wali_kelas' && empty($data['id_rumpun'])) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'id_rumpun' => 'Rumpun mapel wajib dipilih untuk akun Wali Kelas.',
                 ]);
         }
 
@@ -259,6 +268,7 @@ class PageController extends Controller
             if ($role->nama_role === 'wali_kelas') {
                 Guru::create([
                     'id_pengguna' => $pengguna->id_pengguna,
+                    'id_rumpun' => (int) $data['id_rumpun'],
                     'nip' => $data['nip'] ?: null,
                     'nama_guru' => $data['nama'],
                     'no_telepon' => $data['no_hp'] ?: null,
@@ -283,8 +293,9 @@ class PageController extends Controller
     public function penggunaTambah()
     {
         $roles = Role::whereIn('nama_role', ['wali_kelas', 'tu'])->orderBy('id_role')->get();
+        $rumpun = DB::table('rumpun_mapel')->orderBy('nama')->get(['id_rumpun', 'nama']);
 
-        return view('admin.pengguna-tambah', compact('roles'));
+        return view('admin.pengguna-tambah', compact('roles', 'rumpun'));
     }
 
     public function penggunaEdit($id)
@@ -293,12 +304,13 @@ class PageController extends Controller
             ->select(['id_pengguna', 'id_role', 'username'])
             ->with([
                 'role:id_role,nama_role',
-                'guru:id_guru,id_pengguna,nama_guru,nip,no_telepon',
+                'guru:id_guru,id_pengguna,nama_guru,nip,no_telepon,id_rumpun',
                 'staf:id_staf,id_pengguna,nama_staf,no_telepon',
             ])
             ->findOrFail($id);
 
         $roles = Role::whereIn('nama_role', ['wali_kelas', 'tu'])->orderBy('id_role')->get();
+        $rumpun = DB::table('rumpun_mapel')->orderBy('nama')->get(['id_rumpun', 'nama']);
 
         $guru = $user->guru->first();
         $staf = $user->staf->first();
@@ -314,11 +326,13 @@ class PageController extends Controller
             'no_hp' => $guru->no_telepon
                 ?? $staf->no_telepon
                 ?? '',
+            'id_rumpun' => $guru->id_rumpun ?? null,
         ];
 
         return view('admin.pengguna-edit', [
             'user' => $dataPengguna,
             'roles' => $roles,
+            'rumpun' => $rumpun,
         ]);
     }
 
@@ -338,6 +352,7 @@ class PageController extends Controller
             'id_role' => ['required', 'integer', 'exists:role,id_role'],
             'nip' => ['nullable', 'string', 'max:40'],
             'no_hp' => ['nullable', 'string', 'max:30'],
+            'id_rumpun' => ['nullable', 'integer', Rule::exists('rumpun_mapel', 'id_rumpun')],
         ]);
 
         $role = Role::findOrFail($data['id_role']);
@@ -348,7 +363,15 @@ class PageController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($user, $data, $role) {
+        $guru = Guru::where('id_pengguna', $user->id_pengguna)->first();
+        $idRumpun = $data['id_rumpun'] ?? $guru?->id_rumpun;
+        if ($role->nama_role === 'wali_kelas' && ! $idRumpun) {
+            return back()->withInput()->withErrors([
+                'id_rumpun' => 'Rumpun mapel wajib dipilih untuk akun Wali Kelas.',
+            ]);
+        }
+
+        DB::transaction(function () use ($user, $data, $role, $idRumpun) {
             $user->update([
                 'id_role' => $role->id_role,
                 'username' => $data['username'],
@@ -373,6 +396,7 @@ class PageController extends Controller
                 Guru::updateOrCreate(
                     ['id_pengguna' => $user->id_pengguna],
                     [
+                        'id_rumpun' => (int) $idRumpun,
                         'nip' => $data['nip'] ?: null,
                         'nama_guru' => $data['nama'],
                         'no_telepon' => $data['no_hp'] ?: null,

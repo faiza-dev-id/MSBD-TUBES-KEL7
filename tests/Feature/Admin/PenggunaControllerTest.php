@@ -151,6 +151,7 @@ class PenggunaControllerTest extends TestCase
         $idRoleAdmin = $this->createRole('admin');
         $idRoleWaliKelas = $this->createRole('wali_kelas');
         $idActor = $this->createAccount('admin-aktif', $idRoleAdmin);
+        $idRumpun = (int) DB::table('rumpun_mapel')->insertGetId(['nama' => 'Biologi'], 'id_rumpun');
 
         $this->withSession($this->sessionAdmin($idActor, 'admin-aktif'))
             ->post('/kepsek/pengguna/simpan', [
@@ -160,6 +161,7 @@ class PenggunaControllerTest extends TestCase
                 'nip' => 'NIP-001',
                 'no_hp' => '08123456789',
                 'password' => 'SandiGuru123',
+                'id_rumpun' => $idRumpun,
             ])
             ->assertRedirect(route('admin.pengguna'))
             ->assertSessionHas('success', 'Pengguna berhasil ditambahkan.');
@@ -170,6 +172,7 @@ class PenggunaControllerTest extends TestCase
         $this->assertTrue(Hash::check('SandiGuru123', $guru->password_hash));
         $this->assertDatabaseHas('guru', [
             'id_pengguna' => $guru->id_pengguna,
+            'id_rumpun' => $idRumpun,
             'nama_guru' => 'Guru Baru',
             'nip' => 'NIP-001',
             'no_telepon' => '08123456789',
@@ -219,6 +222,7 @@ class PenggunaControllerTest extends TestCase
             'staf',
             'pengguna',
             'role',
+            'rumpun_mapel',
         ] as $table) {
             Schema::dropIfExists($table);
         }
@@ -254,9 +258,15 @@ class PenggunaControllerTest extends TestCase
             $table->timestamp('diubah_pada')->nullable();
         });
 
+        Schema::create('rumpun_mapel', function (Blueprint $table) {
+            $table->id('id_rumpun');
+            $table->string('nama');
+        });
+
         Schema::create('guru', function (Blueprint $table) {
             $table->id('id_guru');
             $table->unsignedBigInteger('id_pengguna')->nullable();
+            $table->unsignedBigInteger('id_rumpun')->nullable();
             $table->string('nama_guru')->nullable();
             $table->string('nip')->nullable();
             $table->string('no_telepon')->nullable();
