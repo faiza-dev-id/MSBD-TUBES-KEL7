@@ -333,6 +333,15 @@ class PpdbFormulirFeatureTest extends TestCase
             ['id_role' => 1, 'nama_role' => 'Tata Usaha', 'kode_role' => 'tu'],
             ['id_role' => 2, 'nama_role' => 'Siswa', 'kode_role' => 'siswa'],
         ]);
+        $permissionId = DB::table('hak_akses')->insertGetId([
+            'kode' => 'ppdb.verifikasi',
+            'nama' => 'Memverifikasi pendaftaran PPDB',
+            'modul' => 'ppdb',
+        ]);
+        DB::table('role_hak_akses')->insert([
+            'id_role' => 1,
+            'id_hak_akses' => $permissionId,
+        ]);
 
         DB::table('pekerjaan')->insert([
             ['id_pekerjaan' => 1, 'nama_pekerjaan' => 'Tidak Bekerja', 'kode_pekerjaan' => '01'],

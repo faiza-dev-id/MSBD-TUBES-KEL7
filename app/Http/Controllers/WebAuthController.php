@@ -38,14 +38,8 @@ class WebAuthController extends Controller
 
         $user = Pengguna::findForLogin($data['username']);
 
-        $role = $user?->role?->kode();
-        $tujuan = match ($role) {
-            'siswa' => route('siswa.dashboard'),
-            'wali_kelas' => route('guru.kelas'),
-            'tu' => route('tu.dashboard'),
-            'kepsek' => route('kepsek.dashboard'),
-            default => null,
-        };
+        $role = $user?->defaultRoleCode();
+        $tujuan = $role ? $this->dashboardUrlForRole($role) : null;
 
         $valid = $user
             && $user->is_aktif
@@ -85,9 +79,14 @@ class WebAuthController extends Controller
         $request->session()->regenerate();
 
         $nama = match ($role) {
-            'wali_kelas' => $user->guru()->value('nama_guru') ?? $user->username,
+            'wali_kelas',
+            'guru_mapel' => $user->guru()->value('nama_guru') ?? $user->username,
+            'admin',
             'tu',
-            'kepsek' => $user->staf()->value('nama_staf') ?? $user->username,
+            'kepsek',
+            'pks_kurikulum',
+            'pks_kesiswaan',
+            'pks_sarpras' => $user->staf()->value('nama_staf') ?? $user->username,
             'siswa' => $user->siswa()->value('nama_lengkap') ?? $user->username,
             default => $user->username,
         };
@@ -96,12 +95,37 @@ class WebAuthController extends Controller
             'id_pengguna' => $user->id_pengguna,
             'username' => $user->username,
             'role' => $role,
+            'role_aktif' => $role,
             'nama' => $nama,
         ]);
 
         $user->forceFill(['terakhir_login' => now()])->save();
 
         return redirect()->to($tujuan);
+    }
+
+    public function switchRole(Request $request)
+    {
+        $data = $request->validate([
+            'role_aktif' => 'required|string|max:50',
+        ]);
+
+        $user = $request->user();
+        abort_unless($user instanceof Pengguna && $user->hasRole($data['role_aktif']), 404);
+
+        $request->session()->put([
+            'role_aktif' => $data['role_aktif'],
+            'role' => $data['role_aktif'],
+        ]);
+
+        return redirect()->to($this->dashboardUrlForRole($data['role_aktif']));
+    }
+
+    public function roleDashboard(Request $request)
+    {
+        return view('role-dashboard', [
+            'role' => $request->attributes->get('role_aktif'),
+        ]);
     }
 
     public function changePassword(Request $request)
@@ -178,5 +202,16 @@ class WebAuthController extends Controller
                 'Pragma' => 'no-cache',
                 'Expires' => '0',
             ]);
+    }
+
+    private function dashboardUrlForRole(string $role): string
+    {
+        return match ($role) {
+            'siswa' => route('siswa.dashboard'),
+            'wali_kelas' => route('guru.kelas'),
+            'tu' => route('tu.dashboard'),
+            'kepsek' => route('kepsek.dashboard'),
+            default => route('role.dashboard'),
+        };
     }
 }

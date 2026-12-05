@@ -124,6 +124,14 @@ class UploadBerkasAuditFeatureTest extends TestCase
             $table->timestamp('terakhir_login')->nullable();
         });
 
+        Schema::create('pengguna_role', function (Blueprint $table) {
+            $table->unsignedBigInteger('id_pengguna');
+            $table->unsignedBigInteger('id_role');
+            $table->string('sumber');
+            $table->timestamp('dibuat_pada')->nullable();
+            $table->primary(['id_pengguna', 'id_role']);
+        });
+
         Schema::create('notifikasi', function (Blueprint $table) {
             $table->id('id_notifikasi');
             $table->unsignedBigInteger('id_pengguna');

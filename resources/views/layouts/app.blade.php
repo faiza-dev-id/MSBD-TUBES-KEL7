@@ -1,9 +1,10 @@
 @php
-    $role = session('role');
+    $role = session('role_aktif', session('role'));
     // Menu "Ganti Sandi" hanya untuk role di config/sekolah.php ('role_ganti_sandi')
-    $akun = in_array($role, config('sekolah.role_ganti_sandi'), true) ? ['Akun', [['Ganti Sandi', 'akun.sandi']]] : null;
+    $akun = in_array($role, config('sekolah.role_ganti_sandi_sendiri', []), true) ? ['Akun', [['Ganti Sandi', 'akun.sandi']]] : null;
     $kelasMenu = ['Kelas', [['Daftar Kelas & Wali', 'tu.kelas'], ['Kenaikan Kelas', 'tu.kenaikan']]];
     $akademikMenu = ['Akademik', [['Konfigurasi Akademik', 'akademik.konfigurasi'], ['Jadwal Pelajaran', 'akademik.jadwal']]];
+    $roleDashboardMenu = ['Utama', [['Dashboard', 'role.dashboard']]];
 
     $menu = match ($role) {
         'siswa'  => [['Utama', [['Beranda', 'siswa.dashboard']]], ['Akademik', [['Jadwal Pelajaran', 'siswa.jadwal'], ['Kehadiran', 'siswa.absensi'], ['Rapor Siswa', 'siswa.rapor']]], ['Data Saya', [['Profil Saya', 'siswa.profil'], ['Konfirmasi Data', 'siswa.konfirmasi'], ['Ubah Data', 'siswa.pengajuan']]], $akun],
@@ -17,9 +18,14 @@
         ],
         'kepsek' => [
             ['Utama', [['Ringkasan', 'kepsek.dashboard'], ['Persetujuan Mutasi', 'kepsek.mutasi']]],
-            ['Pengguna & Keamanan', [['Daftar Pengguna', 'admin.pengguna'], ['Wali Kelas & Staf', 'admin.staf'], ['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit'], ['Pengaturan Sistem', 'admin.pengaturan']]],
+            ['Keamanan', [['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit']]],
             $akun,
         ],
+        'admin' => [
+            $roleDashboardMenu,
+            ['Pengguna & Keamanan', [['Daftar Pengguna', 'admin.pengguna'], ['Staf', 'admin.staf'], ['Reset Sandi Akun', 'admin.reset-sandi'], ['Pengaturan Sistem', 'admin.pengaturan'], ['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit']]],
+        ],
+        'pks_kurikulum', 'pks_kesiswaan', 'pks_sarpras', 'guru_mapel' => [$roleDashboardMenu],
         default  => [],
     };
 
@@ -37,13 +43,14 @@
         'tu.kelas' => 'cap', 'tu.kenaikan' => 'trend',
         'akademik.konfigurasi' => 'sliders', 'akademik.jadwal' => 'grid',
         'kepsek.dashboard' => 'chart',
-        'admin.pengguna' => 'user', 'admin.staf' => 'briefcase', 'admin.log' => 'key',
+        'admin.pengguna' => 'user', 'admin.staf' => 'briefcase', 'admin.reset-sandi' => 'key', 'admin.log' => 'key',
         'admin.audit' => 'file', 'admin.pengaturan' => 'gear', 'admin.referensi' => 'database',
         'akun.sandi' => 'lock',
     ];
 
     $namaUser  = session('nama', 'Pengguna');
-    $labelRole = request()->user()?->role?->nama_role ?? str_replace('_', ' ', ucfirst((string) $role));
+    $roles = request()->user()?->roles ?? collect();
+    $labelRole = $roles->firstWhere('nama_role', $role)?->nama_role ?? str_replace('_', ' ', ucfirst((string) $role));
 
     // Jumlah notifikasi belum dibaca (0 bila belum login atau query gagal).
     $notifBelum = 0;
@@ -87,6 +94,20 @@
             <x-academic-clock />
         </div>
         <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+        @if ($roles->count() > 1)
+            <form method="POST" action="{{ route('role.switch') }}" class="hidden items-center gap-2 sm:flex">
+                @csrf
+                <label for="role_aktif" class="sr-only">Pilih role aktif</label>
+                <select id="role_aktif" name="role_aktif" class="max-w-40 rounded-lg border border-white/30 bg-[#143354] px-2 py-1.5 text-xs text-white">
+                    @foreach ($roles->sortBy('nama_role') as $assignedRole)
+                        <option value="{{ $assignedRole->nama_role }}" @selected($assignedRole->nama_role === $role)>
+                            {{ str_replace('_', ' ', ucfirst($assignedRole->nama_role)) }}
+                        </option>
+                    @endforeach
+                </select>
+                <button class="rounded-lg bg-white/10 px-2 py-1.5 text-xs font-semibold hover:bg-white/20">Ganti</button>
+            </form>
+        @endif
         <a href="{{ route('notifikasi') }}" aria-label="Notifikasi ({{ $notifBelum }} belum dibaca)"
            class="relative rounded-lg p-2 hover:bg-white/10 cursor-pointer">
             <x-icon name="bell" size="w-6 h-6" />

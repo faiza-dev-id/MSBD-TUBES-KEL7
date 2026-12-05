@@ -9,10 +9,22 @@ class RoleSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach (['siswa', 'wali_kelas', 'tu', 'kepsek'] as $role) {
+        $roles = [
+            'admin' => 'Administrator',
+            'kepsek' => 'Kepala Sekolah',
+            'pks_kurikulum' => 'Pembantu Kepala Sekolah bidang kurikulum',
+            'pks_kesiswaan' => 'Pembantu Kepala Sekolah bidang kesiswaan',
+            'pks_sarpras' => 'Pembantu Kepala Sekolah bidang sarana dan prasarana',
+            'tu' => 'Tata Usaha',
+            'wali_kelas' => 'Wali Kelas',
+            'guru_mapel' => 'Guru Mata Pelajaran',
+            'siswa' => 'Siswa',
+        ];
+
+        foreach ($roles as $role => $description) {
             DB::table('role')->updateOrInsert(
                 ['nama_role' => $role],
-                ['deskripsi' => $role]
+                ['deskripsi' => $description]
             );
         }
     }

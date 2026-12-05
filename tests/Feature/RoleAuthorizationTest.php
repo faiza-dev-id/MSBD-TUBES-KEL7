@@ -1,0 +1,257 @@
+<?php
+
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\EnsureRole;
+use App\Models\Pengguna;
+use Database\Seeders\PermissionSeeder;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+beforeEach(function (): void {
+    Schema::create('role', function (Blueprint $table): void {
+        $table->id('id_role');
+        $table->string('nama_role')->unique();
+        $table->text('deskripsi')->nullable();
+    });
+
+    Schema::create('pengguna', function (Blueprint $table): void {
+        $table->id('id_pengguna');
+        $table->unsignedBigInteger('id_role');
+        $table->string('username')->unique();
+        $table->string('password_hash');
+        $table->boolean('is_aktif')->default(true);
+    });
+
+    if (! Schema::hasTable('pengguna_role')) {
+        Schema::create('pengguna_role', function (Blueprint $table): void {
+            $table->unsignedBigInteger('id_pengguna');
+            $table->unsignedBigInteger('id_role');
+            $table->string('sumber');
+            $table->timestamp('dibuat_pada')->nullable();
+            $table->primary(['id_pengguna', 'id_role']);
+        });
+    }
+
+    if (! Schema::hasTable('hak_akses')) {
+        Schema::create('hak_akses', function (Blueprint $table): void {
+            $table->id('id_hak_akses');
+            $table->string('kode')->unique();
+            $table->string('nama');
+            $table->string('modul');
+        });
+    }
+
+    if (! Schema::hasTable('role_hak_akses')) {
+        Schema::create('role_hak_akses', function (Blueprint $table): void {
+            $table->unsignedBigInteger('id_role');
+            $table->unsignedBigInteger('id_hak_akses');
+            $table->primary(['id_role', 'id_hak_akses']);
+        });
+    }
+
+    $this->seed([RoleSeeder::class, PermissionSeeder::class]);
+});
+
+function createRoleAuthorizationUser(array $roleCodes, string $username): Pengguna
+{
+    $roleIds = DB::table('role')->whereIn('nama_role', $roleCodes)->pluck('id_role', 'nama_role');
+    $primaryRole = $roleCodes[0];
+    $userId = DB::table('pengguna')->insertGetId([
+        'id_role' => $roleIds[$primaryRole],
+        'username' => $username,
+        'password_hash' => 'unused',
+        'is_aktif' => true,
+    ]);
+
+    foreach ($roleCodes as $roleCode) {
+        DB::table('pengguna_role')->insert([
+            'id_pengguna' => $userId,
+            'id_role' => $roleIds[$roleCode],
+            'sumber' => 'manual',
+        ]);
+    }
+
+    return Pengguna::with(['role', 'roles'])->findOrFail($userId);
+}
+
+it('seeds exactly the role-permission matrix from one authoritative map', function (): void {
+    $matrix = PermissionSeeder::matrix();
+    $actual = DB::table('role_hak_akses as rha')
+        ->join('role as r', 'r.id_role', '=', 'rha.id_role')
+        ->join('hak_akses as ha', 'ha.id_hak_akses', '=', 'rha.id_hak_akses')
+        ->orderBy('ha.kode')
+        ->orderBy('r.nama_role')
+        ->get(['ha.kode', 'r.nama_role'])
+        ->map(fn (object $row): string => $row->kode.'='.$row->nama_role)
+        ->all();
+    $expected = [];
+
+    foreach ($matrix as $code => $permission) {
+        foreach ($permission['roles'] as $role) {
+            $expected[] = $code.'='.$role;
+        }
+    }
+
+    sort($expected);
+
+    expect($actual)->toBe($expected)
+        ->and(DB::table('hak_akses')->count())->toBe(count($matrix));
+});
+
+it('checks permissions for the active role instead of the legacy primary role', function (): void {
+    $user = createRoleAuthorizationUser(['kepsek', 'guru_mapel'], 'multi-role-permission-test');
+
+    session(['role_aktif' => 'kepsek']);
+    expect($user->hasPermission('audit.lihat'))->toBeTrue()
+        ->and($user->hasPermission('absensi.isi_sesi'))->toBeFalse();
+
+    session(['role_aktif' => 'guru_mapel']);
+    expect($user->hasPermission('absensi.isi_sesi'))->toBeTrue()
+        ->and($user->hasPermission('audit.lihat'))->toBeFalse();
+});
+
+it('does not restore a legacy primary role that is absent from role assignments', function (): void {
+    $user = createRoleAuthorizationUser(['kepsek', 'tu'], 'removed-primary-role-test');
+    DB::table('pengguna_role')
+        ->where('id_pengguna', $user->id_pengguna)
+        ->where('id_role', $user->id_role)
+        ->delete();
+    $user->unsetRelation('roles');
+
+    session(['role_aktif' => 'kepsek']);
+    expect($user->roleCodes())->toBe(['tu'])
+        ->and($user->hasRole('kepsek'))->toBeFalse()
+        ->and($user->hasPermission('audit.lihat'))->toBeFalse()
+        ->and($user->hasPermissionForRole('audit.lihat', 'kepsek'))->toBeFalse();
+});
+
+it('automatically selects an assigned role allowed by the requested page', function (): void {
+    $user = createRoleAuthorizationUser(['kepsek', 'tu'], 'multi-role-route-test');
+    expect($user->roleCodes())->toBe(['kepsek', 'tu']);
+    Route::get('/__p2_role_auto_select', fn (Request $request) => response($request->session()->get('role_aktif')))
+        ->middleware(['web', 'role:tu']);
+
+    $response = $this->withSession([
+        'id_pengguna' => $user->id_pengguna,
+        'username' => $user->username,
+        'role' => 'kepsek',
+        'role_aktif' => 'kepsek',
+    ])->get('/__p2_role_auto_select');
+
+    $response->assertOk()->assertSeeText('tu');
+});
+
+it('rejects a page role the user does not hold and switches only to assigned roles', function (): void {
+    $user = createRoleAuthorizationUser(['siswa'], 'single-role-route-test');
+    Route::get('/__p2_role_denied', fn () => response()->noContent())->middleware(['web', 'role:tu']);
+
+    $this->withSession([
+        'id_pengguna' => $user->id_pengguna,
+        'username' => $user->username,
+        'role' => 'siswa',
+        'role_aktif' => 'siswa',
+    ])->get('/__p2_role_denied')->assertNotFound();
+
+    $multiRoleUser = createRoleAuthorizationUser(['kepsek', 'guru_mapel'], 'multi-role-switch-test');
+    $this->withSession([
+        'id_pengguna' => $multiRoleUser->id_pengguna,
+        'username' => $multiRoleUser->username,
+        'role' => 'kepsek',
+        'role_aktif' => 'kepsek',
+    ])->post(route('role.switch'), ['role_aktif' => 'guru_mapel'])
+        ->assertRedirect(route('role.dashboard'))
+        ->assertSessionHas('role_aktif', 'guru_mapel');
+
+    $this->withSession([
+        'id_pengguna' => $multiRoleUser->id_pengguna,
+        'username' => $multiRoleUser->username,
+        'role' => 'kepsek',
+        'role_aktif' => 'kepsek',
+    ])->post(route('role.switch'), ['role_aktif' => 'admin'])->assertNotFound();
+});
+
+it('evaluates every route role and permission middleware against all nine roles', function (): void {
+    $roleCodes = array_keys(config('sekolah.role_database'));
+    $users = [];
+
+    foreach ($roleCodes as $roleCode) {
+        $users[$roleCode] = createRoleAuthorizationUser([$roleCode], 'matrix-'.$roleCode);
+    }
+
+    $routeCases = collect(Route::getRoutes())->map(function ($route): array {
+        $roleChecks = [];
+        $permissionChecks = [];
+
+        foreach ($route->middleware() as $middleware) {
+            if (str_starts_with($middleware, 'role:')) {
+                $roleChecks[] = explode(',', substr($middleware, 5));
+            } elseif (str_starts_with($middleware, 'permission:')) {
+                $permissionChecks[] = substr($middleware, 11);
+            }
+        }
+
+        return [$route, $roleChecks, $permissionChecks];
+    })->filter(fn (array $case): bool => $case[1] !== []);
+
+    expect($routeCases)->not->toBeEmpty();
+
+    $permissions = PermissionSeeder::matrix();
+
+    foreach ($routeCases as [$route, $roleChecks, $permissionChecks]) {
+        foreach ($roleCodes as $roleCode) {
+            $expected = collect($roleChecks)->every(
+                fn (array $allowed): bool => in_array($roleCode, $allowed, true)
+            );
+            foreach ($permissionChecks as $permissionCode) {
+                $expected = $expected
+                    && isset($permissions[$permissionCode])
+                    && in_array($roleCode, $permissions[$permissionCode]['roles'], true);
+            }
+
+            $user = $users[$roleCode];
+            $request = Request::create('/'.ltrim($route->uri(), '/'), 'GET');
+            $request->setLaravelSession(app('session')->driver());
+            $request->session()->replace([
+                'id_pengguna' => $user->id_pengguna,
+                'username' => $user->username,
+                'role' => $roleCode,
+                'role_aktif' => $roleCode,
+            ]);
+            $request->setUserResolver(static fn () => $user);
+            $response = null;
+            $deniedStatus = null;
+
+            try {
+                foreach ($roleChecks as $allowedRoles) {
+                    $response = app(EnsureRole::class)->handle(
+                        $request,
+                        static fn () => response('', 204),
+                        ...$allowedRoles
+                    );
+                }
+
+                foreach ($permissionChecks as $permissionCode) {
+                    $response = app(CheckPermission::class)->handle(
+                        $request,
+                        static fn () => response('', 204),
+                        $permissionCode
+                    );
+                }
+            } catch (NotFoundHttpException) {
+                $deniedStatus = 404;
+            }
+
+            $actualStatus = $deniedStatus ?? $response?->getStatusCode() ?? 500;
+
+            expect($expected
+                ? $actualStatus === 204
+                : in_array($actualStatus, [403, 404], true)
+            )->toBeTrue("Unexpected authorization result for {$route->uri()} with {$roleCode}: {$actualStatus}");
+        }
+    }
+});
