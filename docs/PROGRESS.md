@@ -1,0 +1,24 @@
+# Progress Rombak V3
+
+## P0 — Baseline dan pengamanan
+
+**Status: selesai untuk baseline dan validasi scratch; P1 belum dimulai.** Kesetaraan struktur dan ACL terverifikasi pada ketiga scratch, dengan dua perbedaan `pg_dump` yang dicatat di bawah (komentar kosong schema dan urutan fisik kolom; bukan perbedaan himpunan kolom atau perilaku).
+
+- Branch aktif `rombak-v3`. `docs/SPEC_ROMBAK_V3.md` dibaca penuh dan tidak diubah. Perubahan yang sudah ada sebelum pekerjaan ini pada `database/sql/dcl/02_privileges.sql` dan spesifikasi dipertahankan dan tidak dimasukkan ke commit P0.
+- Inspeksi mencakup schema PostgreSQL, 48 migration, DCL, `config/database.php`, middleware, routes, dan tests. `tests/TestCase.php` mengharuskan koneksi default SQLite `:memory:`.
+- Inventaris `.env` dilakukan tanpa menampilkan nilai; tidak ada perubahan `.env` atau `.env.example`. Semua variabel yang terdaftar terisi kecuali `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, dan `AWS_BUCKET`, yang kosong.
+- Runtime terverifikasi: PHP CLI 8.4.12; PostgreSQL/`psql` 18.6.
+- Baseline awal saat layanan DB belum siap: 234 tes, 232 lulus dan 2 error. Setelah DB pulih, baseline final `php artisan test`: **234/234 lulus, 1.389 assertion, exit 0**. Pengujian dijalankan dengan default SQLite `:memory:` dan koneksi PostgreSQL aplikasi diarahkan ke `msbd_scratch_test`; tidak ada suite integrasi PostgreSQL khusus di konfigurasi PHPUnit saat ini.
+- Backup penuh dibuat dan divalidasi dengan `pg_restore --list`: `backup/pra-rombak-v3_20261205.dump` (497.943 byte; diabaikan `.gitignore`). Tidak ada operasi tulis oleh agent pada database utama.
+- Diagnosis read-only di scratch: `SELECT extname FROM pg_extension` hanya mengembalikan `plpgsql`; `DO $$ BEGIN PERFORM 1; END $$;` berhasil. Tidak ada extension contrib lain yang dibuat. Dua constraint EXCLUDE `daterange`/`numrange` tetap ada dan tervalidasi tanpa `btree_gist`.
+- Sesuai pengecualian eksplisit pengguna, baris pembuatan extension dari migration lama dan blok extension/comment dari `database/schema/pgsql-schema.sql` dihapus. File DCL tidak diubah.
+- Schema dump adalah checkpoint Laravel dengan migration 1–28 tercatat. Jalur yang didukung untuk fresh adalah `php artisan migrate:fresh --seed --database=pgsql_owner --schema-path=database/schema/pgsql-schema.sql`; schema dump dimuat lebih dulu, lalu 20 migration berikutnya berjalan dan seeder selesai. Restore backup ke `msbd_scratch_upgrade` dilakukan setelah dua entri btree_gist dikeluarkan dari TOC; `php artisan migrate` menghasilkan `Nothing to migrate`.
+- `msbd_scratch_fresh`, `msbd_scratch_upgrade`, dan `msbd_scratch_test`: masing-masing **61 tabel, 485 kolom, 458 constraint, 16 routine, 13 view, 28 trigger non-internal**. Ketiganya mencatat 48 migration; `migrate:status` melalui `app_login` melaporkan **48 Ran, 0 Pending**. ACL catalog dan ownership objek sama di ketiganya. Probe hak akses enam role aplikasi pada `msbd_scratch_test` lulus.
+- Diff `pg_dump --schema-only --no-acl` setelah menormalkan token `\restrict` acak: fresh dan test identik. Upgrade berbeda dari fresh hanya pada (1) `COMMENT ON SCHEMA public IS ''` di upgrade, dan (2) posisi fisik kolom `dokumen_siswa.is_aktif` sebelum/sesudah kolom `status_verifikasi`. Nama, definisi kolom, constraint, routine, view, trigger, dan hitungan objek sama. Perbedaan ini tidak disembunyikan atau diubah.
+- `database/sql/dcl/02_privileges.sql` diaplikasikan apa adanya ke scratch. `psql` menampilkan tiga error tetapi tetap exit 0: sequence `public.failed_jobs_id_seq` dan `public.jobs_id_seq` tidak ada; baris 172 memiliki sintaks `ALTER FUNCTION ... OWNER TO` yang tidak valid. File DCL tidak diubah; rincian perlu ditinjau sebelum memperbaiki DCL.
+- Keterbatasan bootstrap: jalur fresh mengandalkan schema dump checkpoint (migration 1–28), bukan menjalankan migration dari nomor 1. Berkas `database/sql/ddl/01_restore_constraints.sql` dan `02_constraint_tambahan.sql` yang dirujuk migration checkpoint tidak diperlukan pada jalur ini karena migration terkait sudah tercatat di dump. Jalur “migrate dari migration pertama” tidak didukung oleh repository saat ini; jangan membuat bootstrap pengganti tanpa spesifikasi.
+- Tidak ada kebijakan/izin Windows yang diubah, tidak ada `DROP EXTENSION`, dan tidak ada data sekolah yang ditebak. Commit P0 hanya mencakup perubahan migration/schema dan dokumentasi P0; perubahan DCL serta spesifikasi tidak diikutkan.
+
+### Rencana P1 (belum dimulai)
+
+Setelah pengguna mengonfirmasi lanjut: refaktor `PageController` dan `AksiFormController` per modul tanpa perubahan perilaku; pindahkan utilitas `ActiveSiakadDataPreparation` keluar dari autoload aplikasi dan lepaskan perintah Artisan terkait. Pertahankan tes lama dan jalankan suite setelah refaktor. Jangan mulai perubahan role atau hack mapel yang menjadi fase selanjutnya.

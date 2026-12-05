@@ -20,20 +20,6 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
--- Name: btree_gist; Type: EXTENSION; Schema: -; Owner: -
---
-
-CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
-
-
---
--- Name: EXTENSION btree_gist; Type: COMMENT; Schema: -; Owner: -
---
-
-COMMENT ON EXTENSION btree_gist IS 'support for indexing common datatypes in GiST';
-
-
---
 -- Name: fn_audit_trail(); Type: FUNCTION; Schema: public; Owner: -
 --
 
