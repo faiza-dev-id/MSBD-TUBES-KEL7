@@ -8,7 +8,7 @@
 
     $menu = match ($role) {
         'siswa'  => [['Utama', [['Beranda', 'siswa.dashboard']]], ['Akademik', [['Jadwal Pelajaran', 'siswa.jadwal'], ['Kehadiran', 'siswa.absensi'], ['Rapor Siswa', 'siswa.rapor']]], ['Data Saya', [['Profil Saya', 'siswa.profil'], ['Konfirmasi Data', 'siswa.konfirmasi'], ['Ubah Data', 'siswa.pengajuan']]], $akun],
-        'wali_kelas' => [['Wali Kelas', [['Daftar Siswa Kelas', 'guru.kelas'], ['Kelengkapan Data', 'guru.kelengkapan'], ['Validasi Pengajuan', 'guru.pengajuan'], ['Catatan Wali Kelas', 'guru.catatan'], ['Absensi Kelas', 'guru.absensi'], ['Rapor Siswa', 'guru.rapor']]], $akun],
+        'wali_kelas' => [['Wali Kelas', [['Daftar Siswa Kelas', 'guru.kelas'], ['Kelengkapan Data', 'guru.kelengkapan'], ['Validasi Pengajuan', 'guru.pengajuan'], ['Catatan Wali Kelas', 'guru.catatan'], ['Izin/Sakit Sehari', 'wali.izin-hari-penuh'], ['Koreksi Absensi', 'absensi.koreksi'], ['Rapor Siswa', 'guru.rapor']]], $akun],
         'tu'     => [
             ['Utama', [['Meja TU', 'tu.dashboard']]],
             ['PPDB', [['Antrean Verifikasi', 'tu.antrean']]],
@@ -25,7 +25,9 @@
             $roleDashboardMenu,
             ['Pengguna & Keamanan', [['Daftar Pengguna', 'admin.pengguna'], ['Staf', 'admin.staf'], ['Reset Sandi Akun', 'admin.reset-sandi'], ['Pengaturan Sistem', 'admin.pengaturan'], ['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit']]],
         ],
-        'pks_kurikulum', 'pks_kesiswaan', 'pks_sarpras', 'guru_mapel' => [$roleDashboardMenu],
+        'guru_mapel' => [['Guru Mapel', [['Absensi per Jam', 'guru.absensi']]], $akun],
+        'pks_kesiswaan' => [['Utama', [['Dashboard', 'role.dashboard'], ['Koreksi Absensi', 'absensi.koreksi']]], $akun],
+        'pks_kurikulum', 'pks_sarpras' => [$roleDashboardMenu],
         default  => [],
     };
 
@@ -37,7 +39,8 @@
         'siswa.dashboard' => 'home', 'siswa.profil' => 'idcard', 'siswa.konfirmasi' => 'check', 'siswa.pengajuan' => 'edit',
         'siswa.jadwal' => 'calendar', 'siswa.absensi' => 'check', 'siswa.rapor' => 'book',
         'guru.kelas' => 'users', 'guru.kelengkapan' => 'clipboard', 'guru.catatan' => 'book',
-        'guru.pengajuan' => 'file', 'guru.absensi' => 'check', 'guru.rapor' => 'book',
+        'guru.pengajuan' => 'file', 'guru.absensi' => 'check', 'guru.rapor' => 'book', 'wali.izin-hari-penuh' => 'check',
+        'absensi.koreksi' => 'edit',
         'tu.dashboard' => 'home', 'tu.antrean' => 'clipboard', 'tu.siswa' => 'folder', 'tu.periode' => 'clock', 'tu.reset' => 'key',
         'tu.mutasi' => 'trend', 'kepsek.mutasi' => 'trend',
         'tu.kelas' => 'cap', 'tu.kenaikan' => 'trend',

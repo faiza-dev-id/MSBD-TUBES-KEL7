@@ -30,3 +30,9 @@
 - Fixture 40 slot tersebut tersimpan pada kelas legacy `X MIA 1`, bukan `XII MIA 3`; karena urutan mapel/hari/jam cocok dengan Lampiran A, seeder demo memindahkannya ke kelas demo `XII.3`. Perubahan ini hanya untuk fixture lokal yang sudah dikonfirmasi fiktif.
 - Pengguna juga mengonfirmasi bahwa seluruh 15 record guru legacy di scratch adalah fixture fiktif dan boleh dibangun ulang di scratch. Konfirmasi ini hanya menjadi dasar pekerjaan/validasi scratch; database utama belum diubah.
 - Alias mapel dan rumpun untuk data demo mengikuti daftar eksplisit Bagian 4.1 dan role/akun demo Bagian 10.1. Data tersebut adalah pemetaan demo fiktif, bukan klaim mengenai penugasan guru sekolah yang nyata.
+
+## Konfirmasi P4
+
+- Batas edit absensi menggunakan default **7 hari** melalui `ABSENSI_BATAS_EDIT_HARI`; sekolah perlu mengonfirmasi jangka waktu yang berlaku.
+- Rekap rapor menghitung sakit/izin/alpa hanya bila seluruh sesi akademik siswa pada hari efektif sudah tercatat dan seluruhnya berstatus S/I/A. Jika frekuensinya seri, prioritasnya S > I > A. Status T hanya dihitung terlambat bila tercatat pada sesi akademik pertama hari itu. Kebijakan rekap ini mengikuti spesifikasi dan masih perlu dikonfirmasi sekolah.
+- Prefill izin/sakit sehari dari wali kelas dan fixture absensi pada `DemoAkademikSeeder` adalah data uji fiktif. Data tersebut tidak menyatakan kejadian atau kebijakan sekolah yang sebenarnya.

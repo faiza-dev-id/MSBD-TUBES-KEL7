@@ -256,7 +256,7 @@ class PageController extends Controller
     public function absensiSiswa()
     {
         $siswa = $this->siswaSesi();
-        $rekap = ['hadir' => 0, 'izin' => 0, 'sakit' => 0, 'alpha' => 0];
+        $rekap = ['hadir' => 0, 'terlambat' => 0, 'izin' => 0, 'sakit' => 0, 'alpha' => 0];
         $riwayat = [];
         $persentaseKehadiran = null;
 
@@ -264,11 +264,12 @@ class PageController extends Controller
             if (DB::getDriverName() === 'pgsql') {
                 $ringkasan = DB::table('vw_rekap_absensi_siswa')
                     ->where('id_siswa', $siswa->id_siswa)
-                    ->selectRaw('COALESCE(SUM(hadir), 0) AS hadir, COALESCE(SUM(sakit), 0) AS sakit, COALESCE(SUM(izin), 0) AS izin, COALESCE(SUM(alpa), 0) AS alpha')
+                    ->selectRaw('COALESCE(SUM(hadir), 0) AS hadir, COALESCE(SUM(terlambat), 0) AS terlambat, COALESCE(SUM(sakit), 0) AS sakit, COALESCE(SUM(izin), 0) AS izin, COALESCE(SUM(alpa), 0) AS alpha')
                     ->first();
 
                 $rekap = [
                     'hadir' => (int) $ringkasan->hadir,
+                    'terlambat' => (int) $ringkasan->terlambat,
                     'izin' => (int) $ringkasan->izin,
                     'sakit' => (int) $ringkasan->sakit,
                     'alpha' => (int) $ringkasan->alpha,

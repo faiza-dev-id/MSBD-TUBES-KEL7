@@ -64,4 +64,18 @@ Pada saat P1 ditutup, P2 belum dimulai. P2 diselesaikan setelah persetujuan peng
 - Tes fitur terarah: **18/18 lulus, 103 assertion**. Tes penuh: **245/245 lulus, 2.514 assertion, exit 0**. Laravel Pint `--test` untuk semua PHP yang berubah dan `git diff --check` lulus. `php artisan route:list --json` berhasil. `npm run build` berhasil; Vite tetap memberi peringatan opsional bahwa `fontaine` tidak terpasang.
 - Perubahan tes menyesuaikan jadwal dengan kontrak penugasan/ruang baru dan menambah regresi untuk assignment tidak cocok, bentrok guru/ruang, perlindungan sesi absensi, editor grid, serta PDF. Tidak ada perubahan `.env`; database utama tidak diubah.
 
-P4 belum dimulai.
+## P4 — Absensi per jam
+
+**Status: selesai dan tervalidasi pada database scratch; tidak diterapkan ke database utama.**
+
+- Migration `2026_12_04_000001_add_hourly_attendance_workflow.php` menambahkan status hadir H/S/I/A/T, sesi per slot akademik, detail absensi bertanggal, izin/sakit sehari, validasi dan audit, RLS, `fn_rekap_kehadiran`, view ringkasan/anomali/sesi tertunda/rekap, serta `mv_rekap_kehadiran_harian`.
+- Alur guru menyimpan semua siswa dan dapat menyalin absensi ke slot berurutan pada blok mapel yang sama. Wali kelas dapat mencatat izin/sakit sehari dan catatan tersebut menjadi prefill saat guru membuka sesi. Koreksi terlambat dibatasi ke wali kelas untuk kelas perwaliannya atau PKS Kesiswaan, wajib beralasan dan diaudit.
+- Penulisan detail melalui fungsi `SECURITY DEFINER` menghindari pemberian hak tulis tabel status kepada guru/wali. Uji transaksi PostgreSQL: guru menyimpan sesi dan detail melalui fungsi dengan dua audit; koreksi wali menghasilkan satu audit; prosedur koreksi PKS mengubah status dan menghasilkan satu audit. Seluruh transaksi uji di-rollback.
+- Seeder demo memakai data fiktif dan menghasilkan dua keanggotaan demo XII.3/XII.7 serta empat sesi dan empat detail: satu kasus terlambat, satu anomali parsial, dan hari pembanding hadir. Rekap demo mengembalikan terlambat satu hari; siswa demo hanya melihat baris miliknya melalui RLS.
+- `fn_rekap_kehadiran` diuji pada transaksi rollback untuk tie S/I dan I/A: hasil masing-masing satu sakit dan satu izin, sesuai prioritas S > I > A. Hari yang tercatat hanya sebagian sesi tidak dihitung sebagai absen satu hari.
+- Fresh dan upgrade P4 masing-masing mencatat **51 migration Ran, 0 Pending** dan memiliki **71 tabel, 493 kolom, 556 constraint, 38 routine, 17 view, 1 materialized view, dan 38 trigger non-internal**. Schema-only dump sama setelah mengabaikan token pg_dump, kecuali komentar kosong `COMMENT ON SCHEMA public IS ''` pada upgrade. Perbandingan **35.497 privilege efektif** untuk 11 role aplikasi sama setelah database upgrade scratch disejajarkan kepemilikannya ke `app_owner`; perubahan kepemilikan hanya pada scratch, bukan database utama.
+- `db:cek-role`: **12/12 PASS** pada masing-masing scratch. Semua koneksi berada pada database scratch yang dituju dan seluruh role aplikasi `BYPASSRLS=false`.
+- Tes terarah absensi: **4/4 lulus, 19 assertion**. Tes penuh Laravel: **248/248 lulus, 2.556 assertion, exit 0**. Laravel Pint `--test` untuk semua PHP P4 yang berubah dan `git diff --check` lulus. `npm run build` berhasil; Vite memberi peringatan opsional bahwa `fontaine` tidak terpasang.
+- `.env` aktif tidak diubah; `.env.example` mendapat variabel `ABSENSI_BATAS_EDIT_HARI=7`. Aturan batas edit dan kriteria rekap absensi dicatat sebagai asumsi yang perlu dikonfirmasi sekolah.
+- `database/sql/dcl/02_privileges.sql` mendapat grant P4. Tiga error lama pada skrip tetap ada: dua sequence queue yang tidak ditemukan dan sintaks `ALTER FUNCTION ... OWNER TO` yang tidak valid. Error tersebut tidak dianggap sebagai tes lulus dan perlu dibereskan pada pekerjaan DCL terpisah.
+- Database utama tidak disentuh. P5 berikutnya adalah penilaian, periode, koreksi nilai, kepribadian, ekskul, prestasi, dan mesin impor (Bagian 4.3–4.4, 4.7, dan 8 spesifikasi).

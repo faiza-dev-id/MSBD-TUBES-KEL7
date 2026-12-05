@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\AbsensiCorrectionController;
 use App\Http\Controllers\Admin\LogController;
 use App\Http\Controllers\Admin\PengaturanController;
 use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Guru\AbsensiController as GuruAbsensiController;
 use App\Http\Controllers\Kepsek\PageController as KepsekPageController;
 use App\Http\Controllers\Kesiswaan\AksiFormController as KesiswaanAksiFormController;
 use App\Http\Controllers\Kurikulum\AksiFormController as KurikulumAksiFormController;
@@ -22,6 +24,7 @@ use App\Http\Controllers\Tu\PageController as TuPageController;
 use App\Http\Controllers\Tu\ReferensiController;
 use App\Http\Controllers\Tu\ResetSandiController;
 use App\Http\Controllers\Wali\AksiFormController as WaliAksiFormController;
+use App\Http\Controllers\Wali\IzinHariPenuhController;
 use App\Http\Controllers\Wali\PageController as WaliPageController;
 use App\Http\Controllers\WebAuthController;
 use Illuminate\Support\Facades\Route;
@@ -202,12 +205,6 @@ Route::prefix('guru')
         Route::post('/catatan', [WaliAksiFormController::class, 'catatanSimpan'])
             ->name('catatan.simpan');
 
-        Route::get('/absensi', [WaliPageController::class, 'guruAbsensi'])
-            ->name('absensi');
-
-        Route::post('/absensi', [WaliAksiFormController::class, 'absensiSimpan'])
-            ->name('absensi.simpan');
-
         Route::get('/rapor', [WaliPageController::class, 'guruRapor'])
             ->name('rapor');
 
@@ -217,6 +214,39 @@ Route::prefix('guru')
         Route::post('/rapor/finalisasi', [WaliAksiFormController::class, 'raporFinalisasi'])
             ->name('rapor.finalisasi');
 
+    });
+
+Route::prefix('guru')
+    ->name('guru.')
+    ->middleware(['role:guru_mapel', 'permission:absensi.isi_sesi'])
+    ->group(function () {
+        Route::get('/absensi', [GuruAbsensiController::class, 'index'])
+            ->name('absensi');
+
+        Route::post('/absensi', [GuruAbsensiController::class, 'store'])
+            ->name('absensi.simpan');
+    });
+
+Route::prefix('wali')
+    ->name('wali.')
+    ->middleware(['role:wali_kelas', 'permission:absensi.izin_hari_penuh'])
+    ->group(function () {
+        Route::get('/izin-hari-penuh', [IzinHariPenuhController::class, 'index'])
+            ->name('izin-hari-penuh');
+
+        Route::post('/izin-hari-penuh', [IzinHariPenuhController::class, 'store'])
+            ->name('izin-hari-penuh.simpan');
+    });
+
+Route::prefix('absensi')
+    ->name('absensi.')
+    ->middleware(['role:wali_kelas,pks_kesiswaan', 'permission:absensi.koreksi'])
+    ->group(function () {
+        Route::get('/koreksi', [AbsensiCorrectionController::class, 'index'])
+            ->name('koreksi');
+
+        Route::post('/koreksi', [AbsensiCorrectionController::class, 'store'])
+            ->name('koreksi.simpan');
     });
 
 // =====================================================

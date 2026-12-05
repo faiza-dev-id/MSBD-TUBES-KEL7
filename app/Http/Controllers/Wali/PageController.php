@@ -333,56 +333,6 @@ class PageController extends Controller
         ]);
     }
 
-    /** Presensi harian kelas yang diwalikan. */
-    public function guruAbsensi(Request $request)
-    {
-        $guru = $this->guruSesi();
-        $semester = $this->semesterAktif();
-        $kelasWali = ($guru && $semester) ? $this->kelasWali((int) $guru->id_guru, (int) $semester->id_semester) : [];
-        $kelas = $kelasWali[0] ?? null;
-        $tanggal = $this->tanggalValid($request->query('tanggal'));
-        $siswa = [];
-        $presensi = [];
-
-        if ($kelas && $semester) {
-            $siswa = DB::table('keanggotaan_kelas as kk')
-                ->join('siswa as s', 's.id_siswa', '=', 'kk.id_siswa')
-                ->where('kk.id_kelas', $kelas['id'])
-                ->where('kk.id_semester', $semester->id_semester)
-                ->where('kk.status', 'aktif')
-                ->orderBy('s.nama_lengkap')
-                ->get(['s.id_siswa', 's.nama_lengkap', 's.nisn'])
-                ->map(fn ($s) => [
-                    'id' => $s->id_siswa,
-                    'nama' => $s->nama_lengkap,
-                    'nisn' => $s->nisn ?? '-',
-                ])
-                ->all();
-
-            $sesi = DB::table('sesi_absensi')
-                ->where('id_kelas', $kelas['id'])
-                ->where('id_semester', $semester->id_semester)
-                ->where('tanggal', $tanggal)
-                ->first(['id_sesi']);
-
-            if ($sesi) {
-                $detail = DB::table('detail_absensi as da')
-                    ->join('status_kehadiran as sh', 'sh.id_status_hadir', '=', 'da.id_status_hadir')
-                    ->where('da.id_sesi', $sesi->id_sesi)
-                    ->get(['da.id_siswa', 'sh.kode', 'da.keterangan']);
-
-                foreach ($detail as $d) {
-                    $presensi[$d->id_siswa] = [
-                        'kode' => $this->kodeKehadiranForm($d->kode),
-                        'keterangan' => $d->keterangan ?? '',
-                    ];
-                }
-            }
-        }
-
-        return view('guru.absensi', compact('kelasWali', 'kelas', 'semester', 'tanggal', 'siswa', 'presensi'));
-    }
-
     /** Rapor seluruh siswa di kelas yang diwalikan (nilai diisi sekaligus per mata pelajaran). */
     public function guruRapor(Request $request)
     {
