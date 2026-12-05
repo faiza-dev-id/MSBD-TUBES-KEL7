@@ -136,3 +136,25 @@ Pada saat P1 ditutup, P2 belum dimulai. P2 diselesaikan setelah persetujuan peng
 - Tidak ada perubahan `.env` aktif atau penulisan ke database utama. `docs/SPEC_ROMBAK_V3.md` tetap menjadi sumber kebenaran dan tidak dimasukkan ke commit P8.
 
 P9 (optimasi, dokumentasi akhir, backup/restore, tes konkurensi, dan regresi) belum dimulai.
+
+## P9 — Optimasi, dokumentasi akhir, backup/restore, konkurensi, dan serah-terima
+
+**Status: berjalan. Langkah 2 (perbaikan tes integrasi peran PostgreSQL) selesai dan terverifikasi di scratch.**
+
+### Langkah 2 — Stabilisasi `PostgresRoleWorkflowTest`
+
+- Kegagalan awal bukan disebabkan data kotor atau bug produksi pada data: fixture membuat dua kelas dengan wali yang sama, sedangkan `penugasan_wali_kelas` memiliki `UNIQUE (id_guru, id_semester)`. Fixture diperbaiki dengan membuat guru kedua (`nip = 'IW'.$suffix`) khusus untuk penugasan wali kelas lintas kelas; guru kedua sengaja tidak dimasukkan ke `$sessions` agar tidak ikut alur ganti sandi.
+- Perubahan alur mutasi P5/P6 ikut disesuaikan: TU mengajukan (`status_rekomendasi = 'menunggu'`), PKS Kesiswaan memberi rekomendasi lewat `kesiswaan.mutasi.rekomendasi`, lalu Kepsek memutuskan. Tes kini menjalankan alur nyata tersebut, bukan melemahkan assertion. Setiap tipe mutasi pada matriks juga direkomendasikan PKS sebelum keputusan Kepsek.
+- Selisih tes lama (+3/−34) diperiksa: assertion rapor/konfigurasi akademik lama memang diganti perilaku P5/P6; aksi konfigurasi yang kini menjadi hak PKS tetap diuji sebagai `assertNotFound()` untuk TU. Tidak ada assertion yang dihapus untuk sekadar meloloskan tes.
+- Ditemukan celah nyata: `Admin\PenggunaController@update` dan `Kepsek\PageController@penggunaSimpan/penggunaUpdate` membuat/mengubah `guru` tanpa `id_rumpun`, padahal P3 menjadikan `guru.id_rumpun` `NOT NULL`. Ini akan menghasilkan 500 pada alur produksi saat akun TU diubah menjadi Wali Kelas atau saat Wali Kelas baru dibuat. Perbaikan: validasi `id_rumpun` (wajib untuk Wali Kelas), pemilihan rumpun pada form tambah/edit pengguna, penyimpanan `id_rumpun` di record guru, dan grant minimum untuk `role_admin`/`role_kepsek`.
+- Migrasi baru:
+  - `2026_12_15_000018_grant_notification_role_recipient_read.php`: `SELECT` pada `pengguna_role` untuk `role_tu` dan `role_pks_kesiswaan`.
+  - `2026_12_15_000019_grant_pks_kesiswaan_transfer_and_notification.php`: grant rekomendasi mutasi PKS Kesiswaan, keputusan Kepsek, notifikasi PKS/admin, pengaturan sistem/tahun ajaran/semester untuk admin, serta `SELECT rumpun_mapel` dan `INSERT/UPDATE (id_rumpun)` pada `guru` untuk admin/Kepsek. `database/sql/dcl/02_privileges.sql` disinkronkan.
+- Temuan urutan DCL: `02_privileges.sql` diawali `REVOKE ALL ON ALL TABLES ...` untuk role aplikasi, sehingga grant dari migration yang dijalankan sebelum DCL dapat hilang. Grant yang dibutuhkan setelah DCL harus ada di DCL atau di migration yang dijalankan sesudahnya. Skrip uji menyeluruh (Langkah 3) wajib menjaga urutan schema → DCL → migration lanjutan ini.
+- Fixture tes kini memakai akun admin tersendiri untuk route `admin.*` (sebelumnya memakai sesi Kepsek sehingga wajar 403 oleh middleware `role:admin`). Akun admin tidak dimasukkan ke `$sessions`, sehingga alur notifikasi/ganti sandi per peran tidak berubah.
+- Tes fitur `Admin\PenggunaControllerTest::test_admin_can_create_a_wali_kelas_account_and_teacher_profile` diperbarui agar menyertakan `id_rumpun` dan skema uji memuat `rumpun_mapel`/`guru.id_rumpun`. Perubahan ini mengikuti aturan baru yang sah (satu guru satu rumpun), bukan pelonggaran assertion.
+- Bukti eksekusi:
+  - `PostgresRoleWorkflowTest` pada `msbd_scratch_p7fresh`: **1/1 lulus, 301 assertions** (sebelumnya gagal pada 42–269 assertions).
+  - `php artisan test` (SQLite): **275/275 lulus, 3.448 assertions**, 1 warning tanpa rincian, exit 0.
+  - `php -l` seluruh berkas PHP yang diubah dan Pint `--test` untuk berkas terkait lulus.
+- Tidak ada perubahan `.env` aktif dan tidak ada operasi tulis ke database utama. Langkah berikutnya: skrip `scripts/run-all-tests.ps1` dengan scratch baru, seluruh variabel `RUN_LIVE_PGSQL_*`, dan target integration skipped = 0.

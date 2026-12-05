@@ -35,6 +35,23 @@
         <x-field label="No. HP" name="no_hp" :value="old('no_hp', $user['no_hp'])" />
     </div>
 
+    <div>
+        <label class="label" for="id_rumpun">Rumpun mapel</label>
+        <select class="input" id="id_rumpun" name="id_rumpun">
+            <option value="">— Tidak ada / bukan guru mapel —</option>
+            @foreach ($rumpun as $r)
+                <option value="{{ $r->id_rumpun }}"
+                    @selected(old('id_rumpun', $user['id_rumpun']) == $r->id_rumpun)>
+                    {{ $r->nama }}
+                </option>
+            @endforeach
+        </select>
+        <p class="text-sm text-gray-500 mt-1">Wajib dipilih bila peran diubah menjadi Wali Kelas.</p>
+        @error('id_rumpun')
+            <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+        @enderror
+    </div>
+
     <div class="flex gap-2">
         <button type="submit" class="btn btn-flame">Simpan Perubahan</button>
         <a href="{{ route('admin.pengguna') }}" class="btn btn-ghost">Batal</a>

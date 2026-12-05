@@ -1,4 +1,4 @@
-﻿
+
 
 REVOKE ALL ON SCHEMA public FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
@@ -120,6 +120,10 @@ GRANT SELECT (id_guru, nama_guru) ON TABLE public.guru TO role_siswa;
 GRANT SELECT (id_guru, id_pengguna, nama_guru, is_aktif) ON TABLE public.guru TO role_tu;
 GRANT INSERT (nama_guru, is_aktif) ON TABLE public.guru TO role_tu;
 GRANT SELECT (id_guru, id_pengguna, is_aktif, nama_guru) ON TABLE public.guru TO role_wali_kelas;
+GRANT SELECT (id_rumpun) ON TABLE public.guru TO role_kepsek;
+GRANT INSERT (id_rumpun) ON TABLE public.guru TO role_kepsek, role_admin;
+GRANT UPDATE (id_rumpun) ON TABLE public.guru TO role_kepsek, role_admin;
+GRANT SELECT ON TABLE public.rumpun_mapel TO role_admin, role_kepsek;
 GRANT SELECT ON TABLE public.jadwal_pelajaran TO role_siswa;
 GRANT DELETE, SELECT ON TABLE public.jadwal_pelajaran TO role_tu;
 GRANT INSERT (id_kelas, id_semester, id_mata_pelajaran, id_guru, hari, jam_mulai, jam_selesai, ruang) ON TABLE public.jadwal_pelajaran TO role_tu;
@@ -169,7 +173,12 @@ GRANT SELECT ON TABLE public.mata_pelajaran TO role_wali_kelas;
 GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public.migrations TO app_login;
 GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public.migrations TO app_owner;
 GRANT SELECT ON TABLE public.mutasi_siswa TO role_kepsek;
+GRANT UPDATE (status, id_penyetuju, tgl_keputusan, catatan_keputusan)
+    ON TABLE public.mutasi_siswa TO role_kepsek;
 GRANT SELECT ON TABLE public.mutasi_siswa TO role_tu;
+GRANT SELECT ON TABLE public.mutasi_siswa TO role_pks_kesiswaan;
+GRANT UPDATE (id_perekomendasi, status_rekomendasi, catatan_rekomendasi, direkomendasikan_pada, status, tgl_keputusan)
+    ON TABLE public.mutasi_siswa TO role_pks_kesiswaan;
 GRANT INSERT (id_siswa, id_pengaju, id_penyetuju, id_sekolah_tujuan, jenis, alasan, status, tgl_pengajuan, tgl_keputusan, id_sekolah_asal, id_kelas_tujuan, nisn_baru, nama_siswa_baru, jenis_kelamin_baru, tempat_lahir_baru, tanggal_lahir_baru, email_baru, no_telepon_baru, tanggal_efektif, path_lampiran, nama_lampiran, catatan_keputusan, nama_sekolah_tujuan) ON TABLE public.mutasi_siswa TO role_tu;
 GRANT SELECT ON TABLE public.nilai_siswa TO role_kepsek;
 GRANT SELECT ON TABLE public.nilai_siswa TO role_siswa;
@@ -210,6 +219,17 @@ GRANT SELECT, UPDATE ON TABLE public.pengajuan_perubahan TO role_siswa;
 GRANT SELECT (id_pengajuan, id_siswa, id_periode_update, status_pengajuan) ON TABLE public.pengajuan_perubahan TO role_tu;
 GRANT SELECT, UPDATE ON TABLE public.pengajuan_perubahan TO role_wali_kelas;
 GRANT SELECT ON TABLE public.pengaturan_sistem TO app_login;
+GRANT SELECT ON TABLE public.pengaturan_sistem TO role_admin;
+GRANT INSERT (kunci, nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
+    ON TABLE public.pengaturan_sistem TO role_admin;
+GRANT UPDATE (nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
+    ON TABLE public.pengaturan_sistem TO role_admin;
+GRANT USAGE, SELECT ON SEQUENCE public.pengaturan_sistem_id_pengaturan_seq TO role_admin;
+GRANT SELECT ON TABLE public.tahun_ajaran TO role_admin;
+GRANT UPDATE (is_aktif) ON TABLE public.tahun_ajaran TO role_admin;
+GRANT SELECT ON TABLE public.semester TO role_admin;
+GRANT UPDATE (is_aktif) ON TABLE public.semester TO role_admin;
+GRANT UPDATE (username) ON TABLE public.pengguna TO role_admin;
 GRANT SELECT ON TABLE public.pengguna TO app_login;
 GRANT INSERT (id_role, username, password_hash, is_aktif, dibuat_pada, diubah_pada) ON TABLE public.pengguna TO app_login;
 GRANT UPDATE (password_hash, diubah_pada, terakhir_login, is_aktif) ON TABLE public.pengguna TO app_login;
@@ -269,6 +289,18 @@ GRANT SELECT ON TABLE public.ref_field_data TO role_tu;
 GRANT SELECT (boleh_diubah_siswa, label_field, nama_kolom) ON TABLE public.ref_field_data TO role_wali_kelas;
 GRANT SELECT ON TABLE public.role TO app_login;
 GRANT SELECT ON TABLE public.pengguna_role TO app_login;
+GRANT SELECT ON TABLE public.pengguna_role TO role_tu, role_pks_kesiswaan;
+GRANT SELECT (id_siswa, id_status_siswa, nama_lengkap, nisn) ON TABLE public.siswa TO role_pks_kesiswaan;
+GRANT SELECT (id_status_siswa, kode_status, nama_status) ON TABLE public.status_siswa TO role_pks_kesiswaan;
+GRANT SELECT (id_sekolah, nama_sekolah) ON TABLE public.sekolah TO role_pks_kesiswaan;
+GRANT SELECT (id_pengguna, username, is_aktif) ON TABLE public.pengguna TO role_pks_kesiswaan;
+GRANT SELECT (id_kelas, nama_kelas, is_aktif, id_tahun_ajaran) ON TABLE public.kelas TO role_pks_kesiswaan;
+GRANT SELECT (id_sekolah_asal, id_sekolah_tujuan, id_perekomendasi, status_rekomendasi, catatan_rekomendasi, direkomendasikan_pada)
+    ON TABLE public.mutasi_siswa TO role_kepsek;
+GRANT SELECT (id_notifikasi, id_pengguna, judul, pesan, dibaca, dibuat_pada)
+    ON TABLE public.notifikasi TO role_pks_kesiswaan, role_pks_kurikulum, role_pks_sarpras, role_admin;
+GRANT UPDATE (dibaca) ON TABLE public.notifikasi TO role_pks_kesiswaan, role_pks_kurikulum, role_pks_sarpras, role_admin;
+GRANT INSERT (id_pengguna, judul, pesan, dibaca, dibuat_pada) ON TABLE public.notifikasi TO role_pks_kesiswaan;
 GRANT SELECT ON TABLE public.role TO role_kepsek;
 GRANT SELECT ON TABLE public.role TO role_siswa;
 GRANT SELECT ON TABLE public.role TO role_tu;
