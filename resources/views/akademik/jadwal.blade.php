@@ -8,7 +8,6 @@
     $daftarSlot = $daftarSlot ?? \App\Http\Controllers\PageController::daftarSlotJadwal();
     $matriks = $matriks ?? [];
 
-    $tanpaWali = collect($kelas)->filter(fn ($k) => str_starts_with((string) $k['wali'], '('))->pluck('nama');
     $bisaSimpan = $semesterTerpilih
         && (int) ($semesterTerpilih['id'] ?? 0) > 0
         && $kelasTerpilih
@@ -18,16 +17,16 @@
 
 <div class="space-y-3 mb-4">
     <div class="card bg-white !border-warn/40 text-sm text-warn">
-        <b>Petunjuk:</b> Isi mata pelajaran pada jam yang ditentukan (1-8). Untuk jam istirahat tidak perlu diisi. Guru mata pelajaran bersifat opsional (jika dikosongkan otomatis memakai wali kelas). Kebaktian dan Upacara adalah kegiatan non-akademik sehingga tidak memakai guru dan tidak dinilai.
+        <b>Petunjuk:</b> Isi satu mapel/kegiatan untuk setiap slot. Mapel akademik wajib memakai penugasan mengajar yang sesuai kelas dan semester; kegiatan non-akademik tidak memakai guru. Ruang bersifat opsional.
     </div>
     @if (!$mapel)
         <div class="card bg-white !border-warn/40 text-sm text-warn">
             Belum ada mata pelajaran aktif. <a href="{{ route('akademik.konfigurasi', 'mapel') }}" class="font-semibold underline">Tambahkan mata pelajaran</a> terlebih dahulu agar jadwal bisa disimpan.
         </div>
     @endif
-    @if (!$guru)
+    @if (!$penugasan)
         <div class="card bg-white !border-warn/40 text-sm text-warn">
-            Belum ada data guru pada sistem. Nama guru mata pelajaran tetap bisa diisi manual saat menyimpan jadwal.
+            Belum ada penugasan mengajar untuk kelas dan semester ini. Jadwalkan guru dan mapel terlebih dahulu.
         </div>
     @endif
 </div>
@@ -66,6 +65,7 @@
                 <div class="font-semibold text-base">{{ $kelasTerpilih['nama'] }}</div>
                 <div class="text-xs text-mute">{{ $semesterTerpilih['nama'] }} {{ $semesterTerpilih['tahun'] }} · Wali kelas: {{ $kelasTerpilih['wali'] }}</div>
             </div>
+            <a class="btn btn-ghost" href="{{ route('akademik.jadwal.pdf', ['semester' => $semesterTerpilih['id'], 'kelas' => $kelasTerpilih['id']]) }}">Unduh PDF jadwal</a>
         </div>
 
         @if (!$bisaSimpan)
@@ -73,12 +73,6 @@
                 Jadwal belum bisa disimpan karena semester, kelas, atau mata pelajaran belum lengkap.
             </div>
         @endif
-
-        <datalist id="list_guru">
-            @foreach ($guru as $g)
-                <option value="{{ $g['nama'] }}"></option>
-            @endforeach
-        </datalist>
 
         <div class="overflow-x-auto rounded-lg border border-line">
             <table class="w-full text-sm border-collapse min-w-[1000px]">
@@ -108,7 +102,8 @@
                                 @php
                                     $cell = $matriks[$h][$s] ?? null;
                                     $idTerpilih = old("matriks.$h.$s.id_mata_pelajaran", $cell['id_mata_pelajaran'] ?? '');
-                                    $guruTerpilih = old("matriks.$h.$s.nama_guru_mapel", $cell['nama_guru'] ?? '');
+                                    $penugasanTerpilih = old("matriks.$h.$s.id_penugasan_mengajar", $cell['id_penugasan_mengajar'] ?? '');
+                                    $ruangTerpilih = old("matriks.$h.$s.id_ruang", $cell['id_ruang'] ?? '');
                                     $idJadwal = $cell['id_jadwal'] ?? '';
                                     $mapelTerpilih = collect($mapel)->firstWhere('id', (int) $idTerpilih);
                                     $kegiatanNonAkademik = (bool) ($mapelTerpilih['kegiatan_non_akademik'] ?? false);
@@ -117,18 +112,30 @@
                                     @if ($idJadwal)
                                         <input type="hidden" name="matriks[{{ $h }}][{{ $s }}][id_jadwal]" value="{{ $idJadwal }}">
                                     @endif
-                                    <div class="space-y-1">
-                                        <select name="matriks[{{ $h }}][{{ $s }}][id_mata_pelajaran]" class="input !text-xs !py-1 !px-1.5 w-full font-semibold" aria-label="{{ $namaHari }} Jam {{ $s }}">
+                                    <div class="space-y-1" data-jadwal-cell>
+                                        <select name="matriks[{{ $h }}][{{ $s }}][id_mata_pelajaran]" class="input !text-xs !py-1 !px-1.5 w-full font-semibold" aria-label="{{ $namaHari }} Jam {{ $s }}" data-mapel-select>
                                             <option value="">— Kosong —</option>
                                             @foreach ($mapel as $m)
-                                                <option value="{{ $m['id'] }}" @selected((string) $idTerpilih === (string) $m['id'])>{{ $m['nama'] }}</option>
+                                                <option value="{{ $m['id'] }}" data-jenis="{{ $m['jenis'] }}" @selected((string) $idTerpilih === (string) $m['id'])>{{ $m['nama'] }}</option>
                                             @endforeach
                                         </select>
-                                        @if ($kegiatanNonAkademik)
+                                        <div data-penugasan-wrap @if ($kegiatanNonAkademik) hidden @endif>
+                                            <select name="matriks[{{ $h }}][{{ $s }}][id_penugasan_mengajar]" class="input !text-[11px] !py-0.5 !px-1.5 w-full" aria-label="Penugasan {{ $namaHari }} Jam {{ $s }}" data-penugasan-select>
+                                                <option value="">— Pilih guru —</option>
+                                                @foreach ($penugasan as $assignment)
+                                                    <option value="{{ $assignment['id'] }}" data-mapel="{{ $assignment['id_mata_pelajaran'] }}" @selected((string) $penugasanTerpilih === (string) $assignment['id'])>{{ $assignment['label'] }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div data-kegiatan-label @if (!$kegiatanNonAkademik) hidden @endif>
                                             <div class="text-[11px] text-mute italic px-1">Tanpa guru (kegiatan non-akademik)</div>
-                                        @else
-                                            <input list="list_guru" name="matriks[{{ $h }}][{{ $s }}][nama_guru_mapel]" value="{{ $guruTerpilih }}" placeholder="Guru (opsional)" class="input !text-[11px] !py-0.5 !px-1.5 w-full text-mute" aria-label="Guru {{ $namaHari }} Jam {{ $s }}">
-                                        @endif
+                                        </div>
+                                        <select name="matriks[{{ $h }}][{{ $s }}][id_ruang]" class="input !text-[11px] !py-0.5 !px-1.5 w-full" aria-label="Ruang {{ $namaHari }} Jam {{ $s }}">
+                                            <option value="">— Tanpa ruang —</option>
+                                            @foreach ($ruang as $room)
+                                                <option value="{{ $room['id'] }}" @selected((string) $ruangTerpilih === (string) $room['id'])>{{ $room['nama'] }}</option>
+                                            @endforeach
+                                        </select>
                                     </div>
                                 </td>
                             @endforeach
@@ -146,4 +153,35 @@
         </div>
     </form>
 @endif
+<script>
+    document.querySelectorAll('[data-jadwal-cell]').forEach((cell) => {
+        const mapel = cell.querySelector('[data-mapel-select]');
+        const penugasan = cell.querySelector('[data-penugasan-select]');
+        const penugasanWrap = cell.querySelector('[data-penugasan-wrap]');
+        const kegiatanLabel = cell.querySelector('[data-kegiatan-label]');
+
+        const syncCell = () => {
+            const option = mapel.options[mapel.selectedIndex];
+            const isKegiatan = option?.dataset.jenis === 'kegiatan';
+            penugasanWrap.hidden = isKegiatan;
+            kegiatanLabel.hidden = !isKegiatan;
+
+            Array.from(penugasan.options).forEach((assignment) => {
+                if (!assignment.value) {
+                    assignment.hidden = false;
+                    return;
+                }
+                assignment.hidden = assignment.dataset.mapel !== mapel.value;
+            });
+
+            const selected = penugasan.options[penugasan.selectedIndex];
+            if (selected?.dataset.mapel && selected.dataset.mapel !== mapel.value) {
+                penugasan.value = '';
+            }
+        };
+
+        mapel.addEventListener('change', syncCell);
+        syncCell();
+    });
+</script>
 @endsection

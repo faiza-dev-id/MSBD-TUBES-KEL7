@@ -23,3 +23,10 @@
 - RLS P2 hanya dipasang pada tabel yang sudah ada saat fase ini (`sesi_absensi`, `detail_absensi`, `rapor`, `detail_rapor`). Policy tabel baru mengikuti fase yang membuat tabel tersebut.
 - `db:cek-role` terverifikasi di `msbd_scratch_test`; probe RLS data nyata dilakukan dalam transaksi rollback pada `msbd_scratch_upgrade`. Tes workflow PostgreSQL opt-in yang sudah ada masih gagal di pembuatan fixture karena `permission denied for table kelas`; penyebabnya belum dituntaskan dan tidak boleh dianggap sebagai tes integrasi lulus.
 - DCL mendapat tambahan grant `app_owner` pada tabel `migrations` supaya status migration dapat diperiksa. Perubahan lokal lain pada DCL tetap dipertahankan terpisah.
+
+## Konfirmasi P3
+
+- Pengguna mengonfirmasi bahwa jadwal legacy 40 slot di `msbd_scratch_upgrade` adalah fixture/template fiktif dan boleh dibangun ulang di scratch sesuai Lampiran A.
+- Fixture 40 slot tersebut tersimpan pada kelas legacy `X MIA 1`, bukan `XII MIA 3`; karena urutan mapel/hari/jam cocok dengan Lampiran A, seeder demo memindahkannya ke kelas demo `XII.3`. Perubahan ini hanya untuk fixture lokal yang sudah dikonfirmasi fiktif.
+- Pengguna juga mengonfirmasi bahwa seluruh 15 record guru legacy di scratch adalah fixture fiktif dan boleh dibangun ulang di scratch. Konfirmasi ini hanya menjadi dasar pekerjaan/validasi scratch; database utama belum diubah.
+- Alias mapel dan rumpun untuk data demo mengikuti daftar eksplisit Bagian 4.1 dan role/akun demo Bagian 10.1. Data tersebut adalah pemetaan demo fiktif, bukan klaim mengenai penugasan guru sekolah yang nyata.

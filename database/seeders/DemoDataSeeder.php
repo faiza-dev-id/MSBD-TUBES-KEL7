@@ -9,16 +9,11 @@ class DemoDataSeeder extends Seeder
 {
     private int $idTahunAjaran;
 
-    private int $idSemesterGanjil;
-
-    private array $idKelas = [];
-
     public function run(): void
     {
         $this->tahunAjaran();
         $this->periodeUpdate();
         $this->kelas();
-        $this->waliKelas();
     }
 
     private function tahunAjaran(): void
@@ -60,10 +55,6 @@ class DemoDataSeeder extends Seeder
             ]
         );
 
-        $this->idSemesterGanjil = (int) DB::table('semester')
-            ->where('id_tahun_ajaran', $this->idTahunAjaran)
-            ->where('nama_semester', 'Ganjil')
-            ->value('id_semester');
     }
 
     private function periodeUpdate(): void
@@ -101,35 +92,9 @@ class DemoDataSeeder extends Seeder
                         ]
                     );
 
-                    $this->idKelas[$namaKelas] = (int) DB::table('kelas')
-                        ->where('nama_kelas', $namaKelas)
-                        ->where('id_tahun_ajaran', $this->idTahunAjaran)
-                        ->value('id_kelas');
                 }
             }
         }
     }
 
-    private function waliKelas(): void
-    {
-        $guru = DB::table('guru')->orderBy('id_guru')->get();
-
-        if ($guru->isEmpty()) {
-            return;
-        }
-
-        foreach ([['X MIA 1', 0], ['X IIS 1', 1]] as [$namaKelas, $index]) {
-            if (! isset($this->idKelas[$namaKelas])) {
-                continue;
-            }
-
-            DB::table('penugasan_wali_kelas')->updateOrInsert(
-                ['id_kelas' => $this->idKelas[$namaKelas], 'id_semester' => $this->idSemesterGanjil],
-                [
-                    'id_guru' => $guru[$index]->id_guru ?? $guru[0]->id_guru,
-                    'ditugaskan_pada' => now(),
-                ]
-            );
-        }
-    }
 }
