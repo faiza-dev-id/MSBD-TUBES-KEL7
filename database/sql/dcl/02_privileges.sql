@@ -71,9 +71,7 @@ GRANT EXECUTE ON PROCEDURE public.sp_setujui_pengajuan(bigint,bigint,text) TO ro
 GRANT SELECT, USAGE ON ALL SEQUENCES IN SCHEMA public TO app_owner;
 GRANT USAGE ON SEQUENCE public.dokumen_siswa_id_dokumen_seq TO app_login;
 GRANT USAGE ON SEQUENCE public.dokumen_siswa_id_dokumen_seq TO role_tu;
-GRANT SELECT, USAGE ON SEQUENCE public.failed_jobs_id_seq TO app_login;
 GRANT USAGE ON SEQUENCE public.guru_id_guru_seq TO role_kepsek;
-GRANT SELECT, USAGE ON SEQUENCE public.jobs_id_seq TO app_login;
 GRANT USAGE ON SEQUENCE public.kota_id_kota_seq TO app_login;
 GRANT USAGE ON SEQUENCE public.log_login_id_log_login_seq TO app_login;
 GRANT SELECT, USAGE ON SEQUENCE public.migrations_id_seq TO app_login;
@@ -170,7 +168,6 @@ GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public.migrations TO app_owner;
 GRANT SELECT ON TABLE public.mutasi_siswa TO role_kepsek;
 GRANT SELECT ON TABLE public.mutasi_siswa TO role_tu;
 GRANT INSERT (id_siswa, id_pengaju, id_penyetuju, id_sekolah_tujuan, jenis, alasan, status, tgl_pengajuan, tgl_keputusan, id_sekolah_asal, id_kelas_tujuan, nisn_baru, nama_siswa_baru, jenis_kelamin_baru, tempat_lahir_baru, tanggal_lahir_baru, email_baru, no_telepon_baru, tanggal_efektif, path_lampiran, nama_lampiran, catatan_keputusan, nama_sekolah_tujuan) ON TABLE public.mutasi_siswa TO role_tu;
-ALTER FUNCTION public.mutasi_siswa OWNER TO id_siswa,id_sekolah_tujuan,jenis,alasan,status,id_sekolah_asal,tanggal_efektif,path_lampiran,nama_lampiran,nama_sekolah_tujuan;
 GRANT SELECT ON TABLE public.nilai_siswa TO role_kepsek;
 GRANT SELECT ON TABLE public.nilai_siswa TO role_siswa;
 GRANT SELECT ON TABLE public.nilai_siswa TO role_tu;
