@@ -18,6 +18,7 @@ use App\Http\Controllers\LupaSandiController;
 use App\Http\Controllers\PendaftaranPpdbController;
 use App\Http\Controllers\Publik\AksiFormController as PublikAksiFormController;
 use App\Http\Controllers\Publik\PageController as PublikPageController;
+use App\Http\Controllers\RaporLifecycleController;
 use App\Http\Controllers\Siswa\AksiFormController as SiswaAksiFormController;
 use App\Http\Controllers\Siswa\PageController as SiswaPageController;
 use App\Http\Controllers\SiswaController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Tu\KonfigurasiController;
 use App\Http\Controllers\Tu\PageController as TuPageController;
 use App\Http\Controllers\Tu\ReferensiController;
 use App\Http\Controllers\Tu\ResetSandiController;
+use App\Http\Controllers\TandaTanganController;
 use App\Http\Controllers\Wali\AksiFormController as WaliAksiFormController;
 use App\Http\Controllers\Wali\IzinHariPenuhController;
 use App\Http\Controllers\Wali\PageController as WaliPageController;
@@ -108,6 +110,9 @@ Route::post('/ppdb/status/berkas', [PublikAksiFormController::class, 'berkasUlan
 Route::get('/beranda', [PublikPageController::class, 'beranda'])
     ->name('beranda');
 
+Route::get('/verifikasi-rapor/{kode}', [RaporLifecycleController::class, 'verify'])
+    ->name('rapor.verifikasi');
+
 // =====================================================
 // NOTIFIKASI
 // =====================================================
@@ -178,6 +183,10 @@ Route::prefix('siswa')
             ->whereNumber('id')
             ->name('rapor');
 
+        Route::get('/rapor/{id}/pdf', [RaporLifecycleController::class, 'pdf'])
+            ->whereNumber('id')
+            ->name('rapor.pdf');
+
     });
 
 // =====================================================
@@ -219,6 +228,31 @@ Route::prefix('guru')
         Route::post('/rapor/finalisasi', [WaliAksiFormController::class, 'raporFinalisasi'])
             ->name('rapor.finalisasi');
 
+    });
+
+Route::prefix('wali')
+    ->name('wali.')
+    ->middleware(['role:wali_kelas', 'permission:ttd.kelola_sendiri'])
+    ->group(function () {
+        Route::get('/rapor/alur', [RaporLifecycleController::class, 'index'])
+            ->name('rapor.alur');
+        Route::post('/rapor/generate', [RaporLifecycleController::class, 'generate'])
+            ->name('rapor.generate');
+        Route::post('/rapor/finalisasi-alur', [RaporLifecycleController::class, 'finalize'])
+            ->name('rapor.finalisasi');
+        Route::get('/rapor/{id}/pdf', [RaporLifecycleController::class, 'pdf'])
+            ->whereNumber('id')
+            ->name('rapor.pdf');
+
+        Route::get('/tanda-tangan', [TandaTanganController::class, 'index'])
+            ->name('tanda-tangan');
+        Route::post('/tanda-tangan', [TandaTanganController::class, 'store'])
+            ->name('tanda-tangan.simpan');
+        Route::delete('/tanda-tangan', [TandaTanganController::class, 'destroy'])
+            ->name('tanda-tangan.cabut');
+        Route::get('/tanda-tangan/{id}/pratinjau', [TandaTanganController::class, 'preview'])
+            ->whereNumber('id')
+            ->name('tanda-tangan.preview');
     });
 
 Route::prefix('guru')
@@ -382,6 +416,16 @@ Route::prefix('tu')
     ->name('tu.')
     ->middleware('role:tu')
     ->group(function () {
+        Route::get('/rapor/alur', [RaporLifecycleController::class, 'index'])
+            ->name('rapor.alur');
+        Route::post('/rapor/ajukan', [RaporLifecycleController::class, 'submit'])
+            ->name('rapor.ajukan');
+        Route::post('/rapor/rilis', [RaporLifecycleController::class, 'release'])
+            ->name('rapor.rilis');
+        Route::get('/rapor/{id}/pdf', [RaporLifecycleController::class, 'pdf'])
+            ->whereNumber('id')
+            ->name('rapor.pdf');
+
         Route::get('/', [TuPageController::class, 'tuDashboard'])
             ->name('dashboard');
 
@@ -511,6 +555,11 @@ Route::prefix('akademik')
     ->name('akademik.')
     ->middleware('role:pks_kurikulum')
     ->group(function () {
+        Route::get('/rapor/alur', [RaporLifecycleController::class, 'index'])
+            ->name('rapor.alur');
+        Route::post('/rapor/buka-kembali', [RaporLifecycleController::class, 'reopen'])
+            ->name('rapor.buka-kembali');
+
         Route::put('/konfigurasi/predikat/rentang', [KonfigurasiController::class, 'simpanRentangPredikat'])
             ->name('konfigurasi.predikat.simpan');
         Route::get('/konfigurasi/{tab?}', [KonfigurasiController::class, 'index'])
@@ -554,6 +603,24 @@ Route::prefix('akademik')
 Route::prefix('kepsek')
     ->middleware('role:kepsek,admin')
     ->group(function () {
+        Route::get('/rapor/alur', [RaporLifecycleController::class, 'index'])
+            ->middleware('role:kepsek')
+            ->name('kepsek.rapor.alur');
+        Route::post('/rapor/sahkan', [RaporLifecycleController::class, 'approve'])
+            ->middleware('role:kepsek')
+            ->name('kepsek.rapor.sahkan');
+
+        Route::prefix('tanda-tangan')
+            ->name('kepsek.tanda-tangan.')
+            ->middleware(['role:kepsek', 'permission:ttd.kelola_sendiri'])
+            ->group(function () {
+                Route::get('/', [TandaTanganController::class, 'index'])->name('index');
+                Route::post('/', [TandaTanganController::class, 'store'])->name('simpan');
+                Route::delete('/', [TandaTanganController::class, 'destroy'])->name('cabut');
+                Route::get('/{id}/pratinjau', [TandaTanganController::class, 'preview'])
+                    ->whereNumber('id')->name('preview');
+            });
+
         Route::get('/', [KepsekPageController::class, 'kepsekDashboard'])
             ->name('kepsek.dashboard');
 

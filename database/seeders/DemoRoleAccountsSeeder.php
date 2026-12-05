@@ -28,7 +28,7 @@ class DemoRoleAccountsSeeder extends Seeder
 
     private const USERS = [
         'demo_admin' => ['primary' => 'admin', 'roles' => ['admin'], 'profile' => 'staff', 'name' => 'Administrator Demo', 'job' => 'Administrator'],
-        'demo_kepsek' => ['primary' => 'kepsek', 'roles' => ['kepsek', 'guru_mapel'], 'profile' => 'staff_teacher', 'name' => 'Kepala Sekolah Demo', 'job' => 'Kepala Sekolah'],
+        'demo_kepsek' => ['primary' => 'kepsek', 'roles' => ['kepsek', 'guru_mapel'], 'profile' => 'staff_teacher', 'name' => 'Drs. Kusno', 'job' => 'Kepala Sekolah'],
         'demo_pks_kurikulum' => ['primary' => 'pks_kurikulum', 'roles' => ['pks_kurikulum', 'guru_mapel'], 'profile' => 'staff_teacher', 'name' => 'Guru Kurikulum Demo', 'job' => 'PKS Kurikulum'],
         'demo_pks_kesiswaan' => ['primary' => 'pks_kesiswaan', 'roles' => ['pks_kesiswaan', 'guru_mapel'], 'profile' => 'staff_teacher', 'name' => 'Guru Kesiswaan Demo', 'job' => 'PKS Kesiswaan'],
         'demo_pks_sarpras' => ['primary' => 'pks_sarpras', 'roles' => ['pks_sarpras', 'guru_mapel'], 'profile' => 'staff_teacher', 'name' => 'Guru Sarpras Demo', 'job' => 'PKS Sarpras'],

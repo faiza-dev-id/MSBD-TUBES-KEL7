@@ -260,6 +260,7 @@ GRANT SELECT (id_field, nama_tabel, nama_kolom, label_field, perlu_bukti, boleh_
 GRANT SELECT ON TABLE public.ref_field_data TO role_tu;
 GRANT SELECT (boleh_diubah_siswa, label_field, nama_kolom) ON TABLE public.ref_field_data TO role_wali_kelas;
 GRANT SELECT ON TABLE public.role TO app_login;
+GRANT SELECT ON TABLE public.pengguna_role TO app_login;
 GRANT SELECT ON TABLE public.role TO role_kepsek;
 GRANT SELECT ON TABLE public.role TO role_siswa;
 GRANT SELECT ON TABLE public.role TO role_tu;
@@ -508,3 +509,71 @@ REVOKE ALL ON FUNCTION public.fn_kunci_nilai_rapor() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.sp_terapkan_koreksi_nilai(bigint, bigint) FROM PUBLIC;
 REVOKE ALL ON PROCEDURE public.sp_salin_kepribadian(bigint, bigint, bigint) FROM PUBLIC;
 REVOKE ALL ON PROCEDURE public.sp_terapkan_impor(bigint, boolean) FROM PUBLIC;
+
+REVOKE ALL ON public.tanda_tangan_pengguna
+    FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, role_pks_kurikulum, app_login;
+REVOKE ALL ON public.tanda_tangan_dokumen
+    FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, role_pks_kurikulum, app_login;
+REVOKE ALL ON public.cetak_dokumen
+    FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, role_pks_kurikulum, app_login;
+REVOKE ALL ON public.urutan_dokumen
+    FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, role_pks_kurikulum, app_login;
+
+GRANT SELECT, INSERT, UPDATE ON public.tanda_tangan_pengguna TO role_wali_kelas, role_kepsek;
+GRANT USAGE, SELECT ON SEQUENCE public.tanda_tangan_pengguna_id_tanda_tangan_seq TO role_wali_kelas, role_kepsek;
+GRANT SELECT, INSERT ON public.tanda_tangan_dokumen TO role_wali_kelas, role_kepsek;
+GRANT SELECT ON public.tanda_tangan_dokumen TO role_tu, role_siswa;
+GRANT USAGE, SELECT ON SEQUENCE public.tanda_tangan_dokumen_id_seq TO role_wali_kelas, role_kepsek;
+GRANT INSERT ON public.cetak_dokumen TO role_tu, role_siswa;
+GRANT USAGE, SELECT ON SEQUENCE public.cetak_dokumen_id_cetak_seq TO role_tu, role_siswa;
+GRANT SELECT ON public.cetak_dokumen TO role_admin;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.rapor, public.detail_rapor TO app_owner;
+GRANT SELECT, INSERT, UPDATE ON public.tanda_tangan_pengguna, public.tanda_tangan_dokumen TO app_owner;
+GRANT SELECT, INSERT ON public.cetak_dokumen TO app_owner;
+GRANT SELECT, INSERT, UPDATE ON public.urutan_dokumen TO app_owner;
+GRANT SELECT ON public.pengaturan_sistem TO app_owner;
+GRANT SELECT ON public.vw_nomor_urut_kelas TO app_owner;
+GRANT SELECT (id_pengguna, is_aktif, nama_staf) ON public.staf TO app_owner;
+GRANT SELECT ON public.pengguna_role TO app_owner;
+GRANT TRIGGER ON public.rapor, public.detail_rapor,
+    public.penilaian_mapel, public.penilaian_kepribadian, public.nilai_ekskul TO app_owner;
+GRANT UPDATE (id_keanggotaan) ON public.keanggotaan_kelas TO app_owner;
+
+GRANT SELECT (
+    id_rapor, id_anggota, id_keanggotaan, id_semester,
+    id_periode_penilaian, nomor_urut, fase, status,
+    jumlah_sakit, jumlah_izin, jumlah_alpa, jumlah_terlambat,
+    catatan_wali, id_wali_kelas_snapshot, nama_wali_snapshot,
+    nama_kelas_snapshot, nis_snapshot, nisn_snapshot, nama_siswa_snapshot,
+    perilaku_snapshot, kerajinan_snapshot, kerapian_snapshot, kebersihan_snapshot,
+    ekstrakurikuler_snapshot, prestasi_snapshot, difinalisasi_oleh,
+    difinalisasi_pada, diajukan_oleh, diajukan_pada, disahkan_oleh,
+    disahkan_pada, dirilis_oleh, dirilis_pada, nomor_dokumen,
+    kode_verifikasi, hash_dokumen, status_rapor
+) ON public.rapor TO role_wali_kelas, role_pks_kurikulum, role_tu, role_kepsek, role_siswa;
+GRANT SELECT (
+    id_detail_rapor, id_rapor, id_mapel, id_mata_pelajaran,
+    jenis_baris, kelompok, urutan, nama_mapel_snapshot, kktp_snapshot,
+    nilai_pengetahuan, nilai_tugas, deskripsi_capaian
+) ON public.detail_rapor TO role_wali_kelas, role_pks_kurikulum, role_tu, role_kepsek, role_siswa;
+
+GRANT EXECUTE ON FUNCTION public.fn_cek_kelengkapan_rapor(bigint, bigint)
+    TO role_wali_kelas, role_pks_kurikulum, role_tu, role_kepsek;
+GRANT EXECUTE ON FUNCTION public.fn_konten_kanonik_rapor(bigint)
+    TO role_wali_kelas, role_tu, role_kepsek, role_pks_kurikulum, role_siswa;
+GRANT EXECUTE ON FUNCTION public.fn_path_dokumen(character varying)
+    TO role_wali_kelas, role_tu, role_kepsek, role_pks_kurikulum, role_siswa;
+GRANT EXECUTE ON PROCEDURE public.sp_generate_rapor(bigint, bigint)
+    TO role_wali_kelas, role_pks_kurikulum;
+GRANT EXECUTE ON PROCEDURE public.sp_finalisasi_rapor(bigint, bigint, bigint) TO role_wali_kelas;
+GRANT EXECUTE ON PROCEDURE public.sp_ajukan_rapor(bigint, bigint, bigint) TO role_tu;
+GRANT EXECUTE ON PROCEDURE public.sp_sahkan_rapor(bigint, bigint, bigint) TO role_kepsek;
+GRANT EXECUTE ON PROCEDURE public.sp_rilis_rapor(bigint, bigint, bigint) TO role_tu;
+GRANT EXECUTE ON PROCEDURE public.sp_simpan_hash_rapor(bigint, text, bigint)
+    TO role_wali_kelas, role_kepsek;
+GRANT EXECUTE ON PROCEDURE public.sp_buka_kembali_rapor(bigint, bigint, text, bigint)
+    TO role_pks_kurikulum;
+
+REVOKE ALL ON FUNCTION public.fn_verifikasi_rapor(character varying) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.fn_verifikasi_rapor(character varying) TO PUBLIC;

@@ -314,7 +314,7 @@ class PageControllerTest extends TestCase
             ->get(route('guru.kelas'))
             ->assertOk()
             ->assertSee('/guru/rapor')
-            ->assertSee('Rapor Siswa');
+            ->assertSee('Rapor & Finalisasi');
     }
 
     public function test_student_profile_displays_parent_data_labels_instead_of_codes(): void

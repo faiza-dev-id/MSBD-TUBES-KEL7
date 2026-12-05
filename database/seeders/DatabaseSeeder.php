@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             DemoDataSeeder::class,
             DemoRoleAccountsSeeder::class,
             DemoAkademikSeeder::class,
+            DemoRaporSeeder::class,
         ]);
     }
 }

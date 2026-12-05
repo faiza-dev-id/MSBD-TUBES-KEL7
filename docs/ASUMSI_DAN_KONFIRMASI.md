@@ -45,3 +45,9 @@
 - Impor data master Admin tidak membuat/mengubah akun login, role, atau penempatan kelas. Guru dicocokkan berdasarkan NIP; siswa berdasarkan NISN, lalu NIS. Rumpun/agama/status hanya mengacu pada referensi yang sudah ada. Saat update, nilai opsional kosong berarti pertahankan nilai tersimpan; mohon konfirmasi kebijakan ini ke sekolah.
 - Tanggal numerik dalam berkas Excel diperlakukan sebagai serial tanggal Excel dan dinormalisasi ke `YYYY-MM-DD`; CSV sebaiknya menggunakan format `YYYY-MM-DD`.
 - Contoh nilai/ekskul/prestasi yang kelak digunakan pada seeder harus sepenuhnya fiktif. Belum ada seeder penilaian P5 yang menambahkan nilai atau prestasi demo.
+
+## Konfirmasi P6
+
+- **Label PJOK:** Bagian 4.1 menetapkan nama master `PJOK`, sedangkan Lampiran B menampilkan `Pend. Jasmani Olahraga & Kesehatan`. Seeder dan snapshot demo saat ini memakai `PJOK` mengikuti nama master; mohon konfirmasi label resmi yang harus ditampilkan pada PDF sebelum normalisasi label dilakukan.
+- **Koreksi kategori Biologi:** migration P3 memberi kategori `wajib`, berbeda dengan Bagian 4.1 dan Lampiran B yang menetapkan `pilihan`. Migration koreksi P6 mengubah master Biologi ke `pilihan` untuk instalasi berikutnya. Snapshot rapor yang sudah final tidak ditulis ulang, karena perubahan master tidak boleh mengubah dokumen final.
+- Nama dan tanda tangan Kepala Sekolah pada fixture demo mengikuti pengecualian eksplisit di spesifikasi (`Drs. Kusno`); semua nama serta nilai demo lainnya fiktif.

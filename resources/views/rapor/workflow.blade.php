@@ -1,0 +1,187 @@
+@extends('layouts.app')
+@section('title', 'Alur Rapor')
+@section('heading', 'Alur Rapor')
+@section('sub', 'Kelola rapor per kelas dan periode melalui tahapan draf, final, pengesahan, dan rilis.')
+@section('content')
+@php
+    $routePrefix = match ($role) {
+        'wali_kelas' => 'wali.rapor.alur',
+        'tu' => 'tu.rapor.alur',
+        'kepsek' => 'kepsek.rapor.alur',
+        default => 'akademik.rapor.alur',
+    };
+    $actionRoutes = [
+        'wali_kelas' => ['generate' => 'wali.rapor.generate', 'finalize' => 'wali.rapor.finalisasi'],
+        'tu' => ['submit' => 'tu.rapor.ajukan', 'release' => 'tu.rapor.rilis'],
+        'kepsek' => ['approve' => 'kepsek.rapor.sahkan'],
+        'pks_kurikulum' => ['reopen' => 'akademik.rapor.buka-kembali'],
+    ];
+    $statusLabels = [
+        'draf' => 'Draf',
+        'final' => 'Final',
+        'diajukan' => 'Diajukan',
+        'disahkan' => 'Disahkan',
+        'dirilis' => 'Dirilis',
+    ];
+@endphp
+
+@if (session('success'))
+    <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800" role="status">{{ session('success') }}</div>
+@endif
+@if ($errors->has('rapor'))
+    <div class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">{{ $errors->first('rapor') }}</div>
+@endif
+
+@if ($approvalResults)
+    <section class="card mb-4">
+        <h2 class="sec-title">Hasil pengesahan per kelas</h2>
+        <ul class="space-y-2">
+            @foreach ($approvalResults as $result)
+                @php $class = $classes->firstWhere('id_kelas', $result['class_id']); @endphp
+                <li class="rounded-lg {{ $result['success'] ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800' }} p-3 text-sm">
+                    {{ $class->nama_kelas ?? 'Kelas '.$result['class_id'] }}: {{ $result['message'] }}
+                </li>
+            @endforeach
+        </ul>
+    </section>
+@endif
+
+<section class="card">
+    <h2 class="sec-title">Pilih kelas dan periode</h2>
+    <form method="GET" action="{{ route($routePrefix) }}" class="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
+        <div>
+            <label class="label" for="id_kelas">Kelas</label>
+            <select class="input" id="id_kelas" name="id_kelas" required>
+                <option value="">Pilih kelas</option>
+                @foreach ($classes as $class)
+                    <option value="{{ $class->id_kelas }}" @selected($selectedClass === (int) $class->id_kelas)>
+                        {{ $class->nama_kelas }} — {{ $class->nama_tahun_ajaran }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="label" for="id_periode">Periode rapor</label>
+            <select class="input" id="id_periode" name="id_periode" required>
+                <option value="">Pilih periode</option>
+                @foreach ($periods as $period)
+                    <option value="{{ $period->id_periode_penilaian }}" @selected($selectedPeriod === (int) $period->id_periode_penilaian)>
+                        {{ $period->judul_rapor }} — {{ $period->nama_semester }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        <div class="flex items-end">
+            <button class="btn btn-flame">Tampilkan</button>
+        </div>
+    </form>
+</section>
+
+@if ($selectedClass && $selectedPeriod)
+    <section class="card mt-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h2 class="sec-title">Proses kelas</h2>
+                <p class="text-sm text-mute">Pastikan data penilaian lengkap sebelum finalisasi.</p>
+            </div>
+
+            @if ($role === 'wali_kelas')
+                <form method="POST" action="{{ route($actionRoutes[$role]['generate']) }}">
+                    @csrf
+                    <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
+                    <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                    <button class="btn btn-ghost">Buat / perbarui draf</button>
+                </form>
+                <form method="POST" action="{{ route($actionRoutes[$role]['finalize']) }}" data-validasi data-konfirmasi="Finalisasi akan mengunci isi rapor dan membubuhkan tanda tangan wali kelas.">
+                    @csrf
+                    <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
+                    <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                    <button class="btn btn-flame">Finalisasi + tanda tangan</button>
+                </form>
+            @elseif ($role === 'tu')
+                <form method="POST" action="{{ route($actionRoutes[$role]['submit']) }}">
+                    @csrf
+                    <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
+                    <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                    <button class="btn btn-ghost">Ajukan ke Kepala Sekolah</button>
+                </form>
+                <form method="POST" action="{{ route($actionRoutes[$role]['release']) }}" data-validasi data-konfirmasi="Rapor disahkan akan terlihat dan dapat diunduh oleh siswa.">
+                    @csrf
+                    <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
+                    <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                    <button class="btn btn-flame">Rilis kepada siswa</button>
+                </form>
+            @elseif ($role === 'pks_kurikulum')
+                <form method="POST" action="{{ route($actionRoutes[$role]['reopen']) }}" class="flex flex-wrap items-end gap-3" data-validasi data-konfirmasi="Membuka kembali akan membatalkan tanda tangan dan nomor dokumen rapor.">
+                    @csrf
+                    <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
+                    <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                    <div>
+                        <label class="label" for="alasan">Alasan membuka kembali</label>
+                        <input class="input" id="alasan" name="alasan" minlength="10" maxlength="1000" required>
+                    </div>
+                    <button class="btn btn-ghost">Buka kembali rapor</button>
+                </form>
+            @endif
+        </div>
+
+        @if ($role === 'kepsek')
+            <form method="POST" action="{{ route($actionRoutes[$role]['approve']) }}" class="mt-4 rounded-xl border border-line p-4" data-validasi data-konfirmasi="Kata sandi akan diverifikasi satu kali. Setiap kelas diproses dalam transaksi terpisah.">
+                @csrf
+                <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                <h3 class="font-semibold">Pengesahan beberapa kelas</h3>
+                <p class="mt-1 text-sm text-mute">Pilih kelas yang diajukan. Kegagalan pada satu kelas tidak membatalkan kelas lain.</p>
+                <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($classes as $class)
+                        <label class="flex items-center gap-2 rounded-lg bg-canvas p-3 text-sm">
+                            <input type="checkbox" name="id_kelas[]" value="{{ $class->id_kelas }}">
+                            {{ $class->nama_kelas }}
+                        </label>
+                    @endforeach
+                </div>
+                <div class="mt-4 flex flex-wrap items-end gap-3">
+                    <div>
+                        <label class="label" for="password-pengesahan">Konfirmasi kata sandi</label>
+                        <input class="input" id="password-pengesahan" name="password" type="password" autocomplete="current-password" required>
+                        @error('password') <p class="err mt-1 text-sm" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                    <button class="btn btn-flame">Sahkan kelas terpilih</button>
+                </div>
+            </form>
+        @endif
+
+        <div class="mt-5 overflow-x-auto">
+            <table class="w-full min-w-[34rem] text-left text-sm">
+                <thead>
+                    <tr class="border-b border-line text-mute">
+                        <th class="py-2 pr-3">Siswa</th>
+                        <th class="py-2 pr-3">Status</th>
+                        <th class="py-2 pr-3">Nomor dokumen</th>
+                        <th class="py-2">Dokumen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($reports as $report)
+                        <tr class="border-b border-line">
+                            <td class="py-3 pr-3">{{ $report->nama_siswa_snapshot ?: $report->nama_lengkap }}</td>
+                            <td class="py-3 pr-3">{{ $statusLabels[$report->status] ?? $report->status }}</td>
+                            <td class="py-3 pr-3">{{ $report->nomor_dokumen ?: '—' }}</td>
+                            <td class="py-3">
+                                @if ($role === 'wali_kelas')
+                                    <a class="text-flame underline" href="{{ route('wali.rapor.pdf', $report->id_rapor) }}">Pratinjau DRAF PDF</a>
+                                @elseif ($role === 'tu' && in_array($report->status, ['disahkan', 'dirilis'], true))
+                                    <a class="text-flame underline" href="{{ route('tu.rapor.pdf', $report->id_rapor) }}">Unduh PDF resmi</a>
+                                @else
+                                    <span class="text-mute">—</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td class="py-4 text-mute" colspan="4">Belum ada rapor untuk pilihan ini.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+@endif
+@endsection
