@@ -89,10 +89,10 @@ class AksiFormController extends Controller
 
                 if (! $pindahMasuk) {
                     $this->notifikasiPeran(
-                        'kepsek',
+                        'pks_kesiswaan',
                         'Pengajuan mutasi siswa',
                         session('nama', 'Tata Usaha').' mengajukan '.$this->labelJenisMutasi($data['jenis'])
-                            .' untuk '.$siswa->nama_lengkap.'.'
+                            .' untuk '.$siswa->nama_lengkap.' dan menunggu rekomendasi.'
                     );
                 }
             });
@@ -108,7 +108,89 @@ class AksiFormController extends Controller
             ->route($this->ruteMutasi())
             ->with('success', $data['jenis'] === 'pindah_masuk'
                 ? 'Siswa pindahan berhasil didaftarkan dan langsung aktif di kelas tujuan.'
-                : 'Pengajuan mutasi berhasil dikirim ke Kepala Sekolah.');
+                : 'Pengajuan mutasi berhasil dikirim untuk rekomendasi PKS 2.');
+    }
+
+    public function mutasiRekomendasi(Request $request, int $id)
+    {
+        abort_unless(session('role_aktif', session('role')) === 'pks_kesiswaan', 403);
+
+        $data = $request->validate([
+            'keputusan' => ['required', 'in:rekomendasikan,tolak'],
+            'catatan_rekomendasi' => ['nullable', 'string', 'max:2000'],
+        ]);
+        if ($data['keputusan'] === 'tolak' && trim((string) ($data['catatan_rekomendasi'] ?? '')) === '') {
+            throw ValidationException::withMessages([
+                'catatan_rekomendasi' => 'Catatan wajib diisi jika rekomendasi ditolak.',
+            ]);
+        }
+
+        DB::transaction(function () use ($data, $id): void {
+            $mutasi = DB::table('mutasi_siswa')
+                ->where('id_mutasi', $id)
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                ! $mutasi
+                || $mutasi->status !== 'menunggu'
+                || $mutasi->status_rekomendasi !== 'menunggu'
+                || ! in_array($mutasi->jenis, [
+                    'pindah_keluar',
+                    'mengundurkan_diri',
+                    'dikeluarkan',
+                    'putus_sekolah',
+                    'meninggal_dunia',
+                ], true)
+            ) {
+                throw ValidationException::withMessages([
+                    'keputusan' => 'Pengajuan ini tidak lagi menunggu rekomendasi PKS 2.',
+                ]);
+            }
+
+            $direkomendasikan = $data['keputusan'] === 'rekomendasikan';
+            $statusRekomendasi = $direkomendasikan ? 'direkomendasikan' : 'ditolak';
+            $perubahan = [
+                'id_perekomendasi' => session('id_pengguna'),
+                'status_rekomendasi' => $statusRekomendasi,
+                'catatan_rekomendasi' => $data['catatan_rekomendasi'] ?? null,
+                'direkomendasikan_pada' => now(),
+            ];
+            if (! $direkomendasikan) {
+                $perubahan['status'] = 'ditolak';
+                $perubahan['tgl_keputusan'] = now();
+            }
+
+            DB::table('mutasi_siswa')
+                ->where('id_mutasi', $id)
+                ->update($perubahan);
+
+            AuditCatat::tulis('mutasi_siswa', 'UPDATE', $id, [
+                'status_rekomendasi' => 'menunggu',
+                'status' => $mutasi->status,
+            ], [
+                ...$perubahan,
+                'status' => $perubahan['status'] ?? $mutasi->status,
+            ]);
+
+            $namaSiswa = DB::table('siswa')
+                ->where('id_siswa', $mutasi->id_siswa)
+                ->value('nama_lengkap') ?? 'siswa';
+            $pesan = $direkomendasikan
+                ? 'PKS 2 merekomendasikan pengajuan mutasi '.$namaSiswa.' untuk diputuskan Kepala Sekolah.'
+                : 'PKS 2 menolak rekomendasi mutasi '.$namaSiswa.'.';
+            $this->notifikasiPengguna((int) $mutasi->id_pengaju, 'Rekomendasi mutasi siswa', $pesan);
+
+            if ($direkomendasikan) {
+                $this->notifikasiPeran('kepsek', 'Mutasi menunggu keputusan', $pesan);
+            }
+        });
+
+        return redirect()
+            ->route('kesiswaan.mutasi')
+            ->with('success', $data['keputusan'] === 'rekomendasikan'
+                ? 'Rekomendasi mutasi dikirim kepada Kepala Sekolah.'
+                : 'Pengajuan mutasi ditolak pada tahap rekomendasi.');
     }
 
     public function mutasiPutuskan(DecideStudentTransferRequest $request, int $id)
@@ -131,6 +213,7 @@ class AksiFormController extends Controller
                         'id_pengaju',
                         'jenis',
                         'status',
+                        'status_rekomendasi',
                         'tanggal_efektif',
                     ]);
 
@@ -139,6 +222,11 @@ class AksiFormController extends Controller
                 }
                 if ($mutasi->status !== 'menunggu') {
                     throw ValidationException::withMessages(['keputusan' => 'Pengajuan mutasi ini sudah diputuskan.']);
+                }
+                if ($mutasi->status_rekomendasi !== 'direkomendasikan') {
+                    throw ValidationException::withMessages([
+                        'keputusan' => 'Pengajuan mutasi harus direkomendasikan PKS 2 sebelum diputuskan.',
+                    ]);
                 }
                 $jenisMutasi = $mutasi->jenis;
                 if (! in_array($mutasi->jenis, ['pindah_keluar', 'mengundurkan_diri', 'dikeluarkan', 'putus_sekolah', 'meninggal_dunia'], true)) {

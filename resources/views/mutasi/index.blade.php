@@ -108,7 +108,7 @@
             <textarea class="input" id="alasan" name="alasan" rows="3" maxlength="2000" required>{{ old('alasan') }}</textarea>
         </div>
 
-        <p class="text-xs text-mute">Pindah Masuk akan langsung didaftarkan oleh Tata Usaha. Pengajuan Pindah Keluar dan status keluar dikirim ke Kepala Sekolah untuk diputuskan.</p>
+        <p class="text-xs text-mute">Pindah Masuk akan langsung didaftarkan oleh Tata Usaha. Pengajuan Pindah Keluar dan status keluar menunggu rekomendasi PKS 2 sebelum diputuskan Kepala Sekolah.</p>
         <button class="btn btn-flame" type="submit">Kirim pengajuan mutasi</button>
     </form>
 @endif
@@ -132,6 +132,9 @@
                 @endif
                 <div><dt class="text-xs text-mute">Tanggal efektif</dt><dd class="font-medium">{{ $m['tanggal_efektif'] }}</dd></div>
                 <div><dt class="text-xs text-mute">Diajukan oleh</dt><dd class="font-medium">{{ $m['pengaju'] }}</dd></div>
+                @if ($m['jenis_kode'] !== 'pindah_masuk')
+                    <div><dt class="text-xs text-mute">Rekomendasi PKS 2</dt><dd class="font-medium">{{ str_replace('_', ' ', ucfirst($m['status_rekomendasi'])) }} · {{ $m['perekomendasi'] }}</dd></div>
+                @endif
                 <div><dt class="text-xs text-mute">Diputuskan oleh</dt><dd class="font-medium">{{ $m['penyetuju'] }}</dd></div>
                 <div><dt class="text-xs text-mute">Tanggal keputusan</dt><dd class="font-medium">{{ $m['keputusan'] }}</dd></div>
                 <div class="sm:col-span-2"><dt class="text-xs text-mute">Alasan</dt><dd class="font-medium">{{ $m['alasan'] }}</dd></div>
@@ -140,6 +143,12 @@
             @if ($m['catatan_keputusan'])
                 <div class="mt-3 rounded-xl border border-bad/30 bg-bad/5 p-3 text-sm">
                     <b class="text-bad">Catatan keputusan:</b> {{ $m['catatan_keputusan'] }}
+                </div>
+            @endif
+
+            @if ($m['catatan_rekomendasi'])
+                <div class="mt-3 rounded-xl border border-line bg-white/70 p-3 text-sm">
+                    <b>Catatan PKS 2:</b> {{ $m['catatan_rekomendasi'] }}
                 </div>
             @endif
 
@@ -228,6 +237,22 @@
                         <button class="btn btn-ghost !text-bad" type="submit" name="keputusan" value="tolak">Tolak mutasi</button>
                     </div>
                 </form>
+            @elseif ($roleMutasi === 'kepsek' && $m['status'] === 'menunggu' && $m['jenis_kode'] !== 'pindah_masuk')
+                <p class="mt-4 border-t border-line pt-3 text-sm text-mute">Keputusan Kepala Sekolah tersedia setelah rekomendasi PKS 2 diberikan.</p>
+            @endif
+
+            @if ($bisaRekomendasikan && $m['bisa_rekomendasikan'])
+                <form method="POST" action="{{ route($rekomendasiRoute, $m['id']) }}" class="mt-4 space-y-3 border-t border-line pt-3" data-mutasi-recommendation>
+                    @csrf
+                    <div>
+                        <label class="label" for="catatan_rekomendasi_{{ $m['id'] }}">Catatan rekomendasi <span class="font-normal">(wajib jika ditolak)</span></label>
+                        <textarea class="input" id="catatan_rekomendasi_{{ $m['id'] }}" name="catatan_rekomendasi" rows="2" maxlength="2000"></textarea>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button class="btn" type="submit" name="keputusan" value="rekomendasikan">Rekomendasikan ke Kepsek</button>
+                        <button class="btn btn-ghost !text-bad" type="submit" name="keputusan" value="tolak">Tolak rekomendasi</button>
+                    </div>
+                </form>
             @endif
         </div>
     @empty
@@ -278,6 +303,13 @@
     document.querySelectorAll('[data-mutasi-decision] button[name="keputusan"]').forEach(function (button) {
         button.addEventListener('click', function () {
             var catatan = button.form.querySelector('[name="catatan_keputusan"]');
+            catatan.required = button.value === 'tolak';
+        });
+    });
+
+    document.querySelectorAll('[data-mutasi-recommendation] button[name="keputusan"]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var catatan = button.form.querySelector('[name="catatan_rekomendasi"]');
             catatan.required = button.value === 'tolak';
         });
     });

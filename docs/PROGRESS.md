@@ -108,3 +108,17 @@ Pada saat P1 ditutup, P2 belum dimulai. P2 diselesaikan setelah persetujuan peng
 - Percobaan `migrate:fresh` pada database scratch lama gagal sebelum mengubah tabel karena Laravel mencoba menghapus tabel sistem `pg_catalog.pg_aggregate`; operasi dihentikan. Fresh P6 kemudian divalidasi pada database scratch baru melalui pemuatan schema dump dan migration, bukan dengan mengulang operasi tersebut.
 - Konflik label tetap terbuka: master/Bagian 4.1 memakai `PJOK`, sedangkan Lampiran B memakai `Pend. Jasmani Olahraga & Kesehatan`. Seeder dan golden test mempertahankan `PJOK` dari master; konfirmasi sekolah dibutuhkan sebelum label snapshot diubah.
 - Tidak ada perubahan `.env` aktif. `.env.example` dan spesifikasi tidak diubah pada fase P6.
+
+## P7 — Kartu pelajar, legger, pengumuman, dan mutasi
+
+**Status: implementasi selesai dan tervalidasi pada scratch; belum diterapkan ke database utama.**
+
+- P7 menambahkan workflow kartu pelajar (antrean, cetak massal 8 kartu per A4, QR/verifikasi, kartu digital, dan persetujuan cetak ulang), pengumuman bertarget/bermasa tayang, legger PDF/XLSX historis, serta tahap rekomendasi PKS 2 pada mutasi keluar sebelum keputusan Kepsek.
+- Lima migration P7 tercatat `Ran` pada scratch fresh `msbd_scratch_p7fresh` dan scratch upgrade `msbd_scratch_p6fresh`: **66 Ran, 0 Pending** pada masing-masing. Jumlah katalog yang dibandingkan sama: **90 tabel, 806 kolom, 825 constraint, 68 routine, 19 view, dan 65 trigger non-internal**.
+- Schema-only `pg_dump --no-owner` kedua scratch identik setelah mengabaikan nama database dan token `\restrict`/`\unrestrict` yang dihasilkan pg_dump; **15.789 baris, 0 baris berbeda**, termasuk DDL dan ACL. Penyelarasan kepemilikan schema `public` dilakukan hanya di kedua scratch.
+- DCL P7 menambahkan kembali grant minimum yang direvoke oleh blok baseline untuk tabel/kartu, pengumuman, log cetak, dan fungsi SECURITY DEFINER. `app_owner` juga mempertahankan `CREATE` pada schema `public` untuk migration berikutnya, serta hak lookup status yang diperlukan prosedur penerbitan kartu. DCL dijalankan dengan `ON_ERROR_STOP=1` pada kedua scratch.
+- `db:cek-role`: **12/12 PASS** pada kedua scratch. Tes PostgreSQL `PostgresP7FeatureTest`: **1/1 lulus, 16 assertion** pada fresh dan upgrade; transaksi uji dibatalkan. Tes fitur terarah: `P7ServicesTest` **5/5**, `MutasiSiswaWorkflowTest` **10/10**; gabungan **15/15 lulus, 139 assertion**.
+- Tes lengkap Laravel: **272/272 lulus, 3.366 assertion, exit 0**, 1 warning tanpa rincian dari runner. Satu eksekusi paralel sebelumnya sempat menghasilkan 1 error pada halaman publik karena build Vite sedang mengganti aset font; tes terisolasi dan eksekusi penuh ulang setelah build selesai lulus.
+- Laravel Pint `--test` untuk seluruh PHP yang berubah, `php artisan route:list --json`, dan `git diff --check` lulus. `npm run build` berhasil; Vite tetap memberi peringatan opsional bahwa `fontaine` belum terpasang.
+- Percobaan fresh awal berhenti pada hak `CREATE` schema/database; setelah kepemilikan `public` dan database diperbaiki hanya di scratch, semua migration selesai. Seeder awal kemudian gagal karena cache database tidak dapat ditulis oleh `app_login`; `db:seed` ulang berhasil dengan `CACHE_STORE=array` sementara pada proses, tanpa mengubah `.env`.
+- Semua validasi dan perbaikan privilege hanya menyentuh scratch. Tidak ada perubahan atau operasi tulis pada database utama; `.env` aktif tidak diubah. Pemeriksaan dashboard per akun dan responsivitas UI menjadi cakupan P8.

@@ -1,9 +1,10 @@
 ﻿
 
-REVOKE ALL ON SCHEMA public FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
+REVOKE ALL ON SCHEMA public FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 GRANT USAGE ON SCHEMA public TO role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
+GRANT CREATE ON SCHEMA public TO app_owner;
 REVOKE ALL ON SCHEMA app_owner FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 GRANT USAGE ON SCHEMA app_owner TO role_siswa;
 GRANT CREATE, USAGE ON SCHEMA app_owner TO app_owner;
@@ -577,3 +578,24 @@ GRANT EXECUTE ON PROCEDURE public.sp_buka_kembali_rapor(bigint, bigint, text, bi
 
 REVOKE ALL ON FUNCTION public.fn_verifikasi_rapor(character varying) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.fn_verifikasi_rapor(character varying) TO PUBLIC;
+
+GRANT SELECT, UPDATE ON public.kartu_pelajar TO role_tu;
+GRANT SELECT ON public.kartu_pelajar TO role_siswa;
+GRANT SELECT, INSERT, UPDATE ON public.kartu_pelajar TO app_owner;
+GRANT USAGE, SELECT ON SEQUENCE public.kartu_pelajar_id_kartu_seq TO role_tu;
+GRANT SELECT, INSERT ON public.kartu_cetak_ulang TO role_tu;
+GRANT USAGE, SELECT ON SEQUENCE public.kartu_cetak_ulang_id_permintaan_seq TO role_tu;
+GRANT SELECT ON public.pengumuman, public.pengumuman_sasaran_role, public.pengumuman_sasaran_kelas
+    TO role_tu, role_kepsek, role_wali_kelas, role_siswa;
+GRANT INSERT, UPDATE ON public.pengumuman TO role_kepsek;
+GRANT USAGE, SELECT ON SEQUENCE public.pengumuman_id_pengumuman_seq TO role_kepsek;
+GRANT SELECT, INSERT, DELETE ON public.pengumuman_sasaran_role, public.pengumuman_sasaran_kelas
+    TO role_kepsek;
+GRANT USAGE, SELECT ON SEQUENCE public.pengumuman_sasaran_role_id_sasaran_role_seq,
+    public.pengumuman_sasaran_kelas_id_sasaran_kelas_seq TO role_kepsek;
+GRANT SELECT, UPDATE ON public.pengumuman TO app_owner;
+GRANT SELECT ON public.pengumuman_sasaran_role, public.pengumuman_sasaran_kelas TO app_owner;
+GRANT INSERT ON public.cetak_dokumen TO role_tu, role_siswa, role_kepsek;
+GRANT USAGE, SELECT ON SEQUENCE public.cetak_dokumen_id_cetak_seq TO
+    role_kepsek, role_wali_kelas;
+GRANT SELECT (id_status_siswa, kode_status) ON public.status_siswa TO app_owner;
