@@ -5,10 +5,27 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 class DemoRoleAccountsSeeder extends Seeder
 {
+    private const TEACHER_RUMPUN = [
+        'demo_kepsek' => 'Sejarah',
+        'demo_pks_kurikulum' => 'Matematika',
+        'demo_pks_kesiswaan' => 'PJOK',
+        'demo_pks_sarpras' => 'Seni Budaya',
+        'demo_wali_kelas' => 'Biologi',
+        'demo_wali_kelas_2' => 'Kimia',
+        'demo_guru_mapel' => 'Bahasa Indonesia',
+        'demo_guru_fisika' => 'Fisika',
+        'demo_guru_inggris' => 'Bahasa Inggris',
+        'demo_guru_mandarin' => 'Bahasa Mandarin',
+        'demo_guru_informatika' => 'Informatika',
+        'demo_guru_agama' => 'Pendidikan Agama',
+        'demo_guru_pancasila' => 'Pendidikan Pancasila',
+    ];
+
     private const USERS = [
         'demo_admin' => ['primary' => 'admin', 'roles' => ['admin'], 'profile' => 'staff', 'name' => 'Administrator Demo', 'job' => 'Administrator'],
         'demo_kepsek' => ['primary' => 'kepsek', 'roles' => ['kepsek', 'guru_mapel'], 'profile' => 'staff_teacher', 'name' => 'Kepala Sekolah Demo', 'job' => 'Kepala Sekolah'],
@@ -90,7 +107,7 @@ class DemoRoleAccountsSeeder extends Seeder
                 }
 
                 if (in_array($user['profile'], ['teacher', 'staff_teacher'], true)) {
-                    $this->ensureTeacherProfile($idPengguna, $user['name']);
+                    $this->ensureTeacherProfile($idPengguna, $user['name'], $username);
                 }
 
                 if ($user['profile'] === 'student') {
@@ -127,14 +144,28 @@ class DemoRoleAccountsSeeder extends Seeder
         DB::table('staf')->insert(['id_pengguna' => $idPengguna, ...$attributes]);
     }
 
-    private function ensureTeacherProfile(int $idPengguna, string $name): void
+    private function ensureTeacherProfile(int $idPengguna, string $name, string $username): void
     {
-        $profile = DB::table('guru')->where('id_pengguna', $idPengguna)->first();
         $attributes = [
             'nip' => 'DEMO-GURU-'.$idPengguna,
             'nama_guru' => $name,
             'is_aktif' => true,
         ];
+
+        if (Schema::hasColumn('guru', 'id_rumpun')) {
+            $rumpun = self::TEACHER_RUMPUN[$username] ?? null;
+            $idRumpun = $rumpun === null
+                ? null
+                : DB::table('rumpun_mapel')->where('nama', $rumpun)->value('id_rumpun');
+
+            if ($idRumpun === null) {
+                throw new RuntimeException("Rumpun demo untuk {$username} belum tersedia.");
+            }
+
+            $attributes['id_rumpun'] = $idRumpun;
+        }
+
+        $profile = DB::table('guru')->where('id_pengguna', $idPengguna)->first();
 
         if ($profile) {
             DB::table('guru')->where('id_guru', $profile->id_guru)->update($attributes);

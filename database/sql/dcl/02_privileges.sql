@@ -320,3 +320,47 @@ GRANT SELECT ON TABLE public.tahun_ajaran TO role_wali_kelas;
 GRANT SELECT ON TABLE public.tingkat TO role_tu;
 GRANT INSERT (id_pendaftaran, id_petugas, id_alasan, hasil, catatan, tgl_verifikasi) ON TABLE public.verifikasi_pendaftaran TO role_tu;
 ALTER FUNCTION public.fn_audit_trail() OWNER TO app_owner;
+
+-- Reapply migration-owned privileges after the blanket revokes at the top.
+GRANT REFERENCES ON TABLE public.pengguna, public.role TO app_owner;
+GRANT SELECT ON TABLE public.pengguna TO app_owner;
+GRANT UPDATE (id_pengguna) ON TABLE public.pengguna TO app_owner;
+GRANT SELECT (id_status_siswa), UPDATE (id_status_siswa) ON TABLE public.status_siswa TO app_owner;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.role TO app_owner;
+
+GRANT SELECT (id_guru, id_pengguna, is_aktif) ON TABLE public.guru TO app_owner;
+GRANT SELECT (id_siswa, id_pengguna) ON TABLE public.siswa TO app_owner;
+GRANT SELECT (id_kelas, id_semester, id_guru) ON TABLE public.penugasan_wali_kelas TO app_owner;
+GRANT SELECT (id_semester, is_aktif) ON TABLE public.semester TO app_owner;
+GRANT SELECT (id_sesi, id_jadwal, id_kelas, id_semester) ON TABLE public.sesi_absensi TO app_owner;
+GRANT SELECT (id_jadwal, id_guru) ON TABLE public.jadwal_pelajaran TO app_owner;
+GRANT SELECT (id_sesi, id_siswa) ON TABLE public.detail_absensi TO app_owner;
+GRANT SELECT (id_keanggotaan, id_semester, id_kelas, id_siswa) ON TABLE public.keanggotaan_kelas TO app_owner;
+GRANT TRIGGER ON TABLE public.guru, public.penugasan_wali_kelas, public.semester TO app_owner;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+    public.mata_pelajaran, public.guru, public.jadwal_pelajaran, public.kelas,
+    public.semester, public.tahun_ajaran, public.pengguna, public.penugasan_wali_kelas,
+    public.catatan_wali_kelas, public.sesi_absensi,
+    public.rumpun_mapel, public.slot_waktu, public.ruang, public.kalender_akademik,
+    public.kelas_mapel, public.penugasan_mengajar
+    TO app_owner;
+GRANT SELECT, UPDATE ON TABLE public.tingkat TO app_owner;
+GRANT REFERENCES ON TABLE
+    public.mata_pelajaran, public.guru, public.jadwal_pelajaran, public.kelas,
+    public.semester, public.tingkat, public.rumpun_mapel, public.ruang,
+    public.kelas_mapel, public.penugasan_mengajar
+    TO app_owner;
+GRANT TRIGGER ON TABLE public.jadwal_pelajaran TO app_owner;
+GRANT USAGE, SELECT ON SEQUENCE
+    public.mata_pelajaran_id_mata_pelajaran_seq, public.guru_id_guru_seq,
+    public.jadwal_pelajaran_id_jadwal_seq, public.kelas_id_kelas_seq,
+    public.penugasan_wali_kelas_id_penugasan_wali_kelas_seq,
+    public.rumpun_mapel_id_rumpun_seq, public.slot_waktu_id_slot_waktu_seq,
+    public.ruang_id_ruang_seq, public.penugasan_mengajar_id_penugasan_mengajar_seq
+    TO app_owner;
+
+GRANT SELECT ON TABLE
+    public.rumpun_mapel, public.kelas_mapel, public.penugasan_mengajar,
+    public.slot_waktu, public.ruang, public.kalender_akademik
+    TO app_login;

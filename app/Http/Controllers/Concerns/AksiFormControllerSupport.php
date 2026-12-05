@@ -139,7 +139,7 @@ trait AksiFormControllerSupport
 
         $kodeMapel = property_exists($mapel, 'kode_mapel') ? $mapel->kode_mapel : null;
 
-        if (MapelNonAkademik::adalah($mapel->nama_mapel ?? null, $kodeMapel)) {
+        if (MapelNonAkademik::adalah($mapel->jenis ?? $mapel->nama_mapel ?? null, $kodeMapel)) {
             return $this->gagal('Kebaktian dan Upacara adalah kegiatan non-akademik dan tidak dinilai dalam rapor.');
         }
 

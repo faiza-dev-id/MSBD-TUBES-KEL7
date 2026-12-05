@@ -354,7 +354,7 @@ Route::prefix('tu/master')
 
 Route::prefix('akademik')
     ->name('akademik.')
-    ->middleware('role:tu')
+    ->middleware('role:pks_kurikulum')
     ->group(function () {
         Route::put('/konfigurasi/predikat/rentang', [KonfigurasiController::class, 'simpanRentangPredikat'])
             ->name('konfigurasi.predikat.simpan');
@@ -369,6 +369,8 @@ Route::prefix('akademik')
 
         Route::get('/jadwal', [KurikulumPageController::class, 'jadwal'])
             ->name('jadwal');
+        Route::get('/jadwal/pdf', [KurikulumPageController::class, 'jadwalPdf'])
+            ->name('jadwal.pdf');
         Route::post('/jadwal', [KurikulumAksiFormController::class, 'jadwalSimpan'])
             ->name('jadwal.simpan');
     });

@@ -12,6 +12,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\Response;
 
 class PageController extends Controller
@@ -180,7 +181,10 @@ class PageController extends Controller
                     ->whereIn('j.hari', self::daftarNomorHariJadwal())
                     ->orderBy('j.hari')
                     ->orderBy('j.jam_mulai')
-                    ->get(['j.hari', 'j.jam_mulai', 'j.jam_selesai', 'j.ruang', 'm.nama_mapel', 'g.nama_guru']);
+                    ->get(array_merge(
+                        ['j.hari', 'j.jam_mulai', 'j.jam_selesai', 'j.ruang', 'm.nama_mapel', 'g.nama_guru'],
+                        Schema::hasColumn('mata_pelajaran', 'jenis') ? ['m.jenis'] : [],
+                    ));
 
                 foreach ($rows as $r) {
                     $nomorHari = (int) $r->hari;
@@ -192,7 +196,7 @@ class PageController extends Controller
                     $mulai = substr((string) $r->jam_mulai, 0, 5);
                     $selesai = substr((string) $r->jam_selesai, 0, 5);
 
-                    $kegiatan = MapelNonAkademik::adalah($r->nama_mapel);
+                    $kegiatan = MapelNonAkademik::adalah($r->jenis ?? $r->nama_mapel);
                     $item = [
                         'mapel' => $r->nama_mapel,
                         'guru' => $kegiatan ? '-' : ($r->nama_guru ?? '-'),

@@ -13,6 +13,7 @@ use App\Support\MapelNonAkademik;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\Response;
 
 class PageController extends Controller
@@ -431,7 +432,10 @@ class PageController extends Controller
             $mapel = $queryMapel
                 ->distinct()
                 ->orderBy('m.nama_mapel')
-                ->get(['m.id_mata_pelajaran', 'm.nama_mapel'])
+                ->get(array_merge(
+                    ['m.id_mata_pelajaran', 'm.nama_mapel'],
+                    Schema::hasColumn('mata_pelajaran', 'jenis') ? ['m.jenis'] : [],
+                ))
                 ->map(fn ($m) => ['id' => $m->id_mata_pelajaran, 'nama' => $m->nama_mapel])
                 ->all();
 
@@ -439,8 +443,11 @@ class PageController extends Controller
                 $mapel = DB::table('mata_pelajaran')
                     ->where('is_aktif', true)
                     ->orderBy('nama_mapel')
-                    ->get(['id_mata_pelajaran', 'nama_mapel'])
-                    ->filter(fn ($m) => ! MapelNonAkademik::adalah($m->nama_mapel))
+                    ->get(array_merge(
+                        ['id_mata_pelajaran', 'nama_mapel'],
+                        Schema::hasColumn('mata_pelajaran', 'jenis') ? ['jenis'] : [],
+                    ))
+                    ->filter(fn ($m) => ! MapelNonAkademik::adalah($m->jenis ?? $m->nama_mapel))
                     ->map(fn ($m) => ['id' => $m->id_mata_pelajaran, 'nama' => $m->nama_mapel])
                     ->values()
                     ->all();

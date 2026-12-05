@@ -7,13 +7,6 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Klasifikasi eksplisit untuk kegiatan yang hanya dijadwalkan: Kebaktian dan Upacara.
- *
- * Keduanya sengaja tidak diberi flag baru pada master mata pelajaran agar tidak
- * mengubah kontrak DDL yang sudah disetujui. Penentuan memakai kode dan nama
- * master yang sudah ada, lalu dipakai bersama oleh jadwal, penilaian, dan rapor.
- */
 final class MapelNonAkademik
 {
     /** @var list<string> */
@@ -22,9 +15,13 @@ final class MapelNonAkademik
     /** @var list<string> */
     public const NAMA = ['upacara', 'kebaktian'];
 
-    public static function adalah(?string $nama, ?string $kode = null): bool
+    public static function adalah(?string $jenis, ?string $kode = null): bool
     {
-        $nama = mb_strtolower(trim((string) $nama));
+        if (Schema::hasColumn('mata_pelajaran', 'jenis')) {
+            return mb_strtolower(trim((string) $jenis)) === 'kegiatan';
+        }
+
+        $nama = mb_strtolower(trim((string) $jenis));
         $kode = mb_strtoupper(trim((string) $kode));
 
         if ($nama !== '' && in_array($nama, self::NAMA, true)) {
@@ -41,7 +38,9 @@ final class MapelNonAkademik
     {
         $query = DB::table('mata_pelajaran');
 
-        if (Schema::hasColumn('mata_pelajaran', 'kode_mapel')) {
+        if (Schema::hasColumn('mata_pelajaran', 'jenis')) {
+            $query->where('jenis', 'kegiatan');
+        } elseif (Schema::hasColumn('mata_pelajaran', 'kode_mapel')) {
             $query->where(function ($q) {
                 $q->whereIn(DB::raw('LOWER(nama_mapel)'), self::NAMA)
                     ->orWhereIn(DB::raw('UPPER(kode_mapel)'), self::KODE);
@@ -62,6 +61,15 @@ final class MapelNonAkademik
      */
     public static function filterQuery($query, ?string $alias = null): void
     {
+        if (Schema::hasColumn('mata_pelajaran', 'jenis')) {
+            $query->where(function ($q) use ($alias): void {
+                $q->whereNull($alias ? "{$alias}.jenis" : 'jenis')
+                    ->orWhere($alias ? "{$alias}.jenis" : 'jenis', '<>', 'kegiatan');
+            });
+
+            return;
+        }
+
         $nama = $alias ? "{$alias}.nama_mapel" : 'nama_mapel';
         $kode = $alias ? "{$alias}.kode_mapel" : 'kode_mapel';
 

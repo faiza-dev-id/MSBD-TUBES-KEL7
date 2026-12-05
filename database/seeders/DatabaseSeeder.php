@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             MasterPenilaianSeeder::class,
             DemoDataSeeder::class,
             DemoRoleAccountsSeeder::class,
+            DemoAkademikSeeder::class,
         ]);
     }
 }

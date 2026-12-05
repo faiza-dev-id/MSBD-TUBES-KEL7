@@ -32,7 +32,7 @@
 - Satu eksekusi penuh sebelumnya mengalami kegagalan timing pada pesan throttling (899 detik dibanding ekspektasi 900); tes tersebut lulus saat dijalankan sendiri dan eksekusi penuh berikutnya lulus. Tidak ada perubahan pada logika throttling.
 - Satu tes penghapusan command/class baru ditambahkan; baseline P0 tetap tercakup. Tidak ada perubahan `.env`, database, migration, atau isi DCL untuk P1.
 
-Fase berikutnya belum dimulai. Jangan mulai P2 sebelum konfirmasi pengguna.
+Pada saat P1 ditutup, P2 belum dimulai. P2 diselesaikan setelah persetujuan pengguna.
 
 ## P2 — Role dan keamanan
 
@@ -50,4 +50,18 @@ Fase berikutnya belum dimulai. Jangan mulai P2 sebelum konfirmasi pengguna.
 - Satu percobaan `db:seed --class=PermissionSeeder` awal memakai override nama environment yang keliru sehingga fallback ke koneksi bawaan; seeder berhenti sebelum transaksi karena role `admin` tidak ditemukan, jadi tidak ada operasi tulis. Setelah nama variabel koneksi diperbaiki, seeder hanya dijalankan pada tiga scratch yang disebut di atas.
 - File DCL mendapat tambahan satu baris grant P2. Header yang sudah berubah sebelum pekerjaan P2 dan file `docs/SPEC_ROMBAK_V3.md` yang tidak terlacak tidak dimasukkan ke commit P2.
 
-Fase berikutnya belum dimulai.
+## P3 — Akademik dasar dan jadwal
+
+**Status: selesai dan tervalidasi di scratch; belum diterapkan ke database utama.**
+
+- Migration `2026_12_03_000001_add_academic_schedule_model.php` menambahkan rumpun/mapel, rumpun guru, kelas-mapel, penugasan mengajar, slot, ruang, kalender akademik, indeks/constraint jadwal, trigger validasi assignment/slot, backfill, dan GRANT per role. PKS Kurikulum mengelola referensi akademik dan jadwal; PKS Sarpras hanya mengelola ruang. Hak CRUD untuk tahun ajaran, semester, kelas, dan penugasan wali mengikuti matriks Bagian 3.4.
+- `DemoAkademikSeeder` membuat kelas/penugasan demo serta jadwal 40 slot XII.3. Lampiran A dibandingkan per sel dengan SQL `EXCEPT`: **40 slot, 0 sel hilang/berbeda, 0 sel tambahan** di database fresh dan upgrade. Guru demo lengkap dan tidak ada penugasan rumpun yang tidak cocok.
+- Constraint PostgreSQL diuji dalam transaksi rollback pada `msbd_scratch_p3upgrade_final`: assignment beda kelas/mapel ditolak trigger; bentrok slot kelas, guru, dan ruang ditolak unique index. Probe `SET ROLE` membuktikan PKS Kurikulum dapat membaca jadwal dan membuat jadwal yang valid, PKS Sarpras dapat membuat ruang, PKS Kurikulum tidak dapat menulis ruang, dan PKS Sarpras tidak dapat menulis penugasan.
+- Validasi upgrade memakai restore baru dari backup P0 tanpa dua entri extension btree_gist pada TOC. Objek restore awal dimiliki role maintenance, sehingga grant scratch pada tabel `migrations` diperlukan untuk membaca ledger. Migration P2 dijalankan dengan koneksi maintenance, lalu akun demo fiktif di-seed sebelum migration P3 karena dump lama memiliki guru placeholder `wali_dummy_2026`; migration P3 kemudian selesai, disusul `DemoAkademikSeeder`. Tanpa pemetaan guru demo untuk placeholder legacy, migration berhenti tanpa menebak data. Fresh install biasa tidak memiliki placeholder dan berhasil melalui `migrate:fresh --seed`.
+- Fresh dan upgrade sama-sama mencatat **70 tabel, 534 kolom, 540 constraint, 29 routine, 13 view, dan 92 trigger**. Dump schema-only DDL identik setelah mengabaikan token pg_dump dan satu komentar kosong pada schema `public` di hasil upgrade. Perbandingan privileges efektif mencakup **32.164 baris** untuk 11 role aplikasi (schema, table, column, sequence, routine): tidak ada perbedaan setelah sinkronisasi DCL.
+- Penerapan `database/sql/dcl/02_privileges.sql` pasca-migration awalnya mencabut privilege aplikasi P2/P3 yang diberikan migration. DCL ditambah grant ulang minimum untuk privilege `app_owner` P2/P3 dan pembacaan referensi P3 oleh `app_login`, lalu diterapkan ulang ke kedua scratch. DCL masih melaporkan tiga error lama namun exit code `psql` tetap 0: sequence `failed_jobs_id_seq` dan `jobs_id_seq` tidak ada, serta sintaks `ALTER FUNCTION` di baris 173 tidak valid. Isi lain tidak diubah; error tersebut tetap harus dibereskan pada pekerjaan DCL tersendiri.
+- `migrate:status` menunjukkan semua **50 migration Ran** pada fresh dan upgrade. `db:cek-role` **12/12 PASS** pada kedua scratch; role aplikasi tidak superuser dan `BYPASSRLS=false`. Satu pemanggilan awal `db:cek-role` mewarisi database default dari `.env` untuk koneksi generik; kode command hanya menjalankan probe SELECT/SET ROLE. Semua pemeriksaan berikutnya mengarahkan seluruh koneksi ke scratch dan lulus; tidak ada operasi tulis ke database utama.
+- Tes fitur terarah: **18/18 lulus, 103 assertion**. Tes penuh: **245/245 lulus, 2.514 assertion, exit 0**. Laravel Pint `--test` untuk semua PHP yang berubah dan `git diff --check` lulus. `php artisan route:list --json` berhasil. `npm run build` berhasil; Vite tetap memberi peringatan opsional bahwa `fontaine` tidak terpasang.
+- Perubahan tes menyesuaikan jadwal dengan kontrak penugasan/ruang baru dan menambah regresi untuk assignment tidak cocok, bentrok guru/ruang, perlindungan sesi absensi, editor grid, serta PDF. Tidak ada perubahan `.env`; database utama tidak diubah.
+
+P4 belum dimulai.
