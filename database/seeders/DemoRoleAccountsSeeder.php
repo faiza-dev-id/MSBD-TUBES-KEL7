@@ -10,15 +10,24 @@ use RuntimeException;
 class DemoRoleAccountsSeeder extends Seeder
 {
     private const USERS = [
-        'siswa' => ['username' => 'demo_siswa'],
-        'tu' => ['username' => 'demo_tu'],
-        'kepsek' => ['username' => 'demo_kepsek'],
-        'wali_kelas' => ['username' => 'demo_wali_kelas'],
+        'demo_admin' => ['primary' => 'admin', 'roles' => ['admin'], 'profile' => 'staff', 'name' => 'Administrator Demo', 'job' => 'Administrator'],
+        'demo_kepsek' => ['primary' => 'kepsek', 'roles' => ['kepsek', 'guru_mapel'], 'profile' => 'staff_teacher', 'name' => 'Kepala Sekolah Demo', 'job' => 'Kepala Sekolah'],
+        'demo_pks_kurikulum' => ['primary' => 'pks_kurikulum', 'roles' => ['pks_kurikulum', 'guru_mapel'], 'profile' => 'staff_teacher', 'name' => 'Guru Kurikulum Demo', 'job' => 'PKS Kurikulum'],
+        'demo_pks_kesiswaan' => ['primary' => 'pks_kesiswaan', 'roles' => ['pks_kesiswaan', 'guru_mapel'], 'profile' => 'staff_teacher', 'name' => 'Guru Kesiswaan Demo', 'job' => 'PKS Kesiswaan'],
+        'demo_pks_sarpras' => ['primary' => 'pks_sarpras', 'roles' => ['pks_sarpras', 'guru_mapel'], 'profile' => 'staff_teacher', 'name' => 'Guru Sarpras Demo', 'job' => 'PKS Sarpras'],
+        'demo_tu' => ['primary' => 'tu', 'roles' => ['tu'], 'profile' => 'staff', 'name' => 'Staf TU Demo', 'job' => 'Tata Usaha'],
+        'demo_wali_kelas' => ['primary' => 'wali_kelas', 'roles' => ['wali_kelas', 'guru_mapel'], 'profile' => 'teacher', 'name' => 'Wali Kelas Demo'],
+        'demo_wali_kelas_2' => ['primary' => 'wali_kelas', 'roles' => ['wali_kelas', 'guru_mapel'], 'profile' => 'teacher', 'name' => 'Wali Kelas Demo 2'],
+        'demo_guru_mapel' => ['primary' => 'guru_mapel', 'roles' => ['guru_mapel'], 'profile' => 'teacher', 'name' => 'Guru Mapel Demo'],
+        'demo_guru_fisika' => ['primary' => 'guru_mapel', 'roles' => ['guru_mapel'], 'profile' => 'teacher', 'name' => 'Guru Fisika Demo'],
+        'demo_guru_inggris' => ['primary' => 'guru_mapel', 'roles' => ['guru_mapel'], 'profile' => 'teacher', 'name' => 'Guru Bahasa Inggris Demo'],
+        'demo_guru_mandarin' => ['primary' => 'guru_mapel', 'roles' => ['guru_mapel'], 'profile' => 'teacher', 'name' => 'Guru Mandarin Demo'],
+        'demo_guru_informatika' => ['primary' => 'guru_mapel', 'roles' => ['guru_mapel'], 'profile' => 'teacher', 'name' => 'Guru Informatika Demo'],
+        'demo_guru_agama' => ['primary' => 'guru_mapel', 'roles' => ['guru_mapel'], 'profile' => 'teacher', 'name' => 'Guru Agama Demo'],
+        'demo_guru_pancasila' => ['primary' => 'guru_mapel', 'roles' => ['guru_mapel'], 'profile' => 'teacher', 'name' => 'Guru Pancasila Demo'],
+        'demo_siswa' => ['primary' => 'siswa', 'roles' => ['siswa'], 'profile' => 'student', 'name' => 'Siswa Demo', 'nis' => 'DEMO-0001', 'nisn' => '9999999999'],
+        'demo_siswa_rapor' => ['primary' => 'siswa', 'roles' => ['siswa'], 'profile' => 'student', 'name' => 'Siswa Rapor Demo', 'nis' => 'DEMO-0002', 'nisn' => '9999999998'],
     ];
-
-    private const DEMO_NIS = 'DEMO-0001';
-
-    private const DEMO_NISN = '9999999999';
 
     public function run(): void
     {
@@ -36,89 +45,155 @@ class DemoRoleAccountsSeeder extends Seeder
 
         DB::transaction(function () use ($password): void {
             if (DB::connection()->getDriverName() === 'pgsql') {
-                DB::select("SELECT set_config('app.user_id', '', true), set_config('app.username', 'demo-role-accounts-seeder', true)");
+                DB::select("SELECT set_config('app.user_id', '', true), set_config('app.username', 'demo-role-accounts-seeder', true), set_config('app.role', '', true)");
             }
 
-            $roleIds = DB::table('role')
-                ->whereIn('nama_role', array_keys(self::USERS))
-                ->pluck('id_role', 'nama_role');
+            $requiredRoles = collect(self::USERS)->flatMap(fn (array $user): array => [$user['primary'], ...$user['roles']])->unique();
+            $roleIds = DB::table('role')->whereIn('nama_role', $requiredRoles)->pluck('id_role', 'nama_role');
 
-            if ($roleIds->count() !== count(self::USERS)) {
-                throw new RuntimeException('Role siswa, tu, dan kepsek harus tersedia sebelum seeding akun demo.');
-            }
-
-            $statusSiswaId = DB::table('status_siswa')
-                ->where('kode_status', 'aktif')
-                ->value('id_status_siswa');
-
-            if (! is_numeric($statusSiswaId)) {
-                throw new RuntimeException('Status siswa aktif belum tersedia untuk akun demo.');
+            if ($roleIds->count() !== $requiredRoles->count()) {
+                throw new RuntimeException('Semua role P2 harus tersedia sebelum seeding akun demo.');
             }
 
             $userIds = [];
 
-            foreach (self::USERS as $roleName => $user) {
-                DB::table('pengguna')->updateOrInsert(
-                    ['username' => $user['username']],
-                    [
-                        'id_role' => $roleIds[$roleName],
-                        'password_hash' => Hash::make($password),
-                        'is_aktif' => true,
-                        'diubah_pada' => now(),
-                    ]
-                );
+            foreach (self::USERS as $username => $user) {
+                $attributes = [
+                    'id_role' => $roleIds[$user['primary']],
+                    'password_hash' => Hash::make($password),
+                    'is_aktif' => true,
+                    'diubah_pada' => now(),
+                ];
+                $existingId = DB::table('pengguna')->where('username', $username)->value('id_pengguna');
 
-                $userId = DB::table('pengguna')
-                    ->where('username', $user['username'])
-                    ->value('id_pengguna');
-
-                if (! is_numeric($userId)) {
-                    throw new RuntimeException("Akun demo {$roleName} gagal dibuat.");
+                if ($existingId === null) {
+                    $attributes['username'] = $username;
+                    $attributes['dibuat_pada'] = now();
+                    $idPengguna = DB::table('pengguna')->insertGetId($attributes, 'id_pengguna');
+                } else {
+                    DB::table('pengguna')->where('id_pengguna', $existingId)->update($attributes);
+                    $idPengguna = (int) $existingId;
                 }
 
-                $userIds[$roleName] = (int) $userId;
+                if (! is_numeric($idPengguna)) {
+                    throw new RuntimeException("Akun demo {$user['primary']} gagal dibuat.");
+                }
+
+                $userIds[$username] = (int) $idPengguna;
             }
 
-            $studentByNis = DB::table('siswa')->where('nis', self::DEMO_NIS)->first();
-            $studentByNisn = DB::table('siswa')->where('nisn', self::DEMO_NISN)->first();
+            foreach (self::USERS as $username => $user) {
+                $idPengguna = $userIds[$username];
 
-            if (
-                $studentByNis !== null
-                && $studentByNisn !== null
-                && (int) $studentByNis->id_siswa !== (int) $studentByNisn->id_siswa
-            ) {
-                throw new RuntimeException('Identitas siswa demo sudah dipakai oleh dua data siswa berbeda.');
-            }
+                if (in_array($user['profile'], ['staff', 'staff_teacher'], true)) {
+                    $this->ensureStaffProfile($idPengguna, $user['name'], $user['job']);
+                }
 
-            $student = $studentByNis ?? $studentByNisn;
+                if (in_array($user['profile'], ['teacher', 'staff_teacher'], true)) {
+                    $this->ensureTeacherProfile($idPengguna, $user['name']);
+                }
 
-            if (
-                $student !== null
-                && $student->id_pengguna !== null
-                && (int) $student->id_pengguna !== $userIds['siswa']
-            ) {
-                throw new RuntimeException('Identitas siswa demo sudah terhubung ke akun lain.');
-            }
+                if ($user['profile'] === 'student') {
+                    $this->ensureStudentProfile($idPengguna, $user, $username);
+                }
 
-            $studentAttributes = [
-                'id_pengguna' => $userIds['siswa'],
-                'id_status_siswa' => (int) $statusSiswaId,
-                'nis' => self::DEMO_NIS,
-                'nisn' => self::DEMO_NISN,
-                'nama_lengkap' => 'Siswa Demo',
-                'jenis_kelamin' => 'L',
-                'diubah_pada' => now(),
-            ];
-
-            if ($student === null) {
-                $studentAttributes['dibuat_pada'] = now();
-                DB::table('siswa')->insert($studentAttributes);
-            } else {
-                DB::table('siswa')
-                    ->where('id_siswa', $student->id_siswa)
-                    ->update($studentAttributes);
+                foreach ($user['roles'] as $roleName) {
+                    DB::table('pengguna_role')->insertOrIgnore([
+                        'id_pengguna' => $idPengguna,
+                        'id_role' => $roleIds[$roleName],
+                        'sumber' => 'manual',
+                        'dibuat_pada' => now(),
+                    ]);
+                }
             }
         });
+    }
+
+    private function ensureStaffProfile(int $idPengguna, string $name, string $job): void
+    {
+        $profile = DB::table('staf')->where('id_pengguna', $idPengguna)->first();
+        $attributes = [
+            'nama_staf' => $name,
+            'jabatan' => $job,
+            'is_aktif' => true,
+        ];
+
+        if ($profile) {
+            DB::table('staf')->where('id_staf', $profile->id_staf)->update($attributes);
+
+            return;
+        }
+
+        DB::table('staf')->insert(['id_pengguna' => $idPengguna, ...$attributes]);
+    }
+
+    private function ensureTeacherProfile(int $idPengguna, string $name): void
+    {
+        $profile = DB::table('guru')->where('id_pengguna', $idPengguna)->first();
+        $attributes = [
+            'nip' => 'DEMO-GURU-'.$idPengguna,
+            'nama_guru' => $name,
+            'is_aktif' => true,
+        ];
+
+        if ($profile) {
+            DB::table('guru')->where('id_guru', $profile->id_guru)->update($attributes);
+
+            return;
+        }
+
+        DB::table('guru')->insert(['id_pengguna' => $idPengguna, ...$attributes]);
+    }
+
+    private function ensureStudentProfile(int $idPengguna, array $user, string $username): void
+    {
+        $statusSiswaId = DB::table('status_siswa')
+            ->where('kode_status', 'aktif')
+            ->value('id_status_siswa');
+
+        if (! is_numeric($statusSiswaId)) {
+            throw new RuntimeException('Status siswa aktif belum tersedia untuk akun demo.');
+        }
+
+        $studentByNis = DB::table('siswa')->where('nis', $user['nis'])->first();
+        $studentByNisn = DB::table('siswa')->where('nisn', $user['nisn'])->first();
+
+        if (
+            $studentByNis !== null
+            && $studentByNisn !== null
+            && (int) $studentByNis->id_siswa !== (int) $studentByNisn->id_siswa
+        ) {
+            throw new RuntimeException("Identitas siswa {$username} sudah dipakai oleh dua data siswa berbeda.");
+        }
+
+        $student = $studentByNis ?? $studentByNisn;
+
+        if (
+            $student !== null
+            && $student->id_pengguna !== null
+            && (int) $student->id_pengguna !== $idPengguna
+        ) {
+            throw new RuntimeException("Identitas siswa {$username} sudah terhubung ke akun lain.");
+        }
+
+        $attributes = [
+            'id_pengguna' => $idPengguna,
+            'id_status_siswa' => (int) $statusSiswaId,
+            'nis' => $user['nis'],
+            'nisn' => $user['nisn'],
+            'nama_lengkap' => $user['name'],
+            'jenis_kelamin' => 'L',
+            'diubah_pada' => now(),
+        ];
+
+        if ($student === null) {
+            $attributes['dibuat_pada'] = now();
+            DB::table('siswa')->insert($attributes);
+
+            return;
+        }
+
+        DB::table('siswa')->where('id_siswa', $student->id_siswa)->update($attributes);
     }
 
     private function ensurePostgreSqlWriteAccess(): void

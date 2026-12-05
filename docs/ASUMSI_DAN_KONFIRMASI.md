@@ -14,3 +14,12 @@
 - Jika “setara” harus mencakup urutan fisik kolom dan komentar schema yang identik, tentukan apakah kedua perbedaan `pg_dump` tersebut perlu diseragamkan pada fase database. Belum ada perubahan untuk menyamarkannya.
 - Sebelum mengubah `database/sql/dcl/02_privileges.sql`, konfirmasi perbaikan yang diinginkan untuk dua sequence yang tidak ada dan pernyataan `ALTER FUNCTION` yang salah. File tersebut sudah memiliki perubahan lokal sebelumnya dan dipertahankan.
 - Tidak ada fakta/data sekolah yang diasumsikan atau direka selama P0. Nilai sekolah dan data demo harus mengikuti sumber acuan spesifikasi atau dikonfirmasi sebelum digunakan.
+
+## Dasar teknis P2
+
+- Role `pengguna.id_role` yang sudah ada dipindahkan ke `pengguna_role` sebagai assignment manual; role turunan guru mapel/wali kelas disinkronkan dari data guru aktif dan penugasan pada semester aktif. Kolom legacy `pengguna.id_role` tetap dipertahankan.
+- Matriks permission hanya berasal dari `Database\Seeders\PermissionSeeder`; assignment dan daftar akun demo yang dibuat seeder bersifat lokal/fiktif. Kata sandi efektif akun demo berasal dari variabel `DEMO_ROLE_PASSWORD`; nilainya tidak ditulis ke dokumentasi.
+- Role PostgreSQL baru dibuat melalui koneksi pemeliharaan karena `app_owner` tidak memiliki hak `CREATEROLE`. Koneksi pemeliharaan harus menunjuk ke database yang sama dengan koneksi migration.
+- RLS P2 hanya dipasang pada tabel yang sudah ada saat fase ini (`sesi_absensi`, `detail_absensi`, `rapor`, `detail_rapor`). Policy tabel baru mengikuti fase yang membuat tabel tersebut.
+- `db:cek-role` terverifikasi di `msbd_scratch_test`; probe RLS data nyata dilakukan dalam transaksi rollback pada `msbd_scratch_upgrade`. Tes workflow PostgreSQL opt-in yang sudah ada masih gagal di pembuatan fixture karena `permission denied for table kelas`; penyebabnya belum dituntaskan dan tidak boleh dianggap sebagai tes integrasi lulus.
+- DCL mendapat tambahan grant `app_owner` pada tabel `migrations` supaya status migration dapat diperiksa. Perubahan lokal lain pada DCL tetap dipertahankan terpisah.

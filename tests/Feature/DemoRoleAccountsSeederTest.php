@@ -13,6 +13,9 @@ beforeEach(function () {
 
     Schema::dropIfExists('siswa');
     Schema::dropIfExists('status_siswa');
+    Schema::dropIfExists('pengguna_role');
+    Schema::dropIfExists('guru');
+    Schema::dropIfExists('staf');
     Schema::dropIfExists('pengguna');
     Schema::dropIfExists('role');
 
@@ -31,6 +34,30 @@ beforeEach(function () {
         $table->timestamp('terakhir_login')->nullable();
         $table->timestamp('dibuat_pada')->nullable();
         $table->timestamp('diubah_pada')->nullable();
+    });
+
+    Schema::create('pengguna_role', function (Blueprint $table) {
+        $table->unsignedBigInteger('id_pengguna');
+        $table->unsignedBigInteger('id_role');
+        $table->string('sumber');
+        $table->timestamp('dibuat_pada')->nullable();
+        $table->primary(['id_pengguna', 'id_role']);
+    });
+
+    Schema::create('staf', function (Blueprint $table) {
+        $table->id('id_staf');
+        $table->unsignedBigInteger('id_pengguna')->unique();
+        $table->string('nama_staf');
+        $table->string('jabatan');
+        $table->boolean('is_aktif')->default(true);
+    });
+
+    Schema::create('guru', function (Blueprint $table) {
+        $table->id('id_guru');
+        $table->unsignedBigInteger('id_pengguna')->unique();
+        $table->string('nip')->nullable()->unique();
+        $table->string('nama_guru');
+        $table->boolean('is_aktif')->default(true);
     });
 
     Schema::create('status_siswa', function (Blueprint $table) {
@@ -52,12 +79,14 @@ beforeEach(function () {
 });
 
 it('creates idempotent demo accounts and links the student account to its student record', function () {
-    DB::table('role')->insert([
-        ['id_role' => 1, 'nama_role' => 'siswa'],
-        ['id_role' => 2, 'nama_role' => 'tu'],
-        ['id_role' => 3, 'nama_role' => 'kepsek'],
-        ['id_role' => 4, 'nama_role' => 'wali_kelas'],
-    ]);
+    $roleNames = ['siswa', 'tu', 'kepsek', 'wali_kelas', 'admin', 'pks_kurikulum', 'pks_kesiswaan', 'pks_sarpras', 'guru_mapel'];
+    foreach ($roleNames as $index => $roleName) {
+        DB::table('role')->insert([
+            'id_role' => $index + 1,
+            'nama_role' => $roleName,
+            'deskripsi' => $roleName,
+        ]);
+    }
     DB::table('status_siswa')->insert(['id_status_siswa' => 1, 'kode_status' => 'aktif']);
 
     $this->seed(DemoRoleAccountsSeeder::class);
@@ -65,11 +94,13 @@ it('creates idempotent demo accounts and links the student account to its studen
 
     $studentUser = DB::table('pengguna')->where('username', 'demo_siswa')->first();
 
-    $this->assertDatabaseCount('pengguna', 4);
-    $this->assertDatabaseCount('siswa', 1);
+    $this->assertDatabaseCount('pengguna', 17);
+    $this->assertDatabaseCount('siswa', 2);
     $this->assertDatabaseHas('pengguna', ['username' => 'demo_tu', 'id_role' => 2, 'is_aktif' => true]);
     $this->assertDatabaseHas('pengguna', ['username' => 'demo_kepsek', 'id_role' => 3, 'is_aktif' => true]);
     $this->assertDatabaseHas('pengguna', ['username' => 'demo_wali_kelas', 'id_role' => 4, 'is_aktif' => true]);
+    $this->assertDatabaseHas('pengguna_role', ['id_pengguna' => DB::table('pengguna')->where('username', 'demo_kepsek')->value('id_pengguna'), 'id_role' => 9, 'sumber' => 'manual']);
+    $this->assertDatabaseHas('staf', ['nama_staf' => 'Kepala Sekolah Demo', 'jabatan' => 'Kepala Sekolah']);
     $this->assertDatabaseHas('siswa', [
         'id_pengguna' => $studentUser->id_pengguna,
         'id_status_siswa' => 1,
@@ -102,10 +133,15 @@ it('requires a non-empty demo password before creating accounts', function () {
 
 it('rolls back demo accounts when the demo student identity belongs to another account', function () {
     DB::table('role')->insert([
-        ['id_role' => 1, 'nama_role' => 'siswa'],
-        ['id_role' => 2, 'nama_role' => 'tu'],
-        ['id_role' => 3, 'nama_role' => 'kepsek'],
-        ['id_role' => 4, 'nama_role' => 'wali_kelas'],
+        ['id_role' => 1, 'nama_role' => 'siswa', 'deskripsi' => 'siswa'],
+        ['id_role' => 2, 'nama_role' => 'tu', 'deskripsi' => 'tu'],
+        ['id_role' => 3, 'nama_role' => 'kepsek', 'deskripsi' => 'kepsek'],
+        ['id_role' => 4, 'nama_role' => 'wali_kelas', 'deskripsi' => 'wali_kelas'],
+        ['id_role' => 5, 'nama_role' => 'admin', 'deskripsi' => 'admin'],
+        ['id_role' => 6, 'nama_role' => 'pks_kurikulum', 'deskripsi' => 'pks_kurikulum'],
+        ['id_role' => 7, 'nama_role' => 'pks_kesiswaan', 'deskripsi' => 'pks_kesiswaan'],
+        ['id_role' => 8, 'nama_role' => 'pks_sarpras', 'deskripsi' => 'pks_sarpras'],
+        ['id_role' => 9, 'nama_role' => 'guru_mapel', 'deskripsi' => 'guru_mapel'],
     ]);
     DB::table('status_siswa')->insert(['id_status_siswa' => 1, 'kode_status' => 'aktif']);
     DB::table('pengguna')->insert([
@@ -124,7 +160,7 @@ it('rolls back demo accounts when the demo student identity belongs to another a
     ]);
 
     expect(fn () => $this->seed(DemoRoleAccountsSeeder::class))
-        ->toThrow(RuntimeException::class, 'Identitas siswa demo sudah terhubung');
+        ->toThrow(RuntimeException::class, 'Identitas siswa demo_siswa sudah terhubung');
 
     $this->assertDatabaseCount('pengguna', 1);
     $this->assertDatabaseMissing('pengguna', ['username' => 'demo_siswa']);

@@ -18,8 +18,13 @@ class SetAuditContext
     {
         if (DB::getDriverName() === 'pgsql' && ($p = AuditPelaku::sekarang())) {
             try {
-                DB::select("select set_config('app.user_id', ?, false), set_config('app.username', ?, false)",
-                    [(string) $p['id'], $p['username']]);
+                $role = $request->hasSession()
+                    ? (string) ($request->session()->get('role_aktif') ?? $request->session()->get('role') ?? '')
+                    : '';
+                DB::select(
+                    "select set_config('app.user_id', ?, false), set_config('app.username', ?, false), set_config('app.role', ?, false)",
+                    [(string) $p['id'], $p['username'], $role]
+                );
                 $request->attributes->set('audit_ctx_set', true);
             } catch (\Throwable $e) {
                 report($e);
@@ -36,7 +41,7 @@ class SetAuditContext
             return;
         }
         try {
-            DB::select("select set_config('app.user_id', '', false), set_config('app.username', '', false)");
+            DB::select("select set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)");
         } catch (\Throwable $e) {
             // koneksi sudah ditutup: aman diabaikan
         }

@@ -9,14 +9,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * DFD 1.2 (Tata Usaha): reset sandi akun siswa, guru, dan wali kelas.
- * Akun Tata Usaha dan Kepala Sekolah SENGAJA tidak bisa direset di sini; kalau bisa,
- * TU dapat mengambil alih akun Kepala Sekolah (eskalasi hak).
+ * Reset sandi siswa oleh TU; admin dapat mereset akun siswa dan staf non-admin.
  */
 class ResetSandiController extends Controller
 {
-    private const BOLEH = ['siswa', 'wali_kelas'];
-
     public function index(Request $r)
     {
         return view('tu.reset-sandi', $this->data($r));
@@ -28,7 +24,10 @@ class ResetSandiController extends Controller
             ->select(['id_pengguna', 'id_role', 'username', 'is_aktif', 'diubah_pada'])
             ->with('role')
             ->findOrFail($id);
-        abort_unless($user->role && in_array($user->role->nama_role, self::BOLEH, true), 403);
+        abort_unless(
+            $user->role && in_array($user->role->kode(), $this->targetRoles($r), true),
+            403
+        );
 
         if (! $user->is_aktif) {
             return back()->withErrors(['reset' => 'Akun nonaktif tidak dapat direset. Aktifkan dulu.']);
@@ -58,11 +57,12 @@ class ResetSandiController extends Controller
         $cari = trim((string) $r->query('cari', ''));
         $like = '%'.addcslashes($cari, '%_\\').'%';
 
+        $allowedRoles = $this->targetRoles($r);
         $pengguna = DB::table('pengguna as p')
             ->join('role as r', 'r.id_role', '=', 'p.id_role')
             ->leftJoin('siswa as s', 's.id_pengguna', '=', 'p.id_pengguna')
             ->leftJoin('guru as g', 'g.id_pengguna', '=', 'p.id_pengguna')
-            ->whereIn('r.nama_role', self::BOLEH)
+            ->whereIn('r.nama_role', $allowedRoles)
             ->when($cari !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('p.username', 'ilike', $like)
                 ->orWhere('s.nama_lengkap', 'ilike', $like)
@@ -71,7 +71,7 @@ class ResetSandiController extends Controller
             ->orderByRaw('COALESCE(s.nama_lengkap, g.nama_guru, p.username)')
             ->paginate(25)
             ->withQueryString();
-        $pengguna->setPath(route('tu.reset'));   // agar tautan halaman benar walau dirender dari POST
+        $pengguna->setPath($r->routeIs('admin.reset-sandi*') ? route('admin.reset-sandi') : route('tu.reset'));
 
         return ['pengguna' => $pengguna, 'cari' => $cari];
     }
@@ -94,5 +94,17 @@ class ResetSandiController extends Controller
         }
 
         return implode('', $c);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function targetRoles(Request $request): array
+    {
+        return match ($request->session()->get('role_aktif', $request->session()->get('role'))) {
+            'admin' => ['kepsek', 'pks_kurikulum', 'pks_kesiswaan', 'pks_sarpras', 'tu', 'wali_kelas', 'guru_mapel', 'siswa'],
+            'tu' => ['siswa'],
+            default => [],
+        };
     }
 }

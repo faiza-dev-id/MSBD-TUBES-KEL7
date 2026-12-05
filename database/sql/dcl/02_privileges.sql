@@ -168,6 +168,7 @@ GRANT INSERT (kode_mapel, nama_mapel, is_aktif) ON TABLE public.mata_pelajaran T
 GRANT UPDATE (kode_mapel, nama_mapel, is_aktif) ON TABLE public.mata_pelajaran TO role_tu;
 GRANT SELECT ON TABLE public.mata_pelajaran TO role_wali_kelas;
 GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public.migrations TO app_login;
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public.migrations TO app_owner;
 GRANT SELECT ON TABLE public.mutasi_siswa TO role_kepsek;
 GRANT SELECT ON TABLE public.mutasi_siswa TO role_tu;
 GRANT INSERT (id_siswa, id_pengaju, id_penyetuju, id_sekolah_tujuan, jenis, alasan, status, tgl_pengajuan, tgl_keputusan, id_sekolah_asal, id_kelas_tujuan, nisn_baru, nama_siswa_baru, jenis_kelamin_baru, tempat_lahir_baru, tanggal_lahir_baru, email_baru, no_telepon_baru, tanggal_efektif, path_lampiran, nama_lampiran, catatan_keputusan, nama_sekolah_tujuan) ON TABLE public.mutasi_siswa TO role_tu;

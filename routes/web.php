@@ -45,6 +45,14 @@ Route::post('/masuk', [WebAuthController::class, 'login'])
 Route::post('/keluar', [WebAuthController::class, 'logout'])
     ->name('logout');
 
+Route::middleware('role:admin,kepsek,pks_kurikulum,pks_kesiswaan,pks_sarpras,tu,wali_kelas,guru_mapel,siswa')->group(function () {
+    Route::get('/dashboard', [WebAuthController::class, 'roleDashboard'])
+        ->name('role.dashboard');
+
+    Route::post('/ganti-role', [WebAuthController::class, 'switchRole'])
+        ->name('role.switch');
+});
+
 // Lupa kata sandi mandiri untuk semua role (tanpa SMTP).
 Route::middleware('guest')->group(function () {
     Route::get('/lupa-sandi', [LupaSandiController::class, 'showRequestForm'])
@@ -96,7 +104,7 @@ Route::get('/beranda', [PublikPageController::class, 'beranda'])
 // NOTIFIKASI
 // =====================================================
 
-Route::middleware('role:siswa,wali_kelas,tu,kepsek')->group(function () {
+Route::middleware('role:admin,kepsek,pks_kurikulum,pks_kesiswaan,pks_sarpras,tu,wali_kelas,guru_mapel,siswa')->group(function () {
     Route::get('/notifikasi', [PublikPageController::class, 'notifikasi'])
         ->name('notifikasi');
 
@@ -113,12 +121,12 @@ Route::middleware('role:siswa,wali_kelas,tu,kepsek')->group(function () {
 // =====================================================
 
 Route::middleware(
-    'role:'.implode(',', config('sekolah.role_ganti_sandi', []))
+    'role:'.implode(',', config('sekolah.role_ganti_sandi_sendiri', []))
 )->get('/akun/sandi', [PublikPageController::class, 'sandi'])
     ->name('akun.sandi');
 
 Route::middleware(
-    'role:'.implode(',', config('sekolah.role_ganti_sandi', []))
+    'role:'.implode(',', config('sekolah.role_ganti_sandi_sendiri', []))
 )->post('/akun/sandi', [WebAuthController::class, 'changePassword'])
     ->name('akun.sandi.update');
 
@@ -295,10 +303,11 @@ Route::prefix('tu')
             ->name('kenaikan.simpan');
 
         Route::get('/reset-sandi', [ResetSandiController::class, 'index'])
+            ->middleware('permission:akun.reset_sandi_siswa')
             ->name('reset');
 
         Route::post('/reset-sandi/{id}', [ResetSandiController::class, 'reset'])
-            ->middleware('throttle:30,1')
+            ->middleware(['throttle:30,1', 'permission:akun.reset_sandi_siswa'])
             ->name('reset.proses');
 
         Route::get('/mutasi', [TuPageController::class, 'mutasiTu'])
@@ -369,13 +378,14 @@ Route::prefix('akademik')
 // =====================================================
 
 Route::prefix('kepsek')
-    ->middleware('role:kepsek')
+    ->middleware('role:kepsek,admin')
     ->group(function () {
         Route::get('/', [KepsekPageController::class, 'kepsekDashboard'])
             ->name('kepsek.dashboard');
 
         Route::prefix('pengguna')
             ->name('admin.')
+            ->middleware('permission:akun.kelola')
             ->group(function () {
                 Route::get('/', [KepsekPageController::class, 'pengguna'])
                     ->name('pengguna');
@@ -400,28 +410,44 @@ Route::prefix('kepsek')
             });
 
         Route::get('/staf', [PenggunaController::class, 'staf'])
+            ->middleware('permission:akun.kelola')
             ->name('admin.staf');
 
+        Route::get('/reset-sandi', [ResetSandiController::class, 'index'])
+            ->middleware(['role:admin', 'permission:akun.reset_sandi_staf', 'permission:akun.reset_sandi_siswa'])
+            ->name('admin.reset-sandi');
+
+        Route::post('/reset-sandi/{id}', [ResetSandiController::class, 'reset'])
+            ->middleware(['role:admin', 'throttle:30,1', 'permission:akun.reset_sandi_staf', 'permission:akun.reset_sandi_siswa'])
+            ->name('admin.reset-sandi.proses');
+
         Route::get('/pengaturan', [PengaturanController::class, 'index'])
+            ->middleware('permission:pengaturan.kelola')
             ->name('admin.pengaturan');
 
         Route::put('/pengaturan', [PengaturanController::class, 'update'])
+            ->middleware('permission:pengaturan.kelola')
             ->name('admin.pengaturan.simpan');
 
         Route::get('/log-login', [LogController::class, 'login'])
+            ->middleware('permission:log_login.lihat')
             ->name('admin.log');
 
         Route::get('/audit', [LogController::class, 'audit'])
+            ->middleware('permission:audit.lihat')
             ->name('admin.audit');
 
         Route::get('/mutasi', [KepsekPageController::class, 'mutasiKepsek'])
+            ->middleware('role:kepsek')
             ->name('kepsek.mutasi');
 
         Route::post('/mutasi/{id}/keputusan', [KesiswaanAksiFormController::class, 'mutasiPutuskan'])
             ->whereNumber('id')
+            ->middleware('role:kepsek')
             ->name('kepsek.mutasi.putuskan');
 
         Route::get('/mutasi/{id}/lampiran', [KesiswaanAksiFormController::class, 'mutasiLampiran'])
             ->whereNumber('id')
+            ->middleware('role:kepsek')
             ->name('kepsek.mutasi.lampiran');
     });

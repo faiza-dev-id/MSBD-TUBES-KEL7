@@ -1,9 +1,16 @@
 <?php
 
-it('defines all role-specific PostgreSQL connections with the expected pgsql driver and env usernames', function () {
+it('defines PostgreSQL role connections with driver and optional credential overrides', function () {
     $roles = [
         'pgsql' => 'DB_USERNAME',
+        'pgsql_login' => 'DB_USERNAME',
         'pgsql_owner' => 'DB_USERNAME_OWNER',
+        'pgsql_maintenance' => 'DB_USERNAME_MAINTENANCE',
+        'pgsql_admin' => 'DB_USERNAME_ADMIN',
+        'pgsql_pks_kurikulum' => 'DB_USERNAME_PKS_KURIKULUM',
+        'pgsql_pks_kesiswaan' => 'DB_USERNAME_PKS_KESISWAAN',
+        'pgsql_pks_sarpras' => 'DB_USERNAME_PKS_SARPRAS',
+        'pgsql_guru_mapel' => 'DB_USERNAME_GURU_MAPEL',
         'pgsql_siswa' => 'DB_USERNAME_SISWA',
         'pgsql_tu' => 'DB_USERNAME_TU',
         'pgsql_kepsek' => 'DB_USERNAME_KEPSEK',
@@ -12,7 +19,8 @@ it('defines all role-specific PostgreSQL connections with the expected pgsql dri
 
     foreach ($roles as $connectionName => $envKey) {
         expect(config("database.connections.{$connectionName}.driver"))->toBe('pgsql');
-        expect(config("database.connections.{$connectionName}.username"))->toBe(env($envKey, ''));
+        $expectedUsername = env($envKey) ?: env('DB_USERNAME', 'root');
+        expect(config("database.connections.{$connectionName}.username"))->toBe($expectedUsername);
     }
 });
 
