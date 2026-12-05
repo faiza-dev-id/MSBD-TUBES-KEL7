@@ -20,22 +20,29 @@ class PostgresRoleWorkflowTest extends TestCase
 
         $databaseName = getenv('LIVE_PGSQL_DATABASE');
 
-        if (! $databaseName) {
-            $this->markTestSkipped('Set LIVE_PGSQL_DATABASE to the intended database name.');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
         }
 
+        $maintenanceConfig = config('database.connections.pgsql_maintenance');
+        $maintenanceConfig['database'] = $databaseName;
         config([
             'database.default' => 'pgsql',
-            'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql' => $maintenanceConfig,
         ]);
         DB::setDefaultConnection('pgsql');
         DB::purge('pgsql');
+
+        $loginConfig = config('database.connections.pgsql_login');
+        $loginConfig['database'] = $databaseName;
+        config(['database.connections.pgsql_login' => $loginConfig]);
+        DB::purge('pgsql_login');
 
         $connection = DB::connection('pgsql');
         $identity = $connection->selectOne('SELECT current_user AS username, current_database() AS database_name');
 
         $this->assertSame('pgsql', $connection->getDriverName());
-        $this->assertSame('postgres', $identity->username);
+        $this->assertSame($maintenanceConfig['username'], $identity->username);
         $this->assertSame($databaseName, $identity->database_name);
 
         $fixture = [];
@@ -72,10 +79,15 @@ class PostgresRoleWorkflowTest extends TestCase
         $statusSiswaId = $connection->table('status_siswa')
             ->where('kode_status', 'aktif')
             ->value('id_status_siswa');
+        $idRumpun = $connection->table('rumpun_mapel')->value('id_rumpun');
+        $kelompokMapel = $connection->table('mata_pelajaran')
+            ->where('id_rumpun', $idRumpun)
+            ->where('jenis', 'akademik')
+            ->value('kelompok');
         $roleIds = $connection->table('role')->pluck('id_role', 'nama_role')->all();
 
-        if (! $semester || ! $statusSiswaId) {
-            throw new RuntimeException('Live workflow test requires an active semester and active student status.');
+        if (! $semester || ! $statusSiswaId || ! $idRumpun || ! $kelompokMapel) {
+            throw new RuntimeException('Live workflow test requires an active semester, active student status, and a configured subject group.');
         }
 
         foreach (['siswa', 'wali_kelas', 'tu', 'kepsek'] as $role) {
@@ -147,6 +159,7 @@ class PostgresRoleWorkflowTest extends TestCase
             'id_pengguna' => $userIdByRole['wali_kelas'],
             'nip' => 'IT'.$suffix,
             'nama_guru' => 'Guru Uji '.$suffix,
+            'id_rumpun' => $idRumpun,
             'no_telepon' => '08123456789',
             'is_aktif' => true,
         ], 'id_guru');
@@ -176,6 +189,7 @@ class PostgresRoleWorkflowTest extends TestCase
             'id_siswa' => $idSiswa,
             'id_kelas' => $kelas->id_kelas,
             'id_semester' => $semester->id_semester,
+            'tanggal_mulai' => Carbon::today()->subDays(7)->toDateString(),
             'status' => 'aktif',
         ], 'id_keanggotaan');
 
@@ -190,8 +204,55 @@ class PostgresRoleWorkflowTest extends TestCase
         $idMapel = $connection->table('mata_pelajaran')->insertGetId([
             'kode_mapel' => $kodeMapel,
             'nama_mapel' => $namaMapel,
+            'id_rumpun' => $idRumpun,
+            'kelompok' => $kelompokMapel,
             'is_aktif' => true,
         ], 'id_mata_pelajaran');
+        $connection->table('kelas_mapel')->insert([
+            'id_kelas' => $kelas->id_kelas,
+            'id_mata_pelajaran' => $idMapel,
+        ]);
+
+        $attendanceDate = null;
+
+        for ($daysAgo = 1; $daysAgo <= 7; $daysAgo++) {
+            $candidate = Carbon::today()->subDays($daysAgo);
+
+            if (
+                ! $candidate->isWeekend()
+                && ! $connection->table('kalender_akademik')
+                    ->whereDate('tanggal', $candidate->toDateString())
+                    ->where('jenis', 'libur')
+                    ->exists()
+            ) {
+                $attendanceDate = $candidate->toDateString();
+                break;
+            }
+        }
+
+        if ($attendanceDate === null) {
+            throw new RuntimeException('Live workflow test requires an effective school day within the last seven days.');
+        }
+
+        $idPenugasanMengajar = $connection->table('penugasan_mengajar')->insertGetId([
+            'id_guru' => $idGuru,
+            'id_rumpun' => $idRumpun,
+            'id_mata_pelajaran' => $idMapel,
+            'id_kelas' => $kelas->id_kelas,
+            'id_semester' => $semester->id_semester,
+            'jam_per_minggu' => 1,
+        ], 'id_penugasan_mengajar');
+        $idJadwal = $connection->table('jadwal_pelajaran')->insertGetId([
+            'id_kelas' => $kelas->id_kelas,
+            'id_semester' => $semester->id_semester,
+            'id_mata_pelajaran' => $idMapel,
+            'id_guru' => $idGuru,
+            'id_penugasan_mengajar' => $idPenugasanMengajar,
+            'hari' => Carbon::parse($attendanceDate)->dayOfWeekIso,
+            'jam_ke' => 1,
+            'jam_mulai' => '07:00',
+            'jam_selesai' => '07:40',
+        ], 'id_jadwal');
 
         $notificationIds = [];
 
@@ -316,6 +377,9 @@ class PostgresRoleWorkflowTest extends TestCase
             'id_semester' => (int) $semester->id_semester,
             'id_tahun_ajaran' => (int) $semester->id_tahun_ajaran,
             'id_mapel' => (int) $idMapel,
+            'id_jadwal' => (int) $idJadwal,
+            'id_penugasan_mengajar' => (int) $idPenugasanMengajar,
+            'attendance_date' => $attendanceDate,
             'kode_mapel' => $kodeMapel,
             'nama_mapel' => $namaMapel,
             'id_pendaftaran' => (int) $idPendaftaran,
@@ -346,27 +410,48 @@ class PostgresRoleWorkflowTest extends TestCase
             'tu' => [
                 'tu.dashboard', 'tu.antrean', 'tu.siswa', 'tu.periode', 'tu.reset',
                 'tu.mutasi', 'admin.referensi', 'tu.kelas', 'tu.kenaikan',
-                'akademik.konfigurasi', 'akademik.jadwal',
             ],
             'kepsek' => [
-                'kepsek.dashboard', 'kepsek.mutasi', 'admin.pengguna', 'admin.staf',
-                'admin.log', 'admin.audit', 'admin.pengaturan',
+                'kepsek.dashboard', 'kepsek.mutasi',
             ],
         ];
 
+        $connection = DB::connection();
+        $executedQueries = [];
+        $captureQueries = false;
+        $connection->beforeExecuting(function (string $query) use (&$executedQueries, &$captureQueries): void {
+            if ($captureQueries) {
+                $executedQueries[] = $query;
+            }
+        });
+
         foreach ($menuRoutes as $role => $routeNames) {
             foreach ($routeNames as $routeName) {
-                $response = $this->callAs(
-                    $fixture['sessions'][$role],
-                    'GET',
-                    $routeName,
-                    $this->routeParameters($routeName, $fixture)
-                );
+                $executedQueries = [];
+                $captureQueries = true;
+                try {
+                    $response = $this->callAs(
+                        $fixture['sessions'][$role],
+                        'GET',
+                        $routeName,
+                        $this->routeParameters($routeName, $fixture)
+                    );
+                } finally {
+                    $captureQueries = false;
+                }
+
+                if ($routeName === 'guru.rapor') {
+                    $response->assertRedirect(route('wali.rapor.alur'));
+
+                    continue;
+                }
 
                 $this->assertSame(
                     200,
                     $response->getStatusCode(),
-                    "{$role} menu route {$routeName} returned {$response->getStatusCode()}."
+                    "{$role} menu route {$routeName} returned {$response->getStatusCode()}: "
+                        .substr(strip_tags($response->getContent()), 0, 1200)
+                        ."\nRecent queries: ".implode("\n", array_slice($executedQueries, -12))
                 );
             }
 
@@ -383,18 +468,10 @@ class PostgresRoleWorkflowTest extends TestCase
             ->assertOk();
         $this->callAs($fixture['sessions']['tu'], 'GET', 'tu.kelas.detail', [$fixture['id_kelas']])
             ->assertOk();
-        $this->callAs($fixture['sessions']['kepsek'], 'GET', 'admin.pengguna.edit', [$fixture['user_id_by_role']['wali_kelas']])
-            ->assertOk();
-        $this->callAs($fixture['sessions']['tu'], 'GET', 'akademik.konfigurasi', ['mapel'])
-            ->assertOk();
-        $this->callAs($fixture['sessions']['tu'], 'GET', 'akademik.jadwal', [
-            'semester' => $fixture['id_semester'],
-            'kelas' => $fixture['id_kelas'],
-        ])->assertOk();
         $this->callAs($fixture['sessions']['wali_kelas'], 'GET', 'guru.rapor', [
             'kelas' => $fixture['id_kelas'],
             'mapel' => $fixture['id_mapel'],
-        ])->assertOk();
+        ])->assertRedirect(route('wali.rapor.alur'));
     }
 
     private function runStudentAndTeacherWorkflows(Connection $connection, array $fixture): void
@@ -472,88 +549,27 @@ class PostgresRoleWorkflowTest extends TestCase
         );
 
         $this->callAs($teacher, 'POST', 'guru.absensi.simpan', [], [
-            'id_kelas' => $fixture['id_kelas'],
-            'tanggal' => $today,
+            'id_jadwal' => $fixture['id_jadwal'],
+            'tanggal' => $fixture['attendance_date'],
             'status' => [$fixture['id_siswa'] => 'H'],
             'keterangan' => [$fixture['id_siswa'] => 'Presensi uji sementara.'],
         ])
-            ->assertRedirect()
-            ->assertSessionHas('success', 'Presensi kelas berhasil disimpan.');
+            ->assertRedirect(route('guru.absensi', [
+                'tanggal' => $fixture['attendance_date'],
+                'id_jadwal' => $fixture['id_jadwal'],
+            ]))
+            ->assertSessionHas('success', 'Absensi per jam berhasil disimpan.');
 
-        $reportUrl = route('guru.rapor', [
-            'kelas' => $fixture['id_kelas'],
-            'mapel' => $fixture['id_mapel'],
-        ]);
+        $idSesi = $connection->table('sesi_absensi')
+            ->where('id_jadwal', $fixture['id_jadwal'])
+            ->where('tanggal', $fixture['attendance_date'])
+            ->value('id_sesi');
+        $this->assertNotNull($idSesi);
+        $this->assertSame(1, $connection->table('detail_absensi')
+            ->where('id_sesi', $idSesi)
+            ->where('id_siswa', $fixture['id_siswa'])
+            ->count());
 
-        $this->callAs($teacher, 'POST', 'guru.rapor.simpan', [], [
-            'id_kelas' => $fixture['id_kelas'],
-            'id_mapel' => $fixture['id_mapel'],
-            'nilai_mentah' => [
-                $fixture['id_siswa'] => [
-                    'tugas' => 80,
-                    'keterampilan' => 80,
-                    'ujian' => 80,
-                ],
-            ],
-            'catatan_siswa' => [$fixture['id_siswa'] => 'Rapor uji sementara.'],
-        ])
-            ->assertRedirect($reportUrl)
-            ->assertSessionHas('success', 'Nilai rapor berhasil disimpan untuk seluruh siswa.');
-
-        $report = $connection->table('rapor')
-            ->where('id_anggota', $fixture['id_keanggotaan'])
-            ->where('id_semester', $fixture['id_semester'])
-            ->first();
-
-        $this->assertNotNull($report);
-        $this->assertEquals(80.0, (float) $report->rata_rata);
-        $this->assertSame(
-            3,
-            $connection->table('nilai_siswa')
-                ->where('id_anggota', $fixture['id_keanggotaan'])
-                ->where('id_mapel', $fixture['id_mapel'])
-                ->where('id_semester', $fixture['id_semester'])
-                ->count()
-        );
-
-        $this->callAs($teacher, 'POST', 'guru.rapor.finalisasi', [], [
-            'id_rapor' => $report->id_rapor,
-        ])
-            ->assertRedirect(route('guru.rapor'))
-            ->assertSessionHas('success', '1 rapor berhasil dikunci.');
-
-        $this->assertSame(
-            'final',
-            $connection->table('rapor')->where('id_rapor', $report->id_rapor)->value('status_rapor')
-        );
-        $this->callAs($student, 'GET', 'siswa.rapor', [$report->id_rapor])
-            ->assertOk()
-            ->assertSee($fixture['nama_mapel']);
-
-        $this->callAs($teacher, 'POST', 'guru.rapor.simpan', [], [
-            'id_kelas' => $fixture['id_kelas'],
-            'id_mapel' => $fixture['id_mapel'],
-            'nilai_mentah' => [
-                $fixture['id_siswa'] => [
-                    'tugas' => 90,
-                    'keterampilan' => 90,
-                    'ujian' => 90,
-                ],
-            ],
-        ])
-            ->assertRedirect()
-            ->assertSessionHas('success', 'Tidak ada nilai baru yang perlu disimpan.')
-            ->assertSessionDoesntHaveErrors();
-
-        $this->assertEquals(
-            80.0,
-            (float) $connection->table('nilai_siswa')
-                ->where('id_anggota', $fixture['id_keanggotaan'])
-                ->where('id_mapel', $fixture['id_mapel'])
-                ->where('id_semester', $fixture['id_semester'])
-                ->orderBy('id_komponen')
-                ->value('nilai')
-        );
     }
 
     private function runTuAndAcademicWorkflows(Connection $connection, array $fixture): void
@@ -625,44 +641,13 @@ class PostgresRoleWorkflowTest extends TestCase
         ])->assertRedirect(route('admin.referensi', 'agama'));
         $this->assertSame(0, $connection->table('agama')->where('id_agama', $idAgama)->count());
 
-        $kodeMapelBaru = 'CFG-'.$fixture['suffix'];
-        $namaMapelBaru = 'Mapel Konfigurasi Uji '.$fixture['suffix'];
         $this->callAs($tu, 'POST', 'akademik.konfigurasi.simpan', ['tab' => 'mapel'], [
-            'kode_mapel' => $kodeMapelBaru,
-            'nama_mapel' => $namaMapelBaru,
-            'is_aktif' => '1',
-        ])->assertRedirect(route('akademik.konfigurasi', 'mapel'));
-        $idMapelBaru = (int) $connection->table('mata_pelajaran')->where('kode_mapel', $kodeMapelBaru)->value('id_mata_pelajaran');
-        $this->assertGreaterThan(0, $idMapelBaru);
-
-        $this->callAs($tu, 'PUT', 'akademik.konfigurasi.ubah', [
-            'tab' => 'mapel',
-            'id' => $idMapelBaru,
-        ], [
-            'kode_mapel' => $kodeMapelBaru,
-            'nama_mapel' => $namaMapelBaru.' Diperbarui',
-            'is_aktif' => '1',
-        ])->assertRedirect(route('akademik.konfigurasi', 'mapel'));
-        $this->callAs($tu, 'DELETE', 'akademik.konfigurasi.hapus', [
-            'tab' => 'mapel',
-            'id' => $idMapelBaru,
-        ])->assertRedirect(route('akademik.konfigurasi', 'mapel'));
-
+        ])->assertNotFound();
         $this->callAs($tu, 'POST', 'akademik.jadwal.simpan', [], [
             'id_semester' => $fixture['id_semester'],
             'id_kelas' => $fixture['id_kelas'],
-            'jadwal' => [[
-                'hari' => 1,
-                'jam_mulai' => '07:00',
-                'jam_selesai' => '07:40',
-                'id_mata_pelajaran' => $fixture['id_mapel'],
-                'id_guru' => $fixture['id_guru'],
-                'nama_guru_mapel' => 'Guru Uji '.$fixture['suffix'],
-                'ruang' => 'Ruang Uji',
-            ]],
-        ])
-            ->assertRedirect()
-            ->assertSessionHas('success', 'Jadwal pelajaran berhasil disimpan.');
+            'jadwal' => [],
+        ])->assertNotFound();
         $this->assertSame(
             1,
             $connection->table('jadwal_pelajaran')
@@ -1004,6 +989,8 @@ class PostgresRoleWorkflowTest extends TestCase
             ->count());
         $this->assertSame(0, $connection->table('mata_pelajaran')->where('kode_mapel', $fixture['kode_mapel'])->count());
         $this->assertSame(0, $connection->table('mata_pelajaran')->where('kode_mapel', 'CFG-'.$fixture['suffix'])->count());
+        $this->assertSame(0, $connection->table('jadwal_pelajaran')->where('id_jadwal', $fixture['id_jadwal'])->count());
+        $this->assertSame(0, $connection->table('penugasan_mengajar')->where('id_penugasan_mengajar', $fixture['id_penugasan_mengajar'])->count());
         $this->assertSame(0, $connection->table('pendaftaran_ppdb')->where('nomor_pendaftaran', 'IT-PPDB-'.$fixture['suffix'])->count());
         $this->assertSame(0, $connection->table('notifikasi')->whereIn('id_notifikasi', collect($fixture['notification_ids'])
             ->flatten()->all())->count());

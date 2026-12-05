@@ -34,7 +34,13 @@ class PengaturanService
     /** Baca satu nilai (dengan cache). Jatuh ke nilai bawaan bila tabel/DB bermasalah. */
     public function nilai(string $kunci): ?string
     {
-        $semua = Cache::remember(self::CACHE, 300, fn () => PengaturanSistem::query()->pluck('nilai', 'kunci')->all());
+        $semua = Cache::remember(self::CACHE, 300, function (): array {
+            $query = DB::getDriverName() === 'pgsql'
+                ? DB::connection('pgsql_login')->table('pengaturan_sistem')
+                : PengaturanSistem::query();
+
+            return $query->pluck('nilai', 'kunci')->all();
+        });
 
         return $semua[$kunci] ?? ($this->definisi()[$kunci][2] ?? null);
     }

@@ -50,6 +50,7 @@ REVOKE ALL ON FUNCTION public.fn_rata_nilai_siswa(bigint) FROM PUBLIC, role_sisw
 REVOKE ALL ON FUNCTION public.fn_persen_kehadiran(bigint) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION public.fn_semester_aktif() FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION public.fn_persen_konfirmasi_periode(bigint) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
+GRANT EXECUTE ON FUNCTION public.fn_persen_konfirmasi_periode(bigint) TO role_tu;
 REVOKE ALL ON FUNCTION public.fn_jumlah_siswa_kelas(bigint) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION app_owner.fn_buat_pengajuan_perubahan(bigint,bigint,text) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION public.fn_konfirmasi_terbuka() FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
@@ -57,6 +58,7 @@ REVOKE ALL ON FUNCTION public.fn_blokir_ubah_log() FROM PUBLIC, role_siswa, role
 REVOKE ALL ON FUNCTION public.fn_cek_penginput_wali_kelas() FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION public.fn_buat_konfirmasi_data() FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION public.fn_audit_trail() FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
+REVOKE ALL ON FUNCTION public.fn_record_verifikasi_pendaftaran(bigint,bigint,character varying,text,timestamp with time zone) FROM PUBLIC, role_tu, app_login, app_owner;
 REVOKE ALL ON PROCEDURE public.sp_setujui_pengajuan(bigint,bigint,text) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON PROCEDURE public.sp_naik_kelas(bigint,bigint) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON PROCEDURE public.sp_proses_mutasi(bigint,bigint,bigint) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
@@ -171,9 +173,13 @@ GRANT SELECT ON TABLE public.mutasi_siswa TO role_tu;
 GRANT INSERT (id_siswa, id_pengaju, id_penyetuju, id_sekolah_tujuan, jenis, alasan, status, tgl_pengajuan, tgl_keputusan, id_sekolah_asal, id_kelas_tujuan, nisn_baru, nama_siswa_baru, jenis_kelamin_baru, tempat_lahir_baru, tanggal_lahir_baru, email_baru, no_telepon_baru, tanggal_efektif, path_lampiran, nama_lampiran, catatan_keputusan, nama_sekolah_tujuan) ON TABLE public.mutasi_siswa TO role_tu;
 GRANT SELECT ON TABLE public.nilai_siswa TO role_kepsek;
 GRANT SELECT ON TABLE public.nilai_siswa TO role_siswa;
+GRANT SELECT ON TABLE public.komponen_penilaian TO role_siswa;
+GRANT SELECT ON TABLE public.vw_nilai_rata_siswa TO role_siswa;
 GRANT SELECT ON TABLE public.nilai_siswa TO role_tu;
 GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public.nilai_siswa TO role_wali_kelas;
 GRANT SELECT (id_notifikasi, id_pengguna, judul, pesan, dibaca, dibuat_pada) ON TABLE public.notifikasi TO role_kepsek;
+GRANT SELECT (id_notifikasi, id_pengguna, judul, pesan, dibaca, dibuat_pada) ON TABLE public.notifikasi TO role_guru_mapel;
+GRANT UPDATE (dibaca) ON TABLE public.notifikasi TO role_guru_mapel;
 GRANT INSERT (id_pengguna, judul, pesan, dibaca, dibuat_pada) ON TABLE public.notifikasi TO role_kepsek;
 GRANT UPDATE (dibaca) ON TABLE public.notifikasi TO role_kepsek;
 GRANT SELECT (id_notifikasi, id_pengguna, judul, pesan, dibaca, dibuat_pada) ON TABLE public.notifikasi TO role_siswa;
@@ -197,6 +203,7 @@ GRANT SELECT (id_pendaftaran, status_pendaftaran, diperiksa_pada, diajukan_pada,
 GRANT SELECT ON TABLE public.pendaftaran_ppdb TO role_siswa;
 GRANT SELECT ON TABLE public.pendaftaran_ppdb TO role_tu;
 GRANT UPDATE (catatan_verifikasi, diperiksa_pada, id_kelas_diterima, id_pengguna_pemeriksa, status_pendaftaran) ON TABLE public.pendaftaran_ppdb TO role_tu;
+GRANT SELECT, UPDATE ON TABLE public.pendaftaran_ppdb TO app_owner;
 GRANT INSERT, SELECT, UPDATE ON TABLE public.pengajuan_perubahan TO app_owner;
 GRANT SELECT (id_siswa, id_periode_update, status_pengajuan) ON TABLE public.pengajuan_perubahan TO role_kepsek;
 GRANT SELECT, UPDATE ON TABLE public.pengajuan_perubahan TO role_siswa;
@@ -252,7 +259,7 @@ GRANT SELECT ON TABLE public.ppdb_prestasi TO role_tu;
 GRANT SELECT ON TABLE public.provinsi TO app_login;
 GRANT INSERT (nama_provinsi) ON TABLE public.provinsi TO app_login;
 GRANT SELECT ON TABLE public.provinsi TO role_tu;
-GRANT SELECT (id_rapor, id_anggota, id_semester, status_rapor, rata_rata, jumlah_sakit, jumlah_izin, jumlah_alpa, catatan_wali) ON TABLE public.rapor TO role_siswa;
+GRANT SELECT (id_rapor, id_anggota, id_semester, status_rapor, rata_rata, jumlah_sakit, jumlah_izin, jumlah_alpa, catatan_wali, tgl_dibuat) ON TABLE public.rapor TO role_siswa;
 GRANT INSERT, UPDATE ON TABLE public.rapor TO role_wali_kelas;
 GRANT SELECT (id_rapor, id_anggota, id_semester, catatan_wali, status_rapor) ON TABLE public.rapor TO role_wali_kelas;
 GRANT SELECT ON TABLE public.ref_alasan_pengembalian TO role_tu;
@@ -316,7 +323,11 @@ GRANT UPDATE (nama_tahun_ajaran, tanggal_mulai, tanggal_selesai, is_aktif) ON TA
 GRANT SELECT ON TABLE public.tahun_ajaran TO role_wali_kelas;
 GRANT SELECT ON TABLE public.tingkat TO role_tu;
 GRANT INSERT (id_pendaftaran, id_petugas, id_alasan, hasil, catatan, tgl_verifikasi) ON TABLE public.verifikasi_pendaftaran TO role_tu;
+GRANT INSERT ON TABLE public.verifikasi_pendaftaran TO app_owner;
+GRANT UPDATE ON TABLE public.ref_alasan_pengembalian TO app_owner;
 ALTER FUNCTION public.fn_audit_trail() OWNER TO app_owner;
+ALTER FUNCTION public.fn_record_verifikasi_pendaftaran(bigint,bigint,character varying,text,timestamp with time zone) OWNER TO app_owner;
+GRANT EXECUTE ON FUNCTION public.fn_record_verifikasi_pendaftaran(bigint,bigint,character varying,text,timestamp with time zone) TO role_tu;
 
 -- Reapply migration-owned privileges after the blanket revokes at the top.
 GRANT REFERENCES ON TABLE public.pengguna, public.role TO app_owner;
@@ -410,13 +421,13 @@ GRANT SELECT (
     id_penugasan_mengajar, id_guru, id_mata_pelajaran, id_kelas, id_semester
 ) ON public.penugasan_mengajar TO role_guru_mapel;
 GRANT SELECT (
-    id_mata_pelajaran, nama_mapel, punya_praktikum, kktp
+    id_mata_pelajaran, nama_mapel, jenis, punya_praktikum, kktp
 ) ON public.mata_pelajaran TO role_guru_mapel;
 GRANT SELECT (id_guru, id_pengguna, nama_guru, is_aktif)
     ON public.guru TO role_guru_mapel;
 GRANT SELECT (id_kelas, nama_kelas) ON public.kelas TO role_guru_mapel;
 GRANT SELECT (id_semester, is_aktif) ON public.semester TO role_guru_mapel;
-GRANT SELECT (id_keanggotaan, id_kelas, id_semester, id_siswa, status)
+GRANT SELECT (id_keanggotaan, id_kelas, id_semester, id_siswa, status, tanggal_mulai, tanggal_selesai)
     ON public.keanggotaan_kelas TO role_guru_mapel;
 GRANT SELECT (id_siswa, nama_lengkap, nis, nisn) ON public.siswa TO role_guru_mapel;
 GRANT SELECT (
@@ -536,7 +547,18 @@ GRANT SELECT, INSERT, UPDATE ON public.urutan_dokumen TO app_owner;
 GRANT SELECT ON public.pengaturan_sistem TO app_owner;
 GRANT SELECT ON public.vw_nomor_urut_kelas TO app_owner;
 GRANT SELECT (id_pengguna, is_aktif, nama_staf) ON public.staf TO app_owner;
-GRANT SELECT ON public.pengguna_role TO app_owner;
+GRANT SELECT, INSERT, DELETE ON public.pengguna_role TO app_owner;
+GRANT SELECT ON public.jurusan, public.pekerjaan, public.ref_alasan_pengembalian,
+    public.agama, public.sekolah, public.status_siswa, public.skala_predikat TO app_owner;
+GRANT UPDATE (id_jurusan) ON public.jurusan TO app_owner;
+GRANT UPDATE (id_pekerjaan) ON public.pekerjaan TO app_owner;
+GRANT UPDATE (id_alasan) ON public.ref_alasan_pengembalian TO app_owner;
+GRANT UPDATE (id_agama) ON public.agama TO app_owner;
+GRANT UPDATE (id_sekolah) ON public.sekolah TO app_owner;
+GRANT UPDATE (id_status_siswa) ON public.status_siswa TO app_owner;
+GRANT UPDATE (id_predikat) ON public.skala_predikat TO app_owner;
+GRANT UPDATE (id_status_hadir) ON public.status_kehadiran TO app_owner;
+GRANT UPDATE (id_ekskul) ON public.ekstrakurikuler TO app_owner;
 GRANT TRIGGER ON public.rapor, public.detail_rapor,
     public.penilaian_mapel, public.penilaian_kepribadian, public.nilai_ekskul TO app_owner;
 GRANT UPDATE (id_keanggotaan) ON public.keanggotaan_kelas TO app_owner;
@@ -601,7 +623,13 @@ GRANT USAGE, SELECT ON SEQUENCE public.cetak_dokumen_id_cetak_seq TO
 GRANT SELECT (id_status_siswa, kode_status) ON public.status_siswa TO app_owner;
 GRANT SELECT (id_pengguna, is_aktif) ON public.pengguna TO role_admin;
 GRANT SELECT (migration, batch) ON public.migrations TO role_admin;
+GRANT USAGE ON SEQUENCE public.hak_akses_id_hak_akses_seq TO role_admin;
+GRANT SELECT, UPDATE ON TABLE public.hak_akses TO app_owner;
+GRANT SELECT ON TABLE public.hak_akses, public.role_hak_akses
+    TO role_admin, role_kepsek, role_pks_kurikulum, role_pks_kesiswaan,
+       role_pks_sarpras, role_tu, role_wali_kelas, role_guru_mapel, role_siswa;
 GRANT EXECUTE ON FUNCTION public.fn_semester_aktif() TO role_pks_sarpras;
+GRANT EXECUTE ON FUNCTION public.fn_semester_aktif() TO role_wali_kelas;
 GRANT SELECT (status) ON public.keanggotaan_kelas TO role_pks_kurikulum;
 GRANT SELECT (id_semester, is_aktif, tanggal_mulai) ON public.semester TO role_pks_sarpras;
 GRANT EXECUTE ON FUNCTION public.fn_dashboard_progres_wali(bigint) TO role_wali_kelas;
@@ -615,6 +643,7 @@ GRANT SELECT (id_tahun_ajaran, nama_tahun_ajaran)
 GRANT SELECT (id_status_siswa) ON public.siswa TO role_kepsek;
 GRANT SELECT ON public.vw_statistik_ppdb TO role_tu;
 GRANT EXECUTE ON FUNCTION public.fn_semester_aktif() TO role_siswa;
+GRANT EXECUTE ON FUNCTION public.fn_persen_kehadiran(bigint) TO role_siswa;
 GRANT SELECT (id_tingkat, nama_tingkat) ON public.tingkat TO role_kepsek;
 GRANT SELECT (id_penugasan_mengajar, id_guru, id_mata_pelajaran, id_kelas, id_semester) ON public.penugasan_mengajar TO role_kepsek;
 GRANT SELECT (id_mata_pelajaran, nama_mapel, punya_praktikum) ON public.mata_pelajaran TO role_kepsek;

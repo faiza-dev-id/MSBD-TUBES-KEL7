@@ -17,6 +17,16 @@ class EnsureRole
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
+        $roleFromParent = $request->attributes->get('role_aktif');
+
+        if (
+            is_string($roleFromParent)
+            && in_array($roleFromParent, $roles, true)
+            && $request->user()
+        ) {
+            return $next($request);
+        }
+
         $sessionId = $request->hasSession() ? $request->session()->get('id_pengguna') : null;
         $username = $request->hasSession() ? $request->session()->get('username') : null;
         $authenticatedUser = $request->user();

@@ -96,7 +96,9 @@ class Pengguna extends User
             return false;
         }
 
-        $roles = $activeRole ? $this->roles()->where('nama_role', $activeRole)->get() : $this->roles;
+        $roles = $activeRole && $this->relationLoaded('roles')
+            ? $this->roles->where('nama_role', $activeRole)
+            : ($activeRole ? $this->roles()->where('nama_role', $activeRole)->get() : $this->roles);
         if (
             $roles->isEmpty()
             && $this->role
@@ -118,7 +120,9 @@ class Pengguna extends User
             return false;
         }
 
-        $roles = $this->roles()->where('nama_role', $roleCode)->get();
+        $roles = $this->relationLoaded('roles')
+            ? $this->roles->where('nama_role', $roleCode)
+            : $this->roles()->where('nama_role', $roleCode)->get();
         if ($roles->isEmpty() && $this->role?->kode() === $roleCode) {
             $roles = collect([$this->role]);
         }

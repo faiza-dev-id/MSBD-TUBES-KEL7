@@ -1,0 +1,17 @@
+# Changelog rombak V3
+
+Ringkasan ini mengikuti fase pada `SPEC_ROMBAK_V3.md`. Rincian perubahan, validasi, dan keterbatasan ada pada `PROGRESS.md`.
+
+| Fase | Ringkasan |
+|---|---|
+| P0 | Baseline PHP/PostgreSQL, backup, database scratch, penghapusan dependensi extension `btree_gist` dari jalur instalasi baru, serta diagnosis bootstrap schema dump. |
+| P1 | Refaktor controller dan validasi request tanpa perubahan route/perilaku yang disengaja. |
+| P2 | Multi-role, matriks permission, koneksi role PostgreSQL, konteks pengguna, serta fondasi RLS. |
+| P3 | Model akademik, guru/mapel/kelas, jadwal dan data demo fiktif. |
+| P4 | Absensi per jam, koreksi, audit, rekap dan tampilan terkait. |
+| P5 | Periode penilaian, nilai mapel, kepribadian, ekstrakurikuler, koreksi, serta impor pratinjau/terapan. |
+| P6 | Siklus rapor, tanda tangan, snapshot/hash, PDF, verifikasi dan pencatatan cetak. |
+| P7 | Kartu pelajar, legger, pengumuman dan rekomendasi mutasi. |
+| P8 | Dashboard role dan navigasi/responsivitas. |
+| P9 | Optimasi berbasis EXPLAIN, dataset sintetis, pengujian konkurensi, backup/restore, dokumentasi skema dan regresi penuh (bukti akhir berada pada `PROGRESS.md`). |
+
