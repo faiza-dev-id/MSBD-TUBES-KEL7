@@ -6,7 +6,6 @@ use App\Http\Controllers\Concerns\AksiFormControllerSupport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Wali\DecideDataChangeRequest;
 use App\Http\Requests\Wali\FinalizeReportsRequest;
-use App\Http\Requests\Wali\SaveAttendanceRequest;
 use App\Http\Requests\Wali\SaveGuardianNoteRequest;
 use App\Http\Requests\Wali\SaveReportRequest;
 use App\Models\Guru;
@@ -74,106 +73,6 @@ class AksiFormController extends Controller
         return redirect()
             ->route('guru.catatan')
             ->with('success', 'Catatan wali kelas berhasil disimpan.');
-    }
-
-    public function absensiSimpan(SaveAttendanceRequest $request)
-    {
-        $data = $request->validated();
-
-        $idGuru = Guru::where('id_pengguna', session('id_pengguna'))->value('id_guru');
-
-        if (! $idGuru) {
-            return $this->gagal('Akunmu belum terhubung ke data wali kelas. Hubungi Tata Usaha.');
-        }
-
-        $semester = $this->semesterAktif();
-
-        if (! $semester) {
-            return $this->gagal('Belum ada semester. Tambahkan dulu di Konfigurasi Akademik.');
-        }
-
-        $menjadiWali = DB::table('penugasan_wali_kelas')
-            ->where('id_guru', $idGuru)
-            ->where('id_kelas', $data['id_kelas'])
-            ->where('id_semester', $semester->id_semester)
-            ->exists();
-
-        if (! $menjadiWali) {
-            return $this->gagal('Kamu bukan wali kelas ini pada semester aktif.');
-        }
-
-        $anggota = DB::table('keanggotaan_kelas')
-            ->where('id_kelas', $data['id_kelas'])
-            ->where('id_semester', $semester->id_semester)
-            ->where('status', 'aktif')
-            ->pluck('id_siswa')
-            ->all();
-
-        if (! $anggota) {
-            return $this->gagal('Belum ada siswa aktif di kelas ini.');
-        }
-
-        $statusIds = $this->statusKehadiranIds();
-
-        DB::transaction(function () use ($data, $semester, $anggota, $statusIds, $idGuru) {
-            $sesi = DB::table('sesi_absensi')
-                ->where('id_kelas', $data['id_kelas'])
-                ->where('id_semester', $semester->id_semester)
-                ->where('tanggal', $data['tanggal'])
-                ->lockForUpdate()
-                ->first(['id_sesi']);
-
-            if (! $sesi) {
-                DB::table('sesi_absensi')->insertOrIgnore([
-                    'id_jadwal' => null,
-                    'id_kelas' => $data['id_kelas'],
-                    'id_semester' => $semester->id_semester,
-                    'id_guru_pencatat' => $idGuru,
-                    'tanggal' => $data['tanggal'],
-                    'topik_materi' => 'Presensi harian wali kelas',
-                    'status_sesi' => 'dibuka',
-                ]);
-
-                $sesi = DB::table('sesi_absensi')
-                    ->where('id_kelas', $data['id_kelas'])
-                    ->where('id_semester', $semester->id_semester)
-                    ->where('tanggal', $data['tanggal'])
-                    ->lockForUpdate()
-                    ->first(['id_sesi']);
-            }
-
-            if (! $sesi) {
-                throw new \RuntimeException('Sesi absensi harian tidak dapat dibuat atau ditemukan.');
-            }
-
-            $idSesi = $sesi->id_sesi;
-
-            foreach ($anggota as $idSiswa) {
-                $kode = $data['status'][$idSiswa] ?? 'H';
-
-                if (! isset($statusIds[$kode])) {
-                    continue;
-                }
-
-                $keterangan = trim((string) ($data['keterangan'][$idSiswa] ?? ''));
-
-                DB::table('detail_absensi')->updateOrInsert(
-                    ['id_sesi' => $idSesi, 'id_siswa' => $idSiswa],
-                    [
-                        'id_status_hadir' => $statusIds[$kode],
-                        'keterangan' => $keterangan !== '' ? $keterangan : null,
-                        'waktu_dicatat' => now(),
-                    ]
-                );
-            }
-        });
-
-        return redirect()
-            ->route('guru.absensi', [
-                'kelas' => $data['id_kelas'],
-                'tanggal' => $data['tanggal'],
-            ])
-            ->with('success', 'Presensi kelas berhasil disimpan.');
     }
 
     public function raporSimpan(SaveReportRequest $request)

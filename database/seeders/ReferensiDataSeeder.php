@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ReferensiDataSeeder extends Seeder
 {
@@ -127,6 +128,8 @@ class ReferensiDataSeeder extends Seeder
 
     private function alasanDanKehadiran(): void
     {
+        $statusKehadiranAttributes = Schema::hasColumn('status_kehadiran', 'dihitung_hadir');
+
         foreach ([
             'Berkas buram/tidak terbaca',
             'Data tidak sesuai dokumen',
@@ -146,9 +149,14 @@ class ReferensiDataSeeder extends Seeder
             ['I', 'Izin'],
             ['A', 'Alpa'],
         ] as [$kode, $nama]) {
+            $attributes = ['kode' => $kode, 'nama_status' => $nama];
+            if ($statusKehadiranAttributes) {
+                $attributes['dihitung_hadir'] = in_array($kode, ['H', 'T'], true);
+            }
+
             DB::table('status_kehadiran')->updateOrInsert(
                 ['kode' => $kode],
-                ['kode' => $kode, 'nama_status' => $nama]
+                $attributes
             );
         }
     }

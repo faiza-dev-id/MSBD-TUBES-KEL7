@@ -9,12 +9,14 @@
         'izin'  => 'bg-sun/15 text-sun-dark',
         'sakit' => 'bg-sky/15 text-navy',
         'alpha' => 'bg-bad/12 text-bad',
+        'terlambat' => 'bg-sun/15 text-sun-dark',
     ];
 @endphp
 
 <div class="mb-5 grid gap-3 sm:grid-cols-5">
     @foreach ([
         'hadir' => ['Hadir', 'leaf'],
+        'terlambat' => ['Terlambat', 'sun'],
         'izin'  => ['Izin', 'sun'],
         'sakit' => ['Sakit', 'blue'],
         'alpha' => ['Alpha', 'flame'],

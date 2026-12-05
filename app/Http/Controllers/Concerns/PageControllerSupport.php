@@ -945,6 +945,7 @@ trait PageControllerSupport
             'i', 'izin' => 'izin',
             's', 'sakit' => 'sakit',
             'a', 'alpa', 'alpha' => 'alpha',
+            't', 'terlambat' => 'terlambat',
             default => $kode,
         };
     }
@@ -957,6 +958,7 @@ trait PageControllerSupport
             'izin' => 'I',
             'sakit' => 'S',
             'alpha' => 'A',
+            'terlambat' => 'T',
             default => 'H',
         };
     }

@@ -93,8 +93,13 @@ class EnsureRole
         try {
             if ($usesPostgreSqlRole) {
                 $connection->select(
-                    "SELECT set_config('app.user_id', ?, false), set_config('app.username', ?, false), set_config('app.role', ?, false)",
-                    [(string) $user->id_pengguna, (string) $user->username, $activeRole]
+                    "SELECT set_config('app.user_id', ?, false), set_config('app.username', ?, false), set_config('app.role', ?, false), set_config('app.absensi_batas_edit_hari', ?, false)",
+                    [
+                        (string) $user->id_pengguna,
+                        (string) $user->username,
+                        $activeRole,
+                        (string) config('absensi.batas_edit_hari', 7),
+                    ]
                 );
             }
 
@@ -103,7 +108,7 @@ class EnsureRole
             if ($usesPostgreSqlRole) {
                 try {
                     $connection->select(
-                        "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
+                        "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false), set_config('app.absensi_batas_edit_hari', '', false)"
                     );
                 } finally {
                     $connection->statement('RESET ROLE');

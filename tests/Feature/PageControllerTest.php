@@ -85,7 +85,7 @@ class PageControllerTest extends TestCase
             ->assertSee('Menampilkan 11-11 dari 11 catatan');
     }
 
-    public function test_attendance_page_uses_the_first_assigned_class_as_read_only_text(): void
+    public function test_subject_teacher_attendance_is_not_exposed_to_the_homeroom_class_role(): void
     {
         [$idGuru, $session] = $this->createWaliKelas();
         $idSemester = $this->createSemester();
@@ -96,9 +96,7 @@ class PageControllerTest extends TestCase
 
         $this->withSession($session)
             ->get(route('guru.absensi', ['kelas' => $idKelasKedua]))
-            ->assertOk()
-            ->assertSee('<input class="input" id="kelas" type="text" value="X MIA 1" readonly>', false)
-            ->assertDontSee('<select class="input" id="kelas"', false);
+            ->assertNotFound();
 
     }
 
