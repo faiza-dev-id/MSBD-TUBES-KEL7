@@ -382,3 +382,129 @@ GRANT UPDATE (id_status_hadir) ON public.status_kehadiran TO app_owner;
 GRANT SELECT ON public.keanggotaan_kelas TO app_owner;
 GRANT SELECT, INSERT, UPDATE, DELETE, MAINTAIN
     ON TABLE public.mv_rekap_kehadiran_harian TO app_owner;
+
+-- P5 assessment and import privileges.
+GRANT REFERENCES ON TABLE public.keanggotaan_kelas, public.siswa TO app_owner;
+GRANT INSERT ON TABLE public.siswa TO app_owner;
+GRANT SELECT (id_siswa, nis, nisn, nik) ON TABLE public.siswa TO role_admin;
+GRANT SELECT ON TABLE public.rapor TO app_owner;
+GRANT EXECUTE ON FUNCTION public.fn_audit_trail() TO app_owner;
+GRANT SELECT ON TABLE
+    public.skala_deskripsi_capaian,
+    public.periode_penilaian,
+    public.penilaian_mapel,
+    public.koreksi_nilai,
+    public.penilaian_kepribadian,
+    public.ekstrakurikuler,
+    public.nilai_ekskul,
+    public.prestasi_siswa,
+    public.impor_batch,
+    public.impor_baris
+    TO app_owner;
+GRANT INSERT, UPDATE ON public.periode_penilaian, public.penilaian_mapel,
+    public.penilaian_kepribadian, public.impor_batch, public.nilai_ekskul
+    TO app_owner;
+GRANT SELECT (
+    id_penugasan_mengajar, id_guru, id_mata_pelajaran, id_kelas, id_semester
+) ON public.penugasan_mengajar TO role_guru_mapel;
+GRANT SELECT (
+    id_mata_pelajaran, nama_mapel, punya_praktikum, kktp
+) ON public.mata_pelajaran TO role_guru_mapel;
+GRANT SELECT (id_guru, id_pengguna, nama_guru, is_aktif)
+    ON public.guru TO role_guru_mapel;
+GRANT SELECT (id_kelas, nama_kelas) ON public.kelas TO role_guru_mapel;
+GRANT SELECT (id_semester, is_aktif) ON public.semester TO role_guru_mapel;
+GRANT SELECT (id_keanggotaan, id_kelas, id_semester, id_siswa, status)
+    ON public.keanggotaan_kelas TO role_guru_mapel;
+GRANT SELECT (id_siswa, nama_lengkap, nis, nisn) ON public.siswa TO role_guru_mapel;
+GRANT SELECT (
+    id_periode_penilaian, id_semester, urutan, jenis, label, judul_rapor,
+    templat, tanggal_mulai_input, tanggal_akhir_input, tanggal_cutoff,
+    tanggal_rapor, status
+) ON public.periode_penilaian TO role_guru_mapel;
+GRANT SELECT ON public.penilaian_mapel, public.periode_penilaian
+    TO role_pks_kurikulum;
+GRANT SELECT (
+    id_penugasan_mengajar, id_guru, id_mata_pelajaran, id_kelas, id_semester
+) ON public.penugasan_mengajar TO role_pks_kurikulum;
+GRANT SELECT (id_mata_pelajaran, nama_mapel) ON public.mata_pelajaran TO role_pks_kurikulum;
+GRANT SELECT (id_kelas, nama_kelas) ON public.kelas TO role_pks_kurikulum;
+GRANT SELECT (id_guru, nama_guru) ON public.guru TO role_pks_kurikulum;
+GRANT SELECT (id_keanggotaan, id_kelas, id_semester, id_siswa)
+    ON public.keanggotaan_kelas TO role_pks_kurikulum;
+GRANT SELECT (id_siswa, nama_lengkap) ON public.siswa TO role_pks_kurikulum;
+
+GRANT SELECT ON public.skala_deskripsi_capaian
+    TO role_pks_kurikulum, role_guru_mapel, role_wali_kelas, role_kepsek;
+GRANT INSERT, UPDATE, DELETE ON public.skala_deskripsi_capaian TO role_pks_kurikulum;
+GRANT USAGE, SELECT ON SEQUENCE public.skala_deskripsi_capaian_id_skala_seq TO role_pks_kurikulum;
+
+GRANT SELECT ON public.periode_penilaian
+    TO role_pks_kurikulum, role_guru_mapel, role_wali_kelas, role_kepsek, role_tu, role_siswa, role_pks_kesiswaan;
+GRANT INSERT, UPDATE, DELETE ON public.periode_penilaian TO role_pks_kurikulum;
+GRANT USAGE, SELECT ON SEQUENCE public.periode_penilaian_id_periode_penilaian_seq TO role_pks_kurikulum;
+GRANT EXECUTE ON PROCEDURE public.sp_buat_periode_standar(bigint) TO role_pks_kurikulum;
+
+GRANT SELECT ON public.penilaian_mapel
+    TO role_guru_mapel, role_wali_kelas, role_pks_kurikulum, role_kepsek;
+GRANT INSERT (id_keanggotaan, id_penugasan_mengajar, id_periode_penilaian, nilai_pengetahuan, nilai_tugas, nilai_praktikum, id_penginput)
+    ON public.penilaian_mapel TO role_guru_mapel;
+GRANT UPDATE (nilai_pengetahuan, nilai_tugas, nilai_praktikum, id_penginput, diperbarui_pada)
+    ON public.penilaian_mapel TO role_guru_mapel;
+GRANT USAGE, SELECT ON SEQUENCE public.penilaian_mapel_id_penilaian_seq TO role_guru_mapel;
+
+GRANT SELECT ON public.koreksi_nilai TO role_guru_mapel, role_pks_kurikulum;
+GRANT INSERT (id_penilaian, nilai_lama, nilai_baru, alasan, id_pengaju)
+    ON public.koreksi_nilai TO role_guru_mapel;
+GRANT UPDATE (status, id_pemutus, catatan_pemutus, diputuskan_pada)
+    ON public.koreksi_nilai TO role_pks_kurikulum;
+GRANT USAGE, SELECT ON SEQUENCE public.koreksi_nilai_id_koreksi_seq TO role_guru_mapel;
+GRANT EXECUTE ON FUNCTION public.sp_terapkan_koreksi_nilai(bigint, bigint) TO role_pks_kurikulum;
+
+GRANT SELECT ON public.penilaian_kepribadian TO role_wali_kelas, role_pks_kurikulum, role_kepsek;
+GRANT INSERT (id_keanggotaan, id_periode_penilaian, perilaku, kerajinan, kerapian, kebersihan, id_penginput)
+    ON public.penilaian_kepribadian TO role_wali_kelas;
+GRANT UPDATE (perilaku, kerajinan, kerapian, kebersihan, id_penginput)
+    ON public.penilaian_kepribadian TO role_wali_kelas;
+GRANT USAGE, SELECT ON SEQUENCE public.penilaian_kepribadian_id_penilaian_kepribadian_seq TO role_wali_kelas;
+GRANT EXECUTE ON PROCEDURE public.sp_salin_kepribadian(bigint, bigint, bigint) TO role_wali_kelas;
+
+GRANT SELECT ON public.ekstrakurikuler
+    TO role_pks_kesiswaan, role_kepsek, role_pks_kurikulum, role_wali_kelas;
+GRANT INSERT, UPDATE, DELETE ON public.ekstrakurikuler TO role_pks_kesiswaan;
+GRANT USAGE, SELECT ON SEQUENCE public.ekstrakurikuler_id_ekskul_seq TO role_pks_kesiswaan;
+GRANT SELECT ON public.nilai_ekskul
+    TO role_pks_kesiswaan, role_wali_kelas, role_kepsek, role_pks_kurikulum;
+GRANT INSERT, UPDATE ON public.nilai_ekskul TO role_pks_kesiswaan, role_wali_kelas;
+GRANT USAGE, SELECT ON SEQUENCE public.nilai_ekskul_id_nilai_ekskul_seq TO role_pks_kesiswaan, role_wali_kelas;
+GRANT SELECT ON public.prestasi_siswa
+    TO role_pks_kesiswaan, role_wali_kelas, role_kepsek, role_pks_kurikulum;
+GRANT INSERT, UPDATE, DELETE ON public.prestasi_siswa TO role_pks_kesiswaan;
+GRANT USAGE, SELECT ON SEQUENCE public.prestasi_siswa_id_prestasi_seq TO role_pks_kesiswaan;
+
+GRANT SELECT, INSERT, UPDATE ON public.impor_batch
+    TO role_guru_mapel, role_wali_kelas, role_pks_kesiswaan, role_admin;
+GRANT USAGE, SELECT ON SEQUENCE public.impor_batch_id_impor_batch_seq
+    TO role_guru_mapel, role_wali_kelas, role_pks_kesiswaan, role_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.impor_baris
+    TO role_guru_mapel, role_wali_kelas, role_pks_kesiswaan, role_admin;
+GRANT USAGE, SELECT ON SEQUENCE public.impor_baris_id_impor_baris_seq
+    TO role_guru_mapel, role_wali_kelas, role_pks_kesiswaan, role_admin;
+GRANT EXECUTE ON PROCEDURE public.sp_terapkan_impor(bigint, boolean)
+    TO role_admin, role_guru_mapel, role_wali_kelas, role_pks_kesiswaan;
+
+GRANT SELECT ON public.vw_progres_nilai
+    TO role_guru_mapel, role_wali_kelas, role_pks_kurikulum, role_kepsek;
+GRANT EXECUTE ON FUNCTION public.fn_deskripsi_capaian(numeric, numeric)
+    TO role_guru_mapel, role_wali_kelas, role_pks_kurikulum, role_kepsek, role_tu, role_siswa;
+
+REVOKE ALL ON FUNCTION public.fn_deskripsi_capaian(numeric, numeric) FROM PUBLIC;
+REVOKE ALL ON PROCEDURE public.sp_buat_periode_standar(bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.fn_penilaian_validasi() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.fn_koreksi_nilai_validasi() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.fn_kepribadian_validasi() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.fn_nilai_ekskul_validasi() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.fn_kunci_nilai_rapor() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.sp_terapkan_koreksi_nilai(bigint, bigint) FROM PUBLIC;
+REVOKE ALL ON PROCEDURE public.sp_salin_kepribadian(bigint, bigint, bigint) FROM PUBLIC;
+REVOKE ALL ON PROCEDURE public.sp_terapkan_impor(bigint, boolean) FROM PUBLIC;

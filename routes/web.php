@@ -5,9 +5,13 @@ use App\Http\Controllers\Admin\LogController;
 use App\Http\Controllers\Admin\PengaturanController;
 use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\AssessmentImportController;
 use App\Http\Controllers\Guru\AbsensiController as GuruAbsensiController;
+use App\Http\Controllers\Guru\GradeImportController;
+use App\Http\Controllers\Guru\PenilaianController as GuruPenilaianController;
 use App\Http\Controllers\Kepsek\PageController as KepsekPageController;
 use App\Http\Controllers\Kesiswaan\AksiFormController as KesiswaanAksiFormController;
+use App\Http\Controllers\Kesiswaan\PenilaianController as KesiswaanPenilaianController;
 use App\Http\Controllers\Kurikulum\AksiFormController as KurikulumAksiFormController;
 use App\Http\Controllers\Kurikulum\PageController as KurikulumPageController;
 use App\Http\Controllers\LupaSandiController;
@@ -26,6 +30,7 @@ use App\Http\Controllers\Tu\ResetSandiController;
 use App\Http\Controllers\Wali\AksiFormController as WaliAksiFormController;
 use App\Http\Controllers\Wali\IzinHariPenuhController;
 use App\Http\Controllers\Wali\PageController as WaliPageController;
+use App\Http\Controllers\Wali\PenilaianController;
 use App\Http\Controllers\WebAuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -227,6 +232,31 @@ Route::prefix('guru')
             ->name('absensi.simpan');
     });
 
+Route::prefix('guru')
+    ->name('guru.')
+    ->middleware(['role:guru_mapel', 'permission:nilai.input_sendiri'])
+    ->group(function () {
+        Route::get('/nilai', [GuruPenilaianController::class, 'index'])
+            ->name('nilai');
+
+        Route::post('/nilai', [GuruPenilaianController::class, 'store'])
+            ->name('nilai.simpan');
+
+        Route::post('/nilai/koreksi', [GuruPenilaianController::class, 'submitCorrection'])
+            ->name('nilai.koreksi');
+
+        Route::get('/nilai/impor/templat', [GradeImportController::class, 'template'])
+            ->name('nilai.impor.templat');
+        Route::post('/nilai/impor', [GradeImportController::class, 'preview'])
+            ->name('nilai.impor.upload');
+        Route::get('/nilai/impor/{batch}', [GradeImportController::class, 'show'])
+            ->whereNumber('batch')
+            ->name('nilai.impor.preview');
+        Route::post('/nilai/impor/{batch}/terapkan', [GradeImportController::class, 'apply'])
+            ->whereNumber('batch')
+            ->name('nilai.impor.terapkan');
+    });
+
 Route::prefix('wali')
     ->name('wali.')
     ->middleware(['role:wali_kelas', 'permission:absensi.izin_hari_penuh'])
@@ -236,6 +266,101 @@ Route::prefix('wali')
 
         Route::post('/izin-hari-penuh', [IzinHariPenuhController::class, 'store'])
             ->name('izin-hari-penuh.simpan');
+    });
+
+Route::prefix('wali')
+    ->name('wali.')
+    ->middleware('role:wali_kelas')
+    ->group(function () {
+        Route::get('/penilaian-kepribadian', [PenilaianController::class, 'index'])
+            ->middleware('permission:kepribadian.input')
+            ->name('penilaian-kepribadian');
+        Route::post('/penilaian-kepribadian', [PenilaianController::class, 'store'])
+            ->middleware('permission:kepribadian.input')
+            ->name('penilaian-kepribadian.simpan');
+        Route::post('/penilaian-kepribadian/salin', [PenilaianController::class, 'copy'])
+            ->middleware('permission:kepribadian.input')
+            ->name('penilaian-kepribadian.salin');
+
+        Route::get('/penilaian-impor/kepribadian/templat', [AssessmentImportController::class, 'personalityTemplate'])
+            ->middleware('permission:kepribadian.input')
+            ->name('penilaian-impor.kepribadian.template');
+        Route::post('/penilaian-impor/kepribadian', [AssessmentImportController::class, 'personalityPreview'])
+            ->middleware('permission:kepribadian.input')
+            ->name('penilaian-impor.kepribadian.upload');
+        Route::get('/penilaian-impor/kepribadian/{batch}', [AssessmentImportController::class, 'show'])
+            ->whereNumber('batch')
+            ->middleware('permission:kepribadian.input')
+            ->name('penilaian-impor.kepribadian.preview');
+        Route::post('/penilaian-impor/kepribadian/{batch}/terapkan', [AssessmentImportController::class, 'apply'])
+            ->whereNumber('batch')
+            ->middleware('permission:kepribadian.input')
+            ->name('penilaian-impor.kepribadian.apply');
+
+        Route::get('/penilaian-impor/ekskul/templat', [AssessmentImportController::class, 'extracurricularTemplate'])
+            ->middleware('permission:ekskul.impor_kelas')
+            ->name('penilaian-impor.ekskul.template');
+        Route::post('/penilaian-impor/ekskul', [AssessmentImportController::class, 'extracurricularPreview'])
+            ->middleware('permission:ekskul.impor_kelas')
+            ->name('penilaian-impor.ekskul.upload');
+        Route::get('/penilaian-impor/ekskul/{batch}', [AssessmentImportController::class, 'show'])
+            ->whereNumber('batch')
+            ->middleware('permission:ekskul.impor_kelas')
+            ->name('penilaian-impor.ekskul.preview');
+        Route::post('/penilaian-impor/ekskul/{batch}/terapkan', [AssessmentImportController::class, 'apply'])
+            ->whereNumber('batch')
+            ->middleware('permission:ekskul.impor_kelas')
+            ->name('penilaian-impor.ekskul.apply');
+    });
+
+Route::prefix('kesiswaan')
+    ->name('kesiswaan.')
+    ->middleware('role:pks_kesiswaan')
+    ->group(function () {
+        Route::get('/ekstrakurikuler', [KesiswaanPenilaianController::class, 'extracurriculars'])
+            ->middleware('permission:ekskul.master.kelola')
+            ->name('ekstrakurikuler');
+        Route::post('/ekstrakurikuler', [KesiswaanPenilaianController::class, 'storeExtracurricular'])
+            ->middleware('permission:ekskul.master.kelola')
+            ->name('ekstrakurikuler.simpan');
+        Route::put('/ekstrakurikuler/{id}', [KesiswaanPenilaianController::class, 'updateExtracurricular'])
+            ->whereNumber('id')
+            ->middleware('permission:ekskul.master.kelola')
+            ->name('ekstrakurikuler.ubah');
+        Route::patch('/ekstrakurikuler/{id}/status', [KesiswaanPenilaianController::class, 'toggleExtracurricular'])
+            ->whereNumber('id')
+            ->middleware('permission:ekskul.master.kelola')
+            ->name('ekstrakurikuler.status');
+
+        Route::get('/prestasi', [KesiswaanPenilaianController::class, 'achievements'])
+            ->middleware('permission:prestasi.kelola')
+            ->name('prestasi');
+        Route::post('/prestasi', [KesiswaanPenilaianController::class, 'storeAchievement'])
+            ->middleware('permission:prestasi.kelola')
+            ->name('prestasi.simpan');
+        Route::put('/prestasi/{id}', [KesiswaanPenilaianController::class, 'updateAchievement'])
+            ->whereNumber('id')
+            ->middleware('permission:prestasi.kelola')
+            ->name('prestasi.ubah');
+        Route::delete('/prestasi/{id}', [KesiswaanPenilaianController::class, 'deleteAchievement'])
+            ->whereNumber('id')
+            ->middleware('permission:prestasi.kelola')
+            ->name('prestasi.hapus');
+
+        Route::get('/ekstrakurikuler/impor/templat', [AssessmentImportController::class, 'extracurricularTemplate'])
+            ->middleware('permission:ekskul.impor_sekolah')
+            ->name('ekstrakurikuler-impor.template');
+        Route::post('/ekstrakurikuler/impor', [AssessmentImportController::class, 'extracurricularPreview'])
+            ->middleware('permission:ekskul.impor_sekolah')
+            ->name('ekstrakurikuler-impor.upload');
+        Route::get('/ekstrakurikuler/impor/{batch}', [AssessmentImportController::class, 'show'])
+            ->whereNumber('batch')
+            ->middleware('permission:ekskul.impor_sekolah')
+            ->name('ekstrakurikuler-impor.preview');
+        Route::post('/ekstrakurikuler/impor/{batch}/terapkan', [AssessmentImportController::class, 'apply'])
+            ->whereNumber('batch')
+            ->middleware('permission:ekskul.impor_sekolah')
+            ->name('ekstrakurikuler-impor.apply');
     });
 
 Route::prefix('absensi')
@@ -403,6 +528,23 @@ Route::prefix('akademik')
             ->name('jadwal.pdf');
         Route::post('/jadwal', [KurikulumAksiFormController::class, 'jadwalSimpan'])
             ->name('jadwal.simpan');
+
+        Route::prefix('penilaian')
+            ->name('penilaian.')
+            ->group(function () {
+                Route::get('/', [App\Http\Controllers\Kurikulum\PenilaianController::class, 'index'])
+                    ->middleware('permission:periode.kelola')
+                    ->name('index');
+                Route::post('/periode-standar', [App\Http\Controllers\Kurikulum\PenilaianController::class, 'createStandardPeriods'])
+                    ->middleware('permission:periode.kelola')
+                    ->name('periode-standar');
+                Route::post('/periode', [App\Http\Controllers\Kurikulum\PenilaianController::class, 'updatePeriod'])
+                    ->middleware('permission:periode.kelola')
+                    ->name('periode-simpan');
+                Route::post('/koreksi', [App\Http\Controllers\Kurikulum\PenilaianController::class, 'decideCorrection'])
+                    ->middleware('permission:nilai.koreksi_putuskan')
+                    ->name('koreksi-putuskan');
+            });
     });
 
 // =====================================================
@@ -439,6 +581,31 @@ Route::prefix('kepsek')
 
                 Route::delete('/{id}', [PenggunaController::class, 'destroy'])
                     ->name('pengguna.hapus');
+            });
+
+        Route::prefix('admin')
+            ->name('admin.')
+            ->middleware('role:admin')
+            ->group(function () {
+                Route::get('/impor-data-master', [AssessmentImportController::class, 'masterIndex'])
+                    ->middleware('permission:impor.data_master')
+                    ->name('impor-data-master');
+                Route::get('/impor-data-master/templat/{kind}', [AssessmentImportController::class, 'masterTemplate'])
+                    ->whereIn('kind', ['data_guru', 'data_siswa'])
+                    ->middleware('permission:impor.data_master')
+                    ->name('impor-data-master.template');
+                Route::post('/impor-data-master/{kind}', [AssessmentImportController::class, 'masterPreview'])
+                    ->whereIn('kind', ['data_guru', 'data_siswa'])
+                    ->middleware('permission:impor.data_master')
+                    ->name('impor-data-master.upload');
+                Route::get('/impor-data-master/{batch}', [AssessmentImportController::class, 'show'])
+                    ->whereNumber('batch')
+                    ->middleware('permission:impor.data_master')
+                    ->name('impor-data-master.preview');
+                Route::post('/impor-data-master/{batch}/terapkan', [AssessmentImportController::class, 'apply'])
+                    ->whereNumber('batch')
+                    ->middleware('permission:impor.data_master')
+                    ->name('impor-data-master.apply');
             });
 
         Route::get('/staf', [PenggunaController::class, 'staf'])

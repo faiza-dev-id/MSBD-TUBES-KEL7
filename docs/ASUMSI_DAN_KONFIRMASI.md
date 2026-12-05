@@ -36,3 +36,12 @@
 - Batas edit absensi menggunakan default **7 hari** melalui `ABSENSI_BATAS_EDIT_HARI`; sekolah perlu mengonfirmasi jangka waktu yang berlaku.
 - Rekap rapor menghitung sakit/izin/alpa hanya bila seluruh sesi akademik siswa pada hari efektif sudah tercatat dan seluruhnya berstatus S/I/A. Jika frekuensinya seri, prioritasnya S > I > A. Status T hanya dihitung terlambat bila tercatat pada sesi akademik pertama hari itu. Kebijakan rekap ini mengikuti spesifikasi dan masih perlu dikonfirmasi sekolah.
 - Prefill izin/sakit sehari dari wali kelas dan fixture absensi pada `DemoAkademikSeeder` adalah data uji fiktif. Data tersebut tidak menyatakan kejadian atau kebijakan sekolah yang sebenarnya.
+
+## Konfirmasi P5
+
+- Skala kepribadian dan nilai ekstrakurikuler memakai A–D sesuai Lampiran A; sekolah perlu mengonfirmasi skala huruf dan deskripsi resminya.
+- Enam judul periode default mengikuti Bagian 4.3 (`Penilaian Sumatif 1..4`, `Penilaian Tengah Semester`, `Penilaian Akhir Semester`). Judul ini dapat diedit PKS Kurikulum dan masih perlu dikonfirmasi sebagai istilah resmi sekolah.
+- `tanggal_cutoff` dimaksudkan menghitung kehadiran kumulatif sejak awal semester sampai tanggal cutoff, sesuai asumsi Bagian 4.3; sekolah perlu mengonfirmasi kebijakan tersebut.
+- Impor data master Admin tidak membuat/mengubah akun login, role, atau penempatan kelas. Guru dicocokkan berdasarkan NIP; siswa berdasarkan NISN, lalu NIS. Rumpun/agama/status hanya mengacu pada referensi yang sudah ada. Saat update, nilai opsional kosong berarti pertahankan nilai tersimpan; mohon konfirmasi kebijakan ini ke sekolah.
+- Tanggal numerik dalam berkas Excel diperlakukan sebagai serial tanggal Excel dan dinormalisasi ke `YYYY-MM-DD`; CSV sebaiknya menggunakan format `YYYY-MM-DD`.
+- Contoh nilai/ekskul/prestasi yang kelak digunakan pada seeder harus sepenuhnya fiktif. Belum ada seeder penilaian P5 yang menambahkan nilai atau prestasi demo.
