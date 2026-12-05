@@ -502,14 +502,27 @@ class AksiFormController extends Controller
         }
 
         DB::transaction(function () use ($data, $pendaftaran, $status, $idAlasan, $idDokumenPerbaikan, $catatanVerifikasi) {
-            DB::table('verifikasi_pendaftaran')->insert([
-                'id_pendaftaran' => $pendaftaran->id_pendaftaran,
-                'id_petugas' => session('id_pengguna'),
-                'id_alasan' => $idAlasan,
-                'hasil' => $status,
-                'catatan' => $data['catatan'] ?? null,
-                'tgl_verifikasi' => now(),
-            ]);
+            if (DB::getDriverName() === 'pgsql') {
+                DB::select(
+                    'SELECT public.fn_record_verifikasi_pendaftaran(?, ?, ?, ?, ?)',
+                    [
+                        $pendaftaran->id_pendaftaran,
+                        $idAlasan,
+                        $status,
+                        $data['catatan'] ?? null,
+                        now(),
+                    ]
+                );
+            } else {
+                DB::table('verifikasi_pendaftaran')->insert([
+                    'id_pendaftaran' => $pendaftaran->id_pendaftaran,
+                    'id_petugas' => session('id_pengguna'),
+                    'id_alasan' => $idAlasan,
+                    'hasil' => $status,
+                    'catatan' => $data['catatan'] ?? null,
+                    'tgl_verifikasi' => now(),
+                ]);
+            }
 
             DB::table('pendaftaran_ppdb')
                 ->where('id_pendaftaran', $pendaftaran->id_pendaftaran)

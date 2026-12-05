@@ -83,7 +83,18 @@ class PermissionSeeder extends Seeder
 
     public function run(): void
     {
-        $roles = DB::table('role')->pluck('id_role', 'nama_role');
+        $defaultConnection = DB::connection();
+        $connection = $defaultConnection;
+        $isPostgreSql = $defaultConnection->getDriverName() === 'pgsql';
+
+        if ($isPostgreSql) {
+            $connection = DB::connection('pgsql_login');
+            if ($connection->getDatabaseName() !== $defaultConnection->getDatabaseName()) {
+                throw new RuntimeException('Koneksi pgsql_login harus menunjuk ke database yang sama dengan koneksi seeder.');
+            }
+        }
+
+        $roles = $connection->table('role')->pluck('id_role', 'nama_role');
 
         foreach (self::MATRIX as $permission) {
             foreach ($permission['roles'] as $role) {
@@ -93,23 +104,27 @@ class PermissionSeeder extends Seeder
             }
         }
 
-        DB::transaction(function () use ($roles): void {
-            $codes = array_keys(self::MATRIX);
-            DB::table('role_hak_akses')->delete();
+        $connection->transaction(function () use ($connection, $roles, $isPostgreSql): void {
+            if ($isPostgreSql) {
+                $connection->statement('SET LOCAL ROLE role_admin');
+            }
 
-            DB::table('hak_akses')->whereNotIn('kode', $codes)->delete();
+            $codes = array_keys(self::MATRIX);
+            $connection->table('role_hak_akses')->delete();
+
+            $connection->table('hak_akses')->whereNotIn('kode', $codes)->delete();
 
             foreach (self::MATRIX as $code => $permission) {
                 $module = explode('.', $code, 2)[0];
-                DB::table('hak_akses')->updateOrInsert(
+                $connection->table('hak_akses')->updateOrInsert(
                     ['kode' => $code],
                     ['nama' => $permission['nama'], 'modul' => $module]
                 );
 
-                $permissionId = DB::table('hak_akses')->where('kode', $code)->value('id_hak_akses');
+                $permissionId = $connection->table('hak_akses')->where('kode', $code)->value('id_hak_akses');
 
                 foreach ($permission['roles'] as $role) {
-                    DB::table('role_hak_akses')->insert([
+                    $connection->table('role_hak_akses')->insert([
                         'id_role' => $roles[$role],
                         'id_hak_akses' => $permissionId,
                     ]);
