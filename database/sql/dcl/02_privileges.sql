@@ -599,3 +599,24 @@ GRANT INSERT ON public.cetak_dokumen TO role_tu, role_siswa, role_kepsek;
 GRANT USAGE, SELECT ON SEQUENCE public.cetak_dokumen_id_cetak_seq TO
     role_kepsek, role_wali_kelas;
 GRANT SELECT (id_status_siswa, kode_status) ON public.status_siswa TO app_owner;
+GRANT SELECT (id_pengguna, is_aktif) ON public.pengguna TO role_admin;
+GRANT SELECT (migration, batch) ON public.migrations TO role_admin;
+GRANT EXECUTE ON FUNCTION public.fn_semester_aktif() TO role_pks_sarpras;
+GRANT SELECT (status) ON public.keanggotaan_kelas TO role_pks_kurikulum;
+GRANT SELECT (id_semester, is_aktif, tanggal_mulai) ON public.semester TO role_pks_sarpras;
+GRANT EXECUTE ON FUNCTION public.fn_dashboard_progres_wali(bigint) TO role_wali_kelas;
+GRANT EXECUTE ON FUNCTION public.fn_dashboard_progres_guru(bigint) TO role_guru_mapel;
+GRANT SELECT ON public.vw_progres_nilai TO app_owner;
+GRANT SELECT (id_semester, nama_semester, id_tahun_ajaran, is_aktif, tanggal_mulai)
+    ON public.semester TO role_admin, role_pks_kesiswaan, role_guru_mapel;
+GRANT SELECT (nama_semester, id_tahun_ajaran) ON public.semester TO role_pks_sarpras;
+GRANT SELECT (id_tahun_ajaran, nama_tahun_ajaran)
+    ON public.tahun_ajaran TO role_admin, role_pks_kesiswaan, role_pks_sarpras, role_guru_mapel;
+GRANT SELECT (id_status_siswa) ON public.siswa TO role_kepsek;
+GRANT SELECT ON public.vw_statistik_ppdb TO role_tu;
+GRANT EXECUTE ON FUNCTION public.fn_semester_aktif() TO role_siswa;
+GRANT SELECT (id_tingkat, nama_tingkat) ON public.tingkat TO role_kepsek;
+GRANT SELECT (id_penugasan_mengajar, id_guru, id_mata_pelajaran, id_kelas, id_semester) ON public.penugasan_mengajar TO role_kepsek;
+GRANT SELECT (id_mata_pelajaran, nama_mapel, punya_praktikum) ON public.mata_pelajaran TO role_kepsek;
+GRANT SELECT (id_kelas, id_semester, id_guru) ON public.penugasan_wali_kelas TO role_kepsek;
+GRANT SELECT (id_siswa, tanggal, id_status_hadir) ON public.detail_absensi TO role_kepsek;

@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\PageControllerSupport;
 use App\Http\Controllers\Controller;
 use App\Models\Siswa;
 use App\Services\BerkasPreviewService;
+use App\Services\PengumumanService;
 use App\Services\PpdbService;
 use App\Support\MapelNonAkademik;
 use Illuminate\Contracts\View\View;
@@ -20,7 +21,7 @@ class PageController extends Controller
     use PageControllerSupport;
 
     // ---- SISWA ----
-    public function siswaDashboard()
+    public function siswaDashboard(PengumumanService $pengumuman)
     {
         $siswa = $this->siswaSesi();
 
@@ -52,6 +53,9 @@ class PageController extends Controller
             'pengajuan' => $this->pengajuanMilikSiswa($siswa?->id_siswa),
             'periode' => $this->periodeUpdateBerjalan(),
             'fotoSekolah' => $this->gambarPublik('images/sekolah.jpeg'),
+            'pengumumanAktif' => DB::getDriverName() === 'pgsql'
+                ? $pengumuman->aktifUntuk((int) session('id_pengguna'), 'siswa')
+                : collect(),
         ]);
     }
 

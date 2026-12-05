@@ -3,6 +3,7 @@
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\EnsureRole;
 use App\Models\Pengguna;
+use App\Services\DashboardService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Database\Schema\Blueprint;
@@ -164,7 +165,7 @@ it('rejects a page role the user does not hold and switches only to assigned rol
         'role' => 'kepsek',
         'role_aktif' => 'kepsek',
     ])->post(route('role.switch'), ['role_aktif' => 'guru_mapel'])
-        ->assertRedirect(route('role.dashboard'))
+        ->assertRedirect(route('guru.dashboard'))
         ->assertSessionHas('role_aktif', 'guru_mapel');
 
     $this->withSession([
@@ -173,6 +174,51 @@ it('rejects a page role the user does not hold and switches only to assigned rol
         'role' => 'kepsek',
         'role_aktif' => 'kepsek',
     ])->post(route('role.switch'), ['role_aktif' => 'admin'])->assertNotFound();
+});
+
+it('renders a dedicated responsive dashboard for each operational role', function (): void {
+    $routes = [
+        'admin' => 'admin.dashboard',
+        'pks_kurikulum' => 'kurikulum.dashboard',
+        'pks_kesiswaan' => 'kesiswaan.dashboard',
+        'pks_sarpras' => 'sarpras.dashboard',
+        'wali_kelas' => 'wali.dashboard',
+        'guru_mapel' => 'guru.dashboard',
+    ];
+
+    foreach ($routes as $role => $routeName) {
+        $user = createRoleAuthorizationUser([$role], 'dashboard-'.$role);
+        $payload = [
+            'judul' => 'Dashboard '.str_replace('_', ' ', $role),
+            'keterangan' => 'Ringkasan uji dashboard.',
+            'statistik' => [[
+                'label' => 'Metrik',
+                'nilai' => 1,
+                'keterangan' => 'Uji tampilan',
+                'ikon' => 'home',
+                'warna' => 'blue',
+            ]],
+            'bagian' => [],
+            'tautan' => [],
+            'pengumuman' => collect(),
+        ];
+
+        $this->mock(DashboardService::class)
+            ->shouldReceive('untukRole')
+            ->once()
+            ->with($role, (int) $user->id_pengguna)
+            ->andReturn($payload);
+
+        $this->withSession([
+            'id_pengguna' => $user->id_pengguna,
+            'username' => $user->username,
+            'role' => $role,
+            'role_aktif' => $role,
+        ])->get(route($routeName))
+            ->assertOk()
+            ->assertSeeText($payload['judul'])
+            ->assertSee('grid-cols-1', false);
+    }
 });
 
 it('evaluates every route role and permission middleware against all nine roles', function (): void {

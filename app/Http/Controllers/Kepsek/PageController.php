@@ -11,6 +11,7 @@ use App\Models\MutasiSiswa;
 use App\Models\Pengguna;
 use App\Models\Role;
 use App\Models\Staf;
+use App\Services\PengumumanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,7 @@ class PageController extends Controller
     }
 
     // ---- KEPALA SEKOLAH ----
-    public function kepsekDashboard(Request $request)
+    public function kepsekDashboard(Request $request, PengumumanService $pengumuman)
     {
         $periode = $this->periodeAktifSekarang();
 
@@ -82,6 +83,60 @@ class PageController extends Controller
 
         $filterKelas = $this->rekapKelengkapanKelas($request, $periode, 'kelas_kepsek_page', 'kelas');
 
+        $semesterAktifId = DB::table('semester')->where('is_aktif', true)->value('id_semester');
+        $siswaPerKelas = $semesterAktifId
+            ? DB::table('keanggotaan_kelas as kk')
+                ->join('kelas as k', 'k.id_kelas', '=', 'kk.id_kelas')
+                ->join('tingkat as t', 't.id_tingkat', '=', 'k.id_tingkat')
+                ->where('kk.id_semester', $semesterAktifId)
+                ->where('kk.status', 'aktif')
+                ->groupBy('t.nama_tingkat', 'k.nama_kelas')
+                ->orderBy('t.nama_tingkat')
+                ->orderBy('k.nama_kelas')
+                ->get([
+                    't.nama_tingkat',
+                    'k.nama_kelas',
+                    DB::raw('COUNT(DISTINCT kk.id_siswa) AS jumlah_siswa'),
+                ])
+            : collect();
+
+        $periodePenilaian = DB::table('periode_penilaian')
+            ->where('status', 'dibuka')
+            ->orderBy('urutan')
+            ->first(['id_periode_penilaian', 'label']);
+        $progresNilai = $periodePenilaian
+            ? DB::table('vw_progres_nilai')
+                ->where('id_periode_penilaian', $periodePenilaian->id_periode_penilaian)
+                ->orderBy('persen')
+                ->orderBy('nama_kelas')
+                ->limit(8)
+                ->get(['nama_kelas', 'nama_mapel', 'nama_guru', 'terisi', 'jumlah_siswa', 'persen'])
+            : collect();
+
+        $raporMenunggu = DB::table('rapor')
+            ->where('status', 'diajukan')
+            ->count();
+        $kelasRaporMenunggu = DB::table('rapor as r')
+            ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+            ->join('kelas as k', 'k.id_kelas', '=', 'kk.id_kelas')
+            ->where('r.status', 'diajukan')
+            ->groupBy('k.nama_kelas')
+            ->orderBy('k.nama_kelas')
+            ->limit(6)
+            ->get(['k.nama_kelas', DB::raw('COUNT(DISTINCT r.id_rapor) AS jumlah')]);
+
+        $rekapKehadiran = DB::table('vw_rekap_absensi_siswa')
+            ->selectRaw('COALESCE(SUM(hadir + terlambat), 0) AS hadir, COALESCE(SUM(hadir + sakit + izin + alpa + terlambat), 0) AS total')
+            ->first();
+        $rataKehadiran = (int) $rekapKehadiran->total > 0
+            ? round(((int) $rekapKehadiran->hadir / (int) $rekapKehadiran->total) * 100, 1)
+            : null;
+
+        $auditTerbaru = DB::table('log_audit')
+            ->orderByDesc('waktu')
+            ->limit(5)
+            ->get(['nama_tabel', 'operasi', 'username_pengubah', 'waktu']);
+
         $mutasiMenunggu = MutasiSiswa::query()
             ->with('siswa:id_siswa,nama_lengkap')
             ->where('status', 'menunggu')
@@ -110,10 +165,20 @@ class PageController extends Controller
             'statistik' => $statistik,
             'mutasiMenunggu' => $mutasiMenunggu,
             'totalMutasiMenunggu' => $totalMutasiMenunggu,
+            'siswaPerKelas' => $siswaPerKelas,
+            'periodePenilaian' => $periodePenilaian,
+            'progresNilai' => $progresNilai,
+            'raporMenunggu' => $raporMenunggu,
+            'kelasRaporMenunggu' => $kelasRaporMenunggu,
+            'rataKehadiran' => $rataKehadiran,
+            'auditTerbaru' => $auditTerbaru,
             'tahunAktif' => DB::table('tahun_ajaran')
                 ->where('is_aktif', true)
                 ->orderByDesc('tanggal_mulai')
                 ->value('nama_tahun_ajaran'),
+            'pengumumanAktif' => DB::getDriverName() === 'pgsql'
+                ? $pengumuman->aktifUntuk((int) session('id_pengguna'), 'kepsek')
+                : collect(),
         ]);
     }
 

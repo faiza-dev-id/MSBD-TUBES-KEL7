@@ -7,6 +7,7 @@
     $pertama = collect($antrean)->firstWhere('status', 'menunggu');
 @endphp
 
+<x-dashboard-pengumuman :pengumuman="$pengumumanAktif ?? collect()" />
 <x-hero :judul="$statistik['menunggu'] . ' berkas PPDB menunggu diperiksa'" sub="Mulai dari berkas PPDB yang paling lama masuk untuk diperiksa.">
     @if ($pertama)
         <a href="{{ route('tu.verifikasi', $pertama['id']) }}" class="btn !bg-white !text-flame hover:!bg-tint">Mulai periksa</a>

@@ -123,9 +123,9 @@ class WebAuthController extends Controller
 
     public function roleDashboard(Request $request)
     {
-        return view('role-dashboard', [
-            'role' => $request->attributes->get('role_aktif'),
-        ]);
+        $role = (string) $request->attributes->get('role_aktif');
+
+        return redirect()->to($this->dashboardUrlForRole($role));
     }
 
     public function changePassword(Request $request)
@@ -207,11 +207,16 @@ class WebAuthController extends Controller
     private function dashboardUrlForRole(string $role): string
     {
         return match ($role) {
+            'admin' => route('admin.dashboard'),
             'siswa' => route('siswa.dashboard'),
-            'wali_kelas' => route('guru.kelas'),
+            'wali_kelas' => route('wali.dashboard'),
             'tu' => route('tu.dashboard'),
             'kepsek' => route('kepsek.dashboard'),
-            default => route('role.dashboard'),
+            'pks_kurikulum' => route('kurikulum.dashboard'),
+            'pks_kesiswaan' => route('kesiswaan.dashboard'),
+            'pks_sarpras' => route('sarpras.dashboard'),
+            'guru_mapel' => route('guru.dashboard'),
+            default => throw new \LogicException('Peran aplikasi tidak memiliki dashboard.'),
         };
     }
 }

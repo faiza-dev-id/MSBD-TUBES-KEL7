@@ -23,6 +23,7 @@ use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\Publik\AksiFormController as PublikAksiFormController;
 use App\Http\Controllers\Publik\PageController as PublikPageController;
 use App\Http\Controllers\RaporLifecycleController;
+use App\Http\Controllers\RoleDashboardController;
 use App\Http\Controllers\Siswa\AksiFormController as SiswaAksiFormController;
 use App\Http\Controllers\Siswa\PageController as SiswaPageController;
 use App\Http\Controllers\SiswaController;
@@ -66,6 +67,30 @@ Route::middleware('role:admin,kepsek,pks_kurikulum,pks_kesiswaan,pks_sarpras,tu,
     Route::post('/ganti-role', [WebAuthController::class, 'switchRole'])
         ->name('role.switch');
 });
+
+Route::get('/admin', [RoleDashboardController::class, 'show'])
+    ->middleware('role:admin')
+    ->name('admin.dashboard');
+
+Route::get('/kurikulum', [RoleDashboardController::class, 'show'])
+    ->middleware('role:pks_kurikulum')
+    ->name('kurikulum.dashboard');
+
+Route::get('/kesiswaan', [RoleDashboardController::class, 'show'])
+    ->middleware('role:pks_kesiswaan')
+    ->name('kesiswaan.dashboard');
+
+Route::get('/sarpras', [RoleDashboardController::class, 'show'])
+    ->middleware('role:pks_sarpras')
+    ->name('sarpras.dashboard');
+
+Route::get('/wali', [RoleDashboardController::class, 'show'])
+    ->middleware('role:wali_kelas')
+    ->name('wali.dashboard');
+
+Route::get('/guru', [RoleDashboardController::class, 'show'])
+    ->middleware('role:guru_mapel')
+    ->name('guru.dashboard');
 
 // Lupa kata sandi mandiri untuk semua role (tanpa SMTP).
 Route::middleware('guest')->group(function () {
