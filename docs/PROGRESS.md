@@ -122,3 +122,17 @@ Pada saat P1 ditutup, P2 belum dimulai. P2 diselesaikan setelah persetujuan peng
 - Laravel Pint `--test` untuk seluruh PHP yang berubah, `php artisan route:list --json`, dan `git diff --check` lulus. `npm run build` berhasil; Vite tetap memberi peringatan opsional bahwa `fontaine` belum terpasang.
 - Percobaan fresh awal berhenti pada hak `CREATE` schema/database; setelah kepemilikan `public` dan database diperbaiki hanya di scratch, semua migration selesai. Seeder awal kemudian gagal karena cache database tidak dapat ditulis oleh `app_login`; `db:seed` ulang berhasil dengan `CACHE_STORE=array` sementara pada proses, tanpa mengubah `.env`.
 - Semua validasi dan perbaikan privilege hanya menyentuh scratch. Tidak ada perubahan atau operasi tulis pada database utama; `.env` aktif tidak diubah. Pemeriksaan dashboard per akun dan responsivitas UI menjadi cakupan P8.
+
+## P8 — Dashboard dan UI
+
+**Status: selesai dan tervalidasi pada scratch; belum diterapkan ke database utama.**
+
+- Dashboard khusus ditambahkan untuk Admin, PKS Kurikulum, PKS Kesiswaan, PKS Sarpras/Humas, Wali Kelas, dan Guru Mapel. Dashboard Kepsek, TU, dan siswa tetap memakai komponen/layout yang ada serta kini menampilkan pengumuman yang aktif untuk role terkait. Login, pengalih role, dan sidebar menuju dashboard sesuai role; tampilan dashboard baru memakai komponen Blade dan pola responsif yang sudah digunakan aplikasi.
+- Dashboard Kepsek dilengkapi statistik kehadiran rata-rata, progres input nilai periode aktif, rapor menunggu pengesahan per kelas, jumlah siswa aktif per tingkat/kelas, dan aktivitas audit terbaru. Dashboard Admin menampilkan akun per role, kegagalan login 24 jam, ukuran database, versi migration, serta metadata backup bila tersedia.
+- Sebanyak 12 migration P8 (`2026_12_14_000001`–`000012`) tercatat **78 Ran, 0 Pending** pada `msbd_scratch_p7fresh` dan `msbd_scratch_p6fresh`. Migration memberi privilege kolom minimum untuk metrik Kepsek; progres wali/guru menggunakan fungsi terjaga agar hasil tetap dibatasi pada penugasan yang sah. Snapshot `database/sql/dcl/02_privileges.sql` disinkronkan dengan grant P8.
+- Pengujian PostgreSQL `PostgresP8DashboardTest`: **2/2 lulus, 44 assertion** pada masing-masing scratch fresh dan upgrade. Smoke test membuka seluruh sembilan dashboard demo; pengujian sumber data role memeriksa enam dashboard operasional dan dashboard Kepsek memverifikasi indikator tambahan.
+- Tes fitur terarah: **31/31 lulus, 2.015 assertion**. Tes lengkap `php artisan test`: **273/273 lulus, 3.444 assertion, exit 0**; runner melaporkan 1 warning tanpa rincian. `php artisan route:list --json`: **232 route, 0 nama duplikat**. Laravel Pint `--test` pada seluruh PHP P8 yang berubah dan `git diff --check` lulus. `npm run build` berhasil; Vite tetap memberi peringatan opsional bahwa `fontaine` tidak terpasang.
+- Keterbatasan sumber data Admin ditampilkan secara eksplisit, bukan sebagai angka perkiraan: antrean reset sandi Admin belum persisten, status penguncian akun hanya ada di cache, dan status backup menampilkan “belum tersedia” jika metadata skrip backup tidak ada.
+- Tidak ada perubahan `.env` aktif atau penulisan ke database utama. `docs/SPEC_ROMBAK_V3.md` tetap menjadi sumber kebenaran dan tidak dimasukkan ke commit P8.
+
+P9 (optimasi, dokumentasi akhir, backup/restore, tes konkurensi, dan regresi) belum dimulai.

@@ -9,17 +9,21 @@
     $mutasiMenunggu = $mutasiMenunggu ?? collect();
     $totalMutasiMenunggu = $totalMutasiMenunggu ?? 0;
 @endphp
+<x-dashboard-pengumuman :pengumuman="$pengumumanAktif ?? collect()" />
 <x-hero judul="Tahun ajaran {{ $tahunAktif ?? '-' }}" sub="{{ $stat['siswa_aktif'] ?? 0 }} siswa aktif. Pantau proses PPDB, kelengkapan data, dan perubahan di sistem.">
     <a href="{{ route('admin.audit') }}" class="btn !bg-white !text-flame hover:!bg-tint">Lihat jejak audit</a>
     <a href="{{ route('admin.pengguna') }}" class="btn border border-white/40 !bg-white/15 !text-white hover:!bg-white/25">Kelola pengguna</a>
 </x-hero>
 
-<div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+<div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
     <x-stat :angka="$stat['siswa_aktif'] ?? 0" label="Siswa aktif" ikon="users" warna="blue" motion />
     <x-stat :angka="$stat['total_pendaftar'] ?? 0" label="Total pendaftar" ikon="idcard" warna="grape" motion />
     <x-stat :angka="$stat['disahkan'] ?? 0" label="Sudah disahkan" ikon="check" warna="leaf" motion />
     <x-stat :angka="($stat['kelengkapan'] ?? null) !== null ? $stat['kelengkapan'] . '%' : '—'" label="Kelengkapan data" ikon="trend" warna="sun" motion />
     <x-stat :angka="($stat['rata_verifikasi'] ?? null) !== null ? $stat['rata_verifikasi'] . ' hari' : '—'" label="Rata-rata waktu verifikasi" ikon="clock" warna="coral" motion />
+    <x-stat :angka="$rataKehadiran !== null ? $rataKehadiran . '%' : '—'" label="Kehadiran rata-rata" ikon="check" warna="leaf" motion />
+    <x-stat :angka="$progresNilai->isEmpty() ? '—' : number_format((float) $progresNilai->avg('persen'), 1) . '%'" label="Progres nilai periode aktif" ikon="book" warna="blue" motion />
+    <x-stat :angka="$raporMenunggu" label="Rapor menunggu pengesahan" ikon="clock" warna="sun" motion />
 </div>
 
 <div class="grid items-start gap-4 lg:grid-cols-2">
@@ -54,5 +58,60 @@
         @endforelse
         <x-pagination :paginator="$kelas" label="kelas" />
     </div>
+    <section class="card">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="sec-title mb-0">Progres nilai{{ $periodePenilaian ? ' · '.$periodePenilaian->label : '' }}</h2>
+        </div>
+        @forelse ($progresNilai as $item)
+            <div class="border-b border-line py-2.5 last:border-0">
+                <div class="flex items-start justify-between gap-3">
+                    <b class="min-w-0 break-words text-sm">{{ $item->nama_kelas }} · {{ $item->nama_mapel }}</b>
+                    <span class="shrink-0 text-xs font-semibold text-navy">{{ number_format((float) $item->persen, 1) }}%</span>
+                </div>
+                <p class="mt-1 text-xs text-mute">{{ $item->terisi }}/{{ $item->jumlah_siswa }} siswa · {{ $item->nama_guru }}</p>
+            </div>
+        @empty
+            <p class="text-sm text-mute">Belum ada periode penilaian aktif.</p>
+        @endforelse
+    </section>
+    <section class="card">
+        <div class="mb-3 flex items-center justify-between gap-2">
+            <h2 class="sec-title mb-0">Rapor menunggu pengesahan</h2>
+            <a href="{{ route('kepsek.rapor.alur') }}" class="text-xs font-semibold text-flame hover:underline">Buka alur rapor</a>
+        </div>
+        @forelse ($kelasRaporMenunggu as $item)
+            <div class="flex items-center justify-between gap-3 border-b border-line py-2.5 last:border-0">
+                <b class="text-sm">{{ $item->nama_kelas }}</b>
+                <span class="text-xs text-mute">{{ $item->jumlah }} rapor</span>
+            </div>
+        @empty
+            <p class="text-sm text-mute">Tidak ada rapor yang menunggu pengesahan.</p>
+        @endforelse
+    </section>
+    <section class="card">
+        <h2 class="sec-title">Siswa aktif per tingkat dan kelas</h2>
+        @forelse ($siswaPerKelas as $item)
+            <div class="flex items-center justify-between gap-3 border-b border-line py-2.5 last:border-0">
+                <span class="min-w-0 truncate text-sm">{{ $item->nama_tingkat }} · {{ $item->nama_kelas }}</span>
+                <span class="shrink-0 text-xs text-mute">{{ $item->jumlah_siswa }} siswa</span>
+            </div>
+        @empty
+            <p class="text-sm text-mute">Belum ada keanggotaan kelas aktif.</p>
+        @endforelse
+    </section>
+    <section class="card">
+        <div class="mb-3 flex items-center justify-between gap-2">
+            <h2 class="sec-title mb-0">Ringkasan audit terbaru</h2>
+            <a href="{{ route('admin.audit') }}" class="text-xs font-semibold text-flame hover:underline">Lihat semua</a>
+        </div>
+        @forelse ($auditTerbaru as $item)
+            <div class="border-b border-line py-2.5 last:border-0">
+                <b class="text-sm">{{ $item->operasi }} · {{ $item->nama_tabel }}</b>
+                <p class="mt-1 text-xs text-mute">{{ $item->username_pengubah }} · {{ \Illuminate\Support\Carbon::parse($item->waktu)->locale('id')->translatedFormat('d M Y H:i') }}</p>
+            </div>
+        @empty
+            <p class="text-sm text-mute">Belum ada aktivitas audit.</p>
+        @endforelse
+    </section>
 </div>
 @endsection

@@ -1,0 +1,145 @@
+<?php
+
+namespace Tests\Integration;
+
+use App\Services\DashboardService;
+use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+class PostgresP8DashboardTest extends TestCase
+{
+    public function test_all_nine_demo_accounts_can_open_their_dashboard_routes(): void
+    {
+        $this->withoutExceptionHandling();
+
+        if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
+            $this->markTestSkipped('Set RUN_LIVE_PGSQL_P8_TEST=1 to opt in to the PostgreSQL P8 dashboard test.');
+        }
+
+        $databaseName = getenv('LIVE_PGSQL_DATABASE');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
+        }
+
+        $loginConfig = config('database.connections.pgsql_login');
+        $loginConfig['database'] = $databaseName;
+        config([
+            'database.default' => 'pgsql_p8_test',
+            'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_owner.database' => $databaseName,
+            'database.connections.pgsql_p8_test' => $loginConfig,
+        ]);
+        DB::setDefaultConnection('pgsql_p8_test');
+        DB::purge('pgsql');
+        DB::purge('pgsql_owner');
+        DB::purge('pgsql_p8_test');
+
+        $accounts = [
+            'demo_admin' => ['admin', 'admin.dashboard'],
+            'demo_kepsek' => ['kepsek', 'kepsek.dashboard'],
+            'demo_pks_kurikulum' => ['pks_kurikulum', 'kurikulum.dashboard'],
+            'demo_pks_kesiswaan' => ['pks_kesiswaan', 'kesiswaan.dashboard'],
+            'demo_pks_sarpras' => ['pks_sarpras', 'sarpras.dashboard'],
+            'demo_tu' => ['tu', 'tu.dashboard'],
+            'demo_wali_kelas' => ['wali_kelas', 'wali.dashboard'],
+            'demo_guru_mapel' => ['guru_mapel', 'guru.dashboard'],
+            'demo_siswa' => ['siswa', 'siswa.dashboard'],
+        ];
+
+        foreach ($accounts as $username => [$role, $route]) {
+            $user = DB::connection('pgsql_p8_test')
+                ->table('pengguna')
+                ->where('username', $username)
+                ->first(['id_pengguna']);
+            $this->assertNotNull($user, "Missing demo account {$username}.");
+
+            $response = $this->withSession([
+                'id_pengguna' => (int) $user->id_pengguna,
+                'username' => $username,
+                'role' => $role,
+                'role_aktif' => $role,
+            ])->get(route($route));
+            $this->assertSame(
+                200,
+                $response->status(),
+                "Dashboard route {$route} failed for {$username} ({$role}): "
+                    .substr(strip_tags($response->getContent()), 0, 1800)
+            );
+
+            if ($username === 'demo_kepsek') {
+                $response->assertSeeText([
+                    'Kehadiran rata-rata',
+                    'Progres nilai periode aktif',
+                    'Rapor menunggu pengesahan',
+                    'Siswa aktif per tingkat dan kelas',
+                    'Ringkasan audit terbaru',
+                ]);
+            }
+        }
+    }
+
+    public function test_role_dashboards_query_their_authorized_postgresql_sources(): void
+    {
+        if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
+            $this->markTestSkipped('Set RUN_LIVE_PGSQL_P8_TEST=1 to opt in to the PostgreSQL P8 dashboard test.');
+        }
+
+        $databaseName = getenv('LIVE_PGSQL_DATABASE');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
+        }
+
+        $loginConfig = config('database.connections.pgsql_login');
+        $loginConfig['database'] = $databaseName;
+        config([
+            'database.default' => 'pgsql_p8_test',
+            'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_owner.database' => $databaseName,
+            'database.connections.pgsql_p8_test' => $loginConfig,
+        ]);
+        DB::setDefaultConnection('pgsql_p8_test');
+        DB::purge('pgsql');
+        DB::purge('pgsql_owner');
+        DB::purge('pgsql_p8_test');
+
+        $owner = DB::connection('pgsql_owner');
+        $connection = DB::connection('pgsql_p8_test');
+        $identity = $connection->selectOne('SELECT current_database() AS database_name');
+        $this->assertSame($databaseName, $identity->database_name);
+
+        $roleAccounts = [
+            'admin' => 'demo_admin',
+            'pks_kurikulum' => 'demo_pks_kurikulum',
+            'pks_kesiswaan' => 'demo_pks_kesiswaan',
+            'pks_sarpras' => 'demo_pks_sarpras',
+            'wali_kelas' => 'demo_wali_kelas',
+            'guru_mapel' => 'demo_guru_mapel',
+        ];
+
+        $connection->beginTransaction();
+        try {
+            foreach ($roleAccounts as $role => $username) {
+                $user = $owner->table('pengguna')->where('username', $username)->first(['id_pengguna']);
+                $this->assertNotNull($user, "Missing demo account for {$role}.");
+
+                $connection->statement("SET LOCAL ROLE role_{$role}");
+                $connection->selectOne(
+                    "SELECT set_config('app.user_id', ?, true), set_config('app.role', ?, true)",
+                    [(string) $user->id_pengguna, $role]
+                );
+
+                $dashboard = app(DashboardService::class)->untukRole($role, (int) $user->id_pengguna);
+                $this->assertNotEmpty($dashboard['judul']);
+                $this->assertNotEmpty($dashboard['statistik']);
+                $this->assertIsArray($dashboard['bagian']);
+
+                $connection->statement('RESET ROLE');
+            }
+        } finally {
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
+            }
+        }
+    }
+}

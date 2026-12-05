@@ -117,7 +117,7 @@ it('redirects an active account to its role dashboard and records the successful
     ]);
 })->with([
     'student' => ['siswa', 'demo_siswa', 'siswa.dashboard', 'siswa', 'nama_lengkap', 'Siswa Demo'],
-    'guardian teacher' => ['wali_kelas', 'demo_wali_kelas', 'guru.kelas', 'guru', 'nama_guru', 'Wali Kelas Demo'],
+    'guardian teacher' => ['wali_kelas', 'demo_wali_kelas', 'wali.dashboard', 'guru', 'nama_guru', 'Wali Kelas Demo'],
     'administrative staff' => ['tu', 'demo_tu', 'tu.dashboard', 'staf', 'nama_staf', 'Staf TU Demo'],
     'principal' => ['kepsek', 'demo_kepsek', 'kepsek.dashboard', 'staf', 'nama_staf', 'Kepala Sekolah Demo'],
 ]);

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Siswa;
 use App\Services\BerkasPreviewService;
 use App\Services\KenaikanKelasService;
+use App\Services\PengumumanService;
 use App\Services\PpdbService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -20,7 +21,7 @@ class PageController extends Controller
     use PageControllerSupport;
 
     // ---- TU ----
-    public function tuDashboard(Request $request)
+    public function tuDashboard(Request $request, PengumumanService $pengumuman)
     {
         $statistikPpdb = DB::getDriverName() === 'pgsql'
             ? DB::table('vw_statistik_ppdb')->pluck('jumlah', 'status_pendaftaran')
@@ -50,6 +51,9 @@ class PageController extends Controller
             'filterKelas' => $filterKelas,
             'statistik' => $statistik,
             'periode' => $periode,
+            'pengumumanAktif' => DB::getDriverName() === 'pgsql'
+                ? $pengumuman->aktifUntuk((int) session('id_pengguna'), 'tu')
+                : collect(),
         ]);
     }
 

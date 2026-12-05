@@ -9,7 +9,7 @@
 
     $menu = match ($role) {
         'siswa'  => [['Utama', [['Beranda', 'siswa.dashboard']]], ['Akademik', [['Jadwal Pelajaran', 'siswa.jadwal'], ['Kehadiran', 'siswa.absensi'], ['Rapor Siswa', 'siswa.rapor'], ['Kartu Pelajar', 'siswa.kartu']]], ['Data Saya', [['Profil Saya', 'siswa.profil'], ['Konfirmasi Data', 'siswa.konfirmasi'], ['Ubah Data', 'siswa.pengajuan']]], $pengumumanMenu, $akun],
-        'wali_kelas' => [['Wali Kelas', [['Daftar Siswa Kelas', 'guru.kelas'], ['Kelengkapan Data', 'guru.kelengkapan'], ['Validasi Pengajuan', 'guru.pengajuan'], ['Catatan Wali Kelas', 'guru.catatan'], ['Izin/Sakit Sehari', 'wali.izin-hari-penuh'], ['Koreksi Absensi', 'absensi.koreksi'], ['Kepribadian Siswa', 'wali.penilaian-kepribadian'], ['Legger', 'legger.index'], ['Rapor & Finalisasi', 'guru.rapor'], ['Tanda Tangan Saya', 'wali.tanda-tangan']]], $pengumumanMenu, $akun],
+        'wali_kelas' => [['Wali Kelas', [['Dashboard', 'wali.dashboard'], ['Daftar Siswa Kelas', 'guru.kelas'], ['Kelengkapan Data', 'guru.kelengkapan'], ['Validasi Pengajuan', 'guru.pengajuan'], ['Catatan Wali Kelas', 'guru.catatan'], ['Izin/Sakit Sehari', 'wali.izin-hari-penuh'], ['Koreksi Absensi', 'absensi.koreksi'], ['Kepribadian Siswa', 'wali.penilaian-kepribadian'], ['Legger', 'legger.index'], ['Rapor & Finalisasi', 'guru.rapor'], ['Tanda Tangan Saya', 'wali.tanda-tangan']]], $pengumumanMenu, $akun],
         'tu'     => [
             ['Utama', [['Meja TU', 'tu.dashboard']]],
             ['PPDB', [['Antrean Verifikasi', 'tu.antrean']]],
@@ -23,14 +23,14 @@
             $pengumumanMenu, $akun,
         ],
         'admin' => [
-            $roleDashboardMenu,
+            ['Utama', [['Dashboard', 'admin.dashboard']]],
             ['Pengguna & Keamanan', [['Daftar Pengguna', 'admin.pengguna'], ['Staf', 'admin.staf'], ['Impor Data Guru/Siswa', 'admin.impor-data-master'], ['Reset Sandi Akun', 'admin.reset-sandi'], ['Pengaturan Sistem', 'admin.pengaturan'], ['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit']]],
             $pengumumanMenu,
         ],
-        'guru_mapel' => [['Guru Mapel', [['Absensi per Jam', 'guru.absensi'], ['Input Nilai', 'guru.nilai']]], $pengumumanMenu, $akun],
-        'pks_kesiswaan' => [['Kesiswaan', [['Dashboard', 'role.dashboard'], ['Koreksi Absensi', 'absensi.koreksi'], ['Ekstrakurikuler', 'kesiswaan.ekstrakurikuler'], ['Prestasi Siswa', 'kesiswaan.prestasi'], ['Rekomendasi Mutasi', 'kesiswaan.mutasi'], ['Kartu Pelajar', 'kesiswaan.kartu']]], $pengumumanMenu, $akun],
-        'pks_kurikulum' => [$roleDashboardMenu, $akademikMenu, ['Rapor', [['Buka Kembali Rapor', 'akademik.rapor.alur'], ['Legger', 'legger.index']]], $pengumumanMenu, $akun],
-        'pks_sarpras' => [$roleDashboardMenu, $pengumumanMenu],
+        'guru_mapel' => [['Guru Mapel', [['Dashboard', 'guru.dashboard'], ['Absensi per Jam', 'guru.absensi'], ['Input Nilai', 'guru.nilai']]], $pengumumanMenu, $akun],
+        'pks_kesiswaan' => [['Kesiswaan', [['Dashboard', 'kesiswaan.dashboard'], ['Koreksi Absensi', 'absensi.koreksi'], ['Ekstrakurikuler', 'kesiswaan.ekstrakurikuler'], ['Prestasi Siswa', 'kesiswaan.prestasi'], ['Rekomendasi Mutasi', 'kesiswaan.mutasi'], ['Kartu Pelajar', 'kesiswaan.kartu']]], $pengumumanMenu, $akun],
+        'pks_kurikulum' => [['Utama', [['Dashboard', 'kurikulum.dashboard']]], $akademikMenu, ['Rapor', [['Buka Kembali Rapor', 'akademik.rapor.alur'], ['Legger', 'legger.index']]], $pengumumanMenu, $akun],
+        'pks_sarpras' => [['Utama', [['Dashboard', 'sarpras.dashboard']]], $pengumumanMenu],
         default  => [],
     };
 
@@ -52,6 +52,7 @@
         'tu.kelas' => 'cap', 'tu.kenaikan' => 'trend',
         'akademik.konfigurasi' => 'sliders', 'akademik.jadwal' => 'grid', 'akademik.penilaian.index' => 'chart',
         'kepsek.dashboard' => 'chart', 'kepsek.rapor.alur' => 'book', 'akademik.rapor.alur' => 'book',
+        'admin.dashboard' => 'home', 'kurikulum.dashboard' => 'home', 'kesiswaan.dashboard' => 'home', 'sarpras.dashboard' => 'home', 'wali.dashboard' => 'home', 'guru.dashboard' => 'home',
         'admin.pengguna' => 'user', 'admin.staf' => 'briefcase', 'admin.reset-sandi' => 'key', 'admin.log' => 'key',
         'admin.audit' => 'file', 'admin.pengaturan' => 'gear', 'admin.referensi' => 'database', 'admin.impor-data-master' => 'database',
         'akun.sandi' => 'lock',
