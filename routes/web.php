@@ -9,13 +9,17 @@ use App\Http\Controllers\AssessmentImportController;
 use App\Http\Controllers\Guru\AbsensiController as GuruAbsensiController;
 use App\Http\Controllers\Guru\GradeImportController;
 use App\Http\Controllers\Guru\PenilaianController as GuruPenilaianController;
+use App\Http\Controllers\KartuPelajarController;
 use App\Http\Controllers\Kepsek\PageController as KepsekPageController;
 use App\Http\Controllers\Kesiswaan\AksiFormController as KesiswaanAksiFormController;
+use App\Http\Controllers\Kesiswaan\PageController as KesiswaanPageController;
 use App\Http\Controllers\Kesiswaan\PenilaianController as KesiswaanPenilaianController;
 use App\Http\Controllers\Kurikulum\AksiFormController as KurikulumAksiFormController;
 use App\Http\Controllers\Kurikulum\PageController as KurikulumPageController;
+use App\Http\Controllers\LeggerController;
 use App\Http\Controllers\LupaSandiController;
 use App\Http\Controllers\PendaftaranPpdbController;
+use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\Publik\AksiFormController as PublikAksiFormController;
 use App\Http\Controllers\Publik\PageController as PublikPageController;
 use App\Http\Controllers\RaporLifecycleController;
@@ -113,6 +117,36 @@ Route::get('/beranda', [PublikPageController::class, 'beranda'])
 Route::get('/verifikasi-rapor/{kode}', [RaporLifecycleController::class, 'verify'])
     ->name('rapor.verifikasi');
 
+Route::get('/verifikasi/{kode}', [RaporLifecycleController::class, 'verify'])
+    ->where('kode', '[a-f0-9]{32}')
+    ->name('dokumen.verifikasi');
+
+Route::prefix('pengumuman')
+    ->name('pengumuman.')
+    ->middleware([
+        'role:admin,kepsek,pks_kurikulum,pks_kesiswaan,pks_sarpras,tu,wali_kelas,guru_mapel,siswa',
+        'permission:pengumuman.lihat',
+    ])
+    ->group(function () {
+        Route::get('/', [PengumumanController::class, 'index'])->name('index');
+        Route::post('/', [PengumumanController::class, 'store'])
+            ->middleware('permission:pengumuman.kelola')
+            ->name('simpan');
+        Route::patch('/{id}/arsip', [PengumumanController::class, 'archive'])
+            ->whereNumber('id')
+            ->middleware('permission:pengumuman.kelola')
+            ->name('arsip');
+    });
+
+Route::prefix('legger')
+    ->name('legger.')
+    ->middleware(['role:kepsek,pks_kurikulum,tu,wali_kelas', 'permission:legger.lihat'])
+    ->group(function () {
+        Route::get('/', [LeggerController::class, 'index'])->name('index');
+        Route::get('/pdf', [LeggerController::class, 'pdf'])->name('pdf');
+        Route::get('/xlsx', [LeggerController::class, 'xlsx'])->name('xlsx');
+    });
+
 // =====================================================
 // NOTIFIKASI
 // =====================================================
@@ -186,6 +220,13 @@ Route::prefix('siswa')
         Route::get('/rapor/{id}/pdf', [RaporLifecycleController::class, 'pdf'])
             ->whereNumber('id')
             ->name('rapor.pdf');
+
+        Route::get('/kartu', [KartuPelajarController::class, 'digitalSiswa'])
+            ->middleware('permission:kartu.lihat_sendiri')
+            ->name('kartu');
+        Route::get('/kartu/pdf', [KartuPelajarController::class, 'pdfSiswa'])
+            ->middleware('permission:kartu.lihat_sendiri')
+            ->name('kartu.pdf');
 
     });
 
@@ -395,6 +436,26 @@ Route::prefix('kesiswaan')
             ->whereNumber('batch')
             ->middleware('permission:ekskul.impor_sekolah')
             ->name('ekstrakurikuler-impor.apply');
+
+        Route::get('/mutasi', [KesiswaanPageController::class, 'mutasiKesiswaan'])
+            ->middleware('permission:mutasi.lihat')
+            ->name('mutasi');
+        Route::post('/mutasi/{id}/rekomendasi', [KesiswaanAksiFormController::class, 'mutasiRekomendasi'])
+            ->whereNumber('id')
+            ->middleware('permission:mutasi.rekomendasi')
+            ->name('mutasi.rekomendasi');
+        Route::get('/mutasi/{id}/lampiran', [KesiswaanAksiFormController::class, 'mutasiLampiran'])
+            ->whereNumber('id')
+            ->middleware('permission:mutasi.lihat')
+            ->name('mutasi.lampiran');
+
+        Route::get('/kartu', [KartuPelajarController::class, 'pksIndex'])
+            ->middleware('permission:kartu.kelola')
+            ->name('kartu');
+        Route::post('/kartu/cetak-ulang/{idPermintaan}/keputusan', [KartuPelajarController::class, 'putuskanCetakUlang'])
+            ->whereNumber('idPermintaan')
+            ->middleware('permission:kartu.kelola')
+            ->name('kartu.cetak-ulang.putuskan');
     });
 
 Route::prefix('absensi')
@@ -508,6 +569,20 @@ Route::prefix('tu')
         Route::post('/reset-sandi/{id}', [ResetSandiController::class, 'reset'])
             ->middleware(['throttle:30,1', 'permission:akun.reset_sandi_siswa'])
             ->name('reset.proses');
+
+        Route::get('/kartu', [KartuPelajarController::class, 'tuIndex'])
+            ->middleware('permission:kartu.cetak')
+            ->name('kartu');
+        Route::post('/kartu/terbitkan', [KartuPelajarController::class, 'terbitkan'])
+            ->middleware('permission:kartu.cetak')
+            ->name('kartu.terbitkan');
+        Route::post('/kartu/cetak', [KartuPelajarController::class, 'cetak'])
+            ->middleware('permission:kartu.cetak')
+            ->name('kartu.cetak');
+        Route::post('/kartu/{idKartu}/cetak-ulang', [KartuPelajarController::class, 'ajukanCetakUlang'])
+            ->whereNumber('idKartu')
+            ->middleware('permission:kartu.cetak')
+            ->name('kartu.cetak-ulang');
 
         Route::get('/mutasi', [TuPageController::class, 'mutasiTu'])
             ->name('mutasi');

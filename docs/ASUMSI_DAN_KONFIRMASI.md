@@ -51,3 +51,10 @@
 - **Label PJOK:** Bagian 4.1 menetapkan nama master `PJOK`, sedangkan Lampiran B menampilkan `Pend. Jasmani Olahraga & Kesehatan`. Seeder dan snapshot demo saat ini memakai `PJOK` mengikuti nama master; mohon konfirmasi label resmi yang harus ditampilkan pada PDF sebelum normalisasi label dilakukan.
 - **Koreksi kategori Biologi:** migration P3 memberi kategori `wajib`, berbeda dengan Bagian 4.1 dan Lampiran B yang menetapkan `pilihan`. Migration koreksi P6 mengubah master Biologi ke `pilihan` untuk instalasi berikutnya. Snapshot rapor yang sudah final tidak ditulis ulang, karena perubahan master tidak boleh mengubah dokumen final.
 - Nama dan tanda tangan Kepala Sekolah pada fixture demo mengikuti pengecualian eksplisit di spesifikasi (`Drs. Kusno`); semua nama serta nilai demo lainnya fiktif.
+
+## Konfirmasi P7
+
+- **Masa berlaku kartu:** migration menyediakan `berlaku_sampai`, tetapi belum ada masa berlaku yang ditetapkan. Mohon sekolah mengonfirmasi durasi dan aturan kedaluwarsa sebelum tanggal berlaku diisi untuk kartu nyata.
+- **Alamat pada kartu:** sisi belakang PDF mengambil alamat dari `config('sekolah.alamat')` dan memakai placeholder bila konfigurasi belum tersedia. Alamat resmi harus dikonfirmasi sebelum penerbitan kartu nyata.
+- **Kartu digital:** implementasi hanya menampilkan kartu digital setelah kartu fisik berstatus aktif; kartu aktif tidak dapat dicetak ulang tanpa melalui antrean persetujuan. Konfirmasi sekolah diperlukan bila kebijakan penerbitan/ketersediaan digital berbeda.
+- Semua akun, data kartu, dan pengumuman yang dibuat untuk validasi bersifat demo/fiktif. Database utama tidak disentuh pada P7; `.env` aktif tidak berubah.

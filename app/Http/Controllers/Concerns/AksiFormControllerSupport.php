@@ -10,6 +10,7 @@ use App\Support\MapelNonAkademik;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -541,10 +542,14 @@ trait AksiFormControllerSupport
             return;
         }
 
-        $penerima = DB::table('pengguna')
-            ->where('id_role', $idRole)
-            ->where('is_aktif', true)
-            ->pluck('id_pengguna');
+        $query = DB::table('pengguna as p')->where('p.is_aktif', true);
+        if (Schema::hasTable('pengguna_role')) {
+            $query->join('pengguna_role as pr', 'pr.id_pengguna', '=', 'p.id_pengguna')
+                ->where('pr.id_role', $idRole);
+        } else {
+            $query->where('p.id_role', $idRole);
+        }
+        $penerima = $query->distinct()->pluck('p.id_pengguna');
 
         foreach ($penerima as $idPengguna) {
             $this->notifikasiPengguna((int) $idPengguna, $judul, $pesan);

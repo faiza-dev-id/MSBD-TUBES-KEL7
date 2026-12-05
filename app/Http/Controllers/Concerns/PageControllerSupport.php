@@ -168,15 +168,17 @@ trait PageControllerSupport
             ->leftJoin('sekolah as sa', 'sa.id_sekolah', '=', 'm.id_sekolah_asal')
             ->leftJoin('pengguna as pj', 'pj.id_pengguna', '=', 'm.id_pengaju')
             ->leftJoin('pengguna as pt', 'pt.id_pengguna', '=', 'm.id_penyetuju')
+            ->leftJoin('pengguna as pr', 'pr.id_pengguna', '=', 'm.id_perekomendasi')
             ->orderByDesc('m.tgl_pengajuan')
             ->get([
                 'm.id_mutasi', 'm.id_siswa', 'm.id_pengaju', 'm.id_penyetuju', 'm.jenis', 'm.alasan',
                 'm.status', 'm.tgl_pengajuan', 'm.tgl_keputusan', 'm.tanggal_efektif',
+                'm.status_rekomendasi', 'm.catatan_rekomendasi', 'm.direkomendasikan_pada',
                 'm.catatan_keputusan', 'm.path_lampiran', 'm.nama_lampiran',
                 'm.nisn_baru', 'm.nama_siswa_baru', 'm.nama_sekolah_tujuan as sekolah_tujuan_input',
                 'st.nama_sekolah as sekolah_tujuan',
                 'sa.nama_sekolah as sekolah_asal', 's.nama_lengkap', 's.nisn',
-                'pj.username as pengaju', 'pt.username as penyetuju',
+                'pj.username as pengaju', 'pt.username as penyetuju', 'pr.username as perekomendasi',
             ])
             ->map(fn ($r) => [
                 'id' => $r->id_mutasi,
@@ -196,6 +198,9 @@ trait PageControllerSupport
                 },
                 'alasan' => $r->alasan ?: '-',
                 'status' => $r->status,
+                'status_rekomendasi' => $r->status_rekomendasi,
+                'catatan_rekomendasi' => $r->catatan_rekomendasi,
+                'perekomendasi' => $r->perekomendasi ?? '-',
                 'tanggal_efektif_raw' => $r->tanggal_efektif,
                 'tanggal_efektif' => $r->tanggal_efektif
                     ? Carbon::parse($r->tanggal_efektif)->locale('id')->translatedFormat('d M Y')
@@ -222,7 +227,12 @@ trait PageControllerSupport
                 'ada_lampiran' => (bool) $r->path_lampiran,
                 'nama_lampiran' => $r->nama_lampiran,
                 'bisa_revisi' => $role === 'tu' && $r->status === 'menunggu' && $r->jenis !== 'pindah_masuk',
+                'bisa_rekomendasikan' => $role === 'pks_kesiswaan'
+                    && $r->status === 'menunggu'
+                    && $r->status_rekomendasi === 'menunggu'
+                    && in_array($r->jenis, ['pindah_keluar', 'mengundurkan_diri', 'dikeluarkan', 'putus_sekolah', 'meninggal_dunia'], true),
                 'bisa_putuskan' => $role === 'kepsek' && $r->status === 'menunggu'
+                    && $r->status_rekomendasi === 'direkomendasikan'
                     && in_array($r->jenis, ['pindah_keluar', 'mengundurkan_diri', 'dikeluarkan', 'putus_sekolah', 'meninggal_dunia'], true),
             ])
             ->all();
@@ -258,7 +268,16 @@ trait PageControllerSupport
             ->map(fn ($k) => ['id' => $k->id_kelas, 'nama' => $k->nama_kelas])
             ->all();
 
-        $prefix = $role === 'kepsek' ? 'kepsek' : 'tu';
+        $prefix = match ($role) {
+            'kepsek' => 'kepsek',
+            'pks_kesiswaan' => 'kesiswaan',
+            default => 'tu',
+        };
+        $ruteMutasi = match ($role) {
+            'kepsek' => 'kepsek.mutasi',
+            'pks_kesiswaan' => 'kesiswaan.mutasi',
+            default => 'tu.mutasi',
+        };
 
         return view('mutasi.index', [
             'mutasi' => $rows,
@@ -266,18 +285,26 @@ trait PageControllerSupport
             'sekolah' => $sekolah,
             'kelasTujuan' => $kelasTujuan,
             'roleMutasi' => $role,
-            'judul' => $role === 'kepsek' ? 'Persetujuan Mutasi Siswa' : 'Mutasi Siswa',
-            'sub' => $role === 'kepsek'
-                ? 'Tinjau dan putuskan pengajuan Pindah Keluar atau status keluar siswa.'
-                : 'Ajukan Pindah Masuk secara administratif, dan pantau status pengajuan mutasi siswa.',
+            'judul' => match ($role) {
+                'kepsek' => 'Persetujuan Mutasi Siswa',
+                'pks_kesiswaan' => 'Rekomendasi Mutasi Siswa',
+                default => 'Mutasi Siswa',
+            },
+            'sub' => match ($role) {
+                'kepsek' => 'Tinjau pengajuan yang telah direkomendasikan PKS 2 sebelum memberi keputusan akhir.',
+                'pks_kesiswaan' => 'Tinjau pengajuan mutasi keluar dan kirim rekomendasi kepada Kepala Sekolah.',
+                default => 'Ajukan Pindah Masuk secara administratif, dan pantau status pengajuan mutasi siswa.',
+            },
             'bisaAjukan' => $role === 'tu',
             'bisaPutuskan' => $role === 'kepsek',
+            'bisaRekomendasikan' => $role === 'pks_kesiswaan',
             'simpanRoute' => 'tu.mutasi.simpan',
             'putuskanRoute' => 'kepsek.mutasi.putuskan',
+            'rekomendasiRoute' => 'kesiswaan.mutasi.rekomendasi',
             'revisiRoute' => 'tu.mutasi.revisi',
             'batalkanRoute' => 'tu.mutasi.batalkan',
             'lampiranRoute' => $prefix.'.mutasi.lampiran',
-            'kembaliRoute' => $prefix.'.mutasi',
+            'kembaliRoute' => $ruteMutasi,
         ]);
     }
 

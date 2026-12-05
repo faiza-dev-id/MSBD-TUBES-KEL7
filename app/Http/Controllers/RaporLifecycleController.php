@@ -222,13 +222,22 @@ class RaporLifecycleController extends Controller
     public function verify(string $kode)
     {
         abort_unless(preg_match('/^[a-f0-9]{32}$/', $kode) === 1, 404);
-        $result = DB::selectOne(
-            'SELECT public.fn_verifikasi_rapor(?) AS status',
-            [$kode]
-        );
+        if (DB::getDriverName() === 'pgsql') {
+            $result = DB::selectOne(
+                'SELECT * FROM public.fn_verifikasi_dokumen(?)',
+                [$kode]
+            );
+            $status = $result?->status ?? 'TIDAK DITEMUKAN';
+            $jenisDokumen = $result?->jenis_dokumen ?? null;
+        } else {
+            $result = DB::selectOne('SELECT public.fn_verifikasi_rapor(?) AS status', [$kode]);
+            $status = $result?->status ?? 'TIDAK DITEMUKAN';
+            $jenisDokumen = $result ? 'rapor' : null;
+        }
 
         return view('rapor.verifikasi', [
-            'status' => $result?->status ?? 'TIDAK DITEMUKAN',
+            'status' => $status,
+            'jenisDokumen' => $jenisDokumen,
         ]);
     }
 
