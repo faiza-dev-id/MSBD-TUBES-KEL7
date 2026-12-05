@@ -3,16 +3,26 @@
 use App\Http\Controllers\Admin\LogController;
 use App\Http\Controllers\Admin\PengaturanController;
 use App\Http\Controllers\Admin\PenggunaController;
-use App\Http\Controllers\AksiFormController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Kepsek\PageController as KepsekPageController;
+use App\Http\Controllers\Kesiswaan\AksiFormController as KesiswaanAksiFormController;
+use App\Http\Controllers\Kurikulum\AksiFormController as KurikulumAksiFormController;
+use App\Http\Controllers\Kurikulum\PageController as KurikulumPageController;
 use App\Http\Controllers\LupaSandiController;
-use App\Http\Controllers\PageController;
 use App\Http\Controllers\PendaftaranPpdbController;
+use App\Http\Controllers\Publik\AksiFormController as PublikAksiFormController;
+use App\Http\Controllers\Publik\PageController as PublikPageController;
+use App\Http\Controllers\Siswa\AksiFormController as SiswaAksiFormController;
+use App\Http\Controllers\Siswa\PageController as SiswaPageController;
 use App\Http\Controllers\SiswaController;
+use App\Http\Controllers\Tu\AksiFormController as TuAksiFormController;
 use App\Http\Controllers\Tu\KelasController;
 use App\Http\Controllers\Tu\KonfigurasiController;
+use App\Http\Controllers\Tu\PageController as TuPageController;
 use App\Http\Controllers\Tu\ReferensiController;
 use App\Http\Controllers\Tu\ResetSandiController;
+use App\Http\Controllers\Wali\AksiFormController as WaliAksiFormController;
+use App\Http\Controllers\Wali\PageController as WaliPageController;
 use App\Http\Controllers\WebAuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,13 +30,13 @@ use Illuminate\Support\Facades\Route;
 // HALAMAN AWAL
 // =====================================================
 
-Route::get('/', [PageController::class, 'home'])->name('home');
+Route::get('/', [PublikPageController::class, 'home'])->name('home');
 
 // =====================================================
 // AUTENTIKASI WEB
 // =====================================================
 
-Route::get('/masuk', [PageController::class, 'masuk'])
+Route::get('/masuk', [PublikPageController::class, 'masuk'])
     ->name('login');
 
 Route::post('/masuk', [WebAuthController::class, 'login'])
@@ -60,7 +70,7 @@ Route::post('/login', [AuthController::class, 'login']);
 // PPDB PUBLIK
 // =====================================================
 
-Route::get('/ppdb', [PageController::class, 'ppdb'])
+Route::get('/ppdb', [PublikPageController::class, 'ppdb'])
     ->name('ppdb');
 
 Route::post('/ppdb', [PendaftaranPpdbController::class, 'store'])
@@ -69,17 +79,17 @@ Route::post('/ppdb', [PendaftaranPpdbController::class, 'store'])
 Route::post('/ppdb/draf', [PendaftaranPpdbController::class, 'draft'])
     ->name('ppdb.draf');
 
-Route::get('/ppdb/status', [PageController::class, 'status'])
+Route::get('/ppdb/status', [PublikPageController::class, 'status'])
     ->name('ppdb.status');
 
-Route::post('/ppdb/status/berkas', [AksiFormController::class, 'berkasUlang'])
+Route::post('/ppdb/status/berkas', [PublikAksiFormController::class, 'berkasUlang'])
     ->name('ppdb.status.berkas');
 
 // =====================================================
 // BERANDA
 // =====================================================
 
-Route::get('/beranda', [PageController::class, 'beranda'])
+Route::get('/beranda', [PublikPageController::class, 'beranda'])
     ->name('beranda');
 
 // =====================================================
@@ -87,14 +97,14 @@ Route::get('/beranda', [PageController::class, 'beranda'])
 // =====================================================
 
 Route::middleware('role:siswa,wali_kelas,tu,kepsek')->group(function () {
-    Route::get('/notifikasi', [PageController::class, 'notifikasi'])
+    Route::get('/notifikasi', [PublikPageController::class, 'notifikasi'])
         ->name('notifikasi');
 
-    Route::post('/notifikasi/{id}/baca', [AksiFormController::class, 'notifikasiBaca'])
+    Route::post('/notifikasi/{id}/baca', [PublikAksiFormController::class, 'notifikasiBaca'])
         ->whereNumber('id')
         ->name('notifikasi.baca');
 
-    Route::post('/notifikasi/baca-semua', [AksiFormController::class, 'notifikasiBacaSemua'])
+    Route::post('/notifikasi/baca-semua', [PublikAksiFormController::class, 'notifikasiBacaSemua'])
         ->name('notifikasi.baca-semua');
 });
 
@@ -104,7 +114,7 @@ Route::middleware('role:siswa,wali_kelas,tu,kepsek')->group(function () {
 
 Route::middleware(
     'role:'.implode(',', config('sekolah.role_ganti_sandi', []))
-)->get('/akun/sandi', [PageController::class, 'sandi'])
+)->get('/akun/sandi', [PublikPageController::class, 'sandi'])
     ->name('akun.sandi');
 
 Route::middleware(
@@ -120,35 +130,35 @@ Route::prefix('siswa')
     ->name('siswa.')
     ->middleware('role:siswa')
     ->group(function () {
-        Route::get('/', [PageController::class, 'siswaDashboard'])
+        Route::get('/', [SiswaPageController::class, 'siswaDashboard'])
             ->name('dashboard');
 
-        Route::get('/profil', [PageController::class, 'profil'])
+        Route::get('/profil', [SiswaPageController::class, 'profil'])
             ->name('profil');
 
-        Route::get('/dokumen/{idDokumen}/preview', [PageController::class, 'dokumenPreviewSiswa'])
+        Route::get('/dokumen/{idDokumen}/preview', [SiswaPageController::class, 'dokumenPreviewSiswa'])
             ->whereNumber('idDokumen')
             ->name('dokumen.preview');
 
-        Route::get('/konfirmasi', [PageController::class, 'konfirmasi'])
+        Route::get('/konfirmasi', [SiswaPageController::class, 'konfirmasi'])
             ->name('konfirmasi');
 
-        Route::post('/konfirmasi', [AksiFormController::class, 'konfirmasiSiswa'])
+        Route::post('/konfirmasi', [SiswaAksiFormController::class, 'konfirmasiSiswa'])
             ->name('konfirmasi.simpan');
 
-        Route::get('/pengajuan-perubahan', [PageController::class, 'pengajuan'])
+        Route::get('/pengajuan-perubahan', [SiswaPageController::class, 'pengajuan'])
             ->name('pengajuan');
 
-        Route::post('/pengajuan-perubahan', [AksiFormController::class, 'pengajuanSiswa'])
+        Route::post('/pengajuan-perubahan', [SiswaAksiFormController::class, 'pengajuanSiswa'])
             ->name('pengajuan.simpan');
 
-        Route::get('/jadwal', [PageController::class, 'jadwalSiswa'])
+        Route::get('/jadwal', [SiswaPageController::class, 'jadwalSiswa'])
             ->name('jadwal');
 
-        Route::get('/kehadiran', [PageController::class, 'absensiSiswa'])
+        Route::get('/kehadiran', [SiswaPageController::class, 'absensiSiswa'])
             ->name('absensi');
 
-        Route::get('/rapor/{id?}', [PageController::class, 'raporSiswa'])
+        Route::get('/rapor/{id?}', [SiswaPageController::class, 'raporSiswa'])
             ->whereNumber('id')
             ->name('rapor');
 
@@ -162,41 +172,41 @@ Route::prefix('guru')
     ->name('guru.')
     ->middleware('role:wali_kelas')
     ->group(function () {
-        Route::get('/kelas', [PageController::class, 'guruKelas'])
+        Route::get('/kelas', [WaliPageController::class, 'guruKelas'])
             ->name('kelas');
 
-        Route::get('/kelengkapan', [PageController::class, 'guruKelengkapan'])
+        Route::get('/kelengkapan', [WaliPageController::class, 'guruKelengkapan'])
             ->name('kelengkapan');
 
-        Route::get('/pengajuan-perubahan', [PageController::class, 'guruPengajuan'])
+        Route::get('/pengajuan-perubahan', [WaliPageController::class, 'guruPengajuan'])
             ->name('pengajuan');
 
-        Route::get('/pengajuan-perubahan/{id}/bukti/{idDetail}', [PageController::class, 'guruPengajuanBukti'])
+        Route::get('/pengajuan-perubahan/{id}/bukti/{idDetail}', [WaliPageController::class, 'guruPengajuanBukti'])
             ->whereNumber('id')->whereNumber('idDetail')
             ->name('pengajuan.bukti');
 
-        Route::post('/pengajuan-perubahan', [AksiFormController::class, 'persetujuanSimpan'])
+        Route::post('/pengajuan-perubahan', [WaliAksiFormController::class, 'persetujuanSimpan'])
             ->name('pengajuan.simpan');
 
-        Route::get('/catatan', [PageController::class, 'catatan'])
+        Route::get('/catatan', [WaliPageController::class, 'catatan'])
             ->name('catatan');
 
-        Route::post('/catatan', [AksiFormController::class, 'catatanSimpan'])
+        Route::post('/catatan', [WaliAksiFormController::class, 'catatanSimpan'])
             ->name('catatan.simpan');
 
-        Route::get('/absensi', [PageController::class, 'guruAbsensi'])
+        Route::get('/absensi', [WaliPageController::class, 'guruAbsensi'])
             ->name('absensi');
 
-        Route::post('/absensi', [AksiFormController::class, 'absensiSimpan'])
+        Route::post('/absensi', [WaliAksiFormController::class, 'absensiSimpan'])
             ->name('absensi.simpan');
 
-        Route::get('/rapor', [PageController::class, 'guruRapor'])
+        Route::get('/rapor', [WaliPageController::class, 'guruRapor'])
             ->name('rapor');
 
-        Route::post('/rapor', [AksiFormController::class, 'raporSimpan'])
+        Route::post('/rapor', [WaliAksiFormController::class, 'raporSimpan'])
             ->name('rapor.simpan');
 
-        Route::post('/rapor/finalisasi', [AksiFormController::class, 'raporFinalisasi'])
+        Route::post('/rapor/finalisasi', [WaliAksiFormController::class, 'raporFinalisasi'])
             ->name('rapor.finalisasi');
 
     });
@@ -209,22 +219,22 @@ Route::prefix('tu')
     ->name('tu.')
     ->middleware('role:tu')
     ->group(function () {
-        Route::get('/', [PageController::class, 'tuDashboard'])
+        Route::get('/', [TuPageController::class, 'tuDashboard'])
             ->name('dashboard');
 
-        Route::post('/pengingat', [AksiFormController::class, 'pengingat'])
+        Route::post('/pengingat', [TuAksiFormController::class, 'pengingat'])
             ->name('pengingat');
 
-        Route::get('/antrean', [PageController::class, 'antrean'])
+        Route::get('/antrean', [TuPageController::class, 'antrean'])
             ->name('antrean');
 
-        Route::get('/verifikasi/{id}', [PageController::class, 'verifikasi'])
+        Route::get('/verifikasi/{id}', [TuPageController::class, 'verifikasi'])
             ->name('verifikasi');
 
-        Route::get('/dokumen/{idDokumen}', [PageController::class, 'dokumenPreview'])
+        Route::get('/dokumen/{idDokumen}', [TuPageController::class, 'dokumenPreview'])
             ->whereNumber('idDokumen')->name('dokumen.preview');
 
-        Route::post('/verifikasi', [AksiFormController::class, 'verifikasiSimpan'])
+        Route::post('/verifikasi', [KesiswaanAksiFormController::class, 'verifikasiSimpan'])
             ->name('verifikasi.simpan');
 
         // Data induk siswa. Nama "siswa" dan "siswa.detail" dipakai menu sidebar,
@@ -236,13 +246,13 @@ Route::prefix('tu')
         Route::get('/siswa/{id}', [SiswaController::class, 'show'])
             ->name('siswa.detail');
 
-        Route::get('/siswa/{id}/dokumen', [PageController::class, 'dokumenSiswa'])
+        Route::get('/siswa/{id}/dokumen', [TuPageController::class, 'dokumenSiswa'])
             ->name('siswa.dokumen');
 
-        Route::post('/siswa/{id}/dokumen', [AksiFormController::class, 'dokumenSimpan'])
+        Route::post('/siswa/{id}/dokumen', [TuAksiFormController::class, 'dokumenSimpan'])
             ->whereNumber('id')->name('siswa.dokumen.simpan');
 
-        Route::patch('/siswa/{id}/dokumen/{idDokumen}', [AksiFormController::class, 'dokumenNonaktif'])
+        Route::patch('/siswa/{id}/dokumen/{idDokumen}', [TuAksiFormController::class, 'dokumenNonaktif'])
             ->whereNumber('id')->whereNumber('idDokumen')->name('siswa.dokumen.nonaktif');
 
         Route::post('/siswa', [SiswaController::class, 'store'])
@@ -254,13 +264,13 @@ Route::prefix('tu')
         Route::delete('/siswa/{id}', [SiswaController::class, 'destroy'])
             ->name('siswa.destroy');
 
-        Route::get('/periode', [PageController::class, 'periode'])
+        Route::get('/periode', [TuPageController::class, 'periode'])
             ->name('periode');
 
-        Route::post('/periode', [AksiFormController::class, 'periodeSimpan'])
+        Route::post('/periode', [TuAksiFormController::class, 'periodeSimpan'])
             ->name('periode.simpan');
 
-        Route::post('/periode/{id}/tutup', [AksiFormController::class, 'periodeTutup'])
+        Route::post('/periode/{id}/tutup', [TuAksiFormController::class, 'periodeTutup'])
             ->whereNumber('id')->name('periode.tutup');
 
         Route::get('/kelas', [KelasController::class, 'index'])
@@ -278,10 +288,10 @@ Route::prefix('tu')
         Route::get('/kelas/{id}/unduh', [KelasController::class, 'unduh'])
             ->whereNumber('id')->name('kelas.unduh');
 
-        Route::get('/kenaikan', [PageController::class, 'kenaikan'])
+        Route::get('/kenaikan', [TuPageController::class, 'kenaikan'])
             ->name('kenaikan');
 
-        Route::post('/kenaikan', [AksiFormController::class, 'kenaikanSimpan'])
+        Route::post('/kenaikan', [TuAksiFormController::class, 'kenaikanSimpan'])
             ->name('kenaikan.simpan');
 
         Route::get('/reset-sandi', [ResetSandiController::class, 'index'])
@@ -291,21 +301,21 @@ Route::prefix('tu')
             ->middleware('throttle:30,1')
             ->name('reset.proses');
 
-        Route::get('/mutasi', [PageController::class, 'mutasiTu'])
+        Route::get('/mutasi', [TuPageController::class, 'mutasiTu'])
             ->name('mutasi');
 
-        Route::post('/mutasi', [AksiFormController::class, 'mutasiSimpan'])
+        Route::post('/mutasi', [KesiswaanAksiFormController::class, 'mutasiSimpan'])
             ->name('mutasi.simpan');
 
-        Route::put('/mutasi/{id}', [AksiFormController::class, 'mutasiRevisi'])
+        Route::put('/mutasi/{id}', [KesiswaanAksiFormController::class, 'mutasiRevisi'])
             ->whereNumber('id')
             ->name('mutasi.revisi');
 
-        Route::delete('/mutasi/{id}', [AksiFormController::class, 'mutasiBatalkan'])
+        Route::delete('/mutasi/{id}', [KesiswaanAksiFormController::class, 'mutasiBatalkan'])
             ->whereNumber('id')
             ->name('mutasi.batalkan');
 
-        Route::get('/mutasi/{id}/lampiran', [AksiFormController::class, 'mutasiLampiran'])
+        Route::get('/mutasi/{id}/lampiran', [KesiswaanAksiFormController::class, 'mutasiLampiran'])
             ->whereNumber('id')
             ->name('mutasi.lampiran');
     });
@@ -348,9 +358,9 @@ Route::prefix('akademik')
         Route::delete('/konfigurasi/{tab}/{id}', [KonfigurasiController::class, 'destroy'])
             ->whereNumber('id')->name('konfigurasi.hapus');
 
-        Route::get('/jadwal', [PageController::class, 'jadwal'])
+        Route::get('/jadwal', [KurikulumPageController::class, 'jadwal'])
             ->name('jadwal');
-        Route::post('/jadwal', [AksiFormController::class, 'jadwalSimpan'])
+        Route::post('/jadwal', [KurikulumAksiFormController::class, 'jadwalSimpan'])
             ->name('jadwal.simpan');
     });
 
@@ -361,22 +371,22 @@ Route::prefix('akademik')
 Route::prefix('kepsek')
     ->middleware('role:kepsek')
     ->group(function () {
-        Route::get('/', [PageController::class, 'kepsekDashboard'])
+        Route::get('/', [KepsekPageController::class, 'kepsekDashboard'])
             ->name('kepsek.dashboard');
 
         Route::prefix('pengguna')
             ->name('admin.')
             ->group(function () {
-                Route::get('/', [PageController::class, 'pengguna'])
+                Route::get('/', [KepsekPageController::class, 'pengguna'])
                     ->name('pengguna');
 
-                Route::get('/tambah', [PageController::class, 'penggunaTambah'])
+                Route::get('/tambah', [KepsekPageController::class, 'penggunaTambah'])
                     ->name('pengguna.tambah');
 
-                Route::post('/simpan', [PageController::class, 'penggunaSimpan'])
+                Route::post('/simpan', [KepsekPageController::class, 'penggunaSimpan'])
                     ->name('pengguna.simpan');
 
-                Route::get('/{id}/edit', [PageController::class, 'penggunaEdit'])
+                Route::get('/{id}/edit', [KepsekPageController::class, 'penggunaEdit'])
                     ->name('pengguna.edit');
 
                 Route::put('/{id}', [PenggunaController::class, 'update'])
@@ -404,14 +414,14 @@ Route::prefix('kepsek')
         Route::get('/audit', [LogController::class, 'audit'])
             ->name('admin.audit');
 
-        Route::get('/mutasi', [PageController::class, 'mutasiKepsek'])
+        Route::get('/mutasi', [KepsekPageController::class, 'mutasiKepsek'])
             ->name('kepsek.mutasi');
 
-        Route::post('/mutasi/{id}/keputusan', [AksiFormController::class, 'mutasiPutuskan'])
+        Route::post('/mutasi/{id}/keputusan', [KesiswaanAksiFormController::class, 'mutasiPutuskan'])
             ->whereNumber('id')
             ->name('kepsek.mutasi.putuskan');
 
-        Route::get('/mutasi/{id}/lampiran', [AksiFormController::class, 'mutasiLampiran'])
+        Route::get('/mutasi/{id}/lampiran', [KesiswaanAksiFormController::class, 'mutasiLampiran'])
             ->whereNumber('id')
             ->name('kepsek.mutasi.lampiran');
     });
