@@ -18,7 +18,7 @@
             $pengumumanMenu, $akun,
         ],
         'kepsek' => [
-            ['Utama', [['Ringkasan', 'kepsek.dashboard'], ['Pengesahan Rapor', 'kepsek.rapor.alur'], ['Persetujuan Mutasi', 'kepsek.mutasi'], ['Legger', 'legger.index']]],
+            ['Utama', [['Ringkasan', 'kepsek.dashboard'], ['Pengesahan Rapor', 'kepsek.rapor.alur'], ['Tanda Tangan Saya', 'kepsek.tanda-tangan.index'], ['Persetujuan Mutasi', 'kepsek.mutasi'], ['Legger', 'legger.index']]],
             ['Keamanan', [['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit']]],
             $pengumumanMenu, $akun,
         ],
@@ -48,7 +48,7 @@
         'kesiswaan.ekstrakurikuler' => 'list', 'kesiswaan.prestasi' => 'book', 'kesiswaan.mutasi' => 'trend', 'kesiswaan.kartu' => 'idcard',
         'legger.index' => 'chart', 'pengumuman.index' => 'bell',
         'tu.dashboard' => 'home', 'tu.antrean' => 'clipboard', 'tu.siswa' => 'folder', 'tu.periode' => 'clock', 'tu.rapor.alur' => 'book', 'tu.kartu' => 'idcard', 'tu.reset' => 'key', 'tu.identitas-dokumen' => 'gear',
-        'tu.mutasi' => 'trend', 'kepsek.mutasi' => 'trend',
+        'tu.mutasi' => 'trend', 'kepsek.mutasi' => 'trend', 'kepsek.tanda-tangan.index' => 'edit',
         'akademik.kelas' => 'cap', 'akademik.kenaikan' => 'trend',
         'akademik.konfigurasi' => 'sliders', 'akademik.jadwal' => 'grid', 'akademik.penilaian.index' => 'chart',
         'kepsek.dashboard' => 'chart', 'kepsek.rapor.alur' => 'book', 'akademik.rapor.alur' => 'book',
@@ -263,5 +263,6 @@
     }
 })();
 </script>
+@stack('scripts')
 </body>
 </html>
