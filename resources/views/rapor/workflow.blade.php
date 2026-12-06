@@ -31,6 +31,9 @@
 @if ($errors->has('rapor'))
     <div class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">{{ $errors->first('rapor') }}</div>
 @endif
+@if ($selectionError)
+    <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{{ $selectionError }}</div>
+@endif
 
 @if ($approvalResults)
     <section class="card mb-4">

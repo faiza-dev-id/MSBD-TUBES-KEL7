@@ -19,19 +19,6 @@ class RaporLifecycleController extends Controller
     public function index(Request $request)
     {
         $role = (string) session('role_aktif', session('role', ''));
-        $classes = DB::table('kelas as k')
-            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
-            ->when($role === 'wali_kelas', function ($query): void {
-                $query->join('penugasan_wali_kelas as pw', 'pw.id_kelas', '=', 'k.id_kelas')
-                    ->join('guru as g', 'g.id_guru', '=', 'pw.id_guru')
-                    ->where('g.id_pengguna', (int) session('id_pengguna'))
-                    ->where('g.is_aktif', true);
-            })
-            ->orderBy('ta.tanggal_mulai', 'desc')
-            ->orderBy('k.nama_kelas')
-            ->distinct()
-            ->get(['k.id_kelas', 'k.nama_kelas', 'ta.nama_tahun_ajaran', 'ta.tanggal_mulai']);
-
         $periods = DB::table('periode_penilaian as pp')
             ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
             ->orderBy('sm.tanggal_mulai', 'desc')
@@ -42,10 +29,48 @@ class RaporLifecycleController extends Controller
                 'pp.status',
                 'pp.id_semester',
                 'sm.nama_semester',
+                'sm.id_tahun_ajaran',
+                'sm.is_aktif',
             ]);
 
-        $classId = $request->integer('id_kelas');
-        $periodId = $request->integer('id_periode');
+        $requestedPeriodId = $request->integer('id_periode');
+        $selectedPeriod = $requestedPeriodId > 0
+            ? $periods->firstWhere('id_periode_penilaian', $requestedPeriodId)
+            : ($periods->firstWhere('is_aktif', true) ?? $periods->first());
+        $periodId = $selectedPeriod ? (int) $selectedPeriod->id_periode_penilaian : 0;
+        $requestedClassId = $request->integer('id_kelas');
+        $selectionError = $requestedPeriodId > 0 && ! $selectedPeriod
+            ? 'Periode rapor tidak ditemukan.'
+            : null;
+
+        $classes = DB::table('kelas as k')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+            ->when($selectedPeriod, function ($query) use ($selectedPeriod): void {
+                $query->where('k.id_tahun_ajaran', $selectedPeriod->id_tahun_ajaran);
+            })
+            ->when($role === 'wali_kelas', function ($query) use ($selectedPeriod): void {
+                $query->join('penugasan_wali_kelas as pw', 'pw.id_kelas', '=', 'k.id_kelas')
+                    ->join('guru as g', 'g.id_guru', '=', 'pw.id_guru')
+                    ->where('g.id_pengguna', (int) session('id_pengguna'))
+                    ->where('g.is_aktif', true);
+
+                if ($selectedPeriod) {
+                    $query->where('pw.id_semester', $selectedPeriod->id_semester);
+                }
+            })
+            ->orderBy('ta.tanggal_mulai', 'desc')
+            ->orderBy('k.nama_kelas')
+            ->distinct()
+            ->get(['k.id_kelas', 'k.nama_kelas', 'ta.nama_tahun_ajaran', 'ta.tanggal_mulai']);
+
+        $classId = $requestedClassId;
+        if ($classId > 0 && $selectedPeriod && ! $classes->contains(
+            static fn ($class): bool => (int) $class->id_kelas === $classId
+        )) {
+            $selectionError = 'Kelas tidak tersedia pada tahun ajaran periode yang dipilih. Pilih kelas yang sesuai dengan periode rapor.';
+            $classId = 0;
+        }
+
         $reports = collect();
         $completeStudents = 0;
         $subjectCount = 0;
@@ -53,93 +78,87 @@ class RaporLifecycleController extends Controller
         $lastDraftUpdatedAt = null;
         $draftNeedsUpdate = false;
 
-        if ($classId > 0 && $periodId > 0) {
-            $period = DB::table('periode_penilaian')
-                ->where('id_periode_penilaian', $periodId)
-                ->first(['id_semester']);
+        if ($classId > 0 && $periodId > 0 && $selectedPeriod) {
+            $reports = DB::table('keanggotaan_kelas as kk')
+                ->join('siswa as s', 's.id_siswa', '=', 'kk.id_siswa')
+                ->leftJoin('rapor as r', function ($join) use ($periodId): void {
+                    $join->on('r.id_keanggotaan', '=', 'kk.id_keanggotaan')
+                        ->where('r.id_periode_penilaian', '=', $periodId);
+                })
+                ->where('kk.id_kelas', $classId)
+                ->where('kk.id_semester', $selectedPeriod->id_semester)
+                ->where('kk.status', 'aktif')
+                ->orderBy('s.nama_lengkap')
+                ->get([
+                    'kk.id_keanggotaan',
+                    's.id_siswa',
+                    's.nama_lengkap',
+                    'r.id_rapor',
+                    'r.status',
+                    'r.nomor_dokumen',
+                    'r.nama_siswa_snapshot',
+                    'r.draf_diperbarui_pada',
+                ]);
 
-            if ($period) {
-                $reports = DB::table('keanggotaan_kelas as kk')
-                    ->join('siswa as s', 's.id_siswa', '=', 'kk.id_siswa')
-                    ->leftJoin('rapor as r', function ($join) use ($periodId): void {
-                        $join->on('r.id_keanggotaan', '=', 'kk.id_keanggotaan')
-                            ->where('r.id_periode_penilaian', '=', $periodId);
-                    })
-                    ->where('kk.id_kelas', $classId)
-                    ->where('kk.id_semester', $period->id_semester)
-                    ->where('kk.status', 'aktif')
-                    ->orderBy('s.nama_lengkap')
-                    ->get([
-                        'kk.id_keanggotaan',
-                        's.id_siswa',
-                        's.nama_lengkap',
-                        'r.id_rapor',
-                        'r.status',
-                        'r.nomor_dokumen',
-                        'r.nama_siswa_snapshot',
-                        'r.draf_diperbarui_pada',
-                    ]);
+            if ($role === 'wali_kelas') {
+                $subjectRows = DB::table('kelas_mapel as cm')
+                    ->join('mata_pelajaran as mp', 'mp.id_mata_pelajaran', '=', 'cm.id_mata_pelajaran')
+                    ->where('cm.id_kelas', $classId)
+                    ->orderBy('mp.urutan_tampil')
+                    ->orderBy('mp.nama_mapel')
+                    ->get(['mp.id_mata_pelajaran', 'mp.nama_mapel', 'mp.punya_praktikum']);
+                $subjectCount = $subjectRows->count();
 
-                if ($role === 'wali_kelas') {
-                    $subjectRows = DB::table('kelas_mapel as cm')
-                        ->join('mata_pelajaran as mp', 'mp.id_mata_pelajaran', '=', 'cm.id_mata_pelajaran')
-                        ->where('cm.id_kelas', $classId)
-                        ->orderBy('mp.urutan_tampil')
-                        ->orderBy('mp.nama_mapel')
-                        ->get(['mp.id_mata_pelajaran', 'mp.nama_mapel', 'mp.punya_praktikum']);
-                    $subjectCount = $subjectRows->count();
+                $missingByStudent = $this->missingReportItems($classId, $periodId, (int) $selectedPeriod->id_semester, $reports, $subjectRows);
 
-                    $missingByStudent = $this->missingReportItems($classId, $periodId, (int) $period->id_semester, $reports, $subjectRows);
+                foreach ($reports as $report) {
+                    $missingItems = $missingByStudent[(int) $report->id_siswa] ?? [];
+                    $missingSubjects = [];
 
-                    foreach ($reports as $report) {
-                        $missingItems = $missingByStudent[(int) $report->id_siswa] ?? [];
-                        $missingSubjects = [];
-
-                        foreach ($subjectRows as $subject) {
-                            $item = 'Nilai '.$subject->nama_mapel.' belum lengkap';
-                            if (in_array($item, $missingItems, true)) {
-                                $missingSubjects[] = [
-                                    'id' => (int) $subject->id_mata_pelajaran,
-                                    'nama' => (string) $subject->nama_mapel,
-                                ];
-                            }
+                    foreach ($subjectRows as $subject) {
+                        $item = 'Nilai '.$subject->nama_mapel.' belum lengkap';
+                        if (in_array($item, $missingItems, true)) {
+                            $missingSubjects[] = [
+                                'id' => (int) $subject->id_mata_pelajaran,
+                                'nama' => (string) $subject->nama_mapel,
+                            ];
                         }
-
-                        $report->missing_subjects = $missingSubjects;
-                        $report->personality_missing = in_array('Kepribadian belum lengkap', $missingItems, true);
-                        $report->subjects_filled = max(0, $subjectCount - count($missingSubjects));
-                        $report->subjects_total = $subjectCount;
-                        $report->is_complete = $missingItems === [];
-                        $report->completeness_tone = $report->is_complete
-                            ? 'green'
-                            : ($report->subjects_filled === 0 || $report->subjects_filled < $subjectCount / 2 ? 'red' : 'yellow');
                     }
 
-                    $completeStudents = $reports->where('is_complete', true)->count();
-                    $lastDraftUpdatedAt = $reports
-                        ->pluck('draf_diperbarui_pada')
-                        ->filter()
-                        ->map(fn ($value) => Carbon::parse($value))
-                        ->sortDesc()
-                        ->first();
+                    $report->missing_subjects = $missingSubjects;
+                    $report->personality_missing = in_array('Kepribadian belum lengkap', $missingItems, true);
+                    $report->subjects_filled = max(0, $subjectCount - count($missingSubjects));
+                    $report->subjects_total = $subjectCount;
+                    $report->is_complete = $missingItems === [];
+                    $report->completeness_tone = $report->is_complete
+                        ? 'green'
+                        : ($report->subjects_filled === 0 || $report->subjects_filled < $subjectCount / 2 ? 'red' : 'yellow');
+                }
 
-                    $draftNeedsUpdate = $this->draftHasNewAssessmentData(
-                        $classId,
-                        $periodId,
-                        $reports
-                    );
+                $completeStudents = $reports->where('is_complete', true)->count();
+                $lastDraftUpdatedAt = $reports
+                    ->pluck('draf_diperbarui_pada')
+                    ->filter()
+                    ->map(fn ($value) => Carbon::parse($value))
+                    ->sortDesc()
+                    ->first();
 
-                    if (DB::getDriverName() === 'pgsql') {
-                        $teachersPending = collect(DB::select(
-                            'SELECT nama_mapel, nama_guru, terisi, jumlah_siswa
+                $draftNeedsUpdate = $this->draftHasNewAssessmentData(
+                    $classId,
+                    $periodId,
+                    $reports
+                );
+
+                if (DB::getDriverName() === 'pgsql') {
+                    $teachersPending = collect(DB::select(
+                        'SELECT nama_mapel, nama_guru, terisi, jumlah_siswa
                          FROM public.fn_dashboard_progres_wali(?)
                          WHERE id_kelas = ?
                            AND id_periode_penilaian = ?
                            AND terisi < jumlah_siswa
                          ORDER BY nama_mapel, nama_guru',
-                            [(int) session('id_pengguna'), $classId, $periodId]
-                        ));
-                    }
+                        [(int) session('id_pengguna'), $classId, $periodId]
+                    ));
                 }
             }
         }
@@ -156,6 +175,7 @@ class RaporLifecycleController extends Controller
             'draftNeedsUpdate' => $draftNeedsUpdate,
             'selectedClass' => $classId,
             'selectedPeriod' => $periodId,
+            'selectionError' => $selectionError,
             'approvalResults' => session('approval_results', []),
         ]);
     }
