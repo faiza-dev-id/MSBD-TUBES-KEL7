@@ -48,6 +48,9 @@
                         @isset($baris['badge'])
                             <span class="shrink-0 rounded-full bg-tint px-2.5 py-1 text-xs font-semibold text-navy">{{ $baris['badge'] }}</span>
                         @endisset
+                        @isset($baris['url'])
+                            <a class="shrink-0 self-center text-xs font-semibold text-flame underline" href="{{ $baris['url'] }}">Buka Legger</a>
+                        @endisset
                     </article>
                 @empty
                     <p class="text-sm text-mute">Belum ada data untuk ditampilkan.</p>

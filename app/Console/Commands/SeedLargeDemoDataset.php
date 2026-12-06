@@ -426,6 +426,10 @@ class SeedLargeDemoDataset extends Command
             [(string) $connection->table('pengguna')->where('username', 'demo_pks_kurikulum')->value('id_pengguna'), 'demo_pks_kurikulum', 'pks_kurikulum'],
         );
 
+        $actorId = (int) $connection->table('pengguna')
+            ->where('username', 'demo_pks_kurikulum')
+            ->value('id_pengguna');
+
         foreach ($fixture['period_ids'] as $periodId) {
             $connection->statement(
                 <<<'SQL'
@@ -454,6 +458,10 @@ class SeedLargeDemoDataset extends Command
             );
             foreach ($fixture['class_ids'] as $classId) {
                 $connection->statement('CALL public.sp_generate_rapor(?, ?)', [$classId, $periodId]);
+                $connection->statement(
+                    'CALL public.sp_tandai_draf_rapor_diperbarui(?, ?, ?)',
+                    [$classId, $periodId, $actorId]
+                );
             }
         }
     }

@@ -32,6 +32,9 @@
         <div>
             <h2 class="font-serif text-xl font-bold">{{ $data['kelas'] }}</h2>
             <p class="text-sm text-mute">{{ $data['periode'] }} · {{ $data['semester'] }} {{ $data['tahun_ajaran'] }}</p>
+            @if ($selectedSubject)
+                <p class="mt-1 text-sm text-mute">Difilter pada {{ $selectedSubject }} · <a class="text-flame underline" href="{{ route('legger.index', ['id_kelas' => $classId, 'id_periode' => $periodId]) }}">Tampilkan semua mapel</a></p>
+            @endif
         </div>
         <div class="flex flex-wrap gap-2">
             <a class="btn btn-ghost" href="{{ route('legger.pdf', ['id_kelas' => $classId, 'id_periode' => $periodId]) }}">Unduh PDF</a>

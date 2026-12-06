@@ -7,6 +7,7 @@ use App\Services\RaporLifecycleService;
 use App\Services\RaporPdfService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -46,21 +47,101 @@ class RaporLifecycleController extends Controller
         $classId = $request->integer('id_kelas');
         $periodId = $request->integer('id_periode');
         $reports = collect();
+        $completeStudents = 0;
+        $subjectCount = 0;
+        $teachersPending = collect();
+        $lastDraftUpdatedAt = null;
+        $draftNeedsUpdate = false;
 
         if ($classId > 0 && $periodId > 0) {
-            $reports = DB::table('rapor as r')
-                ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
-                ->join('siswa as s', 's.id_siswa', '=', 'kk.id_siswa')
-                ->where('kk.id_kelas', $classId)
-                ->where('r.id_periode_penilaian', $periodId)
-                ->orderBy('s.nama_lengkap')
-                ->get([
-                    'r.id_rapor',
-                    'r.status',
-                    'r.nomor_dokumen',
-                    'r.nama_siswa_snapshot',
-                    's.nama_lengkap',
-                ]);
+            $period = DB::table('periode_penilaian')
+                ->where('id_periode_penilaian', $periodId)
+                ->first(['id_semester']);
+
+            if ($period) {
+                $reports = DB::table('keanggotaan_kelas as kk')
+                    ->join('siswa as s', 's.id_siswa', '=', 'kk.id_siswa')
+                    ->leftJoin('rapor as r', function ($join) use ($periodId): void {
+                        $join->on('r.id_keanggotaan', '=', 'kk.id_keanggotaan')
+                            ->where('r.id_periode_penilaian', '=', $periodId);
+                    })
+                    ->where('kk.id_kelas', $classId)
+                    ->where('kk.id_semester', $period->id_semester)
+                    ->where('kk.status', 'aktif')
+                    ->orderBy('s.nama_lengkap')
+                    ->get([
+                        'kk.id_keanggotaan',
+                        's.id_siswa',
+                        's.nama_lengkap',
+                        'r.id_rapor',
+                        'r.status',
+                        'r.nomor_dokumen',
+                        'r.nama_siswa_snapshot',
+                        'r.draf_diperbarui_pada',
+                    ]);
+
+                if ($role === 'wali_kelas') {
+                    $subjectRows = DB::table('kelas_mapel as cm')
+                        ->join('mata_pelajaran as mp', 'mp.id_mata_pelajaran', '=', 'cm.id_mata_pelajaran')
+                        ->where('cm.id_kelas', $classId)
+                        ->orderBy('mp.urutan_tampil')
+                        ->orderBy('mp.nama_mapel')
+                        ->get(['mp.id_mata_pelajaran', 'mp.nama_mapel', 'mp.punya_praktikum']);
+                    $subjectCount = $subjectRows->count();
+
+                    $missingByStudent = $this->missingReportItems($classId, $periodId, (int) $period->id_semester, $reports, $subjectRows);
+
+                    foreach ($reports as $report) {
+                        $missingItems = $missingByStudent[(int) $report->id_siswa] ?? [];
+                        $missingSubjects = [];
+
+                        foreach ($subjectRows as $subject) {
+                            $item = 'Nilai '.$subject->nama_mapel.' belum lengkap';
+                            if (in_array($item, $missingItems, true)) {
+                                $missingSubjects[] = [
+                                    'id' => (int) $subject->id_mata_pelajaran,
+                                    'nama' => (string) $subject->nama_mapel,
+                                ];
+                            }
+                        }
+
+                        $report->missing_subjects = $missingSubjects;
+                        $report->personality_missing = in_array('Kepribadian belum lengkap', $missingItems, true);
+                        $report->subjects_filled = max(0, $subjectCount - count($missingSubjects));
+                        $report->subjects_total = $subjectCount;
+                        $report->is_complete = $missingItems === [];
+                        $report->completeness_tone = $report->is_complete
+                            ? 'green'
+                            : ($report->subjects_filled === 0 || $report->subjects_filled < $subjectCount / 2 ? 'red' : 'yellow');
+                    }
+
+                    $completeStudents = $reports->where('is_complete', true)->count();
+                    $lastDraftUpdatedAt = $reports
+                        ->pluck('draf_diperbarui_pada')
+                        ->filter()
+                        ->map(fn ($value) => Carbon::parse($value))
+                        ->sortDesc()
+                        ->first();
+
+                    $draftNeedsUpdate = $this->draftHasNewAssessmentData(
+                        $classId,
+                        $periodId,
+                        $reports
+                    );
+
+                    if (DB::getDriverName() === 'pgsql') {
+                        $teachersPending = collect(DB::select(
+                            'SELECT nama_mapel, nama_guru, terisi, jumlah_siswa
+                         FROM public.fn_dashboard_progres_wali(?)
+                         WHERE id_kelas = ?
+                           AND id_periode_penilaian = ?
+                           AND terisi < jumlah_siswa
+                         ORDER BY nama_mapel, nama_guru',
+                            [(int) session('id_pengguna'), $classId, $periodId]
+                        ));
+                    }
+                }
+            }
         }
 
         return view('rapor.workflow', [
@@ -68,6 +149,11 @@ class RaporLifecycleController extends Controller
             'classes' => $classes,
             'periods' => $periods,
             'reports' => $reports,
+            'completeStudents' => $completeStudents,
+            'subjectCount' => $subjectCount,
+            'teachersPending' => $teachersPending,
+            'lastDraftUpdatedAt' => $lastDraftUpdatedAt,
+            'draftNeedsUpdate' => $draftNeedsUpdate,
             'selectedClass' => $classId,
             'selectedPeriod' => $periodId,
             'approvalResults' => session('approval_results', []),
@@ -82,7 +168,11 @@ class RaporLifecycleController extends Controller
         ]);
 
         try {
-            $service->generate((int) $data['id_kelas'], (int) $data['id_periode']);
+            $service->generate(
+                (int) $data['id_kelas'],
+                (int) $data['id_periode'],
+                (int) session('id_pengguna')
+            );
         } catch (RuntimeException|QueryException $exception) {
             return $this->workflowError($exception);
         }
@@ -270,5 +360,125 @@ class RaporLifecycleController extends Controller
             'pks_kurikulum' => 'akademik.rapor.alur',
             default => 'role.dashboard',
         };
+    }
+
+    private function missingReportItems(int $classId, int $periodId, int $semesterId, $reports, $subjectRows): array
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            $missing = DB::select(
+                'SELECT id_siswa, item_kurang
+                 FROM public.fn_cek_kelengkapan_rapor(?, ?)',
+                [$classId, $periodId]
+            );
+
+            return collect($missing)
+                ->mapWithKeys(fn (object $row): array => [
+                    (int) $row->id_siswa => explode('; ', (string) $row->item_kurang),
+                ])
+                ->all();
+        }
+
+        $assignments = DB::table('penugasan_mengajar as pm')
+            ->join('mata_pelajaran as mp', 'mp.id_mata_pelajaran', '=', 'pm.id_mata_pelajaran')
+            ->where('pm.id_kelas', $classId)
+            ->where('pm.id_semester', $semesterId)
+            ->orderBy('pm.id_penugasan_mengajar')
+            ->get([
+                'pm.id_penugasan_mengajar',
+                'pm.id_mata_pelajaran',
+                'mp.nama_mapel',
+                'mp.punya_praktikum',
+            ])
+            ->unique('id_mata_pelajaran')
+            ->keyBy('id_mata_pelajaran');
+
+        $grades = DB::table('penilaian_mapel')
+            ->where('id_periode_penilaian', $periodId)
+            ->whereIn('id_keanggotaan', $reports->pluck('id_keanggotaan'))
+            ->get([
+                'id_keanggotaan',
+                'id_penugasan_mengajar',
+                'nilai_pengetahuan',
+                'nilai_tugas',
+                'nilai_praktikum',
+            ])
+            ->keyBy(fn (object $grade): string => $grade->id_keanggotaan.':'.$grade->id_penugasan_mengajar);
+
+        $personalities = DB::table('penilaian_kepribadian')
+            ->where('id_periode_penilaian', $periodId)
+            ->whereIn('id_keanggotaan', $reports->pluck('id_keanggotaan'))
+            ->get([
+                'id_keanggotaan',
+                'perilaku',
+                'kerajinan',
+                'kerapian',
+                'kebersihan',
+            ])
+            ->keyBy('id_keanggotaan');
+
+        $missingByStudent = [];
+        foreach ($reports as $report) {
+            $items = [];
+            foreach ($subjectRows as $subject) {
+                $assignment = $assignments->get($subject->id_mata_pelajaran);
+                $grade = $assignment
+                    ? $grades->get($report->id_keanggotaan.':'.$assignment->id_penugasan_mengajar)
+                    : null;
+
+                if (! $grade
+                    || $grade->nilai_pengetahuan === null
+                    || $grade->nilai_tugas === null
+                    || ((bool) $subject->punya_praktikum && $grade->nilai_praktikum === null)) {
+                    $items[] = 'Nilai '.$subject->nama_mapel.' belum lengkap';
+                }
+            }
+
+            $personality = $personalities->get($report->id_keanggotaan);
+            if (! $personality
+                || $personality->perilaku === null
+                || $personality->kerajinan === null
+                || $personality->kerapian === null
+                || $personality->kebersihan === null) {
+                $items[] = 'Kepribadian belum lengkap';
+            }
+
+            if ($items !== []) {
+                $missingByStudent[(int) $report->id_siswa] = $items;
+            }
+        }
+
+        return $missingByStudent;
+    }
+
+    private function draftHasNewAssessmentData(int $classId, int $periodId, $reports): bool
+    {
+        $drafts = $reports->keyBy('id_keanggotaan');
+        if ($drafts->whereNotNull('draf_diperbarui_pada')->isEmpty()) {
+            return false;
+        }
+
+        $sourceUpdates = DB::table('penilaian_mapel as n')
+            ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'n.id_keanggotaan')
+            ->where('kk.id_kelas', $classId)
+            ->where('kk.status', 'aktif')
+            ->where('n.id_periode_penilaian', $periodId)
+            ->get(['n.id_keanggotaan', 'n.diperbarui_pada']);
+
+        $personalityUpdates = DB::table('penilaian_kepribadian as pk')
+            ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'pk.id_keanggotaan')
+            ->where('kk.id_kelas', $classId)
+            ->where('kk.status', 'aktif')
+            ->where('pk.id_periode_penilaian', $periodId)
+            ->get(['pk.id_keanggotaan', 'pk.diperbarui_pada']);
+
+        foreach ($sourceUpdates->concat($personalityUpdates) as $update) {
+            $draft = $drafts->get($update->id_keanggotaan);
+            if ($draft?->draf_diperbarui_pada
+                && Carbon::parse($update->diperbarui_pada)->gt(Carbon::parse($draft->draf_diperbarui_pada))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

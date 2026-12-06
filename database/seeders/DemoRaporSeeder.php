@@ -71,7 +71,11 @@ class DemoRaporSeeder extends Seeder
 
             if ($reportId === null) {
                 $this->setContext($target['id_pks'], 'pks_kurikulum');
-                app(RaporLifecycleService::class)->generate($target['id_kelas'], $target['id_periode']);
+                app(RaporLifecycleService::class)->generate(
+                    $target['id_kelas'],
+                    $target['id_periode'],
+                    $target['id_pks']
+                );
                 $reportId = DB::table('rapor')
                     ->where('id_keanggotaan', $target['id_keanggotaan'])
                     ->where('id_periode_penilaian', $target['id_periode'])
