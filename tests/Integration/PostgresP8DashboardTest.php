@@ -75,7 +75,9 @@ class PostgresP8DashboardTest extends TestCase
                     'Rapor menunggu pengesahan',
                     'Siswa aktif per tingkat dan kelas',
                     'Ringkasan audit terbaru',
-                ]);
+                ])
+                    ->assertDontSeeText('Kelola pengguna')
+                    ->assertDontSee(route('admin.pengguna'));
             }
         }
 
@@ -169,6 +171,46 @@ class PostgresP8DashboardTest extends TestCase
                 $response->assertSeeText('Sasaran kelas');
             }
         }
+    }
+
+    public function test_kepsek_cannot_open_admin_user_management(): void
+    {
+        if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
+            $this->markTestSkipped('Set RUN_LIVE_PGSQL_P8_TEST=1 to opt in to the PostgreSQL P8 dashboard test.');
+        }
+
+        $databaseName = getenv('LIVE_PGSQL_DATABASE');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
+        }
+
+        $loginConfig = config('database.connections.pgsql_login');
+        $loginConfig['database'] = $databaseName;
+        config([
+            'database.default' => 'pgsql_p8_test',
+            'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_login.database' => $databaseName,
+            'database.connections.pgsql_owner.database' => $databaseName,
+            'database.connections.pgsql_p8_test' => $loginConfig,
+        ]);
+        DB::setDefaultConnection('pgsql_p8_test');
+        DB::purge('pgsql');
+        DB::purge('pgsql_owner');
+        DB::purge('pgsql_p8_test');
+
+        $user = DB::connection('pgsql_p8_test')
+            ->table('pengguna')
+            ->where('username', 'demo_kepsek')
+            ->first(['id_pengguna']);
+        $this->assertNotNull($user, 'Missing demo account demo_kepsek.');
+
+        $this->withSession([
+            'id_pengguna' => (int) $user->id_pengguna,
+            'username' => 'demo_kepsek',
+            'role' => 'kepsek',
+            'role_aktif' => 'kepsek',
+        ])->get(route('admin.pengguna'))
+            ->assertForbidden();
     }
 
     public function test_pks_kurikulum_can_open_the_assessment_management_page(): void
