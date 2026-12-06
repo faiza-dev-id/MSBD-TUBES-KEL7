@@ -11,6 +11,8 @@
 
 Middleware memilih role aplikasi yang aktif dan menetapkan konteks transaksi `app.user_id`, `app.username`, dan `app.role`. Prosedur PostgreSQL memeriksa konteks tersebut sebelum menjalankan perubahan. Policy RLS membatasi baris absensi dan rapor sesuai pengguna/kelas; jangan melewati middleware atau mengandalkan parameter ID dari browser sebagai otorisasi.
 
+Halaman rapor siswa hanya membaca snapshot rapor berstatus `dirilis` milik siswa tersebut melalui `fn_konten_kanonik_rapor`. Endpoint PDF rapor menolak role siswa. Role siswa tidak mendapat `SELECT` atas `tanda_tangan_dokumen`, akses `fn_path_dokumen`, atau hak mencatat cetak rapor; policy `cetak_dokumen` hanya mengizinkan pencatatan kartu pelajar milik sendiri.
+
 Verifikasi:
 
 ```powershell

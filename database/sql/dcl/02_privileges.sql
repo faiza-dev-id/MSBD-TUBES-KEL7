@@ -50,6 +50,7 @@ REVOKE ALL (id_tahun_ajaran, is_aktif, nama_tahun_ajaran, tanggal_mulai, tanggal
 REVOKE ALL (catatan, hasil, id_alasan, id_pendaftaran, id_petugas, tgl_verifikasi) ON TABLE public.verifikasi_pendaftaran FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION public.fn_predikat_nilai(numeric) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION public.fn_rata_nilai_siswa(bigint) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
+REVOKE ALL ON TABLE public.vw_nilai_rata_siswa FROM PUBLIC, role_siswa;
 REVOKE ALL ON FUNCTION public.fn_persen_kehadiran(bigint) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION public.fn_semester_aktif() FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION public.fn_persen_konfirmasi_periode(bigint) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
@@ -69,7 +70,6 @@ REVOKE ALL ON PROCEDURE public.sp_finalisasi_rapor(bigint,character varying) FRO
 ALTER FUNCTION app_owner.fn_buat_pengajuan_perubahan(bigint,bigint,text) OWNER TO app_owner;
 GRANT EXECUTE ON FUNCTION app_owner.fn_buat_pengajuan_perubahan(bigint,bigint,text) TO role_siswa;
 GRANT EXECUTE ON FUNCTION public.fn_predikat_nilai(numeric) TO role_kepsek;
-GRANT EXECUTE ON FUNCTION public.fn_predikat_nilai(numeric) TO role_siswa;
 GRANT EXECUTE ON FUNCTION public.fn_predikat_nilai(numeric) TO role_tu;
 GRANT EXECUTE ON FUNCTION public.fn_predikat_nilai(numeric) TO role_wali_kelas;
 ALTER PROCEDURE public.sp_setujui_pengajuan(bigint,bigint,text) OWNER TO app_owner;
@@ -184,7 +184,6 @@ GRANT INSERT (id_siswa, id_pengaju, id_penyetuju, id_sekolah_tujuan, jenis, alas
 GRANT SELECT ON TABLE public.nilai_siswa TO role_kepsek;
 GRANT SELECT ON TABLE public.nilai_siswa TO role_siswa;
 GRANT SELECT ON TABLE public.komponen_penilaian TO role_siswa;
-GRANT SELECT ON TABLE public.vw_nilai_rata_siswa TO role_siswa;
 GRANT SELECT ON TABLE public.nilai_siswa TO role_tu;
 GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public.nilai_siswa TO role_wali_kelas;
 GRANT SELECT (id_notifikasi, id_pengguna, judul, pesan, dibaca, dibuat_pada) ON TABLE public.notifikasi TO role_kepsek;
@@ -607,7 +606,7 @@ REVOKE ALL ON public.urutan_dokumen
 GRANT SELECT, INSERT, UPDATE ON public.tanda_tangan_pengguna TO role_wali_kelas, role_kepsek;
 GRANT USAGE, SELECT ON SEQUENCE public.tanda_tangan_pengguna_id_tanda_tangan_seq TO role_wali_kelas, role_kepsek;
 GRANT SELECT, INSERT ON public.tanda_tangan_dokumen TO role_wali_kelas, role_kepsek;
-GRANT SELECT ON public.tanda_tangan_dokumen TO role_tu, role_siswa;
+GRANT SELECT ON public.tanda_tangan_dokumen TO role_tu;
 GRANT USAGE, SELECT ON SEQUENCE public.tanda_tangan_dokumen_id_seq TO role_wali_kelas, role_kepsek;
 GRANT INSERT ON public.cetak_dokumen TO role_tu, role_siswa;
 GRANT USAGE, SELECT ON SEQUENCE public.cetak_dokumen_id_cetak_seq TO role_tu, role_siswa;
@@ -658,9 +657,9 @@ GRANT EXECUTE ON FUNCTION public.fn_cek_kelengkapan_rapor(bigint, bigint)
     TO role_wali_kelas, role_pks_kurikulum, role_tu, role_kepsek;
 GRANT EXECUTE ON FUNCTION public.fn_konten_kanonik_rapor(bigint)
     TO role_wali_kelas, role_tu, role_kepsek, role_pks_kurikulum, role_siswa;
-REVOKE ALL ON FUNCTION public.fn_path_dokumen(character varying) FROM PUBLIC, role_admin;
+REVOKE ALL ON FUNCTION public.fn_path_dokumen(character varying) FROM PUBLIC, role_admin, role_siswa;
 GRANT EXECUTE ON FUNCTION public.fn_path_dokumen(character varying)
-    TO role_tu, role_siswa, role_wali_kelas, role_kepsek, role_pks_kurikulum, app_owner;
+    TO role_tu, role_wali_kelas, role_kepsek, role_pks_kurikulum, app_owner;
 REVOKE ALL ON FUNCTION public.fn_path_foto_kartu_siswa(bigint)
     FROM PUBLIC, role_admin, role_pks_kurikulum, role_pks_kesiswaan,
          role_pks_sarpras, role_guru_mapel, role_kepsek, role_wali_kelas;

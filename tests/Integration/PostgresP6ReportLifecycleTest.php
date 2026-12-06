@@ -74,6 +74,7 @@ class PostgresP6ReportLifecycleTest extends TestCase
             ->where('pp.urutan', 1)
             ->first([
                 'r.id_rapor',
+                'r.id_semester',
                 'r.id_periode_penilaian',
                 'r.status',
                 'r.hash_dokumen',
@@ -154,6 +155,7 @@ class PostgresP6ReportLifecycleTest extends TestCase
             $row = $actualSubjects->get($name);
             $this->assertNotNull($row, "Missing report subject: {$name}");
             $this->assertSame($group, $row->kelompok);
+            $this->assertEquals(75, (float) $row->kktp_snapshot);
             $this->assertEquals($knowledge, (float) $row->nilai_pengetahuan);
             $this->assertEquals($task, (float) $row->nilai_tugas);
             $this->assertEquals($final, (float) $row->nilai_akhir);
@@ -172,6 +174,7 @@ class PostgresP6ReportLifecycleTest extends TestCase
             $row = $actualPractica->get($name);
             $this->assertNotNull($row, "Missing practicum report row: {$name}");
             $this->assertEquals($gradeValue, (float) $row->nilai_pengetahuan);
+            $this->assertEquals(75, (float) $row->kktp_snapshot);
             $this->assertNull($row->nilai_tugas);
             $this->assertNull($row->deskripsi_capaian);
         }
@@ -242,14 +245,57 @@ class PostgresP6ReportLifecycleTest extends TestCase
             $applicationConnection->beginTransaction();
             $applicationConnection->statement('SET LOCAL ROLE role_siswa');
             $applicationConnection->selectOne("SELECT set_config('app.role', 'siswa', true)");
-            $this->assertSame(
-                $pathCapTerbaru,
+            $applicationConnection->selectOne("SELECT set_config('app.user_id', ?, true)", [(string) $report->id_pengguna]);
+            try {
+                $applicationConnection->selectOne(
+                    'SELECT id FROM public.tanda_tangan_dokumen WHERE id_dokumen = ? LIMIT 1',
+                    [$report->id_rapor]
+                );
+                $this->fail('Siswa tidak boleh membaca tanda tangan dokumen rapor.');
+            } catch (QueryException $exception) {
+                $this->assertMatchesRegularExpression('/permission denied|ijin ditolak/', strtolower($exception->getMessage()));
+            } finally {
+                $applicationConnection->rollBack();
+            }
+
+            $applicationConnection->beginTransaction();
+            $applicationConnection->statement('SET LOCAL ROLE role_siswa');
+            $applicationConnection->selectOne("SELECT set_config('app.role', 'siswa', true)");
+            try {
                 $applicationConnection->selectOne(
                     'SELECT public.fn_path_dokumen(?) AS path',
                     ['stempel_path']
-                )->path
-            );
-            $applicationConnection->rollBack();
+                );
+                $this->fail('Siswa tidak boleh membaca lokasi berkas cap.');
+            } catch (QueryException $exception) {
+                $this->assertMatchesRegularExpression('/permission denied|ijin ditolak/', strtolower($exception->getMessage()));
+            } finally {
+                $applicationConnection->rollBack();
+            }
+
+            $applicationConnection->beginTransaction();
+            $applicationConnection->statement('SET LOCAL ROLE role_siswa');
+            $applicationConnection->selectOne("SELECT set_config('app.role', 'siswa', true)");
+            $applicationConnection->selectOne("SELECT set_config('app.user_id', ?, true)", [(string) $report->id_pengguna]);
+            try {
+                $applicationConnection->table('cetak_dokumen')->insert([
+                    'jenis_dokumen' => 'rapor',
+                    'id_dokumen' => $report->id_rapor,
+                    'id_pencetak' => $report->id_pengguna,
+                    'role_saat_cetak' => 'siswa',
+                    'dicetak_pada' => now(),
+                    'jumlah_lembar' => 1,
+                    'hash_dokumen' => $report->hash_dokumen,
+                ]);
+                $this->fail('Siswa tidak boleh mencatat pencetakan rapor.');
+            } catch (QueryException $exception) {
+                $this->assertMatchesRegularExpression(
+                    '/row-level security|policy|ijin ditolak/',
+                    strtolower($exception->getMessage())
+                );
+            } finally {
+                $applicationConnection->rollBack();
+            }
 
             $pdfResponse = $this->withSession([
                 'id_pengguna' => (int) $report->id_pengguna,
@@ -257,9 +303,14 @@ class PostgresP6ReportLifecycleTest extends TestCase
                 'role' => 'siswa',
                 'role_aktif' => 'siswa',
             ])->get(route('siswa.rapor.pdf', ['id' => $report->id_rapor]));
-            $pdfResponse->assertOk()
-                ->assertHeader('Content-Type', 'application/pdf');
-            $this->assertStringStartsWith('attachment;', (string) $pdfResponse->headers->get('Content-Disposition'));
+            $pdfResponse->assertNotFound();
+            $this->assertSame(
+                $printsBefore,
+                $connection->table('cetak_dokumen')
+                    ->where('jenis_dokumen', 'rapor')
+                    ->where('id_dokumen', $report->id_rapor)
+                    ->count()
+            );
 
             $reportPage = $this->withSession([
                 'id_pengguna' => (int) $report->id_pengguna,
@@ -268,7 +319,53 @@ class PostgresP6ReportLifecycleTest extends TestCase
                 'role_aktif' => 'siswa',
             ])->get(route('siswa.rapor'));
             $reportPage->assertOk()
-                ->assertSeeText(['Rapor Siswa', 'Kelas X MIA 2', 'Matematika']);
+                ->assertSeeText([
+                    'Rapor Siswa',
+                    'LAPORAN HASIL BELAJAR',
+                    '2026/2027',
+                    'Ganjil',
+                    'X MIA 2',
+                    'Matematika',
+                    'PRAKTIKUM',
+                    'KEPRIBADIAN',
+                    'KETIDAKHADIRAN',
+                    'Terlambat',
+                    'Perilaku',
+                    'Kerajinan',
+                    'Kerapian',
+                    'Kebersihan',
+                    'Tampilan informasi, bukan dokumen resmi.',
+                ])
+                ->assertDontSeeText(['Rata-rata', 'Predikat', 'Verifikasi dokumen']);
+            $formatNilai = static fn (float $value): string => rtrim(
+                rtrim(number_format($value, 2, ',', '.'), '0'),
+                ','
+            );
+            foreach ($expectedSubjects as $name => [$group, $knowledge, $task, $final, $description]) {
+                $reportPage->assertSeeText([$name, $formatNilai(75), $formatNilai($knowledge), $formatNilai($task), $description]);
+            }
+            foreach ($expectedPractica as $name => $gradeValue) {
+                $reportPage->assertSeeText([$name, $formatNilai(75), $formatNilai($gradeValue)]);
+            }
+            foreach ($connection->table('periode_penilaian')
+                ->where('id_semester', $report->id_semester)
+                ->orderBy('urutan')
+                ->pluck('label') as $periodLabel) {
+                $reportPage->assertSeeText($periodLabel);
+            }
+
+            $this->withSession([
+                'id_pengguna' => (int) $report->id_pengguna,
+                'username' => 'demo_siswa_rapor',
+                'role' => 'siswa',
+                'role_aktif' => 'siswa',
+            ])->get(route('siswa.rapor', [
+                'semester' => $report->id_semester,
+                'periode' => $connection->table('periode_penilaian')
+                    ->where('id_semester', $report->id_semester)
+                    ->where('urutan', 2)
+                    ->value('id_periode_penilaian'),
+            ]))->assertNotFound();
 
             $applicationConnection->beginTransaction();
             $applicationConnection->statement('SET LOCAL ROLE role_admin');
@@ -309,14 +406,11 @@ class PostgresP6ReportLifecycleTest extends TestCase
             ->orderByDesc('id_cetak')
             ->first();
 
-        $this->assertSame($printsBefore + 1, (int) $connection->table('cetak_dokumen')
+        $this->assertSame($printsBefore, (int) $connection->table('cetak_dokumen')
             ->where('jenis_dokumen', 'rapor')
             ->where('id_dokumen', $report->id_rapor)
             ->count());
-        $this->assertNotNull($print);
-        $this->assertSame((int) $report->id_pengguna, (int) $print->id_pencetak);
-        $this->assertSame('siswa', $print->role_saat_cetak);
-        $this->assertSame(trim($report->hash_dokumen), trim($print->hash_dokumen));
+        $this->assertNull($print);
 
         $grade = $connection->table('penilaian_mapel')
             ->where('id_keanggotaan', (int) $connection->table('rapor')

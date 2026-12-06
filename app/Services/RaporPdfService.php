@@ -21,6 +21,11 @@ class RaporPdfService
     public function response(int $idRapor, Request $request): Response
     {
         $role = (string) session('role_aktif', session('role', ''));
+        abort_unless(
+            in_array($role, ['wali_kelas', 'tu', 'kepsek', 'pks_kurikulum'], true),
+            404
+        );
+
         $report = DB::table('rapor')
             ->where('id_rapor', $idRapor)
             ->first([
@@ -34,15 +39,7 @@ class RaporPdfService
 
         abort_unless($report, 404);
 
-        $studentDownload = $role === 'siswa' && $report->status === 'dirilis';
-        $official = ($role === 'tu' && in_array($report->status, ['disahkan', 'dirilis'], true))
-            || $studentDownload;
-
-        abort_unless(
-            in_array($role, ['wali_kelas', 'tu', 'kepsek', 'pks_kurikulum', 'siswa'], true),
-            404
-        );
-        abort_unless(! $studentDownload || $report->status === 'dirilis', 404);
+        $official = $role === 'tu' && in_array($report->status, ['disahkan', 'dirilis'], true);
 
         $content = $this->raporLifecycle->content($idRapor);
         $signatures = [];
@@ -62,9 +59,17 @@ class RaporPdfService
             $qrData = 'data:image/png;base64,'.base64_encode($qr->getString());
         }
 
-        $period = DB::table('periode_penilaian')
-            ->where('id_periode_penilaian', $report->id_periode_penilaian)
-            ->first(['judul_rapor', 'tanggal_rapor', 'templat']);
+        $period = DB::table('periode_penilaian as pp')
+            ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
+            ->where('pp.id_periode_penilaian', $report->id_periode_penilaian)
+            ->first([
+                'pp.judul_rapor',
+                'pp.tanggal_rapor',
+                'pp.templat',
+                'sm.nama_semester',
+                'ta.nama_tahun_ajaran',
+            ]);
 
         if (! $period) {
             throw new RuntimeException('Periode rapor tidak ditemukan.');

@@ -8,6 +8,7 @@ use App\Models\Siswa;
 use App\Services\BerkasPreviewService;
 use App\Services\PengumumanService;
 use App\Services\PpdbService;
+use App\Services\RaporLifecycleService;
 use App\Support\MapelNonAkademik;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -318,86 +319,119 @@ class PageController extends Controller
         return view('siswa.absensi', compact('rekap', 'riwayat', 'persentaseKehadiran'));
     }
 
-    public function raporSiswa(?int $id = null)
+    public function raporSiswa(Request $request, RaporLifecycleService $raporLifecycle): View
     {
         $siswa = $this->siswaSesi();
         abort_unless($siswa, 404);
 
-        $raporList = DB::table('rapor as r')
-            ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_anggota')
-            ->join('semester as sm', 'sm.id_semester', '=', 'r.id_semester')
-            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
-            ->leftJoin('kelas as k', 'k.id_kelas', '=', 'kk.id_kelas')
+        $filters = $request->validate([
+            'semester' => ['nullable', 'integer', 'min:1'],
+            'periode' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $semesters = DB::table('keanggotaan_kelas as kk')
+            ->join('semester as sm', 'sm.id_semester', '=', 'kk.id_semester')
             ->where('kk.id_siswa', $siswa->id_siswa)
-            ->when(
-                Schema::hasColumn('rapor', 'status'),
-                fn ($query) => $query->where('r.status', 'dirilis'),
-                fn ($query) => $query->where('r.status_rapor', 'final')
-            )
-            ->orderByDesc('sm.tanggal_mulai')
-            ->orderByDesc('r.tgl_dibuat')
-            ->get([
-                'r.id_rapor',
-                'r.id_anggota',
-                'r.id_semester',
-                'r.rata_rata',
-                'r.jumlah_sakit',
-                'r.jumlah_izin',
-                'r.jumlah_alpa',
-                'r.catatan_wali',
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
+            ->select([
+                'sm.id_semester',
                 'sm.nama_semester',
+                'sm.tanggal_mulai',
                 'ta.nama_tahun_ajaran',
-                'k.nama_kelas',
+            ])
+            ->distinct()
+            ->orderByDesc('sm.tanggal_mulai')
+            ->get();
+
+        if ($semesters->isEmpty()) {
+            return view('siswa.rapor', [
+                'semesters' => $semesters,
+                'selectedSemester' => null,
+                'periods' => collect(),
+                'selectedPeriod' => null,
+                'content' => null,
             ]);
-
-        $rapor = $id
-            ? $raporList->firstWhere('id_rapor', $id)
-            : $raporList->first();
-        abort_if($id && ! $rapor, 404);
-
-        $rataRata = null;
-        $predikatRataRata = null;
-        $detail = [];
-
-        if ($rapor) {
-            $idKegiatan = MapelNonAkademik::ids();
-            $queryRata = DB::table('vw_nilai_rata_siswa')
-                ->where('id_anggota', $rapor->id_anggota)
-                ->where('id_semester', $rapor->id_semester);
-
-            if ($idKegiatan) {
-                $queryRata->whereNotIn('id_mapel', $idKegiatan);
-            }
-
-            $rataRata = $queryRata->avg('nilai_rata_rata');
-
-            if ($rataRata === null && $rapor->rata_rata !== null) {
-                $rataRata = (float) $rapor->rata_rata;
-            }
-
-            if ($rataRata !== null) {
-                $rataRata = round((float) $rataRata, 2);
-                $predikatRataRata = DB::selectOne(
-                    'SELECT public.fn_predikat_nilai(?) AS predikat',
-                    [$rataRata]
-                )->predikat;
-            }
-
-            $detail = DB::table('detail_rapor as dr')
-                ->join('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'dr.id_mapel')
-                ->leftJoin('skala_predikat as sp', 'sp.id_predikat', '=', 'dr.id_predikat')
-                ->where('dr.id_rapor', $rapor->id_rapor)
-                ->whereNotIn('dr.id_mapel', $idKegiatan)
-                ->orderBy('m.nama_mapel')
-                ->get(['m.nama_mapel', 'dr.nilai_akhir', 'sp.huruf'])
-                ->map(fn ($d) => [
-                    'mapel' => $d->nama_mapel,
-                    'nilai' => rtrim(rtrim(number_format((float) $d->nilai_akhir, 2, '.', ''), '0'), '.'),
-                    'predikat' => $d->huruf ?? '-',
-                ])
-                ->all();
         }
 
-        return view('siswa.rapor', compact('raporList', 'rapor', 'rataRata', 'predikatRataRata', 'detail'));
+        if (isset($filters['semester'])) {
+            $semesterId = (int) $filters['semester'];
+        } else {
+            $latestReleasedSemesterId = DB::table('rapor as r')
+                ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+                ->where('kk.id_siswa', $siswa->id_siswa)
+                ->where('r.status', 'dirilis')
+                ->orderByDesc('r.dirilis_pada')
+                ->orderByDesc('r.id_rapor')
+                ->value('r.id_semester');
+            $semesterId = (int) ($latestReleasedSemesterId ?? $semesters->first()->id_semester);
+        }
+        $selectedSemester = $semesters->first(
+            static fn ($semester): bool => (int) $semester->id_semester === $semesterId
+        );
+        abort_unless($selectedSemester, 404);
+
+        $periods = DB::table('periode_penilaian as pp')
+            ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
+            ->where('pp.id_semester', $semesterId)
+            ->orderBy('pp.urutan')
+            ->get([
+                'pp.id_periode_penilaian',
+                'pp.urutan',
+                'pp.label',
+                'pp.judul_rapor',
+                'pp.templat',
+                'pp.tanggal_rapor',
+                'sm.nama_semester',
+                'ta.nama_tahun_ajaran',
+            ]);
+
+        $releasedReports = DB::table('rapor as r')
+            ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+            ->where('kk.id_siswa', $siswa->id_siswa)
+            ->where('r.id_semester', $semesterId)
+            ->where('r.status', 'dirilis')
+            ->orderByDesc('r.dirilis_pada')
+            ->orderByDesc('r.id_rapor')
+            ->get(['r.id_rapor', 'r.id_periode_penilaian'])
+            ->unique('id_periode_penilaian')
+            ->keyBy('id_periode_penilaian');
+
+        $periods = $periods->map(function ($period) use ($releasedReports): object {
+            $report = $releasedReports->get($period->id_periode_penilaian);
+
+            return (object) array_merge((array) $period, [
+                'id_rapor' => $report ? (int) $report->id_rapor : null,
+            ]);
+        });
+
+        $selectedPeriod = null;
+        if (isset($filters['periode'])) {
+            $periodId = (int) $filters['periode'];
+            $selectedPeriod = $periods->first(
+                static fn ($period): bool => (int) $period->id_periode_penilaian === $periodId
+            );
+            abort_unless($selectedPeriod && $selectedPeriod->id_rapor, 404);
+        } else {
+            $latestReleasedReport = $releasedReports->first();
+            $selectedPeriod = $latestReleasedReport
+                ? $periods->first(
+                    static fn ($period): bool => (int) $period->id_periode_penilaian
+                        === (int) $latestReleasedReport->id_periode_penilaian
+                )
+                : null;
+        }
+
+        $content = $selectedPeriod
+            ? $raporLifecycle->content($selectedPeriod->id_rapor)
+            : null;
+
+        return view('siswa.rapor', compact(
+            'semesters',
+            'selectedSemester',
+            'periods',
+            'selectedPeriod',
+            'content'
+        ));
     }
 }

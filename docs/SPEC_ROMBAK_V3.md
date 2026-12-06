@@ -362,7 +362,7 @@ draf --(Wali Kelas: Finalisasi + ttd wali)--> final
 - **Kepsek** mengesahkan **banyak kelas sekaligus** untuk satu periode tanpa konfirmasi kata sandi (centang kelas). Tiap kelas diproses dalam transaksinya sendiri; hasil per kelas ditampilkan (sebagian boleh gagal tanpa membatalkan yang lain).
 - **PK 1** membuka/menutup periode, memantau progres, menyetujui koreksi, dan boleh `buka_kembali` rapor (pengesahan dan tanda tangan gugur otomatis).
 - Setiap rapor selalu dapat dicetak sebagai **pratinjau berwatermark DRAF** sebelum `disahkan`; **resmi (tanpa watermark, dengan kedua tanda tangan + cap)** hanya bila `status ≥ disahkan` dan hanya oleh TU. Setiap cetak resmi masuk `cetak_dokumen`.
-- Siswa hanya melihat/mengunduh rapor berstatus `dirilis`.
+- Siswa hanya melihat isi snapshot rapor miliknya yang berstatus `dirilis` melalui halaman web. Siswa tidak dapat mengunduh atau mencetak PDF rapor, serta tidak melihat tanda tangan, cap, nomor dokumen, atau QR. Tampilkan catatan: “Tampilan informasi, bukan dokumen resmi. Rapor resmi diterima langsung dari wali kelas.”
 
 ### 6.2 Tanda tangan digital (Wali Kelas dan Kepala Sekolah) serta identitas dokumen
 Halaman **"Tanda Tangan Saya"** untuk `kepsek` dan `wali_kelas` (hak `ttd.kelola_sendiri`):

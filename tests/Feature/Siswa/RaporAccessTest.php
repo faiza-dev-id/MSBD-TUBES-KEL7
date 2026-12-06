@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\RaporLifecycleService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -11,6 +12,7 @@ beforeEach(function () {
         'detail_rapor',
         'skala_predikat',
         'mata_pelajaran',
+        'periode_penilaian',
         'rapor',
         'keanggotaan_kelas',
         'kelas',
@@ -24,6 +26,10 @@ beforeEach(function () {
         Schema::dropIfExists($table);
     }
 
+    Schema::create('siswa', function (Blueprint $table) {
+        $table->id('id_siswa');
+        $table->unsignedBigInteger('id_pengguna');
+    });
     Schema::create('role', function (Blueprint $table) {
         $table->id('id_role');
         $table->string('nama_role');
@@ -36,21 +42,15 @@ beforeEach(function () {
         $table->string('password_hash');
         $table->boolean('is_aktif')->default(true);
     });
-    Schema::create('siswa', function (Blueprint $table) {
-        $table->id('id_siswa');
-        $table->unsignedBigInteger('id_pengguna');
-    });
     Schema::create('tahun_ajaran', function (Blueprint $table) {
         $table->id('id_tahun_ajaran');
         $table->string('nama_tahun_ajaran');
-        $table->date('tanggal_mulai')->nullable();
-        $table->boolean('is_aktif')->default(false);
     });
     Schema::create('semester', function (Blueprint $table) {
         $table->id('id_semester');
         $table->unsignedBigInteger('id_tahun_ajaran');
         $table->string('nama_semester');
-        $table->date('tanggal_mulai')->nullable();
+        $table->date('tanggal_mulai');
     });
     Schema::create('kelas', function (Blueprint $table) {
         $table->id('id_kelas');
@@ -62,39 +62,23 @@ beforeEach(function () {
         $table->unsignedBigInteger('id_kelas');
         $table->unsignedBigInteger('id_semester');
     });
+    Schema::create('periode_penilaian', function (Blueprint $table) {
+        $table->id('id_periode_penilaian');
+        $table->unsignedBigInteger('id_semester');
+        $table->unsignedSmallInteger('urutan');
+        $table->string('label');
+        $table->string('judul_rapor');
+        $table->string('templat')->default('ringkas');
+        $table->date('tanggal_rapor')->nullable();
+    });
     Schema::create('rapor', function (Blueprint $table) {
         $table->id('id_rapor');
-        $table->unsignedBigInteger('id_anggota');
+        $table->unsignedBigInteger('id_keanggotaan');
         $table->unsignedBigInteger('id_semester');
-        $table->decimal('rata_rata', 5, 2)->nullable();
-        $table->integer('jumlah_sakit')->default(0);
-        $table->integer('jumlah_izin')->default(0);
-        $table->integer('jumlah_alpa')->default(0);
-        $table->text('catatan_wali')->nullable();
-        $table->string('status_rapor');
-        $table->timestamp('tgl_dibuat')->nullable();
+        $table->unsignedBigInteger('id_periode_penilaian');
+        $table->string('status');
+        $table->timestamp('dirilis_pada')->nullable();
     });
-    Schema::create('detail_rapor', function (Blueprint $table) {
-        $table->id('id_detail_rapor');
-        $table->unsignedBigInteger('id_rapor');
-        $table->unsignedBigInteger('id_mapel');
-        $table->unsignedBigInteger('id_predikat')->nullable();
-        $table->decimal('nilai_akhir', 5, 2);
-    });
-    Schema::create('mata_pelajaran', function (Blueprint $table) {
-        $table->id('id_mata_pelajaran');
-        $table->string('nama_mapel');
-    });
-    Schema::create('skala_predikat', function (Blueprint $table) {
-        $table->id('id_predikat');
-        $table->string('huruf');
-    });
-    Schema::create('notifikasi', function (Blueprint $table) {
-        $table->id('id_notifikasi');
-        $table->unsignedBigInteger('id_pengguna');
-        $table->boolean('dibaca')->default(false);
-    });
-    DB::statement('CREATE VIEW vw_nilai_rata_siswa AS SELECT NULL AS id_anggota, NULL AS id_semester, NULL AS id_mapel, NULL AS nilai_rata_rata WHERE 0');
 
     DB::table('role')->insert(['id_role' => 1, 'nama_role' => 'siswa', 'kode_role' => 'siswa']);
     DB::table('pengguna')->insert([
@@ -106,83 +90,203 @@ beforeEach(function () {
         ['id_siswa' => 22, 'id_pengguna' => 2],
     ]);
     DB::table('tahun_ajaran')->insert([
-        'id_tahun_ajaran' => 1,
-        'nama_tahun_ajaran' => '2026/2027',
-        'tanggal_mulai' => '2026-07-01',
-        'is_aktif' => true,
+        ['id_tahun_ajaran' => 1, 'nama_tahun_ajaran' => '2026/2027'],
+        ['id_tahun_ajaran' => 2, 'nama_tahun_ajaran' => '2027/2028'],
     ]);
     DB::table('semester')->insert([
-        'id_semester' => 1,
-        'id_tahun_ajaran' => 1,
-        'nama_semester' => 'Ganjil',
-        'tanggal_mulai' => '2026-07-01',
+        ['id_semester' => 1, 'id_tahun_ajaran' => 1, 'nama_semester' => 'Ganjil', 'tanggal_mulai' => '2026-07-01'],
+        ['id_semester' => 2, 'id_tahun_ajaran' => 2, 'nama_semester' => 'Ganjil', 'tanggal_mulai' => '2027-07-01'],
     ]);
-    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'X IPA 1']);
+    DB::table('kelas')->insert([
+        ['id_kelas' => 1, 'nama_kelas' => 'X IPA 1'],
+        ['id_kelas' => 2, 'nama_kelas' => 'X IPA 2'],
+    ]);
     DB::table('keanggotaan_kelas')->insert([
         ['id_keanggotaan' => 101, 'id_siswa' => 11, 'id_kelas' => 1, 'id_semester' => 1],
-        ['id_keanggotaan' => 202, 'id_siswa' => 22, 'id_kelas' => 1, 'id_semester' => 1],
+        ['id_keanggotaan' => 202, 'id_siswa' => 22, 'id_kelas' => 2, 'id_semester' => 1],
+        ['id_keanggotaan' => 102, 'id_siswa' => 11, 'id_kelas' => 1, 'id_semester' => 2],
     ]);
+
+    $periods = [];
+    foreach (range(1, 6) as $order) {
+        $periods[] = [
+            'id_periode_penilaian' => $order,
+            'id_semester' => 1,
+            'urutan' => $order,
+            'label' => 'Harian '.$order,
+            'judul_rapor' => 'PENILAIAN SUMATIF '.$order,
+            'templat' => 'ringkas',
+        ];
+        $periods[] = [
+            'id_periode_penilaian' => $order + 6,
+            'id_semester' => 2,
+            'urutan' => $order,
+            'label' => 'Periode mendatang '.$order,
+            'judul_rapor' => 'PERIODE MENDATANG '.$order,
+            'templat' => 'ringkas',
+        ];
+    }
+    DB::table('periode_penilaian')->insert($periods);
+
     DB::table('rapor')->insert([
         [
             'id_rapor' => 100,
-            'id_anggota' => 101,
+            'id_keanggotaan' => 101,
             'id_semester' => 1,
-            'catatan_wali' => 'Catatan untuk siswa pertama.',
-            'status_rapor' => 'final',
-            'tgl_dibuat' => '2026-11-01 10:00:00',
+            'id_periode_penilaian' => 1,
+            'status' => 'dirilis',
+            'dirilis_pada' => '2026-11-01 10:00:00',
         ],
         [
             'id_rapor' => 200,
-            'id_anggota' => 202,
+            'id_keanggotaan' => 202,
             'id_semester' => 1,
-            'catatan_wali' => 'Catatan untuk siswa kedua.',
-            'status_rapor' => 'final',
-            'tgl_dibuat' => '2026-11-01 10:00:00',
+            'id_periode_penilaian' => 2,
+            'status' => 'dirilis',
+            'dirilis_pada' => '2026-11-02 10:00:00',
         ],
     ]);
 });
 
-it('shows only the signed-in student report and omits its internal status', function () {
+it('shows only its own released report snapshot without averages, predicates, or print actions', function () {
+    $this->mock(RaporLifecycleService::class)
+        ->shouldReceive('content')
+        ->once()
+        ->with(100)
+        ->andReturn([
+            'identitas' => [
+                'nama_siswa' => 'Siswa Pertama Fiktif',
+                'nis' => 'NIS-001',
+                'nisn' => 'NISN-001',
+                'nama_kelas' => 'X IPA 1',
+                'fase' => 'E',
+                'nomor_urut' => 1,
+            ],
+            'nilai' => [
+                [
+                    'jenis_baris' => 'mapel',
+                    'kelompok' => 'wajib',
+                    'urutan' => 1,
+                    'nama_mapel' => 'Matematika',
+                    'kktp' => 75,
+                    'nilai_pengetahuan' => 88,
+                    'nilai_tugas' => 92,
+                    'deskripsi' => 'Baik dan sudah melebihi capaian tujuan pembelajaran',
+                ],
+                [
+                    'jenis_baris' => 'praktikum',
+                    'kelompok' => 'pilihan',
+                    'urutan' => 1,
+                    'nama_mapel' => 'Biologi',
+                    'kktp' => 75,
+                    'nilai_pengetahuan' => 93,
+                    'nilai_tugas' => null,
+                    'deskripsi' => null,
+                ],
+            ],
+            'kepribadian' => [
+                'perilaku' => 'A',
+                'kerajinan' => 'A',
+                'kerapian' => 'A',
+                'kebersihan' => 'A',
+            ],
+            'kehadiran' => ['sakit' => 0, 'izin' => 1, 'alpa' => 0, 'terlambat' => 2],
+            'ekstrakurikuler' => [],
+            'prestasi' => [],
+            'catatan_wali' => 'Catatan untuk siswa pertama.',
+        ]);
+
     $this->withSession([
         'id_pengguna' => 1,
         'username' => 'student-one',
         'role' => 'siswa',
-    ])->get(route('siswa.rapor', ['id' => 100]))
+    ])->get(route('siswa.rapor', ['semester' => 1, 'periode' => 1]))
         ->assertOk()
-        ->assertSee('Catatan untuk siswa pertama.')
-        ->assertDontSee('Catatan untuk siswa kedua.')
-        ->assertDontSee('Final');
+        ->assertSeeText([
+            'Siswa Pertama Fiktif',
+            'PENILAIAN SUMATIF 1',
+            'X IPA 1',
+            'Matematika',
+            'Biologi',
+            'KKTP',
+            'KEPRIBADIAN',
+            'Terlambat',
+            'Catatan untuk siswa pertama.',
+            'Tampilan informasi, bukan dokumen resmi.',
+        ])
+        ->assertDontSeeText([
+            'Catatan untuk siswa kedua.',
+            'Rata-rata',
+            'Predikat',
+            'Verifikasi dokumen',
+            'Unduh',
+            'Cetak',
+        ]);
 });
 
-it('returns not found when a student requests another student report id', function () {
-    $this->withSession([
+it('shows six semester periods and disables periods that have not been released', function () {
+    $this->mock(RaporLifecycleService::class)
+        ->shouldReceive('content')
+        ->once()
+        ->with(100)
+        ->andReturn([
+            'identitas' => ['nama_siswa' => 'Siswa Pertama Fiktif', 'nama_kelas' => 'X IPA 1'],
+            'nilai' => [],
+            'kepribadian' => [],
+            'kehadiran' => [],
+            'ekstrakurikuler' => [],
+            'prestasi' => [],
+            'catatan_wali' => null,
+        ]);
+
+    $response = $this->withSession([
         'id_pengguna' => 1,
         'username' => 'student-one',
         'role' => 'siswa',
-    ])->get(route('siswa.rapor', ['id' => 200]))
+    ])->get(route('siswa.rapor'));
+
+    $response->assertOk()
+        ->assertSeeText([
+            'Harian 1',
+            'Harian 2',
+            'Harian 3',
+            'Harian 4',
+            'Harian 5',
+            'Harian 6',
+            'Belum dirilis',
+        ])
+        ->assertDontSee('periode=2');
+});
+
+it('rejects direct requests for another student report and unreleased periods', function () {
+    $session = [
+        'id_pengguna' => 1,
+        'username' => 'student-one',
+        'role' => 'siswa',
+    ];
+
+    $this->withSession($session)
+        ->get('/siswa/rapor/200')
+        ->assertNotFound();
+
+    $this->withSession($session)
+        ->get(route('siswa.rapor', ['semester' => 1, 'periode' => 2]))
+        ->assertNotFound();
+
+    $this->withSession($session)
+        ->get(route('siswa.rapor', ['semester' => 2, 'periode' => 7]))
+        ->assertNotFound();
+
+    $this->withSession($session)
+        ->get(route('siswa.rapor', ['semester' => 999]))
         ->assertNotFound();
 });
 
-it('hides non academic activities from the report preview', function () {
-    DB::table('mata_pelajaran')->insert([
-        ['id_mata_pelajaran' => 1, 'nama_mapel' => 'Biologi'],
-        ['id_mata_pelajaran' => 2, 'nama_mapel' => 'UPACARA'],
-        ['id_mata_pelajaran' => 3, 'nama_mapel' => 'Kebaktian'],
-    ]);
-    DB::table('skala_predikat')->insert(['id_predikat' => 1, 'huruf' => 'A']);
-    DB::table('detail_rapor')->insert([
-        ['id_rapor' => 100, 'id_mapel' => 1, 'id_predikat' => 1, 'nilai_akhir' => 88],
-        ['id_rapor' => 100, 'id_mapel' => 2, 'id_predikat' => 1, 'nilai_akhir' => 99],
-        ['id_rapor' => 100, 'id_mapel' => 3, 'id_predikat' => 1, 'nilai_akhir' => 99],
-    ]);
-
+it('rejects the student PDF report route', function () {
     $this->withSession([
         'id_pengguna' => 1,
         'username' => 'student-one',
         'role' => 'siswa',
-    ])->get(route('siswa.rapor', ['id' => 100]))
-        ->assertOk()
-        ->assertSee('Biologi')
-        ->assertDontSee('UPACARA')
-        ->assertDontSee('Kebaktian');
+    ])->get(route('siswa.rapor.pdf', ['id' => 100]))
+        ->assertNotFound();
 });
