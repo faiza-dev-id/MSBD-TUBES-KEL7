@@ -9,7 +9,7 @@ use RuntimeException;
 
 class PostgresP8DashboardTest extends TestCase
 {
-    public function test_all_nine_demo_accounts_can_open_their_dashboard_routes(): void
+    public function test_demo_accounts_can_open_dashboard_and_core_role_pages(): void
     {
         $this->withoutExceptionHandling();
 
@@ -76,6 +76,34 @@ class PostgresP8DashboardTest extends TestCase
                     'Ringkasan audit terbaru',
                 ]);
             }
+        }
+
+        $featurePages = [
+            ['demo_kepsek', 'kepsek', 'kepsek.rapor.alur'],
+            ['demo_tu', 'tu', 'tu.rapor.alur'],
+            ['demo_wali_kelas', 'wali_kelas', 'wali.rapor.alur'],
+            ['demo_guru_mapel', 'guru_mapel', 'guru.nilai'],
+        ];
+
+        foreach ($featurePages as [$username, $role, $route]) {
+            $user = DB::connection('pgsql_p8_test')
+                ->table('pengguna')
+                ->where('username', $username)
+                ->first(['id_pengguna']);
+            $this->assertNotNull($user, "Missing demo account {$username}.");
+
+            $response = $this->withSession([
+                'id_pengguna' => (int) $user->id_pengguna,
+                'username' => $username,
+                'role' => $role,
+                'role_aktif' => $role,
+            ])->get(route($route));
+            $this->assertSame(
+                200,
+                $response->status(),
+                "Feature route {$route} failed for {$username} ({$role}): "
+                    .substr(strip_tags($response->getContent()), 0, 1800)
+            );
         }
     }
 
@@ -169,10 +197,79 @@ class PostgresP8DashboardTest extends TestCase
                     [(string) $user->id_pengguna, $role]
                 );
 
+                $semesterId = $connection->selectOne(
+                    'SELECT public.fn_semester_aktif() AS id_semester'
+                )->id_semester;
+                $this->assertNotNull($semesterId, "Active semester helper failed for {$role}.");
+
                 $dashboard = app(DashboardService::class)->untukRole($role, (int) $user->id_pengguna);
                 $this->assertNotEmpty($dashboard['judul']);
                 $this->assertNotEmpty($dashboard['statistik']);
                 $this->assertIsArray($dashboard['bagian']);
+
+                $connection->statement('RESET ROLE');
+            }
+        } finally {
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
+            }
+        }
+    }
+
+    public function test_all_nine_application_roles_can_execute_the_active_semester_helper(): void
+    {
+        if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
+            $this->markTestSkipped('Set RUN_LIVE_PGSQL_P8_TEST=1 to opt in to the PostgreSQL P8 dashboard test.');
+        }
+
+        $databaseName = getenv('LIVE_PGSQL_DATABASE');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
+        }
+
+        $loginConfig = config('database.connections.pgsql_login');
+        $loginConfig['database'] = $databaseName;
+        config([
+            'database.default' => 'pgsql_p8_test',
+            'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_owner.database' => $databaseName,
+            'database.connections.pgsql_p8_test' => $loginConfig,
+        ]);
+        DB::setDefaultConnection('pgsql_p8_test');
+        DB::purge('pgsql');
+        DB::purge('pgsql_owner');
+        DB::purge('pgsql_p8_test');
+
+        $roles = [
+            'admin' => 'demo_admin',
+            'kepsek' => 'demo_kepsek',
+            'pks_kurikulum' => 'demo_pks_kurikulum',
+            'pks_kesiswaan' => 'demo_pks_kesiswaan',
+            'pks_sarpras' => 'demo_pks_sarpras',
+            'tu' => 'demo_tu',
+            'wali_kelas' => 'demo_wali_kelas',
+            'guru_mapel' => 'demo_guru_mapel',
+            'siswa' => 'demo_siswa',
+        ];
+        $owner = DB::connection('pgsql_owner');
+        $connection = DB::connection('pgsql_p8_test');
+
+        $connection->beginTransaction();
+        try {
+            foreach ($roles as $role => $username) {
+                $user = $owner->table('pengguna')->where('username', $username)->first(['id_pengguna']);
+                $this->assertNotNull($user, "Missing demo account for {$role}.");
+
+                $connection->statement("SET LOCAL ROLE role_{$role}");
+                $connection->selectOne(
+                    "SELECT set_config('app.user_id', ?, true), set_config('app.role', ?, true)",
+                    [(string) $user->id_pengguna, $role]
+                );
+
+                $semesterId = $connection->selectOne(
+                    'SELECT public.fn_semester_aktif() AS id_semester'
+                )->id_semester;
+                $this->assertNotNull($semesterId, "Active semester helper failed for {$role}.");
 
                 $connection->statement('RESET ROLE');
             }

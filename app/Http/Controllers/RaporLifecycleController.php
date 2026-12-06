@@ -29,7 +29,7 @@ class RaporLifecycleController extends Controller
             ->orderBy('ta.tanggal_mulai', 'desc')
             ->orderBy('k.nama_kelas')
             ->distinct()
-            ->get(['k.id_kelas', 'k.nama_kelas', 'ta.nama_tahun_ajaran']);
+            ->get(['k.id_kelas', 'k.nama_kelas', 'ta.nama_tahun_ajaran', 'ta.tanggal_mulai']);
 
         $periods = DB::table('periode_penilaian as pp')
             ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')

@@ -37,6 +37,7 @@
 </form>
 @endif
 
+@if ($assignment && $period)
 <section class="card mb-5">
     <div class="mb-3">
         <h2 class="sec-title !mb-1">Impor Nilai</h2>
@@ -62,6 +63,7 @@
         </form>
     </div>
 </section>
+@endif
 
 @if (session('success'))
     <div class="mb-4 rounded-lg bg-leaf/10 p-3 text-sm text-leaf">{{ session('success') }}</div>

@@ -39,6 +39,32 @@ class GuruPenilaianTest extends TestCase
             ->assertSee('60,00%');
     }
 
+    public function test_teacher_grade_page_handles_missing_period_without_import_controls(): void
+    {
+        [$session, $assignmentId, $periodId] = $this->createTeacherFixture();
+        DB::table('periode_penilaian')
+            ->where('id_periode_penilaian', $periodId)
+            ->delete();
+
+        $this->withSession($session)
+            ->get(route('guru.nilai', ['id_penugasan_mengajar' => $assignmentId]))
+            ->assertOk()
+            ->assertSee('Periode penilaian belum tersedia untuk semester aktif.')
+            ->assertDontSee('Impor Nilai');
+    }
+
+    public function test_teacher_grade_page_handles_missing_assignment_without_import_controls(): void
+    {
+        [$session] = $this->createTeacherFixture();
+        DB::table('penugasan_mengajar')->delete();
+
+        $this->withSession($session)
+            ->get(route('guru.nilai'))
+            ->assertOk()
+            ->assertSee('Belum ada penugasan mengajar pada semester aktif.')
+            ->assertDontSee('Impor Nilai');
+    }
+
     public function test_teacher_can_save_and_update_scores_but_out_of_range_scores_are_rejected(): void
     {
         [$session, $assignmentId, $periodId, $membershipId] = $this->createTeacherFixture();
