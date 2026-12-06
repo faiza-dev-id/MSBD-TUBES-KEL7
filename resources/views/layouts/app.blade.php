@@ -14,6 +14,7 @@
             ['Utama', [['Meja TU', 'tu.dashboard']]],
             ['PPDB', [['Antrean Verifikasi', 'tu.antrean']]],
             ['Data Siswa', [['Data Induk Siswa', 'tu.siswa'], ['Periode Update', 'tu.periode'], ['Proses Rapor', 'tu.rapor.alur'], ['Kartu Pelajar', 'tu.kartu'], ['Legger', 'legger.index'], ['Reset Sandi Akun', 'tu.reset'], ['Mutasi Siswa', 'tu.mutasi']]],
+            ['Pengaturan', [['Cap dan Identitas Dokumen', 'tu.identitas-dokumen']]],
             $pengumumanMenu, $akun,
         ],
         'kepsek' => [
@@ -23,7 +24,7 @@
         ],
         'admin' => [
             ['Utama', [['Dashboard', 'admin.dashboard']]],
-            ['Pengguna & Keamanan', [['Daftar Pengguna', 'admin.pengguna'], ['Staf', 'admin.staf'], ['Impor Data Guru/Siswa', 'admin.impor-data-master'], ['Reset Sandi Akun', 'admin.reset-sandi'], ['Pengaturan Sistem', 'admin.pengaturan'], ['Data Referensi', 'admin.referensi'], ['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit']]],
+            ['Pengguna & Keamanan', [['Daftar Pengguna', 'admin.pengguna'], ['Staf', 'admin.staf'], ['Impor Data Guru/Siswa', 'admin.impor-data-master'], ['Reset Sandi Akun', 'admin.reset-sandi'], ['Pengaturan Teknis', 'admin.pengaturan'], ['Data Referensi', 'admin.referensi'], ['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit']]],
             $pengumumanMenu,
         ],
         'guru_mapel' => [['Guru Mapel', [['Dashboard', 'guru.dashboard'], ['Absensi per Jam', 'guru.absensi'], ['Input Nilai', 'guru.nilai']]], $pengumumanMenu, $akun],
@@ -46,7 +47,7 @@
         'absensi.koreksi' => 'edit',
         'kesiswaan.ekstrakurikuler' => 'list', 'kesiswaan.prestasi' => 'book', 'kesiswaan.mutasi' => 'trend', 'kesiswaan.kartu' => 'idcard',
         'legger.index' => 'chart', 'pengumuman.index' => 'bell',
-        'tu.dashboard' => 'home', 'tu.antrean' => 'clipboard', 'tu.siswa' => 'folder', 'tu.periode' => 'clock', 'tu.rapor.alur' => 'book', 'tu.kartu' => 'idcard', 'tu.reset' => 'key',
+        'tu.dashboard' => 'home', 'tu.antrean' => 'clipboard', 'tu.siswa' => 'folder', 'tu.periode' => 'clock', 'tu.rapor.alur' => 'book', 'tu.kartu' => 'idcard', 'tu.reset' => 'key', 'tu.identitas-dokumen' => 'gear',
         'tu.mutasi' => 'trend', 'kepsek.mutasi' => 'trend',
         'akademik.kelas' => 'cap', 'akademik.kenaikan' => 'trend',
         'akademik.konfigurasi' => 'sliders', 'akademik.jadwal' => 'grid', 'akademik.penilaian.index' => 'chart',

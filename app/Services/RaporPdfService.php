@@ -13,9 +13,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RaporPdfService
 {
-    public function __construct(private readonly RaporLifecycleService $raporLifecycle)
-    {
-    }
+    public function __construct(
+        private readonly RaporLifecycleService $raporLifecycle,
+        private readonly PengaturanService $pengaturan,
+    ) {}
 
     public function response(int $idRapor, Request $request): Response
     {
@@ -78,6 +79,11 @@ class RaporPdfService
             'qrData' => $qrData,
             'stampData' => $stampData,
             'logoData' => $logoData,
+            'identitasSekolah' => [
+                'nama' => $this->pengaturan->nilai('sekolah_nama') ?? '',
+                'alamat' => $this->pengaturan->nilai('sekolah_alamat') ?? '',
+                'kota' => $this->pengaturan->nilai('sekolah_kota_ttd') ?? '',
+            ],
         ])->setOptions([
             'isRemoteEnabled' => false,
             'isPhpEnabled' => false,

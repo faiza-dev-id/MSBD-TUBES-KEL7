@@ -112,6 +112,10 @@ class DemoRoleAccountsSeeder extends Seeder
 
                 if ($user['profile'] === 'student') {
                     $this->ensureStudentProfile($idPengguna, $user, $username);
+
+                    if ($username === 'demo_siswa_rapor') {
+                        $this->ensureDemoPpdbProfile($idPengguna);
+                    }
                 }
 
                 foreach ($user['roles'] as $roleName) {
@@ -225,6 +229,164 @@ class DemoRoleAccountsSeeder extends Seeder
         }
 
         DB::table('siswa')->where('id_siswa', $student->id_siswa)->update($attributes);
+    }
+
+    private function ensureDemoPpdbProfile(int $idPengguna): void
+    {
+        $siswa = DB::table('siswa')
+            ->where('id_pengguna', $idPengguna)
+            ->first(['id_siswa', 'nis', 'nisn', 'nama_lengkap']);
+        $idKelas = DB::table('kelas as k')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+            ->where('k.nama_kelas', 'X MIA 2')
+            ->where('ta.nama_tahun_ajaran', '2026/2027')
+            ->value('k.id_kelas');
+        $idAgama = DB::table('agama')->where('nama_agama', 'Kristen')->value('id_agama');
+        $idPemeriksa = DB::table('pengguna')->where('username', 'demo_tu')->value('id_pengguna');
+
+        if (! $siswa || ! $idKelas || ! $idAgama || ! $idPemeriksa) {
+            throw new RuntimeException('Data siswa, kelas, agama, atau akun TU demo belum tersedia untuk PPDB.');
+        }
+
+        $nilai = [
+            'nomor_pendaftaran' => 'DEMO-PPDB-RAPOR-2026',
+            'nama_calon_siswa' => $siswa->nama_lengkap,
+            'nisn' => $siswa->nisn,
+            'tanggal_lahir' => '2010-03-15',
+            'sekolah_asal' => 'SMP Contoh Mandiri (Fiktif)',
+            'alamat' => 'Jalan Contoh Pendidikan No. 8, Medan',
+            'no_telepon' => '080000000002',
+            'status_pendaftaran' => 'diterima',
+            'catatan_verifikasi' => 'Data demonstrasi fiktif.',
+            'id_pengguna_pemeriksa' => $idPemeriksa,
+            'diajukan_pada' => '2026-06-15 09:00:00+07',
+            'diperiksa_pada' => '2026-06-16 10:00:00+07',
+            'jenis_kelamin' => 'L',
+            'nik' => '9999999999990002',
+            'no_kk' => '9999999999990202',
+            'tempat_lahir' => 'Medan',
+            'email' => 'siswa.rapor.demo@example.test',
+            'id_agama' => $idAgama,
+            'jenjang_tujuan' => 'SMA',
+            'kelas_tujuan' => 'X MIA 2',
+            'tahun_pelajaran' => '2026/2027',
+            'nis' => $siswa->nis,
+            'nama_ortu_wali' => 'Ayah Demo Rapor',
+            'persetujuan_ortu' => true,
+            'pernyataan' => true,
+            'id_kelas_diterima' => $idKelas,
+            'pendaftaran_untuk' => 'SMA',
+            'no_seri_skhun' => 'DEMO-SKHUN-0002',
+            'tahun_skhun' => '2025',
+            'no_seri_ijazah' => 'DEMO-IJAZAH-0002',
+            'tahun_ijazah' => '2025',
+            'no_peserta_ujian' => 'DEMO-UJIAN-0002',
+            'hobi' => 'Membaca',
+            'cita_cita' => 'Guru',
+            'anak_ke' => 1,
+            'status_keluarga' => 'Anak kandung',
+            'berkebutuhan_khusus' => '00',
+            'tempat_tinggal' => '1',
+            'moda_transportasi' => '02',
+            'penerima_kps' => 'TIDAK',
+            'no_kps' => null,
+            'kewarganegaraan' => 'WNI',
+            'negara' => null,
+            'layak_pip' => 'TIDAK',
+            'alasan_pip' => '1',
+            'langkah_terakhir' => 3,
+        ];
+        $idPendaftaran = DB::table('pendaftaran_ppdb')
+            ->where('nisn', $siswa->nisn)
+            ->value('id_pendaftaran');
+
+        if ($idPendaftaran === null) {
+            $idPendaftaran = DB::table('pendaftaran_ppdb')
+                ->insertGetId($nilai, 'id_pendaftaran');
+        } else {
+            DB::table('pendaftaran_ppdb')
+                ->where('id_pendaftaran', $idPendaftaran)
+                ->update($nilai);
+        }
+
+        DB::table('ppdb_alamat')->updateOrInsert(
+            ['id_pendaftaran' => $idPendaftaran],
+            [
+                'jalan' => 'Jalan Contoh Pendidikan No. 8',
+                'rt' => '001',
+                'rw' => '002',
+                'kelurahan' => 'Kelurahan Demo',
+                'kecamatan' => 'Kecamatan Demo',
+                'kota' => 'Medan',
+                'provinsi' => 'Sumatera Utara',
+                'dusun' => null,
+                'kode_pos' => '20002',
+                'telp' => '0610000002',
+                'no_hp' => '080000000002',
+            ]
+        );
+
+        DB::table('ppdb_periodik')->updateOrInsert(
+            ['id_pendaftaran' => $idPendaftaran],
+            [
+                'tinggi_badan' => 160,
+                'berat_badan' => 52,
+                'gol_darah' => 'O',
+                'jarak' => '1',
+                'jarak_km' => 4.50,
+                'waktu_tempuh_jam' => 0,
+                'waktu_tempuh_menit' => 25,
+                'jumlah_saudara' => 1,
+            ]
+        );
+
+        foreach ([
+            [
+                'hubungan' => 'ayah',
+                'nama_lengkap' => 'Ayah Demo Rapor',
+                'nik' => '9999999999991002',
+                'tempat_lahir' => 'Medan',
+                'tanggal_lahir' => '1980-04-15',
+                'pendidikan' => '06',
+                'pekerjaan' => 'Karyawan Swasta',
+                'penghasilan' => '4',
+                'berkebutuhan_khusus' => '00',
+                'no_telepon' => '080000000102',
+                'alamat' => 'Jalan Contoh Pendidikan No. 8, Medan',
+            ],
+            [
+                'hubungan' => 'ibu',
+                'nama_lengkap' => 'Ibu Demo Rapor',
+                'nik' => '9999999999992002',
+                'tempat_lahir' => 'Medan',
+                'tanggal_lahir' => '1983-07-20',
+                'pendidikan' => '06',
+                'pekerjaan' => 'Ibu Rumah Tangga',
+                'penghasilan' => '1',
+                'berkebutuhan_khusus' => '00',
+                'no_telepon' => '080000000202',
+                'alamat' => 'Jalan Contoh Pendidikan No. 8, Medan',
+            ],
+        ] as $orangTua) {
+            $idPekerjaan = DB::table('pekerjaan')
+                ->where('nama_pekerjaan', $orangTua['pekerjaan'])
+                ->value('id_pekerjaan');
+            DB::table('ppdb_orang_tua')->updateOrInsert(
+                ['id_pendaftaran' => $idPendaftaran, 'hubungan' => $orangTua['hubungan']],
+                [
+                    'nama_lengkap' => $orangTua['nama_lengkap'],
+                    'nik' => $orangTua['nik'],
+                    'tempat_lahir' => $orangTua['tempat_lahir'],
+                    'tanggal_lahir' => $orangTua['tanggal_lahir'],
+                    'pendidikan' => $orangTua['pendidikan'],
+                    'id_pekerjaan' => $idPekerjaan,
+                    'penghasilan' => $orangTua['penghasilan'],
+                    'berkebutuhan_khusus' => $orangTua['berkebutuhan_khusus'],
+                    'no_telepon' => $orangTua['no_telepon'],
+                    'alamat' => $orangTua['alamat'],
+                ]
+            );
+        }
     }
 
     private function ensurePostgreSqlWriteAccess(): void

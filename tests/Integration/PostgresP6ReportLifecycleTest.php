@@ -4,7 +4,9 @@ namespace Tests\Integration;
 
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class PostgresP6ReportLifecycleTest extends TestCase
 {
@@ -19,14 +21,31 @@ class PostgresP6ReportLifecycleTest extends TestCase
             $this->markTestSkipped('Set LIVE_PGSQL_DATABASE to the intended scratch database name.');
         }
 
-        config([
-            'database.default' => 'pgsql',
-            'database.connections.pgsql.database' => $databaseName,
-            'database.connections.pgsql_owner.database' => $databaseName,
-        ]);
+        $connections = [
+            'pgsql',
+            'pgsql_login',
+            'pgsql_owner',
+            'pgsql_maintenance',
+            'pgsql_admin',
+            'pgsql_pks_kurikulum',
+            'pgsql_pks_kesiswaan',
+            'pgsql_pks_sarpras',
+            'pgsql_guru_mapel',
+            'pgsql_siswa',
+            'pgsql_tu',
+            'pgsql_kepsek',
+            'pgsql_wali_kelas',
+        ];
+        $connectionConfig = ['database.default' => 'pgsql'];
+        foreach ($connections as $connectionName) {
+            $configKey = 'database.connections.'.$connectionName;
+            if (is_array(config($configKey))) {
+                $connectionConfig[$configKey.'.database'] = $databaseName;
+                DB::purge($connectionName);
+            }
+        }
+        config($connectionConfig);
         DB::setDefaultConnection('pgsql');
-        DB::purge('pgsql');
-        DB::purge('pgsql_owner');
 
         $connection = DB::connection('pgsql_owner');
         $identity = $connection->selectOne('SELECT current_user AS username, current_database() AS database_name');
@@ -63,7 +82,7 @@ class PostgresP6ReportLifecycleTest extends TestCase
 
         $this->assertNotNull($report);
         $this->assertSame('dirilis', $report->status);
-        $this->assertSame('F', $report->fase);
+        $this->assertSame('E', $report->fase);
         $this->assertSame('2026-10-30', (string) $report->tanggal_rapor);
         $this->assertSame([1, 0, 0, 0], [
             (int) $report->jumlah_sakit,
@@ -151,15 +170,117 @@ class PostgresP6ReportLifecycleTest extends TestCase
             ->where('id_dokumen', $report->id_rapor)
             ->count();
 
-        $pdfResponse = $this->withSession([
-            'id_pengguna' => (int) $report->id_pengguna,
-            'username' => 'demo_siswa_rapor',
-            'role' => 'siswa',
-            'role_aktif' => 'siswa',
-        ])->get(route('siswa.rapor.pdf', ['id' => $report->id_rapor]));
-        $pdfResponse->assertOk()
-            ->assertHeader('Content-Type', 'application/pdf');
-        $this->assertStringStartsWith('attachment;', (string) $pdfResponse->headers->get('Content-Disposition'));
+        $pathCapTerbaru = 'cap-sekolah/uji-terbaru-'.bin2hex(random_bytes(8)).'.png';
+        $pathCapSebelumnya = $connection->table('pengaturan_sistem')
+            ->where('kunci', 'stempel_path')
+            ->value('nilai');
+        $this->assertIsString($pathCapSebelumnya);
+        $this->assertTrue(Storage::disk('private')->exists($pathCapSebelumnya));
+        $bytesCapSebelumnya = Storage::disk('private')->get($pathCapSebelumnya);
+        $idTu = (int) $connection->table('pengguna')->where('username', 'demo_tu')->value('id_pengguna');
+        $maintenance = DB::connection('pgsql_maintenance');
+        $notifikasiSebelumnya = $maintenance->table('notifikasi')
+            ->where('id_pengguna', $connection->table('pengguna')
+                ->where('username', 'demo_kepsek')
+                ->value('id_pengguna'))
+            ->where('judul', 'Cap sekolah diperbarui')
+            ->count();
+
+        try {
+            $this->withSession([
+                'id_pengguna' => $idTu,
+                'username' => 'demo_tu',
+                'role' => 'tu',
+                'role_aktif' => 'tu',
+            ])->put(route('tu.identitas-dokumen.simpan'), [
+                'sekolah_nama' => 'SMA SWASTA METHODIST - 2',
+                'sekolah_alamat' => 'JALAN M. H. THAMRIN NO. 96 MEDAN',
+                'sekolah_kota_ttd' => 'Medan',
+                'cap' => UploadedFile::fake()->createWithContent('cap.png', $this->gambarCapUji()),
+            ])->assertRedirect(route('tu.identitas-dokumen'))
+                ->assertSessionHas('success', 'Cap dan identitas dokumen berhasil disimpan.');
+
+            $pathCapTerbaru = (string) $connection->table('pengaturan_sistem')
+                ->where('kunci', 'stempel_path')
+                ->value('nilai');
+            $this->assertNotSame((string) $pathCapSebelumnya, $pathCapTerbaru);
+            $this->assertTrue(Storage::disk('private')->exists($pathCapTerbaru));
+            $this->assertSame(
+                $notifikasiSebelumnya + 1,
+                $maintenance->table('notifikasi')
+                    ->where('id_pengguna', $connection->table('pengguna')
+                        ->where('username', 'demo_kepsek')
+                        ->value('id_pengguna'))
+                    ->where('judul', 'Cap sekolah diperbarui')
+                    ->count()
+            );
+            $this->assertSame(
+                1,
+                $maintenance->table('log_audit')
+                    ->where('nama_tabel', 'pengaturan_sistem')
+                    ->where('operasi', 'UPDATE')
+                    ->where('id_data', (string) $connection->table('pengaturan_sistem')
+                        ->where('kunci', 'stempel_path')
+                        ->value('id_pengaturan'))
+                    ->whereRaw("nilai_baru->>'nilai' = ?", [$pathCapTerbaru])
+                    ->where('id_pengguna_pengubah', $idTu)
+                    ->count()
+            );
+
+            $applicationConnection->beginTransaction();
+            $applicationConnection->statement('SET LOCAL ROLE role_siswa');
+            $applicationConnection->selectOne("SELECT set_config('app.role', 'siswa', true)");
+            $this->assertSame(
+                $pathCapTerbaru,
+                $applicationConnection->selectOne(
+                    'SELECT public.fn_path_dokumen(?) AS path',
+                    ['stempel_path']
+                )->path
+            );
+            $applicationConnection->rollBack();
+
+            $pdfResponse = $this->withSession([
+                'id_pengguna' => (int) $report->id_pengguna,
+                'username' => 'demo_siswa_rapor',
+                'role' => 'siswa',
+                'role_aktif' => 'siswa',
+            ])->get(route('siswa.rapor.pdf', ['id' => $report->id_rapor]));
+            $pdfResponse->assertOk()
+                ->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('attachment;', (string) $pdfResponse->headers->get('Content-Disposition'));
+
+            $applicationConnection->beginTransaction();
+            $applicationConnection->statement('SET LOCAL ROLE role_admin');
+            $applicationConnection->selectOne("SELECT set_config('app.role', 'admin', true)");
+            $this->assertNull($applicationConnection->selectOne(
+                "SELECT nilai AS path FROM public.pengaturan_sistem WHERE kunci = 'stempel_path'"
+            ));
+            try {
+                $applicationConnection->selectOne(
+                    'SELECT public.fn_path_dokumen(?) AS path',
+                    ['stempel_path']
+                );
+                $this->fail('Admin must not execute the cap-path function.');
+            } catch (QueryException $exception) {
+                $this->assertMatchesRegularExpression(
+                    '/permission denied|ijin ditolak/',
+                    strtolower($exception->getMessage())
+                );
+            } finally {
+                $applicationConnection->rollBack();
+            }
+        } finally {
+            if ($applicationConnection->transactionLevel() > 0) {
+                $applicationConnection->rollBack();
+            }
+            $maintenance->table('pengaturan_sistem')
+                ->where('kunci', 'stempel_path')
+                ->update(['nilai' => $pathCapSebelumnya]);
+            Storage::disk('private')->put($pathCapSebelumnya, $bytesCapSebelumnya);
+            if (isset($pathCapTerbaru)) {
+                Storage::disk('private')->delete($pathCapTerbaru);
+            }
+        }
 
         $print = $connection->table('cetak_dokumen')
             ->where('jenis_dokumen', 'rapor')
@@ -198,5 +319,24 @@ class PostgresP6ReportLifecycleTest extends TestCase
                 $connection->rollBack();
             }
         }
+    }
+
+    private function gambarCapUji(): string
+    {
+        $kanvas = imagecreatetruecolor(64, 64);
+        imagealphablending($kanvas, false);
+        imagesavealpha($kanvas, true);
+        imagefill($kanvas, 0, 0, imagecolorallocatealpha($kanvas, 0, 0, 0, 127));
+        imagefilledellipse($kanvas, 32, 32, 58, 58, imagecolorallocatealpha($kanvas, 20, 70, 180, 0));
+        ob_start();
+        imagepng($kanvas);
+        $gambar = ob_get_clean();
+        imagedestroy($kanvas);
+
+        if (! is_string($gambar)) {
+            throw new \RuntimeException('Gambar cap uji gagal dibuat.');
+        }
+
+        return $gambar;
     }
 }

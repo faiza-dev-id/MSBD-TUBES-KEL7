@@ -29,6 +29,7 @@ use App\Http\Controllers\Siswa\PageController as SiswaPageController;
 use App\Http\Controllers\SiswaController;
 use App\Http\Controllers\TandaTanganController;
 use App\Http\Controllers\Tu\AksiFormController as TuAksiFormController;
+use App\Http\Controllers\Tu\IdentitasDokumenController;
 use App\Http\Controllers\Tu\KelasController;
 use App\Http\Controllers\Tu\KonfigurasiController;
 use App\Http\Controllers\Tu\PageController as TuPageController;
@@ -502,6 +503,13 @@ Route::prefix('tu')
     ->name('tu.')
     ->middleware('role:tu')
     ->group(function () {
+        Route::get('/identitas-dokumen', [IdentitasDokumenController::class, 'index'])
+            ->middleware('permission:pengaturan.kelola')
+            ->name('identitas-dokumen');
+        Route::put('/identitas-dokumen', [IdentitasDokumenController::class, 'simpan'])
+            ->middleware('permission:pengaturan.kelola')
+            ->name('identitas-dokumen.simpan');
+
         Route::get('/rapor/alur', [RaporLifecycleController::class, 'index'])
             ->name('rapor.alur');
         Route::post('/rapor/ajukan', [RaporLifecycleController::class, 'submit'])
@@ -791,11 +799,11 @@ Route::prefix('kepsek')
             ->name('admin.reset-sandi.proses');
 
         Route::get('/pengaturan', [PengaturanController::class, 'index'])
-            ->middleware('permission:pengaturan.kelola')
+            ->middleware('permission:pengaturan.teknis.kelola')
             ->name('admin.pengaturan');
 
         Route::put('/pengaturan', [PengaturanController::class, 'update'])
-            ->middleware('permission:pengaturan.kelola')
+            ->middleware('permission:pengaturan.teknis.kelola')
             ->name('admin.pengaturan.simpan');
 
         Route::get('/log-login', [LogController::class, 'login'])

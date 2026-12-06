@@ -153,7 +153,8 @@ Legenda: ✓ = boleh (dalam lingkup role), R = hanya baca, kosong = tidak. Kolom
 | `akun.reset_sandi_staf` | ✓ | | | | | | | | |
 | `akun.reset_sandi_siswa` | ✓ | | | | | ✓ | | | |
 | `hak_akses.kelola` | ✓ | | | | | | | | |
-| `pengaturan.kelola` (identitas sekolah, logo, cap) | ✓ | | | | | | | | |
+| `pengaturan.kelola` (cap, logo, identitas dokumen) | | | | | | ✓ | | | |
+| `pengaturan.teknis.kelola` (batas login dan unggahan) | ✓ | | | | | | | | |
 | `impor.data_master` (guru/siswa CSV) | ✓ | | | | | | | | |
 | `audit.lihat`, `log_login.lihat` | R | R | | | | | | | |
 | `ppdb.verifikasi` | | | | | | ✓ | | | |
@@ -362,7 +363,7 @@ draf --(Wali Kelas: Finalisasi + ttd wali)--> final
 - Setiap rapor selalu dapat dicetak sebagai **pratinjau berwatermark DRAF** sebelum `disahkan`; **resmi (tanpa watermark, dengan kedua tanda tangan + cap)** hanya bila `status ≥ disahkan` dan hanya oleh TU. Setiap cetak resmi masuk `cetak_dokumen`.
 - Siswa hanya melihat/mengunduh rapor berstatus `dirilis`.
 
-### 6.2 Tanda tangan digital (Wali Kelas dan Kepala Sekolah)
+### 6.2 Tanda tangan digital (Wali Kelas dan Kepala Sekolah) serta identitas dokumen
 Halaman **"Tanda Tangan Saya"** untuk `kepsek` dan `wali_kelas` (hak `ttd.kelola_sendiri`):
 - **Opsi A — gambar langsung:** kanvas (Pointer Events, mouse dan sentuh, **tanpa CDN eksternal**), tombol Hapus/Urung, pilihan ketebalan pena. Hasil PNG transparan dikirim ke server.
 - **Opsi B — unggah file:** PNG/JPG ≤ 2 MB. Validasi dengan `SafeUploadFile`, decode ulang via GD/Imagick dan **simpan ulang sebagai PNG** (membuang metadata), batasi dimensi (mis. ≤ 1200×600), ubah latar putih menjadi transparan (ambang), tampilkan **pratinjau "begini tampilannya di rapor"** sebelum disimpan.
@@ -373,7 +374,10 @@ Pembubuhan:
 - **Wali kelas:** saat menekan **Finalisasi** (konfirmasi kata sandi). Bila belum punya tanda tangan aktif → finalisasi diblokir dengan pesan yang mengarahkan ke halaman Tanda Tangan Saya. Tertempel di posisi "Wali Kelas," beserta nama wali kelas.
 - **Kepsek:** saat **Sahkan** (konfirmasi kata sandi, `throttle:5,1`). Tertempel di posisi "Kepala Sekolah," beserta nama kepsek (**Drs. Kusno**).
 - Setiap pembubuhan menyalin gambar ke `tanda_tangan_dokumen.path_berkas_salinan` (tak berubah), menyimpan `hash_dokumen` = SHA-256 dari JSON kanonik isi rapor (identitas, periode, baris nilai, kepribadian, kehadiran, catatan), dan masuk audit.
-- **Orang Tua/Wali:** hanya garis kosong untuk tanda tangan basah. **Cap sekolah** (`stempel_path`, diunggah Admin) ditempel otomatis menimpa sebagian area tanda tangan kepsek, hanya pada rapor yang sudah disahkan.
+- **Orang Tua/Wali:** hanya garis kosong untuk tanda tangan basah. **Cap sekolah** (`stempel_path`, diunggah Tata Usaha) ditempel otomatis menimpa sebagian area tanda tangan kepsek, hanya pada rapor resmi.
+- Tata Usaha mengelola **cap, logo, nama sekolah, alamat sekolah, dan kota tanda tangan** melalui menu **Cap dan Identitas Dokumen** dengan hak `pengaturan.kelola`. Unggahan PNG/JPG divalidasi menggunakan `SafeUploadFile`, dibatasi maksimal 2 MB dan 1600 × 1000 piksel, lalu dinormalisasi menjadi PNG transparan. Pratinjau memperlihatkan posisi cap tanpa mengirim isi cap ke browser.
+- Berkas cap disimpan di disk privat, tidak memiliki URL publik/endpoint unduh, dan hanya dibaca server saat merender PDF resmi. Penggantian cap mengirim notifikasi kepada Kepala Sekolah dan perubahan konfigurasi tercatat di audit.
+- Admin hanya memiliki `pengaturan.teknis.kelola` untuk pengaturan teknis aplikasi; Admin tidak dapat mengubah identitas dokumen, membaca path cap, atau membaca berkas cap. Kepala Sekolah, Wali, Guru, dan Siswa tidak dapat membuka menu pengelolaan identitas.
 - Tanda tangan yang sama dipakai untuk **jadwal** (`sp_sahkan_jadwal`, peran kepsek) dan **kartu pelajar** (opsional, kepsek).
 
 ### 6.3 Verifikasi keaslian
@@ -400,7 +404,7 @@ Tanda: **[ADA]** sudah ada, pakai ulang dan sesuaikan seperlunya; **[UBAH]** ada
 
 ### 7.1 Admin/Operator (`/admin`)
 - **Dashboard:** jumlah akun per role (aktif/nonaktif), login gagal dan akun terkunci 24 jam, permintaan reset sandi, status backup terakhir (tanggal, ukuran, sukses/gagal — baca dari file/metadata yang dihasilkan skrip backup), versi migrasi dan ukuran database.
-- **Fitur:** kelola akun staf dan penetapan multi-role **[UBAH]** (pindah dari Kepsek); matriks hak akses (lihat/ubah `role_hak_akses`) **[BARU]**; reset sandi staf dan siswa **[UBAH]**; pengaturan sistem + identitas sekolah + unggah logo dan cap **[UBAH]**; impor data guru/siswa (CSV/XLSX) **[BARU]**; lihat log login dan log audit **[ADA]**.
+- **Fitur:** kelola akun staf dan penetapan multi-role **[UBAH]** (pindah dari Kepsek); matriks hak akses (lihat/ubah `role_hak_akses`) **[BARU]**; reset sandi staf dan siswa **[UBAH]**; pengaturan teknis aplikasi **[UBAH]**; impor data guru/siswa (CSV/XLSX) **[BARU]**; lihat log login dan log audit **[ADA]**.
 - **Batasan:** tidak bisa melihat atau mengubah nilai/rapor.
 
 ### 7.2 Kepala Sekolah (`/kepsek`)
@@ -422,7 +426,7 @@ Tanda: **[ADA]** sudah ada, pakai ulang dan sesuaikan seperlunya; **[UBAH]** ada
 
 ### 7.6 Tata Usaha (`/tu`)
 - **Dashboard:** antrean verifikasi PPDB, pengajuan perubahan menunggu, dokumen belum lengkap, **antrean cetak kartu**, **rapor siap diajukan/dicetak/dirilis**, mutasi aktif, progres periode pembaruan data **[ADA, diperluas]**.
-- **Fitur:** verifikasi PPDB + pengesahan akun **[ADA]**; data induk dan dokumen siswa **[ADA]**; periode pembaruan data **[ADA]**; mutasi masuk/keluar **[ADA]**; reset sandi siswa **[ADA]**; **ajukan rapor ke Kepsek** (per kelas/banyak kelas) **[BARU]**; **cetak resmi rapor + rilis ke siswa** **[BARU]**; **cetak kartu pelajar** satuan/massal/cetak ulang **[BARU]**; ekspor laporan **[UBAH]**.
+- **Fitur:** verifikasi PPDB + pengesahan akun **[ADA]**; data induk dan dokumen siswa **[ADA]**; periode pembaruan data **[ADA]**; mutasi masuk/keluar **[ADA]**; reset sandi siswa **[ADA]**; **cap dan identitas dokumen** (logo, nama/alamat sekolah, kota tanda tangan) **[BARU]**; **ajukan rapor ke Kepsek** (per kelas/banyak kelas) **[BARU]**; **cetak resmi rapor + rilis ke siswa** **[BARU]**; **cetak kartu pelajar** satuan/massal/cetak ulang **[BARU]**; ekspor laporan **[UBAH]**.
 - **Batasan:** konfigurasi akademik dan jadwal dipindah ke PKS 1; tidak menginput nilai.
 
 ### 7.7 Wali Kelas (`/wali`)
@@ -487,16 +491,16 @@ Pertahankan username lama (`demo_siswa`, `demo_tu`, `demo_kepsek`, `demo_wali_ke
 | `demo_pks_sarpras` | pks_sarpras + guru_mapel | rumpun Seni Budaya |
 | `demo_tu` | tu | |
 | `demo_wali_kelas` | wali_kelas + guru_mapel | wali **XII.3**, rumpun Biologi |
-| `demo_wali_kelas_2` | wali_kelas + guru_mapel | wali **XII.7**, rumpun Kimia |
+| `demo_wali_kelas_2` | wali_kelas + guru_mapel | wali **X MIA 2**, rumpun Kimia |
 | `demo_guru_mapel` | guru_mapel | rumpun Bahasa Indonesia |
 | `demo_guru_fisika`, `demo_guru_inggris`, `demo_guru_mandarin`, `demo_guru_informatika`, `demo_guru_agama`, `demo_guru_pancasila` | guru_mapel | rumpun sesuai nama |
 | `demo_siswa` | siswa | NISN `9999999999` (yang sudah ada), anggota XII.3 |
-| `demo_siswa_rapor` | siswa | anggota XII.7, nilai replika contoh (Lampiran B) |
+| `demo_siswa_rapor` | siswa | anggota **X MIA 2**, data PPDB fiktif lengkap, dan rapor demo |
 
 Semua nama orang di data demo **fiktif**, kecuali Kepala Sekolah (**Drs. Kusno**) sesuai permintaan pengguna.
 
 ### 10.2 Data akademik demo (`DemoAkademikSeeder`, hanya local)
-Tahun ajaran 2026/2027, semester Ganjil aktif; 6 periode via `sp_buat_periode_standar`; rumpun/mapel/guru/penugasan/`kelas_mapel` lengkap; kelas **XII.3** (jadwal persis Lampiran A) dan **XII.7** (`kelas_mapel` = daftar mapel pada rapor contoh di Bagian 2.2, sehingga rapor bisa direplikasi); kelas X.1 kecil untuk uji tingkat/fase E. Periode urutan 1 `ditutup` dengan nilai lengkap dan rapor `demo_siswa_rapor` berstatus `dirilis`; periode urutan 2 `dibuka` dengan sebagian nilai terisi (agar fitur kelengkapan dan progres bisa dicoba); sisanya `belum_dibuka`. Sertakan beberapa sesi absensi (termasuk status T dan satu anomali) untuk satu minggu.
+Tahun ajaran 2026/2027, semester Ganjil aktif; 6 periode via `sp_buat_periode_standar`; rumpun/mapel/guru/penugasan/`kelas_mapel` lengkap; kelas **XII.3** (jadwal persis Lampiran A), **XII.7**, dan **X MIA 2** (wali `demo_wali_kelas_2` dan anggota `demo_siswa_rapor`); kelas X.1 kecil untuk uji tingkat/fase E. Daftar mapel rapor Lampiran B juga dipetakan ke X MIA 2 agar fixture rapor dapat dipakai setelah perubahan penempatan; nilai contoh tetap sama, tetapi snapshot kelas/fase mengikuti X MIA 2/Fase E. Periode urutan 1 `ditutup` dengan nilai lengkap dan rapor `demo_siswa_rapor` berstatus `dirilis`; periode urutan 2 `dibuka` dengan sebagian nilai terisi (agar fitur kelengkapan dan progres bisa dicoba); sisanya `belum_dibuka`. Sertakan beberapa sesi absensi (termasuk status T dan satu anomali) untuk satu minggu.
 
 ### 10.3 Data besar untuk bukti optimasi (`php artisan demo:seed-besar`, hanya local, **tidak** dijalankan di tes default)
 ±2.000 siswa, ±60 kelas, ±80 guru, absensi per jam satu semester (±3 juta baris `detail_absensi`), nilai tiga periode. Dipakai untuk `EXPLAIN (ANALYZE, BUFFERS)` sebelum/sesudah index (5.6). Dokumentasikan waktu seed dan ukuran tabel. Gunakan insert bertahap (chunk); jangan menonaktifkan trigger secara permanen.
@@ -609,7 +613,7 @@ Setelah **tiap fase** yang menyentuh DB: uji di `msbd_scratch_fresh` dan `msbd_s
 
 Total 40 jam/minggu. Wali Kelas XII.3 = `demo_wali_kelas`; tanggal pengesahan contoh: `13 Juli 2026`.
 
-## LAMPIRAN B — Kasus emas rapor (data **fiktif**, nilai meniru contoh asli; siswa `demo_siswa_rapor`, XII.7, Fase F, Semester 1, KKTP 75)
+## LAMPIRAN B — Kasus emas rapor (data **fiktif**, nilai meniru contoh asli; siswa `demo_siswa_rapor`, X MIA 2, Fase E, Semester 1, KKTP 75)
 
 | Kelompok | Mapel | Pengetahuan | Tugas | Deskripsi yang HARUS dihasilkan |
 |---|---|---|---|---|

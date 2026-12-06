@@ -19,29 +19,16 @@
         <div>
             <label class="label" for="{{ $kunci }}">{{ $label }}</label>
 
-            @if ($kunci === 'tahun_ajaran_aktif')
-                <select class="input" id="{{ $kunci }}" name="{{ $kunci }}" required>
-                    @foreach ($tahunAjaran as $t)
-                        <option
-                            value="{{ $t }}"
-                            @selected(old($kunci, $nilai) === $t)
-                        >
-                            {{ $t }}
-                        </option>
-                    @endforeach
-                </select>
-            @else
-                <input
-                    class="input"
-                    id="{{ $kunci }}"
-                    name="{{ $kunci }}"
-                    type="{{ in_array($kunci, ['max_login_gagal', 'durasi_kunci', 'ukuran_berkas_mb'], true) ? 'number' : 'text' }}"
-                    @if ($kunci === 'max_login_gagal') min="3" max="10" step="1" @endif
-                    @if ($kunci === 'durasi_kunci') min="1" max="1440" step="1" @endif
-                    @if ($kunci === 'ukuran_berkas_mb') min="1" max="20" step="1" @endif
-                    value="{{ old($kunci, $nilai) }}"
-                >
-            @endif
+            <input
+                class="input"
+                id="{{ $kunci }}"
+                name="{{ $kunci }}"
+                type="{{ in_array($kunci, ['max_login_gagal', 'durasi_kunci', 'ukuran_berkas_mb'], true) ? 'number' : 'text' }}"
+                @if ($kunci === 'max_login_gagal') min="3" max="10" step="1" @endif
+                @if ($kunci === 'durasi_kunci') min="1" max="1440" step="1" @endif
+                @if ($kunci === 'ukuran_berkas_mb') min="1" max="20" step="1" @endif
+                value="{{ old($kunci, $nilai) }}"
+            >
 
             <p class="text-[11px] text-mute mt-1">{{ $ket }}</p>
 

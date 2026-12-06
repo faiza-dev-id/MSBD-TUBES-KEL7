@@ -15,7 +15,7 @@ Matriks ini merekam permission yang diberikan pada database. Pembatasan route da
 | hak_akses | `hak_akses.kelola` | Mengelola hak akses |
 | impor | `impor.data_master` | Mengimpor data guru dan siswa |
 | log_login | `log_login.lihat` | Melihat log login |
-| pengaturan | `pengaturan.kelola` | Mengelola identitas sekolah dan pengaturan |
+| pengaturan | `pengaturan.teknis.kelola` | Mengelola pengaturan teknis aplikasi |
 | pengumuman | `pengumuman.lihat` | Melihat pengumuman |
 
 ## Guru mapel
@@ -122,6 +122,7 @@ Matriks ini merekam permission yang diberikan pada database. Pembatasan route da
 | pembaruan_data | `pembaruan_data.periode.kelola` | Mengelola periode pembaruan data |
 | pengajuan_perubahan | `pengajuan_perubahan.setujui` | Menyetujui pengajuan perubahan data |
 | pengumuman | `pengumuman.lihat` | Melihat pengumuman |
+| pengaturan | `pengaturan.kelola` | Mengelola cap, logo, dan identitas dokumen sekolah |
 | ppdb | `ppdb.statistik` | Melihat statistik PPDB |
 | ppdb | `ppdb.verifikasi` | Memverifikasi pendaftaran PPDB |
 | rapor | `rapor.ajukan` | Mengajukan rapor |

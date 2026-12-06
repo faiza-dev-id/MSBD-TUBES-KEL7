@@ -75,11 +75,12 @@ class DemoAkademikSeeder extends Seeder
             $kelas = [
                 'XII.3' => $this->ensureClass('XII.3', 'XII', (int) $tahun),
                 'XII.7' => $this->ensureClass('XII.7', 'XII', (int) $tahun),
+                'X MIA 2' => $this->ensureClass('X MIA 2', 'X', (int) $tahun),
                 'X.1' => $this->ensureClass('X.1', 'X', (int) $tahun),
             ];
             $demoStudents = $this->ensureDemoMemberships(
                 $kelas['XII.3'],
-                $kelas['XII.7'],
+                $kelas['X MIA 2'],
                 $semester,
                 $semesterRow->tanggal_mulai,
             );
@@ -107,6 +108,7 @@ class DemoAkademikSeeder extends Seeder
             foreach ([
                 'XII.3' => $mapelXii3,
                 'XII.7' => $mapelXii7,
+                'X MIA 2' => $mapelXii7,
                 'X.1' => $mapelX1,
             ] as $namaKelas => $kodeMapelKelas) {
                 foreach ($kodeMapelKelas as $kodeMapel) {
@@ -123,6 +125,7 @@ class DemoAkademikSeeder extends Seeder
             foreach ([
                 'XII.3' => $mapelXii3,
                 'XII.7' => $mapelXii7,
+                'X MIA 2' => $mapelXii7,
                 'X.1' => $mapelX1,
             ] as $namaKelas => $kodeMapelKelas) {
                 foreach ($kodeMapelKelas as $kodeMapel) {
@@ -155,7 +158,7 @@ class DemoAkademikSeeder extends Seeder
             }
 
             $this->ensureHomeroom($kelas['XII.3'], (int) $semester, $guru['demo_wali_kelas']);
-            $this->ensureHomeroom($kelas['XII.7'], (int) $semester, $guru['demo_wali_kelas_2']);
+            $this->ensureHomeroom($kelas['X MIA 2'], (int) $semester, $guru['demo_wali_kelas_2']);
             $this->seedTimetable($kelas['XII.3'], (int) $semester, $mapel);
             $this->seedAttendanceWeek(
                 $kelas['XII.3'],
@@ -169,7 +172,7 @@ class DemoAkademikSeeder extends Seeder
 
     private function ensureDemoMemberships(
         int $idKelasXii3,
-        int $idKelasXii7,
+        int $idKelasRapor,
         int $idSemester,
         string $tanggalMulai,
     ): array {
@@ -186,7 +189,7 @@ class DemoAkademikSeeder extends Seeder
 
         foreach ([
             'demo_siswa' => $idKelasXii3,
-            'demo_siswa_rapor' => $idKelasXii7,
+            'demo_siswa_rapor' => $idKelasRapor,
         ] as $username => $idKelas) {
             DB::table('keanggotaan_kelas')->updateOrInsert(
                 [
