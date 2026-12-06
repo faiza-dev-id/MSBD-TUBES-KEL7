@@ -104,6 +104,18 @@ it('seeds exactly the role-permission matrix from one authoritative map', functi
         ->and(DB::table('hak_akses')->count())->toBe(count($matrix));
 });
 
+it('uses only permission codes defined by the authoritative matrix in route middleware', function (): void {
+    $definedCodes = array_keys(PermissionSeeder::matrix());
+    $routeCodes = collect(Route::getRoutes())
+        ->flatMap(fn ($route) => collect($route->middleware())
+            ->filter(fn (string $middleware): bool => str_starts_with($middleware, 'permission:'))
+            ->map(fn (string $middleware): string => substr($middleware, 11)))
+        ->unique()
+        ->values();
+
+    expect($routeCodes->diff($definedCodes)->all())->toBeEmpty();
+});
+
 it('checks permissions for the active role instead of the legacy primary role', function (): void {
     $user = createRoleAuthorizationUser(['kepsek', 'guru_mapel'], 'multi-role-permission-test');
 
