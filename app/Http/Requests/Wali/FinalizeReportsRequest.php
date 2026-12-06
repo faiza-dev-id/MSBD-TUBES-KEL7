@@ -13,11 +13,21 @@ class FinalizeReportsRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['id_rapor' => ['required'], 'id_rapor.*' => ['integer', 'min:1']];
+        return [
+            'id_kelas' => ['required', 'integer', 'min:1'],
+            'id_periode' => ['required', 'integer', 'min:1'],
+        ];
     }
 
     public function messages(): array
     {
-        return ['id_rapor.required' => 'Pilih rapor yang akan dikunci.', 'id_rapor.*.integer' => 'ID rapor tidak valid.', 'id_rapor.*.min' => 'ID rapor tidak valid.'];
+        return [
+            'id_kelas.required' => 'Pilih kelas yang rapornya akan difinalisasi.',
+            'id_kelas.integer' => 'Kelas tidak valid.',
+            'id_kelas.min' => 'Kelas tidak valid.',
+            'id_periode.required' => 'Pilih periode rapor yang akan difinalisasi.',
+            'id_periode.integer' => 'Periode rapor tidak valid.',
+            'id_periode.min' => 'Periode rapor tidak valid.',
+        ];
     }
 }
