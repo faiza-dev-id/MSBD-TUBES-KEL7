@@ -33,6 +33,74 @@ it('grants the student role access to PPDB profile lookup columns', function () 
         ->toContain('GRANT SELECT (id_pekerjaan, nama_pekerjaan) ON TABLE public.pekerjaan TO role_siswa;');
 });
 
+it('grants every application role access to the active semester helper', function () {
+    $privileges = file_get_contents(base_path('database/sql/dcl/02_privileges.sql'));
+
+    expect($privileges)
+        ->toBeString()
+        ->and(preg_match(
+            '/GRANT EXECUTE ON FUNCTION public\.fn_semester_aktif\(\) TO\s+role_admin, role_kepsek, role_pks_kurikulum, role_pks_kesiswaan,\s+role_pks_sarpras, role_tu, role_wali_kelas, role_guru_mapel, role_siswa;/',
+            $privileges
+        ))->toBe(1);
+});
+
+it('grants every application role usage on the public schema', function () {
+    $privileges = file_get_contents(base_path('database/sql/dcl/02_privileges.sql'));
+
+    expect($privileges)
+        ->toBeString()
+        ->and(preg_match(
+            '/GRANT USAGE ON SCHEMA public TO\s+role_admin, role_kepsek, role_pks_kurikulum, role_pks_kesiswaan,\s+role_pks_sarpras, role_tu, role_wali_kelas, role_guru_mapel, role_siswa,\s+app_login, app_owner;/',
+            $privileges
+        ))->toBe(1);
+});
+
+it('grants every application role read access to shared role catalogs', function () {
+    $privileges = file_get_contents(base_path('database/sql/dcl/02_privileges.sql'));
+
+    expect($privileges)
+        ->toBeString()
+        ->toContain(
+            implode(chr(10), [
+                'GRANT SELECT ON TABLE public.role, public.pengguna_role TO',
+                '    app_login, role_admin, role_kepsek, role_pks_kurikulum, role_pks_kesiswaan,',
+                '    role_pks_sarpras, role_tu, role_wali_kelas, role_guru_mapel, role_siswa;',
+            ])
+        )
+        ->toContain(
+            implode(chr(10), [
+                'GRANT SELECT ON public.pengumuman, public.pengumuman_sasaran_role, public.pengumuman_sasaran_kelas',
+                '    TO role_admin, role_kepsek, role_pks_kurikulum, role_pks_kesiswaan,',
+                '       role_pks_sarpras, role_tu, role_wali_kelas, role_guru_mapel, role_siswa;',
+            ])
+        )
+        ->toContain('GRANT SELECT ON TABLE public.log_login TO role_admin, role_kepsek;')
+        ->toContain('GRANT SELECT, UPDATE ON public.kartu_pelajar TO role_tu, role_pks_kesiswaan;')
+        ->toContain('GRANT SELECT, UPDATE ON public.kartu_cetak_ulang TO role_pks_kesiswaan;')
+        ->toContain('GRANT SELECT, INSERT, UPDATE, DELETE ON public.ruang TO role_pks_sarpras;')
+        ->toContain(
+            implode(chr(10), [
+                'GRANT SELECT ON public.jadwal_pelajaran, public.kelas_mapel, public.penugasan_mengajar,',
+                '    public.slot_waktu, public.ruang, public.kalender_akademik',
+                '    TO role_kepsek, role_pks_kurikulum, role_pks_kesiswaan, role_pks_sarpras,',
+                '       role_tu, role_wali_kelas, role_guru_mapel, role_siswa;',
+            ])
+        )
+        ->toContain('GRANT SELECT (id_semester, id_tahun_ajaran, nama_semester, is_aktif, tanggal_mulai)')
+        ->toContain('ON public.semester TO role_pks_kurikulum;')
+        ->toContain('GRANT SELECT (id_tahun_ajaran, nama_tahun_ajaran, is_aktif, tanggal_mulai)')
+        ->toContain('ON public.tahun_ajaran TO role_pks_kurikulum;');
+});
+
+it('grants teachers only the homeroom assignment columns needed by the progress view', function () {
+    $privileges = file_get_contents(base_path('database/sql/dcl/02_privileges.sql'));
+
+    expect($privileges)
+        ->toBeString()
+        ->toContain('GRANT SELECT (id_kelas, id_semester, id_guru)')
+        ->toContain('ON TABLE public.penugasan_wali_kelas TO role_guru_mapel;');
+});
+
 it('grants the database roles the minimum privileges required by change requests and public PPDB locations', function () {
     $privileges = file_get_contents(base_path('database/sql/dcl/02_privileges.sql'));
 
