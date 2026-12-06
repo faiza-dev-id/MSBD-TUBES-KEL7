@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
 beforeEach(function (): void {
-    foreach (['role_hak_akses', 'hak_akses', 'pengguna_role', 'pengguna', 'role'] as $table) {
+    foreach (['rapor', 'keanggotaan_kelas', 'periode_penilaian', 'semester', 'kelas', 'tahun_ajaran', 'role_hak_akses', 'hak_akses', 'pengguna_role', 'pengguna', 'role'] as $table) {
         Schema::dropIfExists($table);
     }
 
@@ -160,6 +160,77 @@ it('rejects a principal approval with the wrong password and approves every clas
     expect($results)->toHaveCount(2)
         ->and($results[0]['success'])->toBeTrue()
         ->and($results[1]['success'])->toBeTrue();
+});
+
+it('lets the principal approve all classes awaiting approval for the selected period', function (): void {
+    Schema::create('keanggotaan_kelas', function (Blueprint $table): void {
+        $table->id('id_keanggotaan');
+        $table->unsignedBigInteger('id_kelas');
+        $table->unsignedBigInteger('id_semester');
+        $table->string('status');
+    });
+    Schema::create('rapor', function (Blueprint $table): void {
+        $table->id('id_rapor');
+        $table->unsignedBigInteger('id_keanggotaan');
+        $table->unsignedBigInteger('id_periode_penilaian');
+        $table->string('status');
+    });
+    Schema::create('periode_penilaian', function (Blueprint $table): void {
+        $table->id('id_periode_penilaian');
+        $table->unsignedBigInteger('id_semester');
+    });
+    Schema::create('semester', function (Blueprint $table): void {
+        $table->id('id_semester');
+        $table->unsignedBigInteger('id_tahun_ajaran');
+    });
+    Schema::create('kelas', function (Blueprint $table): void {
+        $table->id('id_kelas');
+        $table->unsignedBigInteger('id_tahun_ajaran');
+        $table->string('nama_kelas');
+    });
+    Schema::create('tahun_ajaran', function (Blueprint $table): void {
+        $table->id('id_tahun_ajaran');
+        $table->string('nama_tahun_ajaran');
+    });
+
+    DB::table('keanggotaan_kelas')->insert([
+        ['id_keanggotaan' => 101, 'id_kelas' => 5, 'id_semester' => 3, 'status' => 'aktif'],
+        ['id_keanggotaan' => 102, 'id_kelas' => 6, 'id_semester' => 3, 'status' => 'aktif'],
+        ['id_keanggotaan' => 103, 'id_kelas' => 7, 'id_semester' => 3, 'status' => 'aktif'],
+    ]);
+    DB::table('rapor')->insert([
+        ['id_rapor' => 201, 'id_keanggotaan' => 101, 'id_periode_penilaian' => 7, 'status' => 'diajukan'],
+        ['id_rapor' => 202, 'id_keanggotaan' => 102, 'id_periode_penilaian' => 7, 'status' => 'diajukan'],
+        ['id_rapor' => 203, 'id_keanggotaan' => 103, 'id_periode_penilaian' => 7, 'status' => 'final'],
+    ]);
+    DB::table('periode_penilaian')->insert(['id_periode_penilaian' => 7, 'id_semester' => 3]);
+    DB::table('semester')->insert(['id_semester' => 3, 'id_tahun_ajaran' => 1]);
+    DB::table('kelas')->insert([
+        ['id_kelas' => 5, 'id_tahun_ajaran' => 1, 'nama_kelas' => 'X IPA 1'],
+        ['id_kelas' => 6, 'id_tahun_ajaran' => 1, 'nama_kelas' => 'X IPA 2'],
+        ['id_kelas' => 7, 'id_tahun_ajaran' => 1, 'nama_kelas' => 'X IPA 3'],
+    ]);
+    DB::table('tahun_ajaran')->insert(['id_tahun_ajaran' => 1, 'nama_tahun_ajaran' => '2026/2027']);
+
+    $kepsek = createRaporLifecycleUser('kepsek', 'kepsek-sahkan-semua', 'Sandi-Benar-123');
+    $service = $this->mock(RaporLifecycleService::class);
+    $service->shouldReceive('approve')
+        ->twice()
+        ->withArgs(fn (int $kelas, int $periode, int $pengguna): bool => in_array($kelas, [5, 6], true)
+            && $periode === 7
+            && $pengguna === (int) $kepsek->id_pengguna)
+        ->andReturn(1);
+
+    $response = $this->from(route('kepsek.rapor.alur'))
+        ->withSession(raporWorkflowSession($kepsek, 'kepsek'))
+        ->post(route('kepsek.rapor.sahkan'), [
+            'id_periode' => 7,
+            'sahkan_semua' => 1,
+            'password' => 'Sandi-Benar-123',
+        ]);
+
+    $response->assertRedirect(route('kepsek.rapor.alur', ['id_periode' => 7]));
+    expect(session('approval_results'))->toHaveCount(2);
 });
 
 it('keeps students out of the lifecycle actions and out of the principal workflow page', function (): void {

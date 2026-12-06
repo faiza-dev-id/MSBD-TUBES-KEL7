@@ -8,6 +8,7 @@ use App\Services\RaporPdfService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -72,6 +73,7 @@ class RaporLifecycleController extends Controller
         }
 
         $reports = collect();
+        $approvalClasses = collect();
         $completeStudents = 0;
         $subjectCount = 0;
         $teachersPending = collect();
@@ -163,11 +165,16 @@ class RaporLifecycleController extends Controller
             }
         }
 
+        if ($role === 'kepsek' && $selectedPeriod) {
+            $approvalClasses = $this->kelasDenganRaporDiajukan($periodId);
+        }
+
         return view('rapor.workflow', [
             'role' => $role,
             'classes' => $classes,
             'periods' => $periods,
             'reports' => $reports,
+            'approvalClasses' => $approvalClasses,
             'completeStudents' => $completeStudents,
             'subjectCount' => $subjectCount,
             'teachersPending' => $teachersPending,
@@ -242,12 +249,18 @@ class RaporLifecycleController extends Controller
 
     public function approve(Request $request, RaporLifecycleService $service)
     {
-        $data = $request->validate([
+        $rules = [
             'id_periode' => ['required', 'integer', 'min:1'],
-            'id_kelas' => ['required', 'array', 'min:1'],
-            'id_kelas.*' => ['required', 'integer', 'min:1', 'distinct'],
             'password' => ['required', 'string', 'max:255'],
-        ]);
+            'sahkan_semua' => ['sometimes', 'boolean'],
+        ];
+
+        if (! $request->boolean('sahkan_semua')) {
+            $rules['id_kelas'] = ['required', 'array', 'min:1'];
+            $rules['id_kelas.*'] = ['required', 'integer', 'min:1', 'distinct'];
+        }
+
+        $data = $request->validate($rules);
 
         $user = Pengguna::query()->where('id_pengguna', (int) session('id_pengguna'))->first();
         if (! $user || ! Hash::check($data['password'], (string) $user->password_hash)) {
@@ -256,8 +269,18 @@ class RaporLifecycleController extends Controller
             ]);
         }
 
+        $classIds = $request->boolean('sahkan_semua')
+            ? $this->kelasDenganRaporDiajukan((int) $data['id_periode'])->pluck('id_kelas')->all()
+            : $data['id_kelas'];
+
+        if ($classIds === []) {
+            return $this->backToWorkflow($request)->withErrors([
+                'rapor' => 'Tidak ada kelas dengan rapor yang menunggu pengesahan pada periode ini.',
+            ]);
+        }
+
         $results = [];
-        foreach ($data['id_kelas'] as $classId) {
+        foreach ($classIds as $classId) {
             try {
                 $count = $service->approve(
                     (int) $classId,
@@ -468,6 +491,31 @@ class RaporLifecycleController extends Controller
         }
 
         return $missingByStudent;
+    }
+
+    private function kelasDenganRaporDiajukan(int $periodId): Collection
+    {
+        return DB::table('rapor as r')
+            ->join('periode_penilaian as pp', 'pp.id_periode_penilaian', '=', 'r.id_periode_penilaian')
+            ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
+            ->join('keanggotaan_kelas as kk', function ($join): void {
+                $join->on('kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+                    ->on('kk.id_semester', '=', 'pp.id_semester');
+            })
+            ->join('kelas as k', 'k.id_kelas', '=', 'kk.id_kelas')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+            ->whereColumn('k.id_tahun_ajaran', 'sm.id_tahun_ajaran')
+            ->where('r.id_periode_penilaian', $periodId)
+            ->where('r.status', 'diajukan')
+            ->select([
+                'k.id_kelas',
+                'k.nama_kelas',
+                'ta.nama_tahun_ajaran',
+            ])
+            ->selectRaw('COUNT(DISTINCT r.id_rapor) AS jumlah_rapor')
+            ->groupBy('k.id_kelas', 'k.nama_kelas', 'ta.nama_tahun_ajaran')
+            ->orderBy('k.nama_kelas')
+            ->get();
     }
 
     private function draftHasNewAssessmentData(int $classId, int $periodId, $reports): bool

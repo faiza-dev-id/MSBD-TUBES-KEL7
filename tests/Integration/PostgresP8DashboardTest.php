@@ -92,6 +92,7 @@ class PostgresP8DashboardTest extends TestCase
             ['demo_admin', 'admin', 'admin.audit'],
             ['demo_admin', 'admin', 'pengumuman.index'],
             ['demo_kepsek', 'kepsek', 'kepsek.rapor.alur'],
+            ['demo_kepsek', 'kepsek', 'kepsek.tanda-tangan.index'],
             ['demo_kepsek', 'kepsek', 'kepsek.mutasi'],
             ['demo_kepsek', 'kepsek', 'legger.index'],
             ['demo_kepsek', 'kepsek', 'admin.log'],
@@ -170,6 +171,9 @@ class PostgresP8DashboardTest extends TestCase
             if ($username === 'demo_pks_sarpras' && $route === 'pengumuman.index') {
                 $response->assertSeeText('Sasaran kelas');
             }
+            if ($username === 'demo_kepsek' && $route === 'kepsek.tanda-tangan.index') {
+                $response->assertSeeText('Tanda Tangan Saya');
+            }
         }
 
         $principal = DB::connection('pgsql_p8_test')
@@ -210,8 +214,27 @@ class PostgresP8DashboardTest extends TestCase
             'id_kelas' => $activeClass->id_kelas,
             'id_periode' => $activePeriod->id_periode_penilaian,
         ]));
+        $pendingApprovalClassCount = DB::connection('pgsql_owner')
+            ->table('rapor as r')
+            ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+            ->join('periode_penilaian as pp', 'pp.id_periode_penilaian', '=', 'r.id_periode_penilaian')
+            ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
+            ->whereColumn('kk.id_semester', 'pp.id_semester')
+            ->join('kelas as k', 'k.id_kelas', '=', 'kk.id_kelas')
+            ->whereColumn('k.id_tahun_ajaran', 'sm.id_tahun_ajaran')
+            ->where('r.id_periode_penilaian', $activePeriod->id_periode_penilaian)
+            ->where('r.status', 'diajukan')
+            ->distinct()
+            ->count('kk.id_kelas');
         $principalWorkflow->assertOk()
+            ->assertSeeText('Rapor menunggu pengesahan')
+            ->assertSeeText("{$pendingApprovalClassCount} kelas menunggu")
             ->assertSeeText('X MIA 1 — '.$activeYear->nama_tahun_ajaran);
+        if ($pendingApprovalClassCount === 0) {
+            $principalWorkflow->assertSeeText('Tidak ada kelas yang menunggu pengesahan untuk periode ini.');
+        } else {
+            $principalWorkflow->assertSeeText('Sahkan semua kelas diajukan');
+        }
 
         $otherYearClass = DB::connection('pgsql_owner')
             ->table('kelas as k')

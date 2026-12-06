@@ -13,7 +13,6 @@
     $actionRoutes = [
         'wali_kelas' => ['generate' => 'wali.rapor.generate', 'finalize' => 'wali.rapor.finalisasi'],
         'tu' => ['submit' => 'tu.rapor.ajukan', 'release' => 'tu.rapor.rilis'],
-        'kepsek' => ['approve' => 'kepsek.rapor.sahkan'],
         'pks_kurikulum' => ['reopen' => 'akademik.rapor.buka-kembali'],
     ];
     $statusLabels = [
@@ -53,8 +52,8 @@
     <h2 class="sec-title">Pilih kelas dan periode</h2>
     <form method="GET" action="{{ route($routePrefix) }}" class="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
         <div>
-            <label class="label" for="id_kelas">Kelas</label>
-            <select class="input" id="id_kelas" name="id_kelas" required>
+            <label class="label" for="id_kelas">Kelas{{ $role === 'kepsek' ? ' (opsional)' : '' }}</label>
+            <select class="input" id="id_kelas" name="id_kelas" @required($role !== 'kepsek')>
                 <option value="">Pilih kelas</option>
                 @foreach ($classes as $class)
                     <option value="{{ $class->id_kelas }}" @selected($selectedClass === (int) $class->id_kelas)>
@@ -79,6 +78,70 @@
         </div>
     </form>
 </section>
+
+@if ($role === 'kepsek' && $selectedPeriod)
+    <section class="card mt-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h2 class="sec-title">Rapor menunggu pengesahan</h2>
+                <p class="text-sm text-mute">Daftar ini hanya berisi kelas dengan rapor berstatus diajukan pada periode terpilih.</p>
+            </div>
+            <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
+                {{ $approvalClasses->count() }} kelas menunggu
+            </span>
+        </div>
+
+        @if ($approvalClasses->isEmpty())
+            <p class="mt-3 rounded-lg border border-line bg-canvas p-3 text-sm text-mute">
+                Tidak ada kelas yang menunggu pengesahan untuk periode ini.
+            </p>
+        @else
+            <form method="POST" action="{{ route('kepsek.rapor.sahkan') }}" class="mt-4" data-pengesahan-kepsek data-validasi data-konfirmasi="Kata sandi akan diverifikasi satu kali. Setiap kelas diajukan akan diproses dalam transaksi terpisah.">
+                @csrf
+                <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div class="min-w-60 flex-1">
+                        <label class="label" for="cari-kelas-pengesahan">Cari kelas</label>
+                        <input class="input" id="cari-kelas-pengesahan" type="search" placeholder="Ketik nama kelas..." data-cari-kelas>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button class="btn btn-ghost" type="button" data-pilih-semua>Pilih semua kelas</button>
+                        <button class="btn btn-ghost" type="button" data-batal-pilih>Batalkan pilihan</button>
+                    </div>
+                </div>
+
+                <p class="mt-2 text-xs text-mute" data-jumlah-pilihan aria-live="polite">
+                    0 kelas dipilih · {{ $approvalClasses->count() }} ditampilkan
+                </p>
+
+                <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-daftar-kelas>
+                    @foreach ($approvalClasses as $class)
+                        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-canvas p-3 text-sm" data-kelas-item>
+                            <input class="mt-1" type="checkbox" name="id_kelas[]" value="{{ $class->id_kelas }}" data-kelas-checkbox>
+                            <span class="min-w-0">
+                                <span class="block font-semibold">{{ $class->nama_kelas }}</span>
+                                <span class="mt-1 block text-xs text-mute">{{ $class->nama_tahun_ajaran }} · {{ $class->jumlah_rapor }} rapor</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+
+                <div class="mt-4 flex flex-wrap items-end gap-3">
+                    <div>
+                        <label class="label" for="password-pengesahan">Konfirmasi kata sandi</label>
+                        <input class="input" id="password-pengesahan" name="password" type="password" autocomplete="current-password" required>
+                        @error('password') <p class="err mt-1 text-sm" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button class="btn btn-ghost">Sahkan kelas terpilih</button>
+                        <button class="btn btn-flame" name="sahkan_semua" value="1">Sahkan semua kelas diajukan</button>
+                    </div>
+                </div>
+            </form>
+        @endif
+    </section>
+@endif
 
 @if ($selectedClass && $selectedPeriod)
     <section class="card mt-4">
@@ -168,31 +231,6 @@
             @endif
         @endif
 
-        @if ($role === 'kepsek')
-            <form method="POST" action="{{ route($actionRoutes[$role]['approve']) }}" class="mt-4 rounded-xl border border-line p-4" data-validasi data-konfirmasi="Kata sandi akan diverifikasi satu kali. Setiap kelas diproses dalam transaksi terpisah.">
-                @csrf
-                <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
-                <h3 class="font-semibold">Pengesahan beberapa kelas</h3>
-                <p class="mt-1 text-sm text-mute">Pilih kelas yang diajukan. Kegagalan pada satu kelas tidak membatalkan kelas lain.</p>
-                <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($classes as $class)
-                        <label class="flex items-center gap-2 rounded-lg bg-canvas p-3 text-sm">
-                            <input type="checkbox" name="id_kelas[]" value="{{ $class->id_kelas }}">
-                            {{ $class->nama_kelas }}
-                        </label>
-                    @endforeach
-                </div>
-                <div class="mt-4 flex flex-wrap items-end gap-3">
-                    <div>
-                        <label class="label" for="password-pengesahan">Konfirmasi kata sandi</label>
-                        <input class="input" id="password-pengesahan" name="password" type="password" autocomplete="current-password" required>
-                        @error('password') <p class="err mt-1 text-sm" role="alert">{{ $message }}</p> @enderror
-                    </div>
-                    <button class="btn btn-flame">Sahkan kelas terpilih</button>
-                </div>
-            </form>
-        @endif
-
         <div class="mt-5 overflow-x-auto">
             <table class="w-full min-w-[34rem] text-left text-sm">
                 <thead>
@@ -267,3 +305,43 @@
     </section>
 @endif
 @endsection
+
+    @push('scripts')
+        <script>
+            (() => {
+                const form = document.querySelector('[data-pengesahan-kepsek]');
+                if (!form) return;
+
+                const items = Array.from(form.querySelectorAll('[data-kelas-item]'));
+                const search = form.querySelector('[data-cari-kelas]');
+                const count = form.querySelector('[data-jumlah-pilihan]');
+                const checkboxes = items.map((item) => item.querySelector('[data-kelas-checkbox]'));
+
+                const update = () => {
+                    const term = search.value.trim().toLocaleLowerCase('id');
+                    let visible = 0;
+                    let selected = 0;
+
+                    items.forEach((item, index) => {
+                        const matches = item.textContent.toLocaleLowerCase('id').includes(term);
+                        item.hidden = !matches;
+                        if (matches) visible += 1;
+                        if (checkboxes[index].checked) selected += 1;
+                    });
+
+                    count.textContent = `${selected} kelas dipilih · ${visible} ditampilkan`;
+                };
+
+                search.addEventListener('input', update);
+                form.querySelector('[data-pilih-semua]').addEventListener('click', () => {
+                    checkboxes.forEach((checkbox) => { checkbox.checked = true; });
+                    update();
+                });
+                form.querySelector('[data-batal-pilih]').addEventListener('click', () => {
+                    checkboxes.forEach((checkbox) => { checkbox.checked = false; });
+                    update();
+                });
+                checkboxes.forEach((checkbox) => checkbox.addEventListener('change', update));
+            })();
+        </script>
+    @endpush
