@@ -1,0 +1,353 @@
+﻿COMMAND=rg -n on key routine names; complex SQL patterns; PL/pgSQL and locking patterns; test declarations
+SCOPE=app, routes, database/migrations, database/sql, tests; no source changes
+
+[routine call/definition references]
+database\sql\draft_sp_setujui_pengajuan_v2.sql:2:-- Tujuan: memperluas public.sp_setujui_pengajuan agar dapat menerapkan perubahan
+database\sql\draft_sp_setujui_pengajuan_v2.sql:12:CREATE OR REPLACE PROCEDURE public.sp_setujui_pengajuan(
+database\sql\sp_setujui_pengajuan_30_final.sql:3:-- Signature/nama tetap. Backup rollback: rollback_sp_setujui_pengajuan_before30.sql
+database\sql\sp_setujui_pengajuan_30_final.sql:4:CREATE OR REPLACE PROCEDURE public.sp_setujui_pengajuan(
+database\sql\rollback_sp_setujui_pengajuan_before30.sql:1:CREATE OR REPLACE PROCEDURE public.sp_setujui_pengajuan(IN p_id_pengajuan bigint, IN p_id_pemeriksa bigint, IN p_catatan text DEFAULT NULL::text)
+database\sql\dcl\02_privileges.sql:62:REVOKE ALL ON PROCEDURE public.sp_setujui_pengajuan(bigint,bigint,text) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
+database\sql\dcl\02_privileges.sql:65:REVOKE ALL ON PROCEDURE public.sp_finalisasi_rapor(bigint,character varying) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
+database\sql\dcl\02_privileges.sql:72:ALTER PROCEDURE public.sp_setujui_pengajuan(bigint,bigint,text) OWNER TO app_owner;
+database\sql\dcl\02_privileges.sql:73:GRANT EXECUTE ON PROCEDURE public.sp_setujui_pengajuan(bigint,bigint,text) TO role_wali_kelas;
+database\sql\dcl\02_privileges.sql:413:GRANT EXECUTE ON FUNCTION public.sp_simpan_detail_absensi(bigint, bigint, character varying, time, text)
+database\sql\dcl\02_privileges.sql:491:GRANT EXECUTE ON PROCEDURE public.sp_buat_periode_standar(bigint) TO role_pks_kurikulum;
+database\sql\dcl\02_privileges.sql:507:GRANT EXECUTE ON FUNCTION public.sp_terapkan_koreksi_nilai(bigint, bigint) TO role_pks_kurikulum;
+database\sql\dcl\02_privileges.sql:538:GRANT EXECUTE ON PROCEDURE public.sp_terapkan_impor(bigint, boolean)
+database\sql\dcl\02_privileges.sql:543:GRANT EXECUTE ON FUNCTION public.fn_deskripsi_capaian(numeric, numeric)
+database\sql\dcl\02_privileges.sql:546:REVOKE ALL ON FUNCTION public.fn_deskripsi_capaian(numeric, numeric) FROM PUBLIC;
+database\sql\dcl\02_privileges.sql:547:REVOKE ALL ON PROCEDURE public.sp_buat_periode_standar(bigint) FROM PUBLIC;
+database\sql\dcl\02_privileges.sql:553:REVOKE ALL ON FUNCTION public.sp_terapkan_koreksi_nilai(bigint, bigint) FROM PUBLIC;
+database\sql\dcl\02_privileges.sql:555:REVOKE ALL ON PROCEDURE public.sp_terapkan_impor(bigint, boolean) FROM PUBLIC;
+database\sql\dcl\02_privileges.sql:616:GRANT EXECUTE ON FUNCTION public.fn_cek_kelengkapan_rapor(bigint, bigint)
+database\sql\dcl\02_privileges.sql:622:GRANT EXECUTE ON PROCEDURE public.sp_generate_rapor(bigint, bigint)
+database\sql\dcl\02_privileges.sql:624:GRANT EXECUTE ON PROCEDURE public.sp_finalisasi_rapor(bigint, bigint, bigint) TO role_wali_kelas;
+database\sql\dcl\02_privileges.sql:625:GRANT EXECUTE ON PROCEDURE public.sp_ajukan_rapor(bigint, bigint, bigint) TO role_tu;
+database\sql\dcl\02_privileges.sql:626:GRANT EXECUTE ON PROCEDURE public.sp_sahkan_rapor(bigint, bigint, bigint) TO role_kepsek;
+database\sql\dcl\02_privileges.sql:627:GRANT EXECUTE ON PROCEDURE public.sp_rilis_rapor(bigint, bigint, bigint) TO role_tu;
+database\sql\dcl\02_privileges.sql:630:GRANT EXECUTE ON PROCEDURE public.sp_buka_kembali_rapor(bigint, bigint, text, bigint)
+database\sql\dcl\02_privileges.sql:633:REVOKE ALL ON FUNCTION public.fn_verifikasi_rapor(character varying) FROM PUBLIC;
+database\sql\dcl\02_privileges.sql:634:GRANT EXECUTE ON FUNCTION public.fn_verifikasi_rapor(character varying) TO PUBLIC;
+database\sql\sp_setujui_pengajuan_after30.sql:1:CREATE OR REPLACE PROCEDURE public.sp_setujui_pengajuan(IN p_id_pengajuan bigint, IN p_id_pemeriksa bigint, IN p_catatan text DEFAULT NULL::text)
+database\sql\schema_backup.sql:92:-- Name: sp_setujui_pengajuan(bigint, bigint, text); Type: PROCEDURE; Schema: public; Owner: -
+database\sql\schema_backup.sql:95:CREATE PROCEDURE public.sp_setujui_pengajuan(IN p_id_pengajuan bigint, IN p_id_pemeriksa bigint, IN p_catatan text DEFAULT NULL::text)
+tests\Integration\PostgresP6ReportLifecycleTest.php:86:                'SELECT public.fn_verifikasi_rapor(?) AS status',
+tests\Integration\PostgresP6ReportLifecycleTest.php:93:                'SELECT public.fn_verifikasi_rapor(?) AS status',
+tests\Integration\PostgresP7FeatureTest.php:72:            $connection->statement('CALL public.sp_terbitkan_kartu(?, ?)', [
+tests\Integration\PostgresAssessmentImportTest.php:102:            $connection->statement('CALL public.sp_terapkan_impor(?, false)', [$batchId]);
+tests\Integration\PostgresAssessmentImportTest.php:133:            $connection->statement('CALL public.sp_terapkan_impor(?, false)', [$updateBatchId]);
+tests\Integration\PostgresAssessmentImportTest.php:176:            $connection->statement('CALL public.sp_terapkan_impor(?, false)', [$studentBatchId]);
+tests\Integration\PostgresAssessmentImportTest.php:213:            $connection->statement('CALL public.sp_terapkan_impor(?, false)', [$studentUpdateBatchId]);
+tests\Integration\PostgresAssessmentImportTest.php:244:                $connection->statement('CALL public.sp_terapkan_impor(?, false)', [$forbiddenBatchId]);
+database\sql\sp_setujui_pengajuan_before_apply_now.sql:1:CREATE OR REPLACE PROCEDURE public.sp_setujui_pengajuan(IN p_id_pengajuan bigint, IN p_id_pemeriksa bigint, IN p_catatan text DEFAULT NULL::text)
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:26:CREATE OR REPLACE PROCEDURE public.sp_setujui_pengajuan(
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:192:        DB::unprepared('DROP PROCEDURE IF EXISTS public.sp_setujui_pengajuan(bigint, bigint, text)');
+database\sql\demo\rollback_impor.sql:8:CALL public.sp_terapkan_impor(:id_batch);
+database\sql\demo\konkurensi_pengesahan_rapor.sql:9:CALL public.sp_sahkan_rapor(:id_kelas, :id_periode, :kepsek_pengguna_id);
+database\sql\demo\konkurensi_penerbitan_kartu.sql:8:CALL public.sp_terbitkan_kartu(:id_siswa, :tu_pengguna_id);
+database\sql\demo\benchmark_p9.sql:40:FROM public.fn_rekap_kehadiran(:siswa_id, :'dari'::date, :'sampai'::date);
+database\sql\demo\konkurensi_finalisasi_vs_input.sql:20:CALL public.sp_finalisasi_rapor(:id_kelas, :id_periode, :wali_pengguna_id);
+tests\Feature\Nomor3PengajuanPerubahanDataSiswaTest.php:1402:                'CREATE OR REPLACE PROCEDURE public.sp_setujui_pengajuan',
+tests\Feature\Nomor3PengajuanPerubahanDataSiswaTest.php:1403:                'CREATE OR REPLACE PROCEDURE '.$schema.'.sp_setujui_pengajuan',
+app\Console\Commands\SeedLargeDemoDataset.php:456:                $connection->statement('CALL public.sp_generate_rapor(?, ?)', [$classId, $periodId]);
+database\migrations\2026_11_24_180000_grant_report_workflow_privileges.php:24:            GRANT EXECUTE ON PROCEDURE public.sp_finalisasi_rapor(bigint, character varying)
+database\migrations\2026_11_24_180000_grant_report_workflow_privileges.php:45:            REVOKE EXECUTE ON PROCEDURE public.sp_finalisasi_rapor(bigint, character varying)
+app\Services\AbsensiService.php:43:                 FROM public.fn_rekap_kehadiran(?, ?::date, ?::date)',
+app\Http\Controllers\AbsensiCorrectionController.php:57:                'SELECT public.sp_koreksi_absensi(?, ?, ?::time, ?)',
+app\Http\Controllers\AbsensiCorrectionController.php:74:                'SELECT public.sp_simpan_detail_absensi(?, ?, ?, ?::time, ?)',
+app\Http\Controllers\KartuPelajarController.php:75:                DB::statement('CALL public.sp_terbitkan_kartu(?, ?)', [
+app\Services\PengajuanPerubahanService.php:131:                DB::statement('CALL sp_setujui_pengajuan(?, ?, ?)', [$id, $petugas, $catatan]);
+app\Services\RaporLifecycleService.php:20:            DB::statement('CALL public.sp_generate_rapor(?, ?)', [$idKelas, $idPeriode]);
+app\Services\RaporLifecycleService.php:66:                    'CALL public.sp_finalisasi_rapor(?, ?, ?)',
+app\Services\RaporLifecycleService.php:90:                'CALL public.sp_ajukan_rapor(?, ?, ?)',
+app\Services\RaporLifecycleService.php:148:                    'CALL public.sp_sahkan_rapor(?, ?, ?)',
+app\Services\RaporLifecycleService.php:164:                'CALL public.sp_rilis_rapor(?, ?, ?)',
+app\Services\RaporLifecycleService.php:174:                'CALL public.sp_buka_kembali_rapor(?, ?, ?, ?)',
+app\Services\RaporLifecycleService.php:199:        $result = DB::selectOne('SELECT public.fn_verifikasi_rapor(?) AS status', [$kode]);
+app\Http\Controllers\AssessmentImportController.php:132:        DB::statement('CALL public.sp_terapkan_impor(?, ?)', [
+app\Http\Controllers\Guru\AbsensiController.php:300:                    'SELECT public.sp_simpan_detail_absensi(?, ?, ?, ?::time, ?)',
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:365:            CREATE OR REPLACE FUNCTION public.sp_sinkron_role_penugasan()
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:418:                FOR EACH ROW EXECUTE FUNCTION public.sp_sinkron_role_penugasan();
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:423:                FOR EACH ROW EXECUTE FUNCTION public.sp_sinkron_role_penugasan();
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:428:                FOR EACH ROW EXECUTE FUNCTION public.sp_sinkron_role_penugasan();
+app\Http\Controllers\Guru\GradeImportController.php:75:        DB::statement('CALL public.sp_terapkan_impor(?, ?)', [
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:405:            CREATE OR REPLACE FUNCTION public.fn_rekap_kehadiran(
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:734:            CROSS JOIN LATERAL public.fn_rekap_kehadiran(
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:772:            CROSS JOIN LATERAL public.fn_rekap_kehadiran(d.id_siswa, d.tanggal, d.tanggal) AS r
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:780:            CREATE OR REPLACE FUNCTION public.sp_koreksi_absensi(
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:821:            CREATE OR REPLACE FUNCTION public.sp_simpan_detail_absensi(
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:877:            REVOKE ALL ON FUNCTION public.sp_koreksi_absensi(bigint, character varying, time, text) FROM PUBLIC;
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:878:            REVOKE ALL ON FUNCTION public.sp_simpan_detail_absensi(bigint, bigint, character varying, time, text) FROM PUBLIC;
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:879:            REVOKE ALL ON FUNCTION public.fn_rekap_kehadiran(bigint, date, date) FROM PUBLIC;
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:886:            GRANT EXECUTE ON FUNCTION public.sp_koreksi_absensi(bigint, character varying, time, text) TO role_pks_kesiswaan;
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:887:            GRANT EXECUTE ON FUNCTION public.sp_simpan_detail_absensi(bigint, bigint, character varying, time, text)
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:889:            GRANT EXECUTE ON FUNCTION public.fn_rekap_kehadiran(bigint, date, date)
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:938:            ALTER FUNCTION public.fn_rekap_kehadiran(bigint, date, date) OWNER TO app_owner;
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:940:            ALTER FUNCTION public.sp_koreksi_absensi(bigint, character varying, time, text) OWNER TO app_owner;
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:941:            ALTER FUNCTION public.sp_simpan_detail_absensi(bigint, bigint, character varying, time, text) OWNER TO app_owner;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:226:            CREATE OR REPLACE FUNCTION public.fn_deskripsi_capaian(p_nilai_pengetahuan numeric, p_nilai_tugas numeric)
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:243:            CREATE OR REPLACE PROCEDURE public.sp_buat_periode_standar(p_id_semester bigint)
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:609:            CREATE OR REPLACE FUNCTION public.sp_terapkan_koreksi_nilai(
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:1050:            GRANT EXECUTE ON PROCEDURE public.sp_buat_periode_standar(bigint) TO role_pks_kurikulum;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:1065:            GRANT EXECUTE ON FUNCTION public.sp_terapkan_koreksi_nilai(bigint,bigint) TO role_pks_kurikulum;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:1091:            GRANT EXECUTE ON FUNCTION public.fn_deskripsi_capaian(numeric,numeric)
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:1115:            REVOKE ALL ON FUNCTION public.fn_deskripsi_capaian(numeric,numeric) FROM PUBLIC;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:1116:            REVOKE ALL ON PROCEDURE public.sp_buat_periode_standar(bigint) FROM PUBLIC;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:1122:            REVOKE ALL ON FUNCTION public.sp_terapkan_koreksi_nilai(bigint,bigint) FROM PUBLIC;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:1125:            ALTER FUNCTION public.fn_deskripsi_capaian(numeric,numeric) OWNER TO app_owner;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:1126:            ALTER PROCEDURE public.sp_buat_periode_standar(bigint) OWNER TO app_owner;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:1132:            ALTER FUNCTION public.sp_terapkan_koreksi_nilai(bigint,bigint) OWNER TO app_owner;
+database\migrations\2026_12_06_000001_add_assessment_import_apply_procedure.php:15:            CREATE OR REPLACE PROCEDURE public.sp_terapkan_impor(
+database\migrations\2026_12_06_000001_add_assessment_import_apply_procedure.php:143:            REVOKE ALL ON PROCEDURE public.sp_terapkan_impor(bigint, boolean) FROM PUBLIC;
+database\migrations\2026_12_06_000001_add_assessment_import_apply_procedure.php:144:            GRANT EXECUTE ON PROCEDURE public.sp_terapkan_impor(bigint, boolean)
+database\migrations\2026_12_06_000001_add_assessment_import_apply_procedure.php:146:            ALTER PROCEDURE public.sp_terapkan_impor(bigint, boolean) OWNER TO app_owner;
+database\migrations\2026_12_07_000001_extend_assessment_import_types.php:15:            CREATE OR REPLACE PROCEDURE public.sp_terapkan_impor(
+database\migrations\2026_12_07_000001_extend_assessment_import_types.php:212:            REVOKE ALL ON PROCEDURE public.sp_terapkan_impor(bigint, boolean) FROM PUBLIC;
+database\migrations\2026_12_07_000001_extend_assessment_import_types.php:213:            GRANT EXECUTE ON PROCEDURE public.sp_terapkan_impor(bigint, boolean)
+database\migrations\2026_12_07_000001_extend_assessment_import_types.php:215:            ALTER PROCEDURE public.sp_terapkan_impor(bigint, boolean) OWNER TO app_owner;
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:800:     * sp_setujui_pengajuan bekerja berdasarkan nama kolom, sedangkan form web
+app\Http\Controllers\Kurikulum\PenilaianController.php:83:        DB::statement('CALL public.sp_buat_periode_standar(?)', [$semesterId]);
+app\Http\Controllers\Kurikulum\PenilaianController.php:140:                DB::select('SELECT public.sp_terapkan_koreksi_nilai(?, ?)', [
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:254:            CREATE OR REPLACE FUNCTION public.fn_cek_kelengkapan_rapor(
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:406:            CREATE OR REPLACE FUNCTION public.fn_verifikasi_rapor(p_kode varchar)
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:548:            CREATE OR REPLACE PROCEDURE public.sp_generate_rapor(
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:662:                        public.fn_deskripsi_capaian(n.nilai_pengetahuan, n.nilai_tugas)
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:726:            CREATE OR REPLACE PROCEDURE public.sp_finalisasi_rapor(
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:776:                FROM public.fn_cek_kelengkapan_rapor(p_id_kelas, p_id_periode) AS c;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:865:                CROSS JOIN LATERAL public.fn_rekap_kehadiran(
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:909:            CREATE OR REPLACE PROCEDURE public.sp_ajukan_rapor(
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:940:            CREATE OR REPLACE PROCEDURE public.sp_sahkan_rapor(
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1059:            CREATE OR REPLACE PROCEDURE public.sp_rilis_rapor(
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1130:            CREATE OR REPLACE PROCEDURE public.sp_buka_kembali_rapor(
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1347:            REVOKE ALL ON FUNCTION public.fn_cek_kelengkapan_rapor(bigint, bigint) FROM PUBLIC;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1349:            REVOKE ALL ON FUNCTION public.fn_verifikasi_rapor(varchar) FROM PUBLIC;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1351:            REVOKE ALL ON PROCEDURE public.sp_generate_rapor(bigint, bigint) FROM PUBLIC;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1352:            REVOKE ALL ON PROCEDURE public.sp_finalisasi_rapor(bigint, bigint, bigint) FROM PUBLIC;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1353:            REVOKE ALL ON PROCEDURE public.sp_ajukan_rapor(bigint, bigint, bigint) FROM PUBLIC;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1354:            REVOKE ALL ON PROCEDURE public.sp_sahkan_rapor(bigint, bigint, bigint) FROM PUBLIC;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1355:            REVOKE ALL ON PROCEDURE public.sp_rilis_rapor(bigint, bigint, bigint) FROM PUBLIC;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1357:            REVOKE ALL ON PROCEDURE public.sp_buka_kembali_rapor(bigint, bigint, text, bigint) FROM PUBLIC;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1358:            GRANT EXECUTE ON FUNCTION public.fn_cek_kelengkapan_rapor(bigint, bigint)
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1362:            GRANT EXECUTE ON FUNCTION public.fn_verifikasi_rapor(varchar) TO PUBLIC;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1366:            GRANT EXECUTE ON PROCEDURE public.sp_generate_rapor(bigint, bigint)
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1368:            GRANT EXECUTE ON PROCEDURE public.sp_finalisasi_rapor(bigint, bigint, bigint)
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1370:            GRANT EXECUTE ON PROCEDURE public.sp_ajukan_rapor(bigint, bigint, bigint)
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1372:            GRANT EXECUTE ON PROCEDURE public.sp_sahkan_rapor(bigint, bigint, bigint)
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1374:            GRANT EXECUTE ON PROCEDURE public.sp_rilis_rapor(bigint, bigint, bigint)
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1378:            GRANT EXECUTE ON PROCEDURE public.sp_buka_kembali_rapor(bigint, bigint, text, bigint)
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1407:            ALTER FUNCTION public.fn_cek_kelengkapan_rapor(bigint, bigint) OWNER TO app_owner;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1409:            ALTER FUNCTION public.fn_verifikasi_rapor(varchar) OWNER TO app_owner;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1412:            ALTER PROCEDURE public.sp_generate_rapor(bigint, bigint) OWNER TO app_owner;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1413:            ALTER PROCEDURE public.sp_finalisasi_rapor(bigint, bigint, bigint) OWNER TO app_owner;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1414:            ALTER PROCEDURE public.sp_ajukan_rapor(bigint, bigint, bigint) OWNER TO app_owner;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1415:            ALTER PROCEDURE public.sp_sahkan_rapor(bigint, bigint, bigint) OWNER TO app_owner;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1416:            ALTER PROCEDURE public.sp_rilis_rapor(bigint, bigint, bigint) OWNER TO app_owner;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1418:            ALTER PROCEDURE public.sp_buka_kembali_rapor(bigint, bigint, text, bigint) OWNER TO app_owner;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1436:            DROP PROCEDURE IF EXISTS public.sp_buka_kembali_rapor(bigint, bigint, text, bigint);
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1437:            DROP PROCEDURE IF EXISTS public.sp_rilis_rapor(bigint, bigint, bigint);
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1438:            DROP PROCEDURE IF EXISTS public.sp_sahkan_rapor(bigint, bigint, bigint);
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1439:            DROP PROCEDURE IF EXISTS public.sp_ajukan_rapor(bigint, bigint, bigint);
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1440:            DROP PROCEDURE IF EXISTS public.sp_finalisasi_rapor(bigint, bigint, bigint);
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1442:            DROP PROCEDURE IF EXISTS public.sp_generate_rapor(bigint, bigint);
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1449:            DROP FUNCTION IF EXISTS public.fn_verifikasi_rapor(varchar);
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1452:            DROP FUNCTION IF EXISTS public.fn_cek_kelengkapan_rapor(bigint, bigint);
+app\Http\Controllers\Wali\AksiFormController.php:324:                    'CALL public.sp_finalisasi_rapor(?, ?)',
+app\Http\Controllers\Wali\AksiFormController.php:380:                    // sp_setujui_pengajuan membaca nama kolom, bukan label tampilan.
+database\migrations\2026_12_13_000001_add_cards_announcements_and_legger.php:190:                SELECT 'rapor'::varchar, public.fn_verifikasi_rapor(p_kode)
+database\migrations\2026_12_13_000001_add_cards_announcements_and_legger.php:198:            CREATE OR REPLACE PROCEDURE public.sp_terbitkan_kartu(
+database\migrations\2026_12_13_000001_add_cards_announcements_and_legger.php:403:            GRANT EXECUTE ON PROCEDURE public.sp_terbitkan_kartu(bigint, bigint) TO role_tu;
+database\migrations\2026_12_13_000001_add_cards_announcements_and_legger.php:411:            REVOKE ALL ON PROCEDURE public.sp_terbitkan_kartu(bigint, bigint) FROM PUBLIC;
+database\migrations\2026_12_13_000001_add_cards_announcements_and_legger.php:423:            ALTER PROCEDURE public.sp_terbitkan_kartu(bigint, bigint) OWNER TO app_owner;
+database\migrations\2026_12_13_000001_add_cards_announcements_and_legger.php:454:            DROP PROCEDURE IF EXISTS public.sp_terbitkan_kartu(bigint, bigint);
+
+[complex-query files: CTE, JOIN, window functions, FILTER aggregates]
+database\sql\demo\benchmark_p9.sql:45:       count(*) FILTER (WHERE sh.kode = 'S') AS sakit,
+database\sql\demo\benchmark_p9.sql:46:       count(*) FILTER (WHERE sh.kode = 'I') AS izin,
+database\sql\demo\benchmark_p9.sql:47:       count(*) FILTER (WHERE sh.kode = 'A') AS alpa,
+database\sql\demo\benchmark_p9.sql:48:       count(*) FILTER (WHERE sh.kode = 'T') AS terlambat
+database\sql\vw_nilai_rata_siswa.sql:3:WITH weighted AS (
+database\sql\vw_nilai_rata_siswa.sql:11:JOIN siswa s ON s.id_siswa=a.id_siswa JOIN kelas k ON k.id_kelas=a.id_kelas
+database\sql\vw_rekap_absensi_siswa.sql:4:       COUNT(*) FILTER (WHERE sh.kode = 'H') AS total_hadir,
+database\sql\vw_rekap_absensi_siswa.sql:5:       COUNT(*) FILTER (WHERE sh.kode = 'S') AS total_sakit,
+database\sql\vw_rekap_absensi_siswa.sql:6:       COUNT(*) FILTER (WHERE sh.kode = 'I') AS total_izin,
+database\sql\vw_rekap_absensi_siswa.sql:7:       COUNT(*) FILTER (WHERE sh.kode = 'A') AS total_alpa,
+database\sql\vw_rekap_absensi_siswa.sql:8:       ROUND(100.0 * COUNT(*) FILTER (WHERE sh.kode = 'H') / NULLIF(COUNT(*),0), 2) AS persen_hadir
+database\sql\vw_rekap_absensi_siswa.sql:10:JOIN jadwal_pelajaran j ON j.id_jadwal=sa.id_jadwal JOIN kelas k ON k.id_kelas=j.id_kelas
+database\sql\vw_rekap_absensi_siswa.sql:11:JOIN siswa s ON s.id_siswa=da.id_siswa JOIN status_kehadiran sh ON sh.id_status_hadir=da.id_status_hadir
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:204:                row_number() OVER (
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:264:                WITH period AS (
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:654:                        row_number() OVER (
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:694:                        row_number() OVER (
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:416:                WITH rentang AS (
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:517:                           COUNT(*) FILTER (WHERE c.kode = 'S')::integer AS jumlah_sakit,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:518:                           COUNT(*) FILTER (WHERE c.kode = 'I')::integer AS jumlah_izin,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:519:                           COUNT(*) FILTER (WHERE c.kode = 'A')::integer AS jumlah_alpa,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:520:                           COUNT(*) FILTER (WHERE c.kode IN ('H', 'T'))::integer AS jumlah_hadir
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:544:                    COUNT(*) FILTER (WHERE status_harian = 'S')::integer AS sakit,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:545:                    COUNT(*) FILTER (WHERE status_harian = 'I')::integer AS izin,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:546:                    COUNT(*) FILTER (WHERE status_harian = 'A')::integer AS alpa,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:557:                WITH kehadiran AS (
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:559:                           COUNT(*) FILTER (WHERE sh.dihitung_hadir) AS hadir
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:577:                   COUNT(*) FILTER (WHERE sh.kode = 'H') AS hadir,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:578:                   COUNT(*) FILTER (WHERE sh.kode = 'S') AS sakit,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:579:                   COUNT(*) FILTER (WHERE sh.kode = 'I') AS izin,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:580:                   COUNT(*) FILTER (WHERE sh.kode = 'A') AS alpa,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:581:                   COUNT(*) FILTER (WHERE sh.kode = 'T') AS terlambat
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:593:                   COUNT(*) FILTER (WHERE sh.kode = 'H') AS hadir,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:594:                   COUNT(*) FILTER (WHERE sh.kode = 'S') AS sakit,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:595:                   COUNT(*) FILTER (WHERE sh.kode = 'I') AS izin,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:596:                   COUNT(*) FILTER (WHERE sh.kode = 'A') AS alpa,
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:597:                   COUNT(*) FILTER (WHERE sh.kode = 'T') AS terlambat,
+
+[SQL programming and transaction patterns]
+database\sql\02_audit_triggers.sql:6:SECURITY DEFINER
+database\sql\rollback_sp_setujui_pengajuan_before30.sql:16:    FOR UPDATE;
+database\sql\rollback_sp_setujui_pengajuan_before30.sql:19:        RAISE EXCEPTION
+database\sql\rollback_sp_setujui_pengajuan_before30.sql:26:        RAISE EXCEPTION
+database\sql\rollback_sp_setujui_pengajuan_before30.sql:37:        RAISE EXCEPTION
+database\sql\rollback_sp_setujui_pengajuan_before30.sql:43:    FOR v_detail IN
+database\sql\rollback_sp_setujui_pengajuan_before30.sql:109:                RAISE EXCEPTION
+database\sql\rollback_sp_setujui_pengajuan_before30.sql:118:        RAISE EXCEPTION
+database\sql\schema_backup.sql:110:    FOR UPDATE;
+database\sql\schema_backup.sql:113:        RAISE EXCEPTION
+database\sql\schema_backup.sql:120:        RAISE EXCEPTION
+database\sql\schema_backup.sql:131:        RAISE EXCEPTION
+database\sql\schema_backup.sql:137:    FOR v_detail IN
+database\sql\schema_backup.sql:203:                RAISE EXCEPTION
+database\sql\schema_backup.sql:212:        RAISE EXCEPTION
+database\sql\demo\deadlock_demo.sql:5:SELECT pg_advisory_xact_lock(2147483000);
+database\sql\demo\deadlock_demo.sql:7:SELECT pg_advisory_xact_lock(2147483001);
+database\sql\demo\deadlock_demo.sql:11:SELECT pg_advisory_xact_lock(2147483001);
+database\sql\demo\deadlock_demo.sql:13:SELECT pg_advisory_xact_lock(2147483000);
+database\sql\draft_sp_setujui_pengajuan_v2.sql:33:    FOR UPDATE;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:36:        RAISE EXCEPTION 'Pengajuan dengan ID % tidak ditemukan.', p_id_pengajuan;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:41:        RAISE EXCEPTION 'Pengajuan tidak dapat diproses karena statusnya %.', v_status;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:46:        RAISE EXCEPTION 'Pengguna pemeriksa dengan ID % tidak ditemukan.', p_id_pemeriksa;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:50:    FOR v_detail IN
+database\sql\draft_sp_setujui_pengajuan_v2.sql:99:                    RAISE EXCEPTION 'Data alamat siswa belum tersedia, sehingga field "%" tidak dapat diubah. Lengkapi alamat terlebih dahulu.', v_detail.nama_field;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:104:                    RAISE EXCEPTION 'Data alamat siswa belum tersedia, sehingga field "%" tidak dapat diubah. Lengkapi alamat terlebih dahulu.', v_detail.nama_field;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:109:                    RAISE EXCEPTION 'Data alamat siswa belum tersedia, sehingga field "%" tidak dapat diubah. Lengkapi alamat terlebih dahulu.', v_detail.nama_field;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:114:                    RAISE EXCEPTION 'Data alamat siswa belum tersedia, sehingga field "%" tidak dapat diubah. Lengkapi alamat terlebih dahulu.', v_detail.nama_field;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:119:                    RAISE EXCEPTION 'Data alamat siswa belum tersedia, sehingga field "%" tidak dapat diubah. Lengkapi alamat terlebih dahulu.', v_detail.nama_field;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:124:                    RAISE EXCEPTION 'Data alamat siswa belum tersedia, sehingga field "%" tidak dapat diubah. Lengkapi alamat terlebih dahulu.', v_detail.nama_field;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:129:                    RAISE EXCEPTION 'Data alamat siswa belum tersedia, sehingga field "%" tidak dapat diubah. Lengkapi alamat terlebih dahulu.', v_detail.nama_field;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:150:                            RAISE EXCEPTION 'Data % siswa belum tersedia, sehingga field "%" tidak dapat diubah. Lengkapi nama % terlebih dahulu.', v_hubungan, v_detail.nama_field, v_hubungan;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:156:                            RAISE EXCEPTION 'Data % siswa belum tersedia, sehingga field "%" tidak dapat diubah. Lengkapi nama % terlebih dahulu.', v_hubungan, v_detail.nama_field, v_hubungan;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:162:                            RAISE EXCEPTION 'Data % siswa belum tersedia, sehingga field "%" tidak dapat diubah. Lengkapi nama % terlebih dahulu.', v_hubungan, v_detail.nama_field, v_hubungan;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:165:                        RAISE EXCEPTION 'Field perubahan "%" belum diizinkan.', v_detail.nama_field;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:168:                    RAISE EXCEPTION 'Field perubahan "%" belum diizinkan.', v_detail.nama_field;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:175:        RAISE EXCEPTION 'Pengajuan tidak memiliki detail perubahan.';
+database\sql\sp_setujui_pengajuan_30_final.sql:21:    FOR UPDATE;
+database\sql\sp_setujui_pengajuan_30_final.sql:24:        RAISE EXCEPTION 'Pengajuan dengan ID % tidak ditemukan.', p_id_pengajuan;
+database\sql\sp_setujui_pengajuan_30_final.sql:28:        RAISE EXCEPTION 'Pengajuan tidak dapat diproses karena statusnya %.', v_status;
+database\sql\sp_setujui_pengajuan_30_final.sql:32:        RAISE EXCEPTION 'Pengguna pemeriksa dengan ID % tidak ditemukan.', p_id_pemeriksa;
+database\sql\sp_setujui_pengajuan_30_final.sql:35:    FOR v_detail IN
+database\sql\sp_setujui_pengajuan_30_final.sql:73:                RAISE EXCEPTION 'Field perubahan "%" belum diizinkan.', v_detail.nama_field;
+database\sql\sp_setujui_pengajuan_30_final.sql:78:        RAISE EXCEPTION 'Pengajuan tidak memiliki detail perubahan.';
+database\sql\sp_setujui_pengajuan_after30.sql:14:    FOR UPDATE;
+database\sql\sp_setujui_pengajuan_after30.sql:17:        RAISE EXCEPTION 'Pengajuan dengan ID % tidak ditemukan.', p_id_pengajuan;
+database\sql\sp_setujui_pengajuan_after30.sql:21:        RAISE EXCEPTION 'Pengajuan tidak dapat diproses karena statusnya %.', v_status;
+database\sql\sp_setujui_pengajuan_after30.sql:25:        RAISE EXCEPTION 'Pengguna pemeriksa dengan ID % tidak ditemukan.', p_id_pemeriksa;
+database\sql\sp_setujui_pengajuan_after30.sql:28:    FOR v_detail IN
+database\sql\sp_setujui_pengajuan_after30.sql:66:                RAISE EXCEPTION 'Field perubahan "%" belum diizinkan.', v_detail.nama_field;
+database\sql\sp_setujui_pengajuan_after30.sql:71:        RAISE EXCEPTION 'Pengajuan tidak memiliki detail perubahan.';
+database\sql\sp_setujui_pengajuan_before_apply_now.sql:16:    FOR UPDATE;
+database\sql\sp_setujui_pengajuan_before_apply_now.sql:19:        RAISE EXCEPTION
+database\sql\sp_setujui_pengajuan_before_apply_now.sql:26:        RAISE EXCEPTION
+database\sql\sp_setujui_pengajuan_before_apply_now.sql:37:        RAISE EXCEPTION
+database\sql\sp_setujui_pengajuan_before_apply_now.sql:43:    FOR v_detail IN
+database\sql\sp_setujui_pengajuan_before_apply_now.sql:109:                RAISE EXCEPTION
+database\sql\sp_setujui_pengajuan_before_apply_now.sql:118:        RAISE EXCEPTION
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:48:       FOR UPDATE;
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:51:        RAISE EXCEPTION 'Pengajuan dengan ID % tidak ditemukan.', p_id_pengajuan;
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:55:        RAISE EXCEPTION 'Pengajuan tidak dapat diproses karena statusnya %.', v_status;
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:59:        RAISE EXCEPTION 'Pengguna pemeriksa dengan ID % tidak ditemukan.', p_id_pemeriksa;
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:62:    FOR v_detail IN
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:78:            RAISE EXCEPTION 'Field perubahan "%" belum diizinkan.', v_detail.nama_field;
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:82:            RAISE EXCEPTION 'Field "%" wajib dilengkapi bukti.', v_field.label_field;
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:100:                RAISE EXCEPTION 'Kolom siswa "%" tidak boleh diubah.', v_field.nama_kolom;
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:104:                RAISE EXCEPTION 'Siswa dengan ID % tidak ditemukan.', v_id_siswa;
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:113:                EXECUTE format(
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:123:                RAISE EXCEPTION 'Kolom alamat "%" tidak boleh diubah.', v_field.nama_kolom;
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:138:            EXECUTE format(
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:152:                RAISE EXCEPTION 'Kolom orang tua/wali "%" tidak boleh diubah.', v_kolom;
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:168:            EXECUTE format(
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:176:        RAISE EXCEPTION 'Pengajuan tidak memiliki detail perubahan.';
+app\Services\MasterAkademikService.php:243:            DB::selectOne('SELECT pg_advisory_xact_lock(hashtext(?))', ['msbd:'.$nama]);
+database\migrations\2026_11_17_020754_extend_audit_triggers_for_manual_audits.php:34:SECURITY DEFINER
+database\migrations\2026_11_17_192402_create_security_definer_pengajuan_function.php:33:SECURITY DEFINER
+database\migrations\2026_11_17_192402_create_security_definer_pengajuan_function.php:46:        RAISE EXCEPTION 'Periode update data belum dibuka.';
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:175:            SECURITY DEFINER
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:190:            SECURITY DEFINER
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:204:            SECURITY DEFINER
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:220:            SECURITY DEFINER
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:238:            SECURITY DEFINER
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:258:            SECURITY DEFINER
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:278:            SECURITY DEFINER
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:299:            SECURITY DEFINER
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:314:            SECURITY DEFINER
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:368:            SECURITY DEFINER
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:375:                    FOR v_user_id IN
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:434:                FOR v_user IN SELECT id_pengguna FROM public.pengguna LOOP
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:461:                FOR UPDATE TO role_wali_kelas
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:484:                FOR UPDATE TO role_wali_kelas
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:682:                    RAISE EXCEPTION 'Hari atau jam_ke jadwal berada di luar rentang yang diizinkan.';
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:690:                    RAISE EXCEPTION 'Mata pelajaran jadwal tidak ditemukan.';
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:698:                    RAISE EXCEPTION 'Slot waktu jadwal tidak ditemukan.';
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:706:                        RAISE EXCEPTION 'Mapel akademik wajib memiliki penugasan mengajar.';
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:717:                        RAISE EXCEPTION 'Penugasan guru tidak cocok dengan kelas, mapel, atau semester jadwal.';
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:723:                        RAISE EXCEPTION 'Kegiatan non-akademik tidak boleh memiliki guru atau penugasan mengajar.';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:63:            SECURITY DEFINER
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:99:            SECURITY DEFINER
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:175:            SECURITY DEFINER
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:186:                    RAISE EXCEPTION 'Sesi absensi harus terhubung ke slot jadwal';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:190:                    RAISE EXCEPTION 'Absensi tidak dapat dicatat untuk tanggal mendatang';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:202:                    RAISE EXCEPTION 'Hanya jadwal akademik yang memiliki sesi absensi';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:210:                    RAISE EXCEPTION 'Sesi absensi tidak sesuai dengan jadwal akademik';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:214:                    RAISE EXCEPTION 'Batas edit absensi tidak boleh negatif';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:220:                        RAISE EXCEPTION 'Guru hanya dapat mengisi jadwal miliknya';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:225:                        RAISE EXCEPTION 'Batas waktu edit absensi telah lewat';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:230:                    RAISE EXCEPTION 'Status sesi absensi tidak valid';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:244:            SECURITY DEFINER
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:263:                    RAISE EXCEPTION 'Sesi absensi tidak ditemukan';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:278:                    RAISE EXCEPTION 'Siswa bukan anggota aktif kelas pada sesi absensi ini';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:286:                    RAISE EXCEPTION 'Status kehadiran tidak ditemukan';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:290:                    RAISE EXCEPTION 'Waktu tiba wajib diisi untuk status terlambat';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:292:                    RAISE EXCEPTION 'Waktu tiba hanya boleh diisi untuk status terlambat';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:304:                        RAISE EXCEPTION 'Koreksi absensi lewat batas waktu memerlukan kewenangan dan keterangan';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:319:            SECURITY DEFINER
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:324:                    RAISE EXCEPTION 'Izin/sakit tidak dapat dicatat untuk tanggal mendatang';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:328:                    RAISE EXCEPTION 'Keterangan izin/sakit wajib diisi';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:337:                    RAISE EXCEPTION 'Wali kelas hanya dapat mencatat izin siswa kelas perwaliannya';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:353:            SECURITY DEFINER
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:413:            SECURITY DEFINER
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:788:            SECURITY DEFINER
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:797:                    RAISE EXCEPTION 'Koreksi absensi memerlukan PKS Kesiswaan, konteks pengguna, dan alasan';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:805:                    RAISE EXCEPTION 'Status kehadiran tidak dikenal';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:816:                    RAISE EXCEPTION 'Detail absensi tidak ditemukan';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:830:            SECURITY DEFINER
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:839:                    RAISE EXCEPTION 'Penyimpanan absensi memerlukan konteks pengguna';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:844:                        RAISE EXCEPTION 'Guru hanya dapat mengisi jadwal miliknya';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:848:                        RAISE EXCEPTION 'Wali kelas hanya dapat mengubah absensi kelas perwaliannya';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:851:                    RAISE EXCEPTION 'Role tidak berwenang menyimpan detail absensi';
+database\migrations\2026_12_04_000001_add_hourly_attendance_workflow.php:859:                    RAISE EXCEPTION 'Status kehadiran tidak dikenal';
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:23:                    RAISE EXCEPTION 'app_owner needs REFERENCES on keanggotaan_kelas; grant it using the database owner before applying P5';
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:34:                    RAISE EXCEPTION 'app_owner needs REFERENCES on siswa; grant it using the database owner before applying P5';
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:45:                    RAISE EXCEPTION 'app_owner needs SELECT on rapor; grant it using the database owner before applying P5';
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:56:                    RAISE EXCEPTION 'app_owner needs EXECUTE on fn_audit_trail; grant it using the database owner before applying P5';
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:230:            SECURITY DEFINER
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:245:            SECURITY DEFINER
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:253:                    RAISE EXCEPTION 'Hanya PKS Kurikulum yang dapat membuat periode penilaian';
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:257:                    RAISE EXCEPTION 'Semester tidak ditemukan';
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:276:            SECURITY DEFINER
+
+[integration test methods]
+tests\Integration\PostgresRoleWorkflowTest.php:15:    public function test_all_roles_can_use_their_menus_and_core_workflows(): void
+tests\Integration\PostgresReportWorkflowTest.php:14:    public function test_legacy_report_route_redirects_to_the_new_lifecycle_when_available(): void
+tests\Integration\PostgresP8DashboardTest.php:12:    public function test_all_nine_demo_accounts_can_open_their_dashboard_routes(): void
+tests\Integration\PostgresP8DashboardTest.php:82:    public function test_pks_kurikulum_can_open_the_assessment_management_page(): void
+tests\Integration\PostgresP8DashboardTest.php:122:    public function test_role_dashboards_query_their_authorized_postgresql_sources(): void
+tests\Integration\PostgresP7FeatureTest.php:11:    public function test_card_issuance_announcement_rls_and_ledger_work_on_postgresql(): void
+tests\Integration\PostgresAssessmentImportTest.php:13:    public function test_admin_master_import_runs_through_the_postgresql_procedure_and_rolls_back(): void
+tests\Integration\PostgresP6ReportLifecycleTest.php:11:    public function test_released_demo_report_is_verifiable_and_source_scores_are_locked(): void

@@ -223,6 +223,64 @@ class PostgresAssessmentImportTest extends TestCase
                 (int) $connection->table('siswa')->where('nis', $nis)->value('id_siswa'),
             );
 
+            $partialNip = 'IT-IMPORT-ROLLBACK-'.Str::upper(Str::random(8));
+            $invalidRumpunId = (int) $owner->table('rumpun_mapel')->max('id_rumpun') + 1000;
+            $rollbackBatchId = $connection->table('impor_batch')->insertGetId([
+                'jenis' => 'data_guru',
+                'id_pengunggah' => $userId,
+                'role_saat_unggah' => 'admin',
+                'nama_file' => 'data-guru-rollback-test.csv',
+                'sha256' => hash('sha256', $partialNip),
+                'total_baris' => 2,
+                'baris_valid' => 2,
+                'baris_gagal' => 0,
+                'status' => 'pratinjau',
+                'konteks' => '{}',
+            ], 'id_impor_batch');
+            $connection->table('impor_baris')->insert([
+                [
+                    'id_impor_batch' => $rollbackBatchId,
+                    'nomor_baris' => 2,
+                    'data' => json_encode([
+                        'nip' => $partialNip,
+                        'nama_guru' => 'Guru Uji Rollback',
+                        'email' => null,
+                        'no_telepon' => null,
+                        'id_rumpun' => $rumpunId,
+                    ], JSON_THROW_ON_ERROR),
+                    'status' => 'valid',
+                ],
+                [
+                    'id_impor_batch' => $rollbackBatchId,
+                    'nomor_baris' => 3,
+                    'data' => json_encode([
+                        'nip' => $partialNip.'-INVALID',
+                        'nama_guru' => 'Guru Uji Rollback Gagal',
+                        'email' => null,
+                        'no_telepon' => null,
+                        'id_rumpun' => $invalidRumpunId,
+                    ], JSON_THROW_ON_ERROR),
+                    'status' => 'valid',
+                ],
+            ]);
+
+            $connection->statement('SAVEPOINT import_apply_failure');
+            try {
+                $connection->statement('CALL public.sp_terapkan_impor(?, false)', [$rollbackBatchId]);
+                $this->fail('Import with an invalid second row must fail and roll back the first row.');
+            } catch (QueryException $exception) {
+                $this->assertStringContainsString('foreign key', strtolower($exception->getMessage()));
+            }
+            $connection->statement('ROLLBACK TO SAVEPOINT import_apply_failure');
+            $connection->statement('RELEASE SAVEPOINT import_apply_failure');
+            $this->assertFalse($owner->table('guru')->where('nip', $partialNip)->exists());
+            $this->assertSame(
+                'pratinjau',
+                $connection->table('impor_batch')
+                    ->where('id_impor_batch', $rollbackBatchId)
+                    ->value('status'),
+            );
+
             $forbiddenBatchId = $connection->table('impor_batch')->insertGetId([
                 'jenis' => 'data_siswa',
                 'id_pengunggah' => $userId,

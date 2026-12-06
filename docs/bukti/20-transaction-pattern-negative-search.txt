@@ -1,0 +1,2 @@
+﻿COMMAND=rg -n --glob *.php --glob *.sql "SAVEPOINT|SET TRANSACTION|ISOLATION LEVEL" database/sql database/migrations app tests
+NO MATCHES (rg exit 1)

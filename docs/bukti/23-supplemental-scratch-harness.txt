@@ -1,0 +1,680 @@
+﻿COMMAND=.[0m\scripts\run-all-tests.ps1 -ScratchDatabase msbd_scratch_rubrikaudit_supp_20261206
+Scratch baru dibuat: msbd_scratch_rubrikaudit_supp_20261206 (owner app_owner).
+Membangun schema: checkpoint + seluruh migration...
+
+ INFO Preparing database. 
+
+ Creating migration table .. 6.85ms DONE
+
+ INFO Loading stored database schemas. 
+
+ database/schema/pgsql-schema.sql .. 425.08ms DONE
+
+ INFO Running migrations. 
+
+ 2026_11_17_192402_create_security_definer_pengajuan_function .. 5.26ms DONE
+ 2026_11_17_214133_grant_detail_pengajuan_id_select_to_siswa .. 0.33ms DONE
+ 2026_11_17_225032_grant_tu_ppdb_approval_privileges .. 1.11ms DONE
+ 2026_11_17_233025_grant_tu_student_and_wali_assignment_privileges .. 0.47ms DONE
+ 2026_11_17_233026_add_future_tahun_ajaran_for_tu_periode .. 2.40ms DONE
+ 2026_11_18_000000_grant_student_self_service_and_workflow_privileges .. 0.57ms DONE
+ 2026_11_18_012558_grant_tu_academic_workflow_privileges .. 1.34ms DONE
+ 2026_11_24_180000_grant_report_workflow_privileges .. 0.58ms DONE
+ 2026_11_24_183000_grant_report_grade_sequence .. 0.38ms DONE
+ 2026_11_24_184000_grant_report_detail_read_columns .. 0.38ms DONE
+ 2026_11_24_190000_grant_student_report_read_columns .. 0.53ms DONE
+ 2026_11_24_191000_grant_principal_system_settings .. 0.48ms DONE
+ 2026_11_24_192000_grant_student_grade_summary_read .. 0.40ms DONE
+ 2026_11_24_193000_grant_tu_academic_reference_checks .. 0.38ms DONE
+ 2026_11_24_194000_grant_principal_mutation_workflow .. 0.68ms DONE
+ 2026_11_24_195000_grant_principal_user_management .. 0.53ms DONE
+ 2026_11_25_000001_grant_assessment_configuration_access .. 0.40ms DONE
+ 2026_11_25_000002_use_configured_predicate_scale .. 0.51ms DONE
+ 2026_11_29_165126_drop_unused_tables_cleanup .. 15.73ms DONE
+ 2026_11_30_000000_allow_schedule_without_teacher .. 0.94ms DONE
+ 2026_12_01_000001_add_active_state_to_dokumen_siswa .. 3.43ms DONE
+ 2026_12_02_000001_add_multi_role_authorization_and_rls .. 53.04ms DONE
+ 2026_12_03_000001_add_academic_schedule_model .. 79.66ms DONE
+ 2026_12_04_000001_add_hourly_attendance_workflow .. 20.39ms DONE
+ 2026_12_04_000002_grant_app_owner_p5_migration_prerequisites .. 0.42ms DONE
+ 2026_12_05_000001_add_assessment_and_import_workflow .. 39.18ms DONE
+ 2026_12_06_000001_add_assessment_import_apply_procedure .. 0.87ms DONE
+ 2026_12_07_000001_extend_assessment_import_types .. 1.03ms DONE
+ 2026_12_08_000001_grant_student_master_import_insert .. 0.57ms DONE
+ 2026_12_09_000001_grant_student_identity_lookup .. 0.43ms DONE
+ 2026_12_10_000001_grant_student_import_privileges .. 1.02ms DONE
+ 2026_12_11_000001_add_report_signing_and_publication_workflow .. 37.60ms DONE
+ 2026_12_12_000001_allow_practicum_rows_in_report_details .. 1.74ms DONE
+ 2026_12_12_000002_remove_redundant_report_membership_fk .. 0.62ms DONE
+ 2026_12_12_000003_correct_biology_subject_group .. 0.80ms DONE
+ 2026_12_13_000001_add_cards_announcements_and_legger .. 18.83ms DONE
+ 2026_12_13_000002_add_student_transfer_recommendations .. 1.71ms DONE
+ 2026_12_13_000003_complete_p7_reprint_and_teacher_audience .. 0.72ms DONE
+ 2026_12_13_000004_include_historical_memberships_in_legger .. 0.54ms DONE
+ 2026_12_13_000005_grant_card_issuer_status_lookup .. 0.46ms DONE
+ 2026_12_14_000001_grant_role_dashboard_metrics .. 0.93ms DONE
+ 2026_12_14_000002_grant_dashboard_view_dependencies .. 0.50ms DONE
+ 2026_12_14_000003_grant_sarpras_dashboard_semester_lookup .. 0.43ms DONE
+ 2026_12_14_000004_add_guarded_wali_dashboard_progress .. 1.49ms DONE
+ 2026_12_14_000005_grant_shared_dashboard_semester_context .. 0.70ms DONE
+ 2026_12_14_000006_grant_shared_dashboard_year_label .. 0.57ms DONE
+ 2026_12_14_000007_grant_principal_dashboard_active_count .. 0.57ms DONE
+ 2026_12_14_000008_grant_tu_dashboard_ppdb_view .. 0.38ms DONE
+ 2026_12_14_000009_grant_student_dashboard_semester_helper .. 0.41ms DONE
+ 2026_12_14_000010_grant_principal_dashboard_level_names .. 0.41ms DONE
+ 2026_12_14_000011_grant_principal_progress_view_dependencies .. 0.83ms DONE
+ 2026_12_14_000012_grant_principal_attendance_view_dependencies .. 0.50ms DONE
+ 2026_12_15_000001_add_p9_query_indexes .. 133.44ms DONE
+ 2026_12_15_000002_grant_permission_seed_sequence .. 0.57ms DONE
+ 2026_12_15_000003_grant_role_sync_pivot_permissions .. 0.39ms DONE
+ 2026_12_15_000004_grant_owner_fk_reference_read_permissions .. 1.19ms DONE
+ 2026_12_15_000005_grant_student_attendance_percentage .. 0.37ms DONE
+ 2026_12_15_000006_grant_student_report_read_dependencies .. 0.42ms DONE
+ 2026_12_15_000007_grant_active_semester_to_class_teachers .. 0.31ms DONE
+ 2026_12_15_000008_grant_teacher_subject_type_read .. 0.32ms DONE
+ 2026_12_15_000009_grant_teacher_notification_access .. 0.46ms DONE
+ 2026_12_15_000010_grant_period_confirmation_percentage .. 0.40ms DONE
+ 2026_12_15_000011_grant_role_permission_catalog_read .. 0.38ms DONE
+ 2026_12_15_000012_grant_teacher_membership_date_read .. 0.33ms DONE
+ 2026_12_15_000013_allow_teacher_attendance_upsert_rls .. 0.63ms DONE
+ 2026_12_15_000014_grant_tu_ppdb_reference_for_verification .. 0.38ms DONE
+ 2026_12_15_000015_grant_tu_ppdb_table_reference .. 0.32ms DONE
+ 2026_12_15_000016_record_tu_verification_via_definer .. 0.56ms DONE
+ 2026_12_15_000017_grant_definer_fk_check_privileges .. 0.37ms DONE
+ 2026_12_15_000018_grant_notification_role_recipient_read .. 0.35ms DONE
+ 2026_12_15_000019_grant_pks_kesiswaan_transfer_and_notification .. 3.25ms DONE
+ 2026_12_15_000020_lock_report_sources_during_finalization .. 0.95ms DONE
+ 2026_12_15_000021_seed_authoritative_role_permissions .. 46.35ms DONE
+
+Menjalankan seeder demo melalui koneksi owner...
+
+ INFO Seeding database. 
+
+ Database\Seeders\RoleSeeder .. RUNNING 
+ Database\Seeders\RoleSeeder .. 41 ms DONE 
+
+ Database\Seeders\PermissionSeeder .. RUNNING 
+ Database\Seeders\PermissionSeeder .. 80 ms DONE 
+
+ Database\Seeders\ReferensiDataSeeder .. RUNNING 
+ Database\Seeders\ReferensiDataSeeder .. 61 ms DONE 
+
+ Database\Seeders\WilayahSeeder .. RUNNING 
+ Database\Seeders\WilayahSeeder .. 245 ms DONE 
+
+ Database\Seeders\MasterPenilaianSeeder .. RUNNING 
+ Database\Seeders\MasterPenilaianSeeder .. 8 ms DONE 
+
+ Database\Seeders\DemoDataSeeder .. RUNNING 
+ Database\Seeders\DemoDataSeeder .. 77 ms DONE 
+
+ Database\Seeders\DemoRoleAccountsSeeder .. RUNNING 
+ Database\Seeders\DemoRoleAccountsSeeder .. 2,651 ms DONE 
+
+ Database\Seeders\DemoAkademikSeeder .. RUNNING 
+ Database\Seeders\DemoAkademikSeeder .. 89 ms DONE 
+
+ Database\Seeders\DemoRaporSeeder .. RUNNING 
+ Database\Seeders\DemoRaporSeeder .. 157 ms DONE 
+
+Menerapkan DCL otoritatif...
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+REVOKE
+GRANT
+GRANT
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+GRANT
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+ALTER FUNCTION
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+ALTER PROCEDURE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+ALTER FUNCTION
+ALTER FUNCTION
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+Memastikan tidak ada migration tertunda...
+
+ INFO Nothing to migrate. 
+
+
+Menjalankan suite SQLite (Unit + Feature)...
+{"tool":"pest","result":"passed","tests":284,"passed":284,"assertions":3492,"duration_ms":9580,"warnings":1,"warning_details":[]}
+
+[SQLite] lulus=284, tes=284, assertions=3492, skipped=0
+Menjalankan suite integrasi PostgreSQL...
+{"tool":"pest","result":"passed","tests":8,"passed":8,"assertions":514,"duration_ms":2931}
+
+[Integrasi PostgreSQL] lulus=8, tes=8, assertions=514, skipped=0
+
+SELESAI: SQLite 284 tes / 3492 assertions; integrasi 8 tes / 514 assertions; skipped 0.
+HARNESS_EXIT_CODE=0
+

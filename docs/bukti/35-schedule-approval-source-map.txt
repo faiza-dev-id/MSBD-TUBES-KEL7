@@ -1,0 +1,102 @@
+﻿COMMAND=PowerShell Get-Content with explicit source line ranges; rg -n sp_sahkan_jadwal
+SCOPE=read-only repository source; no database or application data changed
+--- routes\web.php:654-680 ---
+routes\web.php:654:Route::prefix('akademik')
+routes\web.php:655:    ->name('akademik.')
+routes\web.php:656:    ->middleware('role:pks_kurikulum')
+routes\web.php:657:    ->group(function () {
+routes\web.php:658:        Route::get('/rapor/alur', [RaporLifecycleController::class, 'index'])
+routes\web.php:659:            ->name('rapor.alur');
+routes\web.php:660:        Route::post('/rapor/buka-kembali', [RaporLifecycleController::class, 'reopen'])
+routes\web.php:661:            ->name('rapor.buka-kembali');
+routes\web.php:662:
+routes\web.php:663:        Route::put('/konfigurasi/predikat/rentang', [KonfigurasiController::class, 'simpanRentangPredikat'])
+routes\web.php:664:            ->name('konfigurasi.predikat.simpan');
+routes\web.php:665:        Route::get('/konfigurasi/{tab?}', [KonfigurasiController::class, 'index'])
+routes\web.php:666:            ->name('konfigurasi');
+routes\web.php:667:        Route::post('/konfigurasi/{tab}', [KonfigurasiController::class, 'store'])
+routes\web.php:668:            ->name('konfigurasi.simpan');
+routes\web.php:669:        Route::put('/konfigurasi/{tab}/{id}', [KonfigurasiController::class, 'update'])
+routes\web.php:670:            ->whereNumber('id')->name('konfigurasi.ubah');
+routes\web.php:671:        Route::delete('/konfigurasi/{tab}/{id}', [KonfigurasiController::class, 'destroy'])
+routes\web.php:672:            ->whereNumber('id')->name('konfigurasi.hapus');
+routes\web.php:673:
+routes\web.php:674:        Route::get('/jadwal', [KurikulumPageController::class, 'jadwal'])
+routes\web.php:675:            ->name('jadwal');
+routes\web.php:676:        Route::get('/jadwal/pdf', [KurikulumPageController::class, 'jadwalPdf'])
+routes\web.php:677:            ->name('jadwal.pdf');
+routes\web.php:678:        Route::post('/jadwal', [KurikulumAksiFormController::class, 'jadwalSimpan'])
+routes\web.php:679:            ->name('jadwal.simpan');
+routes\web.php:680:
+--- app\Http\Controllers\Kurikulum\AksiFormController.php:16-22 ---
+app\Http\Controllers\Kurikulum\AksiFormController.php:16:    public function jadwalSimpan(SaveScheduleRequest $request)
+app\Http\Controllers\Kurikulum\AksiFormController.php:17:    {
+app\Http\Controllers\Kurikulum\AksiFormController.php:18:        $data = $request->validated();
+app\Http\Controllers\Kurikulum\AksiFormController.php:19:        $slotDefinisi = PageController::daftarSlotJadwal();
+app\Http\Controllers\Kurikulum\AksiFormController.php:20:        $baris = [];
+app\Http\Controllers\Kurikulum\AksiFormController.php:21:
+app\Http\Controllers\Kurikulum\AksiFormController.php:22:        foreach ($request->input('matriks', []) as $hari => $slots) {
+--- app\Http\Controllers\Kurikulum\AksiFormController.php:179-218 ---
+app\Http\Controllers\Kurikulum\AksiFormController.php:179:        DB::transaction(function () use ($baris, $data, $dihapus): void {
+app\Http\Controllers\Kurikulum\AksiFormController.php:180:            if ($dihapus !== []) {
+app\Http\Controllers\Kurikulum\AksiFormController.php:181:                DB::table('jadwal_pelajaran')->whereIn('id_jadwal', $dihapus)->delete();
+app\Http\Controllers\Kurikulum\AksiFormController.php:182:            }
+app\Http\Controllers\Kurikulum\AksiFormController.php:183:
+app\Http\Controllers\Kurikulum\AksiFormController.php:184:            foreach ($baris as $row) {
+app\Http\Controllers\Kurikulum\AksiFormController.php:185:                $mapel = DB::table('mata_pelajaran')
+app\Http\Controllers\Kurikulum\AksiFormController.php:186:                    ->where('id_mata_pelajaran', $row['id_mata_pelajaran'])
+app\Http\Controllers\Kurikulum\AksiFormController.php:187:                    ->first(['jenis']);
+app\Http\Controllers\Kurikulum\AksiFormController.php:188:                $assignment = $row['id_penugasan_mengajar'] === null
+app\Http\Controllers\Kurikulum\AksiFormController.php:189:                    ? null
+app\Http\Controllers\Kurikulum\AksiFormController.php:190:                    : DB::table('penugasan_mengajar')
+app\Http\Controllers\Kurikulum\AksiFormController.php:191:                        ->where('id_penugasan_mengajar', $row['id_penugasan_mengajar'])
+app\Http\Controllers\Kurikulum\AksiFormController.php:192:                        ->value('id_guru');
+app\Http\Controllers\Kurikulum\AksiFormController.php:193:                $namaRuang = $row['id_ruang'] === null
+app\Http\Controllers\Kurikulum\AksiFormController.php:194:                    ? null
+app\Http\Controllers\Kurikulum\AksiFormController.php:195:                    : DB::table('ruang')->where('id_ruang', $row['id_ruang'])->value('nama');
+app\Http\Controllers\Kurikulum\AksiFormController.php:196:
+app\Http\Controllers\Kurikulum\AksiFormController.php:197:                $payload = [
+app\Http\Controllers\Kurikulum\AksiFormController.php:198:                    'id_kelas' => $data['id_kelas'],
+app\Http\Controllers\Kurikulum\AksiFormController.php:199:                    'id_semester' => $data['id_semester'],
+app\Http\Controllers\Kurikulum\AksiFormController.php:200:                    'id_mata_pelajaran' => $row['id_mata_pelajaran'],
+app\Http\Controllers\Kurikulum\AksiFormController.php:201:                    'id_penugasan_mengajar' => $row['id_penugasan_mengajar'],
+app\Http\Controllers\Kurikulum\AksiFormController.php:202:                    'id_guru' => $mapel->jenis === 'kegiatan' ? null : $assignment,
+app\Http\Controllers\Kurikulum\AksiFormController.php:203:                    'id_ruang' => $row['id_ruang'],
+app\Http\Controllers\Kurikulum\AksiFormController.php:204:                    'ruang' => $namaRuang,
+app\Http\Controllers\Kurikulum\AksiFormController.php:205:                    'hari' => $row['hari'],
+app\Http\Controllers\Kurikulum\AksiFormController.php:206:                    'jam_ke' => $row['jam_ke'],
+app\Http\Controllers\Kurikulum\AksiFormController.php:207:                    'jam_mulai' => $row['jam_mulai'],
+app\Http\Controllers\Kurikulum\AksiFormController.php:208:                    'jam_selesai' => $row['jam_selesai'],
+app\Http\Controllers\Kurikulum\AksiFormController.php:209:                ];
+app\Http\Controllers\Kurikulum\AksiFormController.php:210:
+app\Http\Controllers\Kurikulum\AksiFormController.php:211:                if ($row['id_jadwal'] !== null) {
+app\Http\Controllers\Kurikulum\AksiFormController.php:212:                    DB::table('jadwal_pelajaran')->where('id_jadwal', $row['id_jadwal'])->update($payload);
+app\Http\Controllers\Kurikulum\AksiFormController.php:213:                } else {
+app\Http\Controllers\Kurikulum\AksiFormController.php:214:                    unset($payload['id_jadwal']);
+app\Http\Controllers\Kurikulum\AksiFormController.php:215:                    DB::table('jadwal_pelajaran')->insert($payload);
+app\Http\Controllers\Kurikulum\AksiFormController.php:216:                }
+app\Http\Controllers\Kurikulum\AksiFormController.php:217:            }
+app\Http\Controllers\Kurikulum\AksiFormController.php:218:        });
+--- database\seeders\PermissionSeeder.php:39-44 ---
+database\seeders\PermissionSeeder.php:39:        'jadwal.kelola' => ['nama' => 'Mengelola jadwal pelajaran', 'roles' => ['pks_kurikulum']],
+database\seeders\PermissionSeeder.php:40:        'jadwal.lihat_semua' => ['nama' => 'Melihat seluruh jadwal', 'roles' => ['kepsek', 'pks_kurikulum', 'pks_kesiswaan', 'pks_sarpras', 'tu']],
+database\seeders\PermissionSeeder.php:41:        'jadwal.lihat_sendiri' => ['nama' => 'Melihat jadwal sendiri', 'roles' => ['wali_kelas', 'guru_mapel', 'siswa']],
+database\seeders\PermissionSeeder.php:42:        'jadwal.sahkan' => ['nama' => 'Mengesahkan jadwal pelajaran', 'roles' => ['kepsek']],
+database\seeders\PermissionSeeder.php:43:        'ruang.kelola' => ['nama' => 'Mengelola ruang', 'roles' => ['pks_sarpras']],
+database\seeders\PermissionSeeder.php:44:        'pengumuman.kelola' => ['nama' => 'Mengelola pengumuman', 'roles' => ['kepsek', 'pks_sarpras']],
+--- database\migrations\2026_12_03_000001_add_academic_schedule_model.php:671-676 ---
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:671:            CREATE OR REPLACE FUNCTION public.trg_jadwal_validasi()
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:672:            RETURNS trigger
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:673:            LANGUAGE plpgsql
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:674:            AS $function$
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:675:            DECLARE
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:676:                v_jenis text;
+--- database\migrations\2026_12_03_000001_add_academic_schedule_model.php:731-735 ---
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:731:            CREATE TRIGGER trg_jadwal_validasi
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:732:                BEFORE INSERT OR UPDATE OF id_kelas, id_semester, id_mata_pelajaran, id_guru, id_penugasan_mengajar, hari, jam_ke
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:733:                ON public.jadwal_pelajaran
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:734:                FOR EACH ROW
+database\migrations\2026_12_03_000001_add_academic_schedule_model.php:735:                EXECUTE FUNCTION public.trg_jadwal_validasi();
+--- sp_sahkan_jadwal source search ---
+(no matches)
+SEARCH_EXIT_CODE=1

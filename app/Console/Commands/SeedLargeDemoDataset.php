@@ -58,8 +58,8 @@ class SeedLargeDemoDataset extends Command
 
         $startTime = microtime(true);
         try {
-            $fixture = $this->prepareFixture($connection);
             $days = $this->effectiveDays($connection);
+            $fixture = $this->prepareFixture($connection, $days[0]);
 
             $this->info(sprintf(
                 'Database %s; %d kelas, %d siswa, %d guru; %d hari efektif.',
@@ -108,7 +108,7 @@ class SeedLargeDemoDataset extends Command
         }
     }
 
-    private function prepareFixture($connection): array
+    private function prepareFixture($connection, string $firstAttendanceDate): array
     {
         $semester = $connection->table('semester')
             ->where('is_aktif', true)
@@ -142,7 +142,7 @@ class SeedLargeDemoDataset extends Command
         );
         $this->ensureClassNamesAvailable($connection, $classNames);
 
-        $connection->transaction(function () use ($connection, $semester, $subject, $classNames, $activeStudentStatus): void {
+        $connection->transaction(function () use ($connection, $semester, $subject, $classNames, $activeStudentStatus, $firstAttendanceDate): void {
             $level = $connection->table('tingkat')
                 ->where('nama_tingkat', 'XII')
                 ->value('id_tingkat');
@@ -223,7 +223,7 @@ class SeedLargeDemoDataset extends Command
                     'id_siswa' => $student->id_siswa,
                     'id_kelas' => $classIds[$index % self::CLASS_COUNT],
                     'id_semester' => $semester->id_semester,
-                    'tanggal_mulai' => CarbonImmutable::now()->startOfYear()->toDateString(),
+                    'tanggal_mulai' => $firstAttendanceDate,
                     'status' => 'aktif',
                 ];
             }
@@ -315,23 +315,29 @@ class SeedLargeDemoDataset extends Command
 
     private function effectiveDays($connection): array
     {
-        $today = CarbonImmutable::today();
-        $days = [];
-        for ($date = $today->startOfYear(); $date <= $today; $date = $date->addDay()) {
-            $effective = $connection->selectOne(
-                'SELECT public.fn_hari_efektif(?::date) AS effective',
-                [$date->toDateString()],
-            );
-            if ($effective->effective) {
-                $days[] = $date->toDateString();
-            }
+        $days = $connection->select(
+            <<<'SQL'
+            SELECT kandidat.tanggal::date::text AS tanggal
+            FROM generate_series(
+                CURRENT_DATE - INTERVAL '3 years',
+                CURRENT_DATE,
+                INTERVAL '1 day'
+            ) AS kandidat(tanggal)
+            WHERE public.fn_hari_efektif(kandidat.tanggal::date)
+            ORDER BY kandidat.tanggal DESC
+            LIMIT ?
+            SQL,
+            [self::DAYS],
+        );
+
+        if (count($days) !== self::DAYS) {
+            throw new RuntimeException('Tiga tahun kalender terakhir tidak memiliki 180 hari efektif untuk fixture absensi.');
         }
 
-        if (count($days) < self::DAYS) {
-            throw new RuntimeException('Tahun berjalan tidak memiliki 180 hari efektif untuk fixture absensi.');
-        }
-
-        return array_slice($days, -self::DAYS);
+        return array_reverse(array_map(
+            static fn (object $day): string => $day->tanggal,
+            $days,
+        ));
     }
 
     private function seedAttendance($connection, array $fixture, array $days): void

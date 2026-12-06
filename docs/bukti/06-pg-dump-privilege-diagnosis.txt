@@ -1,0 +1,10 @@
+﻿COMMAND=psql scratch catalog/privilege query; no data rows inspected
+current_user|session_user|rolsuper|rolbypassrls
+postgres|postgres|t|t
+app_owner|app_owner|f|f
+(2 rows)
+relname|owner|app_owner_select|app_owner_maintain
+cache|app_owner|f|f
+pengguna|app_owner|t|f
+(2 rows)
+PSQL_EXIT_CODE=0

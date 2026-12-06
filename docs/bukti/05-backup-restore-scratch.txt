@@ -1,0 +1,34 @@
+﻿COMMAND=pg_dump --verbose --no-password --format=custom --no-owner --no-acl --dbname msbd_scratch_rubrikaudit_20260612
+DATABASE=msbd_scratch_rubrikaudit_20260612 (scratch only; credentials omitted)
+pg_dump: executing SELECT pg_catalog.set_config('search_path', '', false);
+pg_dump: last built-in OID is 16383
+pg_dump: reading extensions
+pg_dump: identifying extension members
+pg_dump: reading schemas
+pg_dump: reading user-defined tables
+pg_dump: error: query failed: ERROR:  permission denied for table cache
+pg_dump: detail: Query was: LOCK TABLE public.agama, public.alamat_siswa, public.cache, public.cache_locks, public.catatan_wali_kelas, public.detail_absensi, public.detail_pengajuan, public.detail_rapor, public.dokumen_siswa, public.guru, public.jadwal_pelajaran, public.jenis_dokumen, public.jenjang, public.jurusan, public.keanggotaan_kelas, public.kecamatan, public.kelas, public.kelurahan, public.komponen_penilaian, public.konfirmasi_data, public.kota, public.log_audit, public.log_login, public.mata_pelajaran, public.migrations, public.mutasi_siswa, public.nilai_siswa, public.notifikasi, public.orang_tua_wali, public.password_reset_tokens, public.pekerjaan, public.pendaftaran_ppdb, public.pengajuan_perubahan, public.pengaturan_sistem, public.pengguna, public.penugasan_wali_kelas, public.periode_update, public.personal_access_tokens, public.ppdb_alamat, public.ppdb_beasiswa, public.ppdb_keluar, public.ppdb_orang_tua, public.ppdb_periodik, public.ppdb_prestasi, public.provinsi, public.rapor, public.ref_alasan_pengembalian, public.ref_field_data, public.role, public.sekolah, public.semester, public.sesi_absensi, public.sessions, public.siswa, public.skala_predikat, public.staf, public.status_kehadiran, public.status_siswa, public.tahun_ajaran, public.tingkat, public.verifikasi_pendaftaran, public.pengguna_role, public.hak_akses, public.role_hak_akses, public.rumpun_mapel, public.slot_waktu, public.ruang, public.kalender_akademik, public.kelas_mapel, public.penugasan_mengajar, public.izin_hari_penuh, public.skala_deskripsi_capaian, public.periode_penilaian, public.penilaian_mapel, public.koreksi_nilai, public.penilaian_kepribadian, public.ekstrakurikuler, public.impor_batch, public.impor_baris, public.nilai_ekskul, public.prestasi_siswa, public.tanda_tangan_pengguna, public.tanda_tangan_dokumen, public.cetak_dokumen, public.urutan_dokumen, public.kartu_pelajar, public.kartu_cetak_ulang, public.pengumuman, public.pengumuman_sasaran_role, public.pengumuman_sasaran_kelas IN ACCESS SHARE MODE
+PG_DUMP_EXIT_CODE=1
+RESTORE_DB_CATALOG_CHECK exit=0 exists=1
+ROW_COUNTS_DATABASE=msbd_scratch_rubrikaudit_20260612 EXIT_CODE=0
+tbl|n
+detail_absensi|5
+detail_rapor|18
+kelas|123
+pengguna|17
+rapor|1
+siswa|2
+(6 rows)
+ROW_COUNTS_DATABASE=msbd_scratch_rubrikaudit_restore_20260612 EXIT_CODE=0
+tbl|n
+detail_absensi|5
+detail_rapor|18
+kelas|123
+pengguna|17
+rapor|1
+siswa|2
+(6 rows)
+DROP_DATABASE_VIA_PSQL_EXIT_CODE=0
+DROP DATABASE
+TEMP_DUMP_BYTES=588987
+TEMP_DUMP_REMOVED=yes

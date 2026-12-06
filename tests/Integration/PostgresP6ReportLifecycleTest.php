@@ -247,6 +247,31 @@ class PostgresP6ReportLifecycleTest extends TestCase
             $applicationConnection->selectOne("SELECT set_config('app.role', 'siswa', true)");
             $applicationConnection->selectOne("SELECT set_config('app.user_id', ?, true)", [(string) $report->id_pengguna]);
             try {
+                $this->assertSame(
+                    1,
+                    $applicationConnection->table('rapor')
+                        ->where('id_rapor', $report->id_rapor)
+                        ->where('status', 'dirilis')
+                        ->count(),
+                    'Siswa harus dapat membaca rapor dirilis miliknya.'
+                );
+
+                $otherStudentId = $connection->table('pengguna')
+                    ->where('username', 'demo_siswa')
+                    ->value('id_pengguna');
+                $this->assertNotNull($otherStudentId);
+                $applicationConnection->selectOne(
+                    "SELECT set_config('app.user_id', ?, true)",
+                    [(string) $otherStudentId]
+                );
+                $this->assertSame(
+                    0,
+                    $applicationConnection->table('rapor')
+                        ->where('id_rapor', $report->id_rapor)
+                        ->count(),
+                    'RLS tidak boleh menampilkan rapor siswa lain setelah konteks pengguna dimanipulasi.'
+                );
+
                 $applicationConnection->selectOne(
                     'SELECT id FROM public.tanda_tangan_dokumen WHERE id_dokumen = ? LIMIT 1',
                     [$report->id_rapor]
@@ -503,6 +528,45 @@ class PostgresP6ReportLifecycleTest extends TestCase
             ->first(['id_tanda_tangan', 'path_berkas']);
         $this->assertNotNull($signature);
         $this->assertTrue(Storage::disk('private')->exists($signature->path_berkas));
+
+        $stampPath = $connection->table('pengaturan_sistem')
+            ->where('kunci', 'stempel_path')
+            ->value('nilai');
+        $this->assertIsString($stampPath);
+        $this->assertTrue(Storage::disk('private')->exists($stampPath));
+
+        $privatePaths = [$signature->path_berkas, $stampPath];
+        $roleAccounts = [
+            'admin' => 'demo_admin',
+            'kepsek' => 'demo_kepsek',
+            'pks_kurikulum' => 'demo_pks_kurikulum',
+            'pks_kesiswaan' => 'demo_pks_kesiswaan',
+            'pks_sarpras' => 'demo_pks_sarpras',
+            'tu' => 'demo_tu',
+            'wali_kelas' => 'demo_wali_kelas_2',
+            'guru_mapel' => 'demo_guru_mapel',
+            'siswa' => 'demo_siswa_rapor',
+        ];
+        foreach ($roleAccounts as $role => $username) {
+            $userId = (int) $connection->table('pengguna')
+                ->where('username', $username)
+                ->value('id_pengguna');
+            $this->assertGreaterThan(0, $userId, "Missing demo account {$username}.");
+
+            foreach ($privatePaths as $path) {
+                $response = $this->withSession([
+                    'id_pengguna' => $userId,
+                    'username' => $username,
+                    'role' => $role,
+                    'role_aktif' => $role,
+                ])->get('/storage/'.ltrim($path, '/'));
+                $this->assertContains(
+                    $response->status(),
+                    [403, 404],
+                    "Private file path was served to {$role} ({$username}).",
+                );
+            }
+        }
 
         $grade = $connection->table('penilaian_mapel')
             ->join('penugasan_mengajar as pm', 'pm.id_penugasan_mengajar', '=', 'penilaian_mapel.id_penugasan_mengajar')

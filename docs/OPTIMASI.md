@@ -39,3 +39,21 @@ Waktu adalah median tiga pengukuran `EXPLAIN (ANALYZE, BUFFERS, VERBOSE)` pada d
 
 Pada `msbd_scratch_p9before`, pengukuran katalog setelah seeding menunjukkan ukuran database 1.727 MB dengan 2.880.005 baris `detail_absensi`, 2.002 siswa, 183 kelas, 93 guru, 6.016 `penilaian_mapel`, dan 6.001 rapor. Durasi proses seeding tidak tercatat pada eksekusi awal; angka ukuran dan baris di atas adalah pengukuran langsung, bukan estimasi.
 
+## Validasi ulang dataset P9 besar — 2026-12-07
+
+Perbaikan `SeedLargeDemoDataset` mengambil tanggal efektif dari PostgreSQL, bukan jam PHP, dan membatasi rentangnya hingga `CURRENT_DATE`. Pada `msbd_scratch_p5large_7e21`, seed penuh menghasilkan 60 kelas, 2.000 siswa, 80 guru, 180 hari efektif, 2.880.000 detail absensi, 86.400 sesi, 6.000 nilai, dan 6.000 draf. Eksekusi penuh yang diamati memerlukan 159,1 detik. Pengulangan idempoten sesudah indeks dipulihkan selesai dalam 10,1 detik; outputnya tersimpan di `bukti/40-seed-large-database-clock.txt`.
+
+Validasi SQL mencatat rentang hari efektif `2026-03-31`–`2026-12-07`, tepat 180 tanggal dan semuanya `<= CURRENT_DATE` (`bukti/41-seed-large-date-validation.txt`). Ukuran database pada pengulangan idempoten adalah 1.780 MB; ukuran ini tidak disamakan dengan hasil seed penuh sebelum benchmark karena pengukuran dilakukan pada keadaan indeks yang berbeda.
+
+Benchmark di scratch yang sama mengukur tiga kali sebelum/sesudah indeks; tabel berikut menggunakan median `Execution Time`:
+
+| Query | Indeks dilepas sementara | Indeks dipulihkan | Catatan |
+|---|---:|---:|---|
+| Rekap kehadiran satu siswa | 16,224 ms | 15,485 ms | Rencana tetap `Function Scan`; selisih kecil. |
+| Agregasi dasar detail absensi | 0,977 ms | 0,849 ms | Kedua rencana memakai indeks absensi P4. |
+| Progres nilai kelas/periode | 0,728 ms | 0,505 ms | Rencana beralih dari `Seq Scan` ke `Index Scan` pada `penilaian_mapel`. |
+| Jumlah rapor aktif | 0,964 ms | 0,510 ms | Indeks FK periode dipakai setelah dipulihkan. |
+| Anomali absensi kelas | 70,268 ms | 66,248 ms | Perubahan kecil; belum membuktikan peningkatan stabil. |
+
+Setelah benchmark, katalog mengonfirmasi 80 indeks `p9_fk_*` telah dipulihkan. Keluaran lengkap `EXPLAIN (ANALYZE, BUFFERS, VERBOSE)` tersimpan sebagai enam berkas `bukti/38-p9-explain-before-*.txt` dan `bukti/39-p9-explain-after-*.txt`. Angka ini adalah pengukuran scratch sintetis, bukan SLA atau jaminan peningkatan pada workload sekolah. Scratch khusus telah dihapus dan ketiadaannya diverifikasi setelah bukti disimpan.
+

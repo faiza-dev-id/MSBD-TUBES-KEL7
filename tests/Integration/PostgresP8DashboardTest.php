@@ -3,6 +3,7 @@
 namespace Tests\Integration;
 
 use App\Services\DashboardService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -44,9 +45,18 @@ class PostgresP8DashboardTest extends TestCase
             'demo_pks_sarpras' => ['pks_sarpras', 'sarpras.dashboard'],
             'demo_tu' => ['tu', 'tu.dashboard'],
             'demo_wali_kelas' => ['wali_kelas', 'wali.dashboard'],
+            'demo_wali_kelas_2' => ['wali_kelas', 'wali.dashboard'],
             'demo_guru_mapel' => ['guru_mapel', 'guru.dashboard'],
+            'demo_guru_fisika' => ['guru_mapel', 'guru.dashboard'],
+            'demo_guru_inggris' => ['guru_mapel', 'guru.dashboard'],
+            'demo_guru_mandarin' => ['guru_mapel', 'guru.dashboard'],
+            'demo_guru_informatika' => ['guru_mapel', 'guru.dashboard'],
+            'demo_guru_agama' => ['guru_mapel', 'guru.dashboard'],
+            'demo_guru_pancasila' => ['guru_mapel', 'guru.dashboard'],
             'demo_siswa' => ['siswa', 'siswa.dashboard'],
+            'demo_siswa_rapor' => ['siswa', 'siswa.dashboard'],
         ];
+        $this->assertCount(17, $accounts);
 
         foreach ($accounts as $username => [$role, $route]) {
             $user = DB::connection('pgsql_p8_test')
@@ -81,100 +91,112 @@ class PostgresP8DashboardTest extends TestCase
             }
         }
 
-        $featurePages = [
-            ['demo_admin', 'admin', 'admin.pengguna'],
-            ['demo_admin', 'admin', 'admin.staf'],
-            ['demo_admin', 'admin', 'admin.impor-data-master'],
-            ['demo_admin', 'admin', 'admin.reset-sandi'],
-            ['demo_admin', 'admin', 'admin.pengaturan'],
-            ['demo_admin', 'admin', 'admin.referensi'],
-            ['demo_admin', 'admin', 'admin.log'],
-            ['demo_admin', 'admin', 'admin.audit'],
-            ['demo_admin', 'admin', 'pengumuman.index'],
-            ['demo_kepsek', 'kepsek', 'kepsek.rapor.alur'],
-            ['demo_kepsek', 'kepsek', 'kepsek.tanda-tangan.index'],
-            ['demo_kepsek', 'kepsek', 'kepsek.mutasi'],
-            ['demo_kepsek', 'kepsek', 'legger.index'],
-            ['demo_kepsek', 'kepsek', 'admin.log'],
-            ['demo_kepsek', 'kepsek', 'admin.audit'],
-            ['demo_kepsek', 'kepsek', 'pengumuman.index'],
-            ['demo_pks_kurikulum', 'pks_kurikulum', 'akademik.kelas'],
-            ['demo_pks_kurikulum', 'pks_kurikulum', 'akademik.kenaikan'],
-            ['demo_pks_kurikulum', 'pks_kurikulum', 'akademik.konfigurasi'],
-            ['demo_pks_kurikulum', 'pks_kurikulum', 'akademik.jadwal'],
-            ['demo_pks_kurikulum', 'pks_kurikulum', 'akademik.penilaian.index'],
-            ['demo_pks_kurikulum', 'pks_kurikulum', 'akademik.rapor.alur'],
-            ['demo_pks_kurikulum', 'pks_kurikulum', 'legger.index'],
-            ['demo_pks_kurikulum', 'pks_kurikulum', 'pengumuman.index'],
-            ['demo_pks_kesiswaan', 'pks_kesiswaan', 'absensi.koreksi'],
-            ['demo_pks_kesiswaan', 'pks_kesiswaan', 'kesiswaan.ekstrakurikuler'],
-            ['demo_pks_kesiswaan', 'pks_kesiswaan', 'kesiswaan.prestasi'],
-            ['demo_pks_kesiswaan', 'pks_kesiswaan', 'kesiswaan.mutasi'],
-            ['demo_pks_kesiswaan', 'pks_kesiswaan', 'kesiswaan.kartu'],
-            ['demo_pks_kesiswaan', 'pks_kesiswaan', 'pengumuman.index'],
-            ['demo_pks_sarpras', 'pks_sarpras', 'pengumuman.index'],
-            ['demo_tu', 'tu', 'tu.antrean'],
-            ['demo_tu', 'tu', 'tu.siswa'],
-            ['demo_tu', 'tu', 'tu.periode'],
-            ['demo_tu', 'tu', 'tu.rapor.alur'],
-            ['demo_tu', 'tu', 'tu.kartu'],
-            ['demo_tu', 'tu', 'legger.index'],
-            ['demo_tu', 'tu', 'tu.reset'],
-            ['demo_tu', 'tu', 'tu.mutasi'],
-            ['demo_tu', 'tu', 'pengumuman.index'],
-            ['demo_wali_kelas', 'wali_kelas', 'guru.kelas'],
-            ['demo_wali_kelas', 'wali_kelas', 'guru.kelengkapan'],
-            ['demo_wali_kelas', 'wali_kelas', 'guru.pengajuan'],
-            ['demo_wali_kelas', 'wali_kelas', 'guru.catatan'],
-            ['demo_wali_kelas', 'wali_kelas', 'wali.izin-hari-penuh'],
-            ['demo_wali_kelas', 'wali_kelas', 'absensi.koreksi'],
-            ['demo_wali_kelas', 'wali_kelas', 'wali.penilaian-kepribadian'],
-            ['demo_wali_kelas', 'wali_kelas', 'legger.index'],
-            ['demo_wali_kelas', 'wali_kelas', 'guru.rapor'],
-            ['demo_wali_kelas', 'wali_kelas', 'wali.rapor.alur'],
-            ['demo_wali_kelas', 'wali_kelas', 'wali.tanda-tangan'],
-            ['demo_wali_kelas', 'wali_kelas', 'pengumuman.index'],
-            ['demo_guru_mapel', 'guru_mapel', 'guru.absensi'],
-            ['demo_guru_mapel', 'guru_mapel', 'guru.nilai'],
-            ['demo_guru_mapel', 'guru_mapel', 'pengumuman.index'],
-            ['demo_siswa', 'siswa', 'siswa.jadwal'],
-            ['demo_siswa', 'siswa', 'siswa.absensi'],
-            ['demo_siswa', 'siswa', 'siswa.rapor'],
-            ['demo_siswa', 'siswa', 'siswa.profil'],
-            ['demo_siswa', 'siswa', 'siswa.konfirmasi'],
-            ['demo_siswa', 'siswa', 'siswa.pengajuan'],
-            ['demo_siswa', 'siswa', 'siswa.kartu'],
-            ['demo_siswa', 'siswa', 'pengumuman.index'],
+        $rolePages = [
+            'admin' => [
+                'admin.pengguna', 'admin.staf', 'admin.impor-data-master', 'admin.reset-sandi',
+                'admin.pengaturan', 'admin.referensi', 'admin.log', 'admin.audit', 'pengumuman.index',
+            ],
+            'kepsek' => [
+                'kepsek.rapor.alur', 'kepsek.tanda-tangan.index', 'kepsek.mutasi', 'legger.index',
+                'admin.log', 'admin.audit', 'pengumuman.index',
+            ],
+            'pks_kurikulum' => [
+                'akademik.kelas', 'akademik.kenaikan', 'akademik.konfigurasi', 'akademik.jadwal',
+                'akademik.penilaian.index', 'akademik.rapor.alur', 'legger.index', 'pengumuman.index',
+            ],
+            'pks_kesiswaan' => [
+                'absensi.koreksi', 'kesiswaan.ekstrakurikuler', 'kesiswaan.prestasi',
+                'kesiswaan.mutasi', 'kesiswaan.kartu', 'pengumuman.index',
+            ],
+            'pks_sarpras' => ['pengumuman.index'],
+            'tu' => [
+                'tu.antrean', 'tu.siswa', 'tu.periode', 'tu.rapor.alur', 'tu.kartu',
+                'legger.index', 'tu.reset', 'tu.mutasi', 'tu.identitas-dokumen', 'pengumuman.index',
+            ],
+            'wali_kelas' => [
+                'guru.kelas', 'guru.kelengkapan', 'guru.pengajuan', 'guru.catatan',
+                'wali.izin-hari-penuh', 'absensi.koreksi', 'wali.penilaian-kepribadian',
+                'legger.index', 'guru.rapor', 'wali.rapor.alur', 'wali.tanda-tangan', 'pengumuman.index',
+            ],
+            'guru_mapel' => ['guru.absensi', 'guru.nilai', 'pengumuman.index'],
+            'siswa' => [
+                'siswa.jadwal', 'siswa.absensi', 'siswa.rapor', 'siswa.profil',
+                'siswa.konfirmasi', 'siswa.pengajuan', 'siswa.kartu', 'pengumuman.index',
+            ],
         ];
 
-        foreach ($featurePages as [$username, $role, $route]) {
-            $user = DB::connection('pgsql_p8_test')
-                ->table('pengguna')
-                ->where('username', $username)
-                ->first(['id_pengguna']);
+        foreach ($accounts as $username => [$role]) {
+            $user = DB::connection('pgsql_p8_test')->table('pengguna')
+                ->where('username', $username)->first(['id_pengguna']);
             $this->assertNotNull($user, "Missing demo account {$username}.");
 
-            $response = $this->withSession([
-                'id_pengguna' => (int) $user->id_pengguna,
-                'username' => $username,
-                'role' => $role,
-                'role_aktif' => $role,
-            ])->get(route($route));
-            $expectedStatus = $route === 'guru.rapor' ? 302 : 200;
-            $this->assertSame(
-                $expectedStatus,
-                $response->status(),
-                "Feature route {$route} failed for {$username} ({$role}): "
-                    .substr(strip_tags($response->getContent()), 0, 1800)
-            );
-
-            if ($username === 'demo_pks_sarpras' && $route === 'pengumuman.index') {
-                $response->assertSeeText('Sasaran kelas');
+            $routes = $rolePages[$role];
+            if (in_array($role, config('sekolah.role_ganti_sandi_sendiri', []), true)) {
+                $routes[] = 'akun.sandi';
             }
-            if ($username === 'demo_kepsek' && $route === 'kepsek.tanda-tangan.index') {
-                $response->assertSeeText('Tanda Tangan Saya');
+
+            foreach ($routes as $route) {
+                $response = $this->withSession([
+                    'id_pengguna' => (int) $user->id_pengguna,
+                    'username' => $username,
+                    'role' => $role,
+                    'role_aktif' => $role,
+                ])->get(route($route));
+                $expectedStatus = $route === 'guru.rapor' ? 302 : 200;
+                $this->assertSame(
+                    $expectedStatus,
+                    $response->status(),
+                    "Feature route {$route} failed for {$username} ({$role}): "
+                        .substr(strip_tags($response->getContent()), 0, 1800)
+                );
+
+                if ($username === 'demo_pks_sarpras' && $route === 'pengumuman.index') {
+                    $response->assertSeeText('Sasaran kelas');
+                }
+                if ($username === 'demo_kepsek' && $route === 'kepsek.tanda-tangan.index') {
+                    $response->assertSeeText('Tanda Tangan Saya');
+                }
             }
         }
+
+        $injectionPayload = "' OR '1'='1' --";
+        $admin = DB::connection('pgsql_p8_test')
+            ->table('pengguna')
+            ->where('username', 'demo_admin')
+            ->first(['id_pengguna']);
+        $tu = DB::connection('pgsql_p8_test')
+            ->table('pengguna')
+            ->where('username', 'demo_tu')
+            ->first(['id_pengguna']);
+        $this->assertNotNull($admin);
+        $this->assertNotNull($tu);
+
+        $this->withSession([
+            'id_pengguna' => (int) $admin->id_pengguna,
+            'username' => 'demo_admin',
+            'role' => 'admin',
+            'role_aktif' => 'admin',
+        ])->get(route('admin.staf', ['cari' => $injectionPayload]))
+            ->assertOk()
+            ->assertDontSeeText('Drs. Kusno');
+
+        $this->withSession([
+            'id_pengguna' => (int) $tu->id_pengguna,
+            'username' => 'demo_tu',
+            'role' => 'tu',
+            'role_aktif' => 'tu',
+        ])->get(route('tu.siswa', ['cari' => $injectionPayload]))
+            ->assertOk()
+            ->assertDontSeeText('Siswa Rapor Demo');
+
+        $this->withSession([
+            'id_pengguna' => (int) $tu->id_pengguna,
+            'username' => 'demo_tu',
+            'role' => 'tu',
+            'role_aktif' => 'tu',
+        ])->get(route('tu.reset', ['cari' => $injectionPayload]))
+            ->assertOk()
+            ->assertDontSeeText('demo_admin');
 
         $principal = DB::connection('pgsql_p8_test')
             ->table('pengguna')
@@ -362,7 +384,8 @@ class PostgresP8DashboardTest extends TestCase
                 'id_penugasan_mengajar' => (int) $teacherAssignment->id_penugasan_mengajar,
                 'id_periode_penilaian' => (int) $period->id_periode_penilaian,
                 'nilai' => $grades,
-            ])->assertRedirect();
+            ])->assertRedirect()
+                ->assertSessionHas('success', 'Nilai berhasil disimpan.');
 
             $updatedWorkflow = $this->withSession([
                 'id_pengguna' => (int) $wali->id_pengguna,
@@ -407,6 +430,109 @@ class PostgresP8DashboardTest extends TestCase
                     'tanggal_mulai_input' => $period->tanggal_mulai_input,
                     'tanggal_akhir_input' => $period->tanggal_akhir_input,
                 ]);
+        }
+    }
+
+    public function test_two_postgresql_connections_enforce_transaction_scoped_advisory_locks(): void
+    {
+        if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
+            $this->markTestSkipped('Set RUN_LIVE_PGSQL_P8_TEST=1 to opt in to the PostgreSQL concurrency test.');
+        }
+
+        $databaseName = getenv('LIVE_PGSQL_DATABASE');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
+        }
+
+        $connectionConfig = config('database.connections.pgsql_maintenance');
+        $connectionConfig['database'] = $databaseName;
+        config([
+            'database.connections.pgsql_p8_concurrency_a' => $connectionConfig,
+            'database.connections.pgsql_p8_concurrency_b' => $connectionConfig,
+        ]);
+        DB::purge('pgsql_p8_concurrency_a');
+        DB::purge('pgsql_p8_concurrency_b');
+
+        $first = DB::connection('pgsql_p8_concurrency_a');
+        $second = DB::connection('pgsql_p8_concurrency_b');
+        $firstPid = (int) $first->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        $secondPid = (int) $second->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        $this->assertNotSame($firstPid, $secondPid);
+
+        $lockKey = random_int(1, 2147483647);
+        $first->beginTransaction();
+        $second->beginTransaction();
+
+        try {
+            $this->assertTrue((bool) $first->selectOne(
+                'SELECT pg_try_advisory_xact_lock(?::bigint) AS acquired',
+                [$lockKey],
+            )->acquired);
+            $this->assertFalse((bool) $second->selectOne(
+                'SELECT pg_try_advisory_xact_lock(?::bigint) AS acquired',
+                [$lockKey],
+            )->acquired);
+
+            $first->commit();
+
+            $this->assertTrue((bool) $second->selectOne(
+                'SELECT pg_try_advisory_xact_lock(?::bigint) AS acquired',
+                [$lockKey],
+            )->acquired);
+            $second->commit();
+        } finally {
+            if ($first->transactionLevel() > 0) {
+                $first->rollBack();
+            }
+            if ($second->transactionLevel() > 0) {
+                $second->rollBack();
+            }
+        }
+    }
+
+    public function test_teacher_assignment_cannot_use_a_different_subject_group(): void
+    {
+        if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
+            $this->markTestSkipped('Set RUN_LIVE_PGSQL_P8_TEST=1 to opt in to the PostgreSQL assignment constraint test.');
+        }
+
+        $databaseName = getenv('LIVE_PGSQL_DATABASE');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
+        }
+
+        $connectionConfig = config('database.connections.pgsql_maintenance');
+        $connectionConfig['database'] = $databaseName;
+        config(['database.connections.pgsql_p8_constraint' => $connectionConfig]);
+        DB::purge('pgsql_p8_constraint');
+        $connection = DB::connection('pgsql_p8_constraint');
+
+        $assignment = $connection->table('penugasan_mengajar')
+            ->orderBy('id_penugasan_mengajar')
+            ->first(['id_penugasan_mengajar', 'id_rumpun']);
+        $this->assertNotNull($assignment, 'The scratch database must contain a demo teaching assignment.');
+        $otherRumpunId = $connection->table('rumpun_mapel')
+            ->where('id_rumpun', '<>', $assignment->id_rumpun)
+            ->value('id_rumpun');
+        $this->assertNotNull($otherRumpunId, 'The scratch database must contain multiple subject groups.');
+
+        $connection->beginTransaction();
+        try {
+            try {
+                $connection->table('penugasan_mengajar')
+                    ->where('id_penugasan_mengajar', $assignment->id_penugasan_mengajar)
+                    ->update(['id_rumpun' => $otherRumpunId]);
+                $this->fail('A teacher assignment must not use a subject group different from its teacher.');
+            } catch (QueryException $exception) {
+                $this->assertStringContainsString(
+                    'penugasan_mengajar_guru_rumpun_fk',
+                    $exception->getMessage(),
+                );
+            }
+        } finally {
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
+            }
         }
     }
 
@@ -751,6 +877,97 @@ class PostgresP8DashboardTest extends TestCase
             if ($connection->transactionLevel() > 0) {
                 $connection->rollBack();
             }
+        }
+    }
+
+    public function test_every_rls_table_has_a_policy_and_application_roles_cannot_bypass_rls(): void
+    {
+        if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
+            $this->markTestSkipped('Set RUN_LIVE_PGSQL_P8_TEST=1 to opt in to the PostgreSQL P8 dashboard test.');
+        }
+
+        $databaseName = getenv('LIVE_PGSQL_DATABASE');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
+        }
+
+        $loginConfig = config('database.connections.pgsql_login');
+        $loginConfig['database'] = $databaseName;
+        config([
+            'database.default' => 'pgsql_p8_test',
+            'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_login.database' => $databaseName,
+            'database.connections.pgsql_owner.database' => $databaseName,
+            'database.connections.pgsql_p8_test' => $loginConfig,
+        ]);
+        DB::setDefaultConnection('pgsql_p8_test');
+        DB::purge('pgsql');
+        DB::purge('pgsql_owner');
+        DB::purge('pgsql_p8_test');
+
+        $owner = DB::connection('pgsql_owner');
+        $rlsTables = $owner->select(
+            "SELECT c.relname,
+                    CASE WHEN c.relrowsecurity THEN 1 ELSE 0 END AS rls_enabled,
+                    CASE WHEN c.relforcerowsecurity THEN 1 ELSE 0 END AS force_rls,
+                    COUNT(p.policyname)::int AS policy_count
+             FROM pg_class AS c
+             JOIN pg_namespace AS n ON n.oid = c.relnamespace
+             LEFT JOIN pg_policies AS p
+               ON p.schemaname = n.nspname
+              AND p.tablename = c.relname
+             WHERE n.nspname = 'public'
+               AND c.relkind IN ('r', 'p')
+               AND c.relrowsecurity
+             GROUP BY c.relname, c.relrowsecurity, c.relforcerowsecurity
+             ORDER BY c.relname"
+        );
+
+        $this->assertGreaterThanOrEqual(24, count($rlsTables), 'Expected the audited RLS coverage for public tables.');
+        foreach ($rlsTables as $table) {
+            $this->assertSame(1, (int) $table->rls_enabled, "RLS must remain enabled for {$table->relname}.");
+            $this->assertSame(0, (int) $table->force_rls, "FORCE RLS is not part of this phase for {$table->relname}.");
+            if ((int) $table->policy_count === 0) {
+                $grantedRoles = $owner->selectOne(
+                    "SELECT COUNT(*)::int AS jumlah
+                     FROM pg_roles
+                     WHERE rolname IN (
+                         'role_admin', 'role_guru_mapel', 'role_kepsek', 'role_pks_kesiswaan',
+                         'role_pks_kurikulum', 'role_pks_sarpras', 'role_siswa', 'role_tu', 'role_wali_kelas'
+                     )
+                       AND (
+                           has_table_privilege(rolname, to_regclass(?), 'SELECT')
+                           OR has_table_privilege(rolname, to_regclass(?), 'INSERT')
+                           OR has_table_privilege(rolname, to_regclass(?), 'UPDATE')
+                           OR has_table_privilege(rolname, to_regclass(?), 'DELETE')
+                       )",
+                    array_fill(0, 4, 'public.'.$table->relname)
+                );
+                $this->assertSame(
+                    0,
+                    (int) $grantedRoles->jumlah,
+                    "RLS table {$table->relname} without a policy must not be directly granted to application roles."
+                );
+            } else {
+                $this->assertGreaterThan(0, (int) $table->policy_count, "RLS table {$table->relname} has no policy.");
+            }
+        }
+
+        $roles = $owner->select(
+            "SELECT rolname,
+                    CASE WHEN rolsuper THEN 1 ELSE 0 END AS is_superuser,
+                    CASE WHEN rolbypassrls THEN 1 ELSE 0 END AS bypasses_rls
+             FROM pg_roles
+             WHERE rolname IN (
+                 'role_admin', 'role_guru_mapel', 'role_kepsek', 'role_pks_kesiswaan',
+                 'role_pks_kurikulum', 'role_pks_sarpras', 'role_siswa', 'role_tu', 'role_wali_kelas'
+             )
+             ORDER BY rolname"
+        );
+        $this->assertCount(9, $roles, 'All nine application database roles must exist.');
+        foreach ($roles as $role) {
+            $this->assertSame(0, (int) $role->is_superuser, "{$role->rolname} must not be SUPERUSER.");
+            $this->assertSame(0, (int) $role->bypasses_rls, "{$role->rolname} must not bypass RLS.");
         }
     }
 }

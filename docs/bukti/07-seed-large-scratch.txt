@@ -1,0 +1,32 @@
+﻿COMMAND=php -r bootstrap; CarbonImmutable::setTestNow(2026-12-31); Artisan::call(demo:seed-besar --confirm)
+DATABASE=msbd_scratch_rubrikaudit_20260612; DB_DATABASE_MAINTENANCE was set for this process only; no .env edits
+
+Parse error: Unclosed '(' in Command line code on line 1
+EXIT_CODE=255
+RETRY: PowerShell single-quote literal corrected; same scratch and temporary app clock only.
+
+Parse error: Unclosed '(' in Command line code on line 1
+EXIT_CODE=255
+RETRY: multiline inline PHP string; temporary CarbonImmutable date; scratch only.
+Database msbd_scratch_rubrikaudit_20260612; 60 kelas, 2000 siswa, 80 guru; 180 hari efektif.
+Absensi sintetis: 20/180 hari selesai.
+Absensi sintetis: 40/180 hari selesai.
+Absensi sintetis: 60/180 hari selesai.
+Absensi sintetis: 80/180 hari selesai.
+Absensi sintetis: 100/180 hari selesai.
+Absensi sintetis: 120/180 hari selesai.
+Absensi sintetis: 140/180 hari selesai.
+Absensi sintetis: 160/180 hari selesai.
+SQLSTATE[P0001]: Raise exception: 7 ERROR: Absensi tidak dapat dicatat untuk tanggal mendatang
+CONTEXT: PL/pgSQL function fn_absensi_validasi_sesi() line 14 at RAISE (Connection: pgsql_maintenance, Host: 127.0.0.1, Port: 5432, Database: msbd_scratch_rubrikaudit_20260612, SQL: INSERT INTO public.sesi_absensi (
+ id_jadwal, id_guru_pencatat, tanggal, topik_materi,
+ status_sesi, id_kelas, id_semester
+)
+SELECT j.id_jadwal, j.id_guru, 2026-12-07::date, 'Data performa sintetis P9.',
+ 'selesai', j.id_kelas, j.id_semester
+FROM public.jadwal_pelajaran AS j
+WHERE j.id_semester = 1
+ AND j.hari = 1
+ AND j.id_kelas IN (126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185)
+ON CONFLICT (id_jadwal, tanggal) DO NOTHING)
+EXIT_CODE=1

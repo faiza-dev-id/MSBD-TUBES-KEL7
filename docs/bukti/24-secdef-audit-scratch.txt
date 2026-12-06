@@ -1,0 +1,2934 @@
+﻿COMMAND=psql -X -A -F "|" --dbname msbd_scratch_rubrikaudit_supp_20261206 -c [catalog query: SECURITY DEFINER public routines, owner, proconfig, context-check indicators, RLS table-name references, function definitions]
+DATABASE=msbd_scratch_rubrikaudit_supp_20261206; scratch catalog only; no routine was executed by this query.
+signature|prokind|lanname|owner|proconfig|checks_user_context|checks_role_context|mentions_rls_tables|definition
+fn_absensi_validasi_detail()|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|f|t|{sesi_absensi}|CREATE OR REPLACE FUNCTION public.fn_absensi_validasi_detail()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_tanggal date;
+    v_kelas bigint;
+    v_semester bigint;
+    v_kode text;
+    v_batas integer := COALESCE(
+        NULLIF(current_setting('app.absensi_batas_edit_hari', true), ''),
+        '7'
+    )::integer;
+BEGIN
+    SELECT sa.tanggal, sa.id_kelas, sa.id_semester
+    INTO v_tanggal, v_kelas, v_semester
+    FROM public.sesi_absensi AS sa
+    WHERE sa.id_sesi = NEW.id_sesi;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Sesi absensi tidak ditemukan';
+    END IF;
+
+    NEW.tanggal := v_tanggal;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.keanggotaan_kelas AS kk
+        WHERE kk.id_siswa = NEW.id_siswa
+          AND kk.id_kelas = v_kelas
+          AND kk.id_semester = v_semester
+          AND kk.status = 'aktif'
+          AND (kk.tanggal_mulai IS NULL OR kk.tanggal_mulai <= v_tanggal)
+          AND (kk.tanggal_selesai IS NULL OR kk.tanggal_selesai >= v_tanggal)
+    ) THEN
+        RAISE EXCEPTION 'Siswa bukan anggota aktif kelas pada sesi absensi ini';
+    END IF;
+
+    SELECT sh.kode INTO v_kode
+    FROM public.status_kehadiran AS sh
+    WHERE sh.id_status_hadir = NEW.id_status_hadir;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Status kehadiran tidak ditemukan';
+    END IF;
+
+    IF v_kode = 'T' AND NEW.waktu_tiba IS NULL THEN
+        RAISE EXCEPTION 'Waktu tiba wajib diisi untuk status terlambat';
+    ELSIF v_kode <> 'T' AND NEW.waktu_tiba IS NOT NULL THEN
+        RAISE EXCEPTION 'Waktu tiba hanya boleh diisi untuk status terlambat';
+    END IF;
+
+    IF TG_OP = 'UPDATE'
+       AND v_tanggal < CURRENT_DATE - v_batas
+       AND (
+           NEW.id_status_hadir IS DISTINCT FROM OLD.id_status_hadir
+           OR NEW.waktu_tiba IS DISTINCT FROM OLD.waktu_tiba
+           OR NEW.keterangan IS DISTINCT FROM OLD.keterangan
+       ) THEN
+        IF COALESCE(public.app_role_aktif(), '') NOT IN ('wali_kelas', 'pks_kesiswaan')
+           OR NULLIF(btrim(NEW.keterangan), '') IS NULL THEN
+            RAISE EXCEPTION 'Koreksi absensi lewat batas waktu memerlukan kewenangan dan keterangan';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END
+$function$
+
+fn_absensi_validasi_izin()|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{}|CREATE OR REPLACE FUNCTION public.fn_absensi_validasi_izin()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+BEGIN
+    IF NEW.tanggal > CURRENT_DATE THEN
+        RAISE EXCEPTION 'Izin/sakit tidak dapat dicatat untuk tanggal mendatang';
+    END IF;
+
+    IF NULLIF(btrim(NEW.keterangan), '') IS NULL THEN
+        RAISE EXCEPTION 'Keterangan izin/sakit wajib diisi';
+    END IF;
+
+    IF public.app_user_id() IS NOT NULL
+       AND public.app_role_aktif() = 'wali_kelas'
+       AND (
+           NEW.id_pencatat <> public.fn_id_guru_pengguna(public.app_user_id())
+           OR public.fn_wali_memiliki_izin(NEW.id_siswa, public.app_user_id(), NEW.tanggal) IS NOT TRUE
+       ) THEN
+        RAISE EXCEPTION 'Wali kelas hanya dapat mencatat izin siswa kelas perwaliannya';
+    END IF;
+
+    RETURN NEW;
+END
+$function$
+
+fn_absensi_validasi_sesi()|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{}|CREATE OR REPLACE FUNCTION public.fn_absensi_validasi_sesi()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_jadwal public.jadwal_pelajaran%ROWTYPE;
+    v_batas integer := COALESCE(
+        NULLIF(current_setting('app.absensi_batas_edit_hari', true), ''),
+        '7'
+    )::integer;
+BEGIN
+    IF NEW.id_jadwal IS NULL THEN
+        RAISE EXCEPTION 'Sesi absensi harus terhubung ke slot jadwal';
+    END IF;
+
+    IF NEW.tanggal > CURRENT_DATE THEN
+        RAISE EXCEPTION 'Absensi tidak dapat dicatat untuk tanggal mendatang';
+    END IF;
+
+    SELECT j.*
+    INTO v_jadwal
+    FROM public.jadwal_pelajaran AS j
+    JOIN public.mata_pelajaran AS m
+      ON m.id_mata_pelajaran = j.id_mata_pelajaran
+    WHERE j.id_jadwal = NEW.id_jadwal
+      AND m.jenis = 'akademik';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Hanya jadwal akademik yang memiliki sesi absensi';
+    END IF;
+
+    IF NEW.id_kelas <> v_jadwal.id_kelas
+       OR NEW.id_semester <> v_jadwal.id_semester
+       OR NEW.id_guru_pencatat <> v_jadwal.id_guru
+       OR EXTRACT(ISODOW FROM NEW.tanggal)::integer <> v_jadwal.hari
+       OR NOT public.fn_hari_efektif(NEW.tanggal) THEN
+        RAISE EXCEPTION 'Sesi absensi tidak sesuai dengan jadwal akademik';
+    END IF;
+
+    IF v_batas < 0 THEN
+        RAISE EXCEPTION 'Batas edit absensi tidak boleh negatif';
+    END IF;
+
+    IF public.app_user_id() IS NOT NULL THEN
+        IF public.app_role_aktif() = 'guru_mapel'
+           AND public.fn_guru_memiliki_jadwal(NEW.id_jadwal, public.app_user_id()) IS NOT TRUE THEN
+            RAISE EXCEPTION 'Guru hanya dapat mengisi jadwal miliknya';
+        END IF;
+
+        IF NEW.tanggal < CURRENT_DATE - v_batas
+           AND COALESCE(public.app_role_aktif(), '') NOT IN ('wali_kelas', 'pks_kesiswaan') THEN
+            RAISE EXCEPTION 'Batas waktu edit absensi telah lewat';
+        END IF;
+    END IF;
+
+    IF NEW.status_sesi NOT IN ('dibuka', 'selesai') THEN
+        RAISE EXCEPTION 'Status sesi absensi tidak valid';
+    END IF;
+
+    RETURN NEW;
+END
+$function$
+
+fn_audit_absensi_trail()|f|plpgsql|app_owner|{"search_path=pg_catalog, public, pg_temp"}|t|f|{detail_absensi,izin_hari_penuh,sesi_absensi}|CREATE OR REPLACE FUNCTION public.fn_audit_absensi_trail()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_id_data text;
+    v_old jsonb;
+    v_new jsonb;
+BEGIN
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        v_old := to_jsonb(OLD);
+    END IF;
+    IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        v_new := to_jsonb(NEW);
+    END IF;
+
+    v_id_data := CASE TG_TABLE_NAME
+        WHEN 'sesi_absensi' THEN COALESCE(v_new, v_old)->>'id_sesi'
+        WHEN 'detail_absensi' THEN COALESCE(v_new, v_old)->>'id_detail_absensi'
+        WHEN 'izin_hari_penuh' THEN COALESCE(v_new, v_old)->>'id_izin'
+        ELSE NULL
+    END;
+
+    INSERT INTO public.log_audit (
+        nama_tabel, operasi, id_data, nilai_lama, nilai_baru,
+        id_pengguna_pengubah, username_pengubah, waktu
+    )
+    VALUES (
+        TG_TABLE_NAME, TG_OP, v_id_data, v_old, v_new,
+        NULLIF(current_setting('app.user_id', true), '')::bigint,
+        NULLIF(current_setting('app.username', true), ''),
+        CURRENT_TIMESTAMP
+    );
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
+END
+$function$
+
+fn_audit_trail()|f|plpgsql|app_owner|{"search_path=pg_catalog, public, pg_temp"}|t|f|{rapor}|CREATE OR REPLACE FUNCTION public.fn_audit_trail()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_id_data TEXT;
+    v_pengguna_id BIGINT;
+    v_username TEXT;
+    v_old JSONB;
+    v_new JSONB;
+    v_sandi_diubah BOOLEAN := FALSE;
+BEGIN
+    v_pengguna_id := NULLIF(current_setting('app.user_id', TRUE), '')::BIGINT;
+    v_username := NULLIF(current_setting('app.username', TRUE), '');
+
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        v_old := to_jsonb(OLD);
+    END IF;
+
+    IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        v_new := to_jsonb(NEW);
+    END IF;
+
+    IF TG_TABLE_NAME = 'pengguna' THEN
+        IF TG_OP = 'UPDATE' THEN
+            v_sandi_diubah := (v_old->>'password_hash') IS DISTINCT FROM (v_new->>'password_hash');
+        END IF;
+        v_old := v_old - 'password_hash';
+        v_new := v_new - 'password_hash';
+
+        IF v_sandi_diubah THEN
+            v_new := v_new || jsonb_build_object('sandi_diubah', TRUE);
+        END IF;
+    END IF;
+
+    CASE TG_TABLE_NAME
+        WHEN 'siswa' THEN v_id_data := COALESCE(v_new, v_old)->>'id_siswa';
+        WHEN 'pengguna' THEN v_id_data := COALESCE(v_new, v_old)->>'id_pengguna';
+        WHEN 'pengajuan_perubahan' THEN v_id_data := COALESCE(v_new, v_old)->>'id_pengajuan';
+        WHEN 'alamat_siswa' THEN v_id_data := COALESCE(v_new, v_old)->>'id_alamat';
+        WHEN 'orang_tua_wali' THEN v_id_data := COALESCE(v_new, v_old)->>'id_orang_tua_wali';
+        WHEN 'dokumen_siswa' THEN v_id_data := COALESCE(v_new, v_old)->>'id_dokumen';
+        WHEN 'keanggotaan_kelas' THEN v_id_data := COALESCE(v_new, v_old)->>'id_keanggotaan';
+        WHEN 'kelas' THEN v_id_data := COALESCE(v_new, v_old)->>'id_kelas';
+        WHEN 'tahun_ajaran' THEN v_id_data := COALESCE(v_new, v_old)->>'id_tahun_ajaran';
+        WHEN 'semester' THEN v_id_data := COALESCE(v_new, v_old)->>'id_semester';
+        WHEN 'konfirmasi_data' THEN v_id_data := COALESCE(v_new, v_old)->>'id_konfirmasi';
+        WHEN 'periode_update' THEN v_id_data := COALESCE(v_new, v_old)->>'id_periode_update';
+        WHEN 'nilai_siswa' THEN v_id_data := COALESCE(v_new, v_old)->>'id_nilai';
+        WHEN 'rapor' THEN v_id_data := COALESCE(v_new, v_old)->>'id_rapor';
+        WHEN 'mutasi_siswa' THEN v_id_data := COALESCE(v_new, v_old)->>'id_mutasi';
+        WHEN 'pendaftaran_ppdb' THEN v_id_data := COALESCE(v_new, v_old)->>'id_pendaftaran';
+        WHEN 'agama' THEN v_id_data := COALESCE(v_new, v_old)->>'id_agama';
+        WHEN 'pekerjaan' THEN v_id_data := COALESCE(v_new, v_old)->>'id_pekerjaan';
+        WHEN 'sekolah' THEN v_id_data := COALESCE(v_new, v_old)->>'id_sekolah';
+        WHEN 'status_siswa' THEN v_id_data := COALESCE(v_new, v_old)->>'id_status_siswa';
+        WHEN 'jenis_dokumen' THEN v_id_data := COALESCE(v_new, v_old)->>'id_jenis_dokumen';
+        WHEN 'ref_checklist_item' THEN v_id_data := COALESCE(v_new, v_old)->>'id_item';
+        WHEN 'ref_alasan_pengembalian' THEN v_id_data := COALESCE(v_new, v_old)->>'id_alasan';
+        WHEN 'ref_field_data' THEN v_id_data := COALESCE(v_new, v_old)->>'id_field';
+        WHEN 'penugasan_wali_kelas' THEN v_id_data := COALESCE(v_new, v_old)->>'id_penugasan_wali_kelas';
+        ELSE v_id_data := NULL;
+    END CASE;
+
+    INSERT INTO public.log_audit (
+        nama_tabel, operasi, id_data, nilai_lama, nilai_baru,
+        id_pengguna_pengubah, username_pengubah, waktu
+    )
+    VALUES (
+        TG_TABLE_NAME, TG_OP, v_id_data, v_old, v_new,
+        v_pengguna_id, v_username, CURRENT_TIMESTAMP
+    );
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+
+    RETURN NEW;
+END;
+$function$
+
+fn_cek_kelengkapan_rapor(bigint,bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{penilaian_kepribadian,penilaian_mapel,periode_penilaian}|CREATE OR REPLACE FUNCTION public.fn_cek_kelengkapan_rapor(p_id_kelas bigint, p_id_periode bigint)
+ RETURNS TABLE(id_siswa bigint, nama text, item_kurang text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    WITH period AS (
+        SELECT id_semester
+        FROM public.periode_penilaian
+        WHERE id_periode_penilaian = p_id_periode
+    ),
+    anggota AS (
+        SELECT kk.id_keanggotaan, kk.id_siswa, kk.id_kelas, kk.id_semester, s.nama_lengkap
+        FROM public.keanggotaan_kelas AS kk
+        JOIN public.siswa AS s ON s.id_siswa = kk.id_siswa
+        JOIN period AS p ON p.id_semester = kk.id_semester
+        WHERE kk.id_kelas = p_id_kelas
+          AND kk.status = 'aktif'
+    ),
+    kekurangan AS (
+        SELECT a.id_siswa, a.nama_lengkap,
+               format('Nilai %s belum lengkap', mp.nama_mapel) AS item
+        FROM anggota AS a
+        JOIN public.kelas_mapel AS cm ON cm.id_kelas = a.id_kelas
+        JOIN public.mata_pelajaran AS mp
+          ON mp.id_mata_pelajaran = cm.id_mata_pelajaran
+        LEFT JOIN LATERAL (
+            SELECT pm.id_penugasan_mengajar
+            FROM public.penugasan_mengajar AS pm
+            WHERE pm.id_kelas = a.id_kelas
+              AND pm.id_semester = a.id_semester
+              AND pm.id_mata_pelajaran = cm.id_mata_pelajaran
+            ORDER BY pm.id_penugasan_mengajar
+            LIMIT 1
+        ) AS tugas ON true
+        LEFT JOIN public.penilaian_mapel AS n
+          ON n.id_keanggotaan = a.id_keanggotaan
+         AND n.id_penugasan_mengajar = tugas.id_penugasan_mengajar
+         AND n.id_periode_penilaian = p_id_periode
+        WHERE tugas.id_penugasan_mengajar IS NULL
+           OR n.id_penilaian IS NULL
+           OR n.nilai_pengetahuan IS NULL
+           OR n.nilai_tugas IS NULL
+           OR (mp.punya_praktikum AND n.nilai_praktikum IS NULL)
+
+        UNION ALL
+
+        SELECT a.id_siswa, a.nama_lengkap, 'Kepribadian belum lengkap'::text
+        FROM anggota AS a
+        LEFT JOIN public.penilaian_kepribadian AS pk
+          ON pk.id_keanggotaan = a.id_keanggotaan
+         AND pk.id_periode_penilaian = p_id_periode
+        WHERE pk.id_penilaian_kepribadian IS NULL
+           OR pk.perilaku IS NULL
+           OR pk.kerajinan IS NULL
+           OR pk.kerapian IS NULL
+           OR pk.kebersihan IS NULL
+    )
+    SELECT k.id_siswa,
+           k.nama_lengkap::text,
+           string_agg(k.item, '; ' ORDER BY k.item)
+    FROM kekurangan AS k
+    GROUP BY k.id_siswa, k.nama_lengkap
+$function$
+
+fn_dashboard_progres_guru(bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|t|t|{}|CREATE OR REPLACE FUNCTION public.fn_dashboard_progres_guru(p_id_pengguna bigint)
+ RETURNS SETOF vw_progres_nilai
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT progres.*
+    FROM public.vw_progres_nilai AS progres
+    WHERE p_id_pengguna = public.app_user_id()
+      AND public.app_role_aktif() = 'guru_mapel'
+      AND progres.id_guru = public.fn_id_guru_pengguna(p_id_pengguna)
+$function$
+
+fn_dashboard_progres_wali(bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|t|t|{}|CREATE OR REPLACE FUNCTION public.fn_dashboard_progres_wali(p_id_pengguna bigint)
+ RETURNS SETOF vw_progres_nilai
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT progres.*
+    FROM public.vw_progres_nilai AS progres
+    WHERE p_id_pengguna = public.app_user_id()
+      AND public.app_role_aktif() = 'wali_kelas'
+      AND progres.id_kelas IN (
+          SELECT public.fn_kelas_perwalian_pengguna(p_id_pengguna)
+      )
+$function$
+
+fn_deskripsi_capaian(numeric,numeric)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{skala_deskripsi_capaian}|CREATE OR REPLACE FUNCTION public.fn_deskripsi_capaian(p_nilai_pengetahuan numeric, p_nilai_tugas numeric)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT s.deskripsi
+    FROM public.skala_deskripsi_capaian AS s
+    WHERE p_nilai_pengetahuan IS NOT NULL
+      AND p_nilai_tugas IS NOT NULL
+      AND (p_nilai_pengetahuan + p_nilai_tugas) / 2 >= s.nilai_min
+      AND (p_nilai_pengetahuan + p_nilai_tugas) / 2 < s.nilai_maks_eksklusif
+    ORDER BY s.nilai_min DESC
+    LIMIT 1
+$function$
+
+fn_guru_memiliki_jadwal(bigint,bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{}|CREATE OR REPLACE FUNCTION public.fn_guru_memiliki_jadwal(p_id_jadwal bigint, p_id_pengguna bigint)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.jadwal_pelajaran AS j
+        JOIN public.mata_pelajaran AS m
+          ON m.id_mata_pelajaran = j.id_mata_pelajaran
+        WHERE j.id_jadwal = p_id_jadwal
+          AND j.id_guru = public.fn_id_guru_pengguna(p_id_pengguna)
+          AND m.jenis = 'akademik'
+    )
+$function$
+
+fn_guru_memiliki_sesi(bigint,bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{sesi_absensi}|CREATE OR REPLACE FUNCTION public.fn_guru_memiliki_sesi(p_id_sesi bigint, p_id_pengguna bigint)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.sesi_absensi AS sa
+        JOIN public.jadwal_pelajaran AS jp ON jp.id_jadwal = sa.id_jadwal
+        JOIN public.guru AS g ON g.id_guru = jp.id_guru
+        WHERE sa.id_sesi = p_id_sesi
+          AND g.id_pengguna = p_id_pengguna
+          AND g.is_aktif
+    )
+$function$
+
+fn_id_guru_pengguna(bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{}|CREATE OR REPLACE FUNCTION public.fn_id_guru_pengguna(p_id_pengguna bigint)
+ RETURNS bigint
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT g.id_guru
+    FROM public.guru AS g
+    WHERE g.id_pengguna = p_id_pengguna
+      AND g.is_aktif
+    ORDER BY g.id_guru
+    LIMIT 1
+$function$
+
+fn_id_siswa_pengguna(bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{}|CREATE OR REPLACE FUNCTION public.fn_id_siswa_pengguna(p_id_pengguna bigint)
+ RETURNS bigint
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT s.id_siswa
+    FROM public.siswa AS s
+    WHERE s.id_pengguna = p_id_pengguna
+    ORDER BY s.id_siswa
+    LIMIT 1
+$function$
+
+fn_kelas_perwalian_pengguna(bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{}|CREATE OR REPLACE FUNCTION public.fn_kelas_perwalian_pengguna(p_id_pengguna bigint)
+ RETURNS SETOF bigint
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT DISTINCT pw.id_kelas
+    FROM public.penugasan_wali_kelas AS pw
+    JOIN public.guru AS g ON g.id_guru = pw.id_guru
+    JOIN public.semester AS sem ON sem.id_semester = pw.id_semester
+    WHERE g.id_pengguna = p_id_pengguna
+      AND g.is_aktif
+      AND sem.is_aktif
+$function$
+
+fn_kepribadian_validasi()|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{periode_penilaian}|CREATE OR REPLACE FUNCTION public.fn_kepribadian_validasi()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_anggota record;
+    v_periode public.periode_penilaian%ROWTYPE;
+    v_user bigint := public.app_user_id();
+    v_role text := public.app_role_aktif();
+BEGIN
+    SELECT kk.id_kelas, kk.id_semester, kk.status
+    INTO v_anggota
+    FROM public.keanggotaan_kelas AS kk
+    WHERE kk.id_keanggotaan = NEW.id_keanggotaan;
+
+    SELECT * INTO v_periode
+    FROM public.periode_penilaian
+    WHERE id_periode_penilaian = NEW.id_periode_penilaian
+    FOR SHARE;
+
+    IF NOT FOUND OR v_periode.id_semester <> v_anggota.id_semester OR v_anggota.status <> 'aktif' THEN
+        RAISE EXCEPTION 'Penilaian kepribadian tidak sesuai dengan keanggotaan dan semester';
+    END IF;
+
+    IF v_user IS NULL AND SESSION_USER = 'app_owner' THEN
+        RETURN NEW;
+    END IF;
+
+    IF v_user IS NULL
+       OR NEW.id_penginput <> v_user
+       OR v_role <> 'wali_kelas'
+       OR NOT EXISTS (
+           SELECT 1
+           FROM public.guru AS g
+           JOIN public.penugasan_wali_kelas AS pw ON pw.id_guru = g.id_guru
+           WHERE g.id_pengguna = v_user
+             AND g.is_aktif
+             AND pw.id_kelas = v_anggota.id_kelas
+             AND pw.id_semester = v_anggota.id_semester
+       ) THEN
+        RAISE EXCEPTION 'Wali kelas hanya dapat menginput kepribadian siswa kelas perwaliannya';
+    END IF;
+
+    IF v_periode.status <> 'dibuka'
+       OR CURRENT_DATE < COALESCE(v_periode.tanggal_mulai_input, CURRENT_DATE)
+       OR CURRENT_DATE > COALESCE(v_periode.tanggal_akhir_input, CURRENT_DATE) THEN
+        RAISE EXCEPTION 'Periode penilaian tidak sedang terbuka untuk input';
+    END IF;
+
+    RETURN NEW;
+END
+$function$
+
+fn_konten_kanonik_rapor(bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|t|t|{detail_rapor,ekstrakurikuler,periode_penilaian,rapor}|CREATE OR REPLACE FUNCTION public.fn_konten_kanonik_rapor(p_id_rapor bigint)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT jsonb_build_object(
+        'identitas', jsonb_build_object(
+            'nama_siswa', COALESCE(r.nama_siswa_snapshot, s.nama_lengkap),
+            'nis', COALESCE(r.nis_snapshot, s.nis),
+            'nisn', COALESCE(r.nisn_snapshot, s.nisn),
+            'nama_kelas', COALESCE(r.nama_kelas_snapshot, k.nama_kelas),
+            'nama_wali', COALESCE(r.nama_wali_snapshot, w.nama_guru),
+            'fase', COALESCE(
+                r.fase,
+                CASE WHEN t.nama_tingkat IN ('X', '10', '10.0') THEN 'E' ELSE 'F' END
+            ),
+            'nomor_urut', r.nomor_urut
+        ),
+        'periode', jsonb_build_object(
+            'judul', pp.judul_rapor,
+            'tanggal_rapor', pp.tanggal_rapor,
+            'id_semester', pp.id_semester
+        ),
+        'nilai', COALESCE((
+            SELECT jsonb_agg(
+                jsonb_build_object(
+                    'jenis_baris', d.jenis_baris,
+                    'kelompok', d.kelompok,
+                    'urutan', d.urutan,
+                    'nama_mapel', d.nama_mapel_snapshot,
+                    'kktp', d.kktp_snapshot,
+                    'nilai_pengetahuan', d.nilai_pengetahuan,
+                    'nilai_tugas', d.nilai_tugas,
+                    'deskripsi', d.deskripsi_capaian
+                )
+                ORDER BY d.jenis_baris, d.kelompok, d.urutan, d.id_detail_rapor
+            )
+            FROM public.detail_rapor AS d
+            WHERE d.id_rapor = r.id_rapor
+        ), '[]'::jsonb),
+        'kepribadian', jsonb_build_object(
+            'perilaku', r.perilaku_snapshot,
+            'kerajinan', r.kerajinan_snapshot,
+            'kerapian', r.kerapian_snapshot,
+            'kebersihan', r.kebersihan_snapshot
+        ),
+        'kehadiran', jsonb_build_object(
+            'sakit', r.jumlah_sakit,
+            'izin', r.jumlah_izin,
+            'alpa', r.jumlah_alpa,
+            'terlambat', r.jumlah_terlambat
+        ),
+        'ekstrakurikuler', r.ekstrakurikuler_snapshot,
+        'prestasi', r.prestasi_snapshot,
+        'catatan_wali', r.catatan_wali
+    )
+    FROM public.rapor AS r
+    JOIN public.periode_penilaian AS pp
+      ON pp.id_periode_penilaian = r.id_periode_penilaian
+    JOIN public.keanggotaan_kelas AS kk ON kk.id_keanggotaan = r.id_keanggotaan
+    JOIN public.siswa AS s ON s.id_siswa = kk.id_siswa
+    JOIN public.kelas AS k ON k.id_kelas = kk.id_kelas
+    JOIN public.tingkat AS t ON t.id_tingkat = k.id_tingkat
+    LEFT JOIN public.penugasan_wali_kelas AS pw
+      ON pw.id_kelas = kk.id_kelas AND pw.id_semester = kk.id_semester
+    LEFT JOIN public.guru AS w
+      ON w.id_guru = COALESCE(r.id_wali_kelas_snapshot, pw.id_guru)
+    WHERE r.id_rapor = p_id_rapor
+      AND CASE public.app_role_aktif()
+          WHEN 'wali_kelas' THEN
+              public.fn_wali_memiliki_rapor(r.id_anggota, r.id_semester, public.app_user_id())
+          WHEN 'tu' THEN r.status IN ('final', 'diajukan', 'disahkan', 'dirilis')
+          WHEN 'kepsek' THEN r.status IN ('diajukan', 'disahkan', 'dirilis')
+          WHEN 'pks_kurikulum' THEN true
+          WHEN 'siswa' THEN
+              r.status = 'dirilis'
+              AND s.id_siswa = public.fn_id_siswa_pengguna(public.app_user_id())
+          ELSE false
+      END
+$function$
+
+fn_koreksi_nilai_validasi()|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{penilaian_mapel,periode_penilaian,rapor}|CREATE OR REPLACE FUNCTION public.fn_koreksi_nilai_validasi()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_user bigint := public.app_user_id();
+    v_role text := public.app_role_aktif();
+    v_nilai_lama jsonb;
+    v_status_periode text;
+BEGIN
+    IF v_user IS NULL AND SESSION_USER = 'app_owner' THEN
+        RETURN NEW;
+    END IF;
+
+    IF TG_OP = 'INSERT' THEN
+        SELECT jsonb_build_object(
+                   'nilai_pengetahuan', n.nilai_pengetahuan,
+                   'nilai_tugas', n.nilai_tugas,
+                   'nilai_praktikum', n.nilai_praktikum
+               ),
+               p.status
+        INTO v_nilai_lama, v_status_periode
+        FROM public.penilaian_mapel AS n
+        JOIN public.penugasan_mengajar AS pm
+          ON pm.id_penugasan_mengajar = n.id_penugasan_mengajar
+        JOIN public.periode_penilaian AS p
+          ON p.id_periode_penilaian = n.id_periode_penilaian
+        WHERE n.id_penilaian = NEW.id_penilaian
+          AND pm.id_guru = public.fn_id_guru_pengguna(v_user)
+        FOR SHARE OF n, p;
+
+        IF NOT FOUND
+           OR v_user IS NULL
+           OR v_role <> 'guru_mapel'
+           OR NEW.id_pengaju <> v_user
+           OR NEW.status <> 'menunggu'
+           OR NEW.id_pemutus IS NOT NULL
+           OR NEW.diputuskan_pada IS NOT NULL
+           OR v_nilai_lama IS DISTINCT FROM NEW.nilai_lama
+           OR NOT (NEW.nilai_baru ?& ARRAY[
+               'nilai_pengetahuan', 'nilai_tugas', 'nilai_praktikum'
+           ])
+           OR v_status_periode <> 'ditutup'
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM public.penilaian_mapel AS n
+                  JOIN public.keanggotaan_kelas AS kk
+                    ON kk.id_keanggotaan = n.id_keanggotaan
+                  JOIN public.rapor AS r
+                    ON r.id_anggota = kk.id_keanggotaan
+                   AND r.id_semester = (
+                       SELECT p.id_semester
+                       FROM public.periode_penilaian AS p
+                       WHERE p.id_periode_penilaian = n.id_periode_penilaian
+                   )
+                  WHERE n.id_penilaian = NEW.id_penilaian
+                    AND r.status_rapor IN (
+                        'final', 'diajukan', 'disahkan', 'dirilis',
+                        'disetujui', 'siap_cetak'
+                    )
+              ) THEN
+            RAISE EXCEPTION 'Koreksi hanya dapat diajukan guru penugasan setelah periode ditutup atau rapor dikunci';
+        END IF;
+
+        RETURN NEW;
+    END IF;
+
+    IF v_user IS NULL
+       OR v_role <> 'pks_kurikulum'
+       OR OLD.status <> 'menunggu'
+       OR NEW.status NOT IN ('disetujui', 'ditolak')
+       OR NEW.id_pemutus IS DISTINCT FROM v_user
+       OR NEW.diputuskan_pada IS NULL THEN
+        RAISE EXCEPTION 'Keputusan koreksi harus dibuat PKS Kurikulum dan hanya sekali';
+    END IF;
+
+    RETURN NEW;
+END
+$function$
+
+fn_kunci_nilai_rapor()|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|f|t|{penilaian_kepribadian,penilaian_mapel,periode_penilaian,rapor}|CREATE OR REPLACE FUNCTION public.fn_kunci_nilai_rapor()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_id_anggota bigint;
+    v_id_semester bigint;
+    v_id_periode bigint;
+    v_id_siswa bigint;
+BEGIN
+    IF current_setting('app.bypass_periode', true) = 'on'
+       AND public.app_role_aktif() = 'pks_kurikulum' THEN
+        IF TG_OP = 'DELETE' THEN
+            RETURN OLD;
+        END IF;
+
+        RETURN NEW;
+    END IF;
+
+    IF TG_TABLE_NAME = 'penilaian_mapel' THEN
+        v_id_anggota := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_keanggotaan ELSE NEW.id_keanggotaan END;
+        v_id_periode := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_periode_penilaian ELSE NEW.id_periode_penilaian END;
+        SELECT kk.id_keanggotaan, p.id_semester
+        INTO v_id_anggota, v_id_semester
+        FROM public.keanggotaan_kelas AS kk
+        JOIN public.periode_penilaian AS p
+          ON p.id_periode_penilaian = v_id_periode
+        WHERE kk.id_keanggotaan = v_id_anggota;
+    ELSIF TG_TABLE_NAME = 'penilaian_kepribadian' THEN
+        v_id_anggota := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_keanggotaan ELSE NEW.id_keanggotaan END;
+        v_id_periode := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_periode_penilaian ELSE NEW.id_periode_penilaian END;
+        SELECT kk.id_keanggotaan, p.id_semester
+        INTO v_id_anggota, v_id_semester
+        FROM public.keanggotaan_kelas AS kk
+        JOIN public.periode_penilaian AS p
+          ON p.id_periode_penilaian = v_id_periode
+        WHERE kk.id_keanggotaan = v_id_anggota;
+    ELSE
+        v_id_siswa := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_siswa ELSE NEW.id_siswa END;
+        v_id_semester := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_semester ELSE NEW.id_semester END;
+        SELECT kk.id_keanggotaan, kk.id_semester
+        INTO v_id_anggota, v_id_semester
+        FROM public.keanggotaan_kelas AS kk
+        WHERE kk.id_siswa = v_id_siswa
+          AND kk.id_semester = v_id_semester
+        LIMIT 1;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.rapor AS r
+        WHERE r.id_anggota = v_id_anggota
+          AND r.id_semester = v_id_semester
+          AND r.status_rapor IN (
+              'final', 'diajukan', 'disahkan', 'dirilis',
+              'disetujui', 'siap_cetak'
+          )
+    ) THEN
+        RAISE EXCEPTION 'Nilai tidak dapat diubah karena rapor semester telah dikunci';
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+
+    RETURN NEW;
+END
+$function$
+
+fn_kunci_rapor_final()|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|f|f|{detail_rapor,nilai_ekskul,penilaian_kepribadian,penilaian_mapel,rapor}|CREATE OR REPLACE FUNCTION public.fn_kunci_rapor_final()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_id_keanggotaan bigint;
+    v_id_periode bigint;
+    v_id_siswa bigint;
+    v_id_semester bigint;
+    v_id_rapor bigint;
+    v_terkunci boolean;
+BEGIN
+    IF TG_TABLE_NAME = 'rapor' THEN
+        IF TG_OP = 'INSERT' AND NEW.status <> 'draf' THEN
+            RAISE EXCEPTION 'Rapor baru harus berstatus draf.';
+        END IF;
+
+        IF TG_OP = 'DELETE' THEN
+            IF OLD.status <> 'draf' THEN
+                RAISE EXCEPTION 'Rapor final atau terbit tidak dapat dihapus.';
+            END IF;
+            RETURN OLD;
+        END IF;
+
+        IF TG_OP = 'UPDATE' AND OLD.status <> 'draf' AND (
+            NEW.catatan_wali IS DISTINCT FROM OLD.catatan_wali
+            OR NEW.rata_rata IS DISTINCT FROM OLD.rata_rata
+            OR NEW.peringkat IS DISTINCT FROM OLD.peringkat
+            OR NEW.nomor_urut IS DISTINCT FROM OLD.nomor_urut
+            OR NEW.fase IS DISTINCT FROM OLD.fase
+            OR NEW.nama_wali_snapshot IS DISTINCT FROM OLD.nama_wali_snapshot
+            OR NEW.nama_kelas_snapshot IS DISTINCT FROM OLD.nama_kelas_snapshot
+            OR NEW.nis_snapshot IS DISTINCT FROM OLD.nis_snapshot
+            OR NEW.nisn_snapshot IS DISTINCT FROM OLD.nisn_snapshot
+            OR NEW.nama_siswa_snapshot IS DISTINCT FROM OLD.nama_siswa_snapshot
+            OR NEW.perilaku_snapshot IS DISTINCT FROM OLD.perilaku_snapshot
+            OR NEW.kerajinan_snapshot IS DISTINCT FROM OLD.kerajinan_snapshot
+            OR NEW.kerapian_snapshot IS DISTINCT FROM OLD.kerapian_snapshot
+            OR NEW.kebersihan_snapshot IS DISTINCT FROM OLD.kebersihan_snapshot
+            OR NEW.ekstrakurikuler_snapshot IS DISTINCT FROM OLD.ekstrakurikuler_snapshot
+            OR NEW.prestasi_snapshot IS DISTINCT FROM OLD.prestasi_snapshot
+            OR NEW.jumlah_sakit IS DISTINCT FROM OLD.jumlah_sakit
+            OR NEW.jumlah_izin IS DISTINCT FROM OLD.jumlah_izin
+            OR NEW.jumlah_alpa IS DISTINCT FROM OLD.jumlah_alpa
+            OR NEW.jumlah_terlambat IS DISTINCT FROM OLD.jumlah_terlambat
+        ) THEN
+            RAISE EXCEPTION 'Isi rapor yang sudah difinalisasi tidak dapat diubah; ajukan buka kembali kepada PKS Kurikulum.';
+        END IF;
+        RETURN NEW;
+    END IF;
+
+    IF TG_TABLE_NAME = 'detail_rapor' THEN
+        v_id_rapor := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_rapor ELSE NEW.id_rapor END;
+        SELECT EXISTS (
+            SELECT 1 FROM public.rapor AS r
+            WHERE r.id_rapor = v_id_rapor AND r.status <> 'draf'
+        ) INTO v_terkunci;
+    ELSIF TG_TABLE_NAME IN ('penilaian_mapel', 'penilaian_kepribadian') THEN
+        v_id_keanggotaan := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_keanggotaan ELSE NEW.id_keanggotaan END;
+        v_id_periode := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_periode_penilaian ELSE NEW.id_periode_penilaian END;
+        SELECT EXISTS (
+            SELECT 1 FROM public.rapor AS r
+            WHERE r.id_keanggotaan = v_id_keanggotaan
+              AND r.id_periode_penilaian = v_id_periode
+              AND r.status <> 'draf'
+        ) INTO v_terkunci;
+    ELSIF TG_TABLE_NAME = 'nilai_ekskul' THEN
+        v_id_siswa := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_siswa ELSE NEW.id_siswa END;
+        v_id_semester := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_semester ELSE NEW.id_semester END;
+        SELECT EXISTS (
+            SELECT 1
+            FROM public.rapor AS r
+            JOIN public.keanggotaan_kelas AS kk ON kk.id_keanggotaan = r.id_keanggotaan
+            WHERE kk.id_siswa = v_id_siswa
+              AND r.id_semester = v_id_semester
+              AND r.status <> 'draf'
+        ) INTO v_terkunci;
+    END IF;
+
+    IF v_terkunci THEN
+        RAISE EXCEPTION 'Data sumber rapor yang sudah difinalisasi tidak dapat diubah; ajukan buka kembali kepada PKS Kurikulum.';
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
+END
+$function$
+
+fn_kunci_sumber_rapor()|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|f|f|{detail_rapor,nilai_ekskul,penilaian_kepribadian,penilaian_mapel,rapor}|CREATE OR REPLACE FUNCTION public.fn_kunci_sumber_rapor()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_id_rapor bigint;
+    v_id_keanggotaan bigint;
+    v_id_periode bigint;
+    v_id_siswa bigint;
+    v_id_semester bigint;
+BEGIN
+    IF TG_TABLE_NAME = 'detail_rapor' THEN
+        IF TG_OP = 'UPDATE' THEN
+            PERFORM r.id_rapor
+            FROM public.rapor AS r
+            WHERE r.id_rapor IN (OLD.id_rapor, NEW.id_rapor)
+            ORDER BY r.id_rapor
+            FOR SHARE OF r;
+
+            IF EXISTS (
+                SELECT 1 FROM public.rapor AS r
+                WHERE r.id_rapor = OLD.id_rapor AND r.status <> 'draf'
+            ) THEN
+                RAISE EXCEPTION 'Data sumber rapor yang sudah difinalisasi tidak dapat diubah; ajukan buka kembali kepada PKS Kurikulum.';
+            END IF;
+        ELSE
+            v_id_rapor := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_rapor ELSE NEW.id_rapor END;
+            PERFORM r.id_rapor
+            FROM public.rapor AS r
+            WHERE r.id_rapor = v_id_rapor
+            FOR SHARE OF r;
+        END IF;
+    ELSIF TG_TABLE_NAME IN ('penilaian_mapel', 'penilaian_kepribadian') THEN
+        IF TG_OP = 'UPDATE' THEN
+            PERFORM r.id_rapor
+            FROM public.rapor AS r
+            WHERE (
+                r.id_keanggotaan = OLD.id_keanggotaan
+                AND r.id_periode_penilaian = OLD.id_periode_penilaian
+            ) OR (
+                r.id_keanggotaan = NEW.id_keanggotaan
+                AND r.id_periode_penilaian = NEW.id_periode_penilaian
+            )
+            ORDER BY r.id_rapor
+            FOR SHARE OF r;
+
+            IF EXISTS (
+                SELECT 1 FROM public.rapor AS r
+                WHERE r.id_keanggotaan = OLD.id_keanggotaan
+                  AND r.id_periode_penilaian = OLD.id_periode_penilaian
+                  AND r.status <> 'draf'
+            ) THEN
+                RAISE EXCEPTION 'Data sumber rapor yang sudah difinalisasi tidak dapat diubah; ajukan buka kembali kepada PKS Kurikulum.';
+            END IF;
+        ELSE
+            v_id_keanggotaan := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_keanggotaan ELSE NEW.id_keanggotaan END;
+            v_id_periode := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_periode_penilaian ELSE NEW.id_periode_penilaian END;
+            PERFORM r.id_rapor
+            FROM public.rapor AS r
+            WHERE r.id_keanggotaan = v_id_keanggotaan
+              AND r.id_periode_penilaian = v_id_periode
+            FOR SHARE OF r;
+        END IF;
+    ELSIF TG_TABLE_NAME = 'nilai_ekskul' THEN
+        IF TG_OP = 'UPDATE' THEN
+            PERFORM r.id_rapor
+            FROM public.rapor AS r
+            JOIN public.keanggotaan_kelas AS kk ON kk.id_keanggotaan = r.id_keanggotaan
+            WHERE (
+                kk.id_siswa = OLD.id_siswa AND r.id_semester = OLD.id_semester
+            ) OR (
+                kk.id_siswa = NEW.id_siswa AND r.id_semester = NEW.id_semester
+            )
+            ORDER BY r.id_rapor
+            FOR SHARE OF r;
+
+            IF EXISTS (
+                SELECT 1
+                FROM public.rapor AS r
+                JOIN public.keanggotaan_kelas AS kk ON kk.id_keanggotaan = r.id_keanggotaan
+                WHERE kk.id_siswa = OLD.id_siswa
+                  AND r.id_semester = OLD.id_semester
+                  AND r.status <> 'draf'
+            ) THEN
+                RAISE EXCEPTION 'Data sumber rapor yang sudah difinalisasi tidak dapat diubah; ajukan buka kembali kepada PKS Kurikulum.';
+            END IF;
+        ELSE
+            v_id_siswa := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_siswa ELSE NEW.id_siswa END;
+            v_id_semester := CASE WHEN TG_OP = 'DELETE' THEN OLD.id_semester ELSE NEW.id_semester END;
+            PERFORM r.id_rapor
+            FROM public.rapor AS r
+            JOIN public.keanggotaan_kelas AS kk ON kk.id_keanggotaan = r.id_keanggotaan
+            WHERE kk.id_siswa = v_id_siswa
+              AND r.id_semester = v_id_semester
+            FOR SHARE OF r;
+        END IF;
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
+END;
+$function$
+
+fn_legger_data(bigint,bigint)|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{penilaian_mapel,periode_penilaian}|CREATE OR REPLACE FUNCTION public.fn_legger_data(p_id_kelas bigint, p_id_periode bigint)
+ RETURNS TABLE(id_siswa bigint, nis character varying, nama_siswa character varying, nama_mapel character varying, nilai_pengetahuan numeric, nilai_tugas numeric, nilai_praktikum numeric)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_id_semester bigint;
+BEGIN
+    IF public.app_user_id() IS NULL
+       OR public.app_role_aktif() NOT IN ('kepsek', 'pks_kurikulum', 'tu', 'wali_kelas') THEN
+        RAISE EXCEPTION 'Anda tidak berwenang melihat legger.';
+    END IF;
+
+    SELECT pp.id_semester INTO v_id_semester
+    FROM public.periode_penilaian AS pp
+    WHERE pp.id_periode_penilaian = p_id_periode;
+    IF v_id_semester IS NULL THEN
+        RAISE EXCEPTION 'Periode penilaian tidak ditemukan.';
+    END IF;
+
+    IF public.app_role_aktif() = 'wali_kelas'
+       AND NOT EXISTS (
+           SELECT 1
+           FROM public.penugasan_wali_kelas AS pw
+           JOIN public.guru AS g ON g.id_guru = pw.id_guru
+           WHERE pw.id_kelas = p_id_kelas
+             AND pw.id_semester = v_id_semester
+             AND g.id_pengguna = public.app_user_id()
+             AND g.is_aktif
+       ) THEN
+        RAISE EXCEPTION 'Wali kelas hanya dapat melihat legger kelas perwaliannya.';
+    END IF;
+
+    RETURN QUERY
+    SELECT
+        s.id_siswa,
+        s.nis::varchar,
+        s.nama_lengkap::varchar,
+        m.nama_mapel::varchar,
+        pm.nilai_pengetahuan,
+        pm.nilai_tugas,
+        pm.nilai_praktikum
+    FROM public.keanggotaan_kelas AS kk
+    JOIN public.siswa AS s ON s.id_siswa = kk.id_siswa
+    JOIN public.penugasan_mengajar AS tugas
+      ON tugas.id_kelas = kk.id_kelas
+     AND tugas.id_semester = v_id_semester
+    JOIN public.mata_pelajaran AS m ON m.id_mata_pelajaran = tugas.id_mata_pelajaran
+    LEFT JOIN public.penilaian_mapel AS pm
+      ON pm.id_keanggotaan = kk.id_keanggotaan
+     AND pm.id_penugasan_mengajar = tugas.id_penugasan_mengajar
+     AND pm.id_periode_penilaian = p_id_periode
+    WHERE kk.id_kelas = p_id_kelas
+      AND kk.id_semester = v_id_semester
+    ORDER BY s.nama_lengkap, s.id_siswa, m.urutan_tampil, m.nama_mapel;
+END
+$function$
+
+fn_nilai_ekskul_validasi()|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{ekstrakurikuler}|CREATE OR REPLACE FUNCTION public.fn_nilai_ekskul_validasi()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_user bigint := public.app_user_id();
+    v_role text := public.app_role_aktif();
+BEGIN
+    IF v_user IS NULL AND SESSION_USER = 'app_owner' THEN
+        RETURN NEW;
+    END IF;
+
+    IF v_user IS NULL OR NEW.id_penginput <> v_user THEN
+        RAISE EXCEPTION 'Konteks penginput ekstrakurikuler tidak valid';
+    END IF;
+
+    IF v_role = 'pks_kesiswaan' THEN
+        RETURN NEW;
+    END IF;
+
+    IF v_role = 'wali_kelas' AND EXISTS (
+        SELECT 1
+        FROM public.guru AS g
+        JOIN public.penugasan_wali_kelas AS pw ON pw.id_guru = g.id_guru
+        JOIN public.keanggotaan_kelas AS kk
+          ON kk.id_kelas = pw.id_kelas
+         AND kk.id_semester = pw.id_semester
+         AND kk.id_siswa = NEW.id_siswa
+         AND kk.id_semester = NEW.id_semester
+         AND kk.status = 'aktif'
+        WHERE g.id_pengguna = v_user AND g.is_aktif
+    ) THEN
+        RETURN NEW;
+    END IF;
+
+    RAISE EXCEPTION 'Pengguna tidak berwenang menginput nilai ekstrakurikuler siswa ini';
+END
+$function$
+
+fn_nomor_dokumen(character varying,integer)|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|f|f|{kartu_pelajar,rapor,urutan_dokumen}|CREATE OR REPLACE FUNCTION public.fn_nomor_dokumen(p_jenis character varying, p_tahun integer)
+ RETURNS character varying
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_terakhir integer;
+    v_awalan varchar(3);
+BEGIN
+    v_awalan := CASE p_jenis
+        WHEN 'rapor' THEN 'RPR'
+        WHEN 'jadwal' THEN 'JDL'
+        WHEN 'kartu_pelajar' THEN 'KRT'
+        WHEN 'legger' THEN 'LGR'
+        ELSE NULL
+    END;
+    IF v_awalan IS NULL OR p_tahun NOT BETWEEN 2000 AND 9999 THEN
+        RAISE EXCEPTION 'Jenis atau tahun dokumen tidak valid.';
+    END IF;
+
+    INSERT INTO public.urutan_dokumen (jenis, tahun, terakhir)
+    VALUES (p_jenis, p_tahun, 1)
+    ON CONFLICT (jenis, tahun)
+    DO UPDATE SET terakhir = public.urutan_dokumen.terakhir + 1
+    RETURNING terakhir INTO v_terakhir;
+
+    RETURN format('%s/%s/%s', v_awalan, p_tahun, lpad(v_terakhir::text, 5, '0'));
+END
+$function$
+
+fn_path_dokumen(character varying)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{}|CREATE OR REPLACE FUNCTION public.fn_path_dokumen(p_kunci character varying)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT nilai
+    FROM public.pengaturan_sistem
+    WHERE kunci = p_kunci
+      AND p_kunci IN ('logo_path', 'stempel_path')
+    LIMIT 1
+$function$
+
+fn_pengumuman_terlihat(bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|t|t|{pengumuman,pengumuman_sasaran_kelas,pengumuman_sasaran_role}|CREATE OR REPLACE FUNCTION public.fn_pengumuman_terlihat(p_id_pengumuman bigint)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.pengumuman AS p
+        WHERE p.id_pengumuman = p_id_pengumuman
+          AND p.status = 'tayang'
+          AND p.mulai_tayang <= CURRENT_TIMESTAMP
+          AND (p.akhir_tayang IS NULL OR p.akhir_tayang > CURRENT_TIMESTAMP)
+          AND (
+              p.target_semua
+              OR EXISTS (
+                  SELECT 1
+                  FROM public.pengumuman_sasaran_role AS sr
+                  JOIN public.role AS r ON r.id_role = sr.id_role
+                  WHERE sr.id_pengumuman = p.id_pengumuman
+                    AND r.nama_role = public.app_role_aktif()
+              )
+              OR EXISTS (
+                  SELECT 1
+                  FROM public.pengumuman_sasaran_kelas AS sk
+                  JOIN public.keanggotaan_kelas AS kk
+                    ON kk.id_kelas = sk.id_kelas AND kk.status = 'aktif'
+                  JOIN public.semester AS sm
+                    ON sm.id_semester = kk.id_semester AND sm.is_aktif
+                  JOIN public.siswa AS s
+                    ON s.id_siswa = kk.id_siswa
+                   AND s.id_pengguna = public.app_user_id()
+                  WHERE sk.id_pengumuman = p.id_pengumuman
+              )
+              OR EXISTS (
+                  SELECT 1
+                  FROM public.pengumuman_sasaran_kelas AS sk
+                  JOIN public.penugasan_wali_kelas AS pw
+                    ON pw.id_kelas = sk.id_kelas
+                  JOIN public.guru AS g
+                    ON g.id_guru = pw.id_guru
+                   AND g.id_pengguna = public.app_user_id()
+                   AND g.is_aktif
+                  JOIN public.semester AS sm
+                    ON sm.id_semester = pw.id_semester
+                   AND sm.is_aktif
+                  WHERE sk.id_pengumuman = p.id_pengumuman
+              )
+              OR EXISTS (
+                  SELECT 1
+                  FROM public.pengumuman_sasaran_kelas AS sk
+                  JOIN public.penugasan_mengajar AS pm
+                    ON pm.id_kelas = sk.id_kelas
+                  JOIN public.guru AS g
+                    ON g.id_guru = pm.id_guru
+                   AND g.id_pengguna = public.app_user_id()
+                   AND g.is_aktif
+                  JOIN public.semester AS sm
+                    ON sm.id_semester = pm.id_semester
+                   AND sm.is_aktif
+                  WHERE sk.id_pengumuman = p.id_pengumuman
+              )
+          )
+    )
+$function$
+
+fn_penilaian_validasi()|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{periode_penilaian,rapor}|CREATE OR REPLACE FUNCTION public.fn_penilaian_validasi()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_assignment record;
+    v_period public.periode_penilaian%ROWTYPE;
+    v_user bigint := public.app_user_id();
+    v_role text := public.app_role_aktif();
+    v_bypass boolean := COALESCE(current_setting('app.bypass_periode', true), 'off') = 'on';
+BEGIN
+    SELECT pm.id_kelas, pm.id_semester, pm.id_guru, pm.id_mata_pelajaran,
+           m.jenis, m.punya_praktikum,
+           kk.id_siswa, kk.id_kelas AS anggota_kelas, kk.id_semester AS anggota_semester, kk.status
+    INTO v_assignment
+    FROM public.penugasan_mengajar AS pm
+    JOIN public.mata_pelajaran AS m ON m.id_mata_pelajaran = pm.id_mata_pelajaran
+    JOIN public.keanggotaan_kelas AS kk ON kk.id_keanggotaan = NEW.id_keanggotaan
+    WHERE pm.id_penugasan_mengajar = NEW.id_penugasan_mengajar;
+
+    IF NOT FOUND
+       OR v_assignment.jenis <> 'akademik'
+       OR v_assignment.id_kelas <> v_assignment.anggota_kelas
+       OR v_assignment.id_semester <> v_assignment.anggota_semester
+       OR v_assignment.status <> 'aktif' THEN
+        RAISE EXCEPTION 'Penilaian harus sesuai dengan siswa dan penugasan akademik aktif';
+    END IF;
+
+    SELECT * INTO v_period
+    FROM public.periode_penilaian
+    WHERE id_periode_penilaian = NEW.id_periode_penilaian
+    FOR SHARE;
+
+    IF NOT FOUND OR v_period.id_semester <> v_assignment.id_semester THEN
+        RAISE EXCEPTION 'Periode penilaian tidak sesuai dengan semester penugasan';
+    END IF;
+
+    IF NEW.nilai_praktikum IS NOT NULL AND NOT v_assignment.punya_praktikum THEN
+        RAISE EXCEPTION 'Nilai praktikum hanya berlaku untuk mata pelajaran yang memiliki praktikum';
+    END IF;
+
+    IF v_user IS NULL AND SESSION_USER = 'app_owner' THEN
+        RETURN NEW;
+    END IF;
+
+    IF v_user IS NULL
+       OR (
+           NEW.id_penginput <> v_user
+           AND NOT (v_bypass AND v_role = 'pks_kurikulum')
+       ) THEN
+        RAISE EXCEPTION 'Konteks penginput nilai tidak valid';
+    END IF;
+
+    IF v_bypass AND v_role = 'pks_kurikulum' THEN
+        NEW.diperbarui_pada := CURRENT_TIMESTAMP;
+        RETURN NEW;
+    END IF;
+
+    IF v_role <> 'guru_mapel'
+       OR v_assignment.id_guru <> public.fn_id_guru_pengguna(v_user) THEN
+        RAISE EXCEPTION 'Guru hanya dapat menginput nilai untuk penugasan mengajarnya';
+    END IF;
+
+    IF v_period.status <> 'dibuka'
+       OR CURRENT_DATE < COALESCE(v_period.tanggal_mulai_input, CURRENT_DATE)
+       OR CURRENT_DATE > COALESCE(v_period.tanggal_akhir_input, CURRENT_DATE) THEN
+        RAISE EXCEPTION 'Periode penilaian tidak sedang terbuka untuk input';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.rapor AS r
+        JOIN public.keanggotaan_kelas AS kk ON kk.id_keanggotaan = r.id_anggota
+        WHERE kk.id_keanggotaan = NEW.id_keanggotaan
+          AND r.id_semester = v_period.id_semester
+          AND r.status_rapor IN ('final', 'diajukan', 'disahkan', 'dirilis')
+    ) THEN
+        RAISE EXCEPTION 'Nilai tidak dapat diubah karena rapor semester telah dikunci';
+    END IF;
+
+    NEW.diperbarui_pada := CURRENT_TIMESTAMP;
+    RETURN NEW;
+END
+$function$
+
+fn_record_verifikasi_pendaftaran(bigint,bigint,character varying,text,timestamp with time zone)|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|f|{}|CREATE OR REPLACE FUNCTION public.fn_record_verifikasi_pendaftaran(p_id_pendaftaran bigint, p_id_alasan bigint, p_hasil character varying, p_catatan text, p_tgl_verifikasi timestamp with time zone)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_id_petugas bigint := public.app_user_id();
+BEGIN
+    IF v_id_petugas IS NULL THEN
+        RAISE EXCEPTION 'Konteks petugas tidak tersedia';
+    END IF;
+
+    INSERT INTO public.verifikasi_pendaftaran (
+        id_pendaftaran,
+        id_petugas,
+        id_alasan,
+        hasil,
+        catatan,
+        tgl_verifikasi
+    )
+    VALUES (
+        p_id_pendaftaran,
+        v_id_petugas,
+        p_id_alasan,
+        p_hasil,
+        p_catatan,
+        p_tgl_verifikasi
+    );
+END
+$function$
+
+fn_rekap_kehadiran(bigint,date,date)|f|sql|app_owner|{"search_path=pg_catalog, public"}|t|t|{detail_absensi,sesi_absensi}|CREATE OR REPLACE FUNCTION public.fn_rekap_kehadiran(p_id_siswa bigint, p_dari date, p_sampai date)
+ RETURNS TABLE(sakit integer, izin integer, alpa integer, terlambat integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    WITH rentang AS (
+        SELECT d::date AS tanggal
+        FROM generate_series(p_dari::timestamp, p_sampai::timestamp, interval '1 day') AS d
+        WHERE p_dari IS NOT NULL
+          AND p_sampai IS NOT NULL
+          AND p_dari <= p_sampai
+          AND public.fn_hari_efektif(d::date)
+    ),
+    jadwal_harian AS (
+        SELECT r.tanggal, kk.id_kelas, j.id_semester, j.id_jadwal, j.jam_ke
+        FROM rentang AS r
+        JOIN public.keanggotaan_kelas AS kk
+          ON kk.id_siswa = p_id_siswa
+         AND kk.status = 'aktif'
+         AND (kk.tanggal_mulai IS NULL OR kk.tanggal_mulai <= r.tanggal)
+         AND (kk.tanggal_selesai IS NULL OR kk.tanggal_selesai >= r.tanggal)
+        JOIN public.semester AS sm
+          ON sm.id_semester = kk.id_semester
+         AND r.tanggal BETWEEN sm.tanggal_mulai AND COALESCE(sm.tanggal_selesai, p_sampai)
+        JOIN public.jadwal_pelajaran AS j
+          ON j.id_kelas = kk.id_kelas
+         AND j.id_semester = kk.id_semester
+         AND j.hari = EXTRACT(ISODOW FROM r.tanggal)::integer
+        JOIN public.mata_pelajaran AS m
+          ON m.id_mata_pelajaran = j.id_mata_pelajaran
+         AND m.jenis = 'akademik'
+        WHERE (
+            (
+                SESSION_USER = 'app_owner'
+                AND public.app_user_id() IS NULL
+            )
+            OR public.app_role_aktif() IN ('pks_kesiswaan', 'pks_kurikulum', 'kepsek')
+            OR (
+                public.app_role_aktif() = 'wali_kelas'
+                AND EXISTS (
+                    SELECT 1
+                    FROM public.penugasan_wali_kelas AS pw
+                    WHERE pw.id_kelas = kk.id_kelas
+                      AND pw.id_semester = kk.id_semester
+                      AND pw.id_guru = public.fn_id_guru_pengguna(public.app_user_id())
+                )
+            )
+            OR (
+                public.app_role_aktif() = 'guru_mapel'
+                AND EXISTS (
+                    SELECT 1
+                    FROM public.jadwal_pelajaran AS own_j
+                    JOIN public.mata_pelajaran AS own_m
+                      ON own_m.id_mata_pelajaran = own_j.id_mata_pelajaran
+                    WHERE own_j.id_kelas = kk.id_kelas
+                      AND own_j.id_semester = kk.id_semester
+                      AND own_j.id_guru = public.fn_id_guru_pengguna(public.app_user_id())
+                      AND own_m.jenis = 'akademik'
+                )
+            )
+            OR (
+                public.app_role_aktif() = 'siswa'
+                AND kk.id_siswa = public.fn_id_siswa_pengguna(public.app_user_id())
+            )
+        )
+    ),
+    expected AS (
+        SELECT tanggal, COUNT(*)::integer AS jumlah
+        FROM jadwal_harian
+        GROUP BY tanggal
+    ),
+    catatan AS (
+        SELECT jh.tanggal, jh.id_jadwal, jh.jam_ke, sh.kode
+        FROM jadwal_harian AS jh
+        JOIN public.sesi_absensi AS sa
+          ON sa.id_jadwal = jh.id_jadwal
+         AND sa.tanggal = jh.tanggal
+         AND sa.status_sesi = 'selesai'
+        JOIN public.detail_absensi AS da
+          ON da.id_sesi = sa.id_sesi
+         AND da.id_siswa = p_id_siswa
+        JOIN public.status_kehadiran AS sh
+          ON sh.id_status_hadir = da.id_status_hadir
+    ),
+    sesi_pertama AS (
+        SELECT DISTINCT ON (jh.tanggal)
+               jh.tanggal, sa.id_sesi
+        FROM jadwal_harian AS jh
+        JOIN public.sesi_absensi AS sa
+          ON sa.id_jadwal = jh.id_jadwal
+         AND sa.tanggal = jh.tanggal
+        ORDER BY jh.tanggal, jh.jam_ke
+    ),
+    terlambat_harian AS (
+        SELECT sp.tanggal
+        FROM sesi_pertama AS sp
+        JOIN public.detail_absensi AS da
+          ON da.id_sesi = sp.id_sesi
+         AND da.id_siswa = p_id_siswa
+        JOIN public.status_kehadiran AS sh
+          ON sh.id_status_hadir = da.id_status_hadir
+        WHERE sh.kode = 'T'
+    ),
+    per_hari AS (
+        SELECT c.tanggal,
+               COUNT(*)::integer AS tercatat,
+               COUNT(*) FILTER (WHERE c.kode = 'S')::integer AS jumlah_sakit,
+               COUNT(*) FILTER (WHERE c.kode = 'I')::integer AS jumlah_izin,
+               COUNT(*) FILTER (WHERE c.kode = 'A')::integer AS jumlah_alpa,
+               COUNT(*) FILTER (WHERE c.kode IN ('H', 'T'))::integer AS jumlah_hadir
+        FROM catatan AS c
+        GROUP BY c.tanggal
+    ),
+    harian_lengkap AS (
+        SELECT e.tanggal,
+               h.jumlah_sakit,
+               h.jumlah_izin,
+               h.jumlah_alpa,
+               CASE
+                   WHEN h.tercatat = e.jumlah
+                    AND h.jumlah_hadir = 0
+                    AND h.jumlah_sakit + h.jumlah_izin + h.jumlah_alpa = e.jumlah
+                   THEN CASE
+                       WHEN h.jumlah_sakit >= h.jumlah_izin AND h.jumlah_sakit >= h.jumlah_alpa THEN 'S'
+                       WHEN h.jumlah_izin >= h.jumlah_alpa THEN 'I'
+                       ELSE 'A'
+                   END
+                   ELSE NULL
+               END AS status_harian
+        FROM expected AS e
+        LEFT JOIN per_hari AS h ON h.tanggal = e.tanggal
+    )
+    SELECT
+        COUNT(*) FILTER (WHERE status_harian = 'S')::integer AS sakit,
+        COUNT(*) FILTER (WHERE status_harian = 'I')::integer AS izin,
+        COUNT(*) FILTER (WHERE status_harian = 'A')::integer AS alpa,
+        (SELECT COUNT(*)::integer FROM terlambat_harian) AS terlambat
+    FROM harian_lengkap
+$function$
+
+fn_siswa_memiliki_rapor(bigint,bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{}|CREATE OR REPLACE FUNCTION public.fn_siswa_memiliki_rapor(p_id_anggota bigint, p_id_pengguna bigint)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.keanggotaan_kelas AS kk
+        JOIN public.siswa AS s ON s.id_siswa = kk.id_siswa
+        WHERE kk.id_keanggotaan = p_id_anggota
+          AND s.id_pengguna = p_id_pengguna
+    )
+$function$
+
+fn_siswa_memiliki_sesi(bigint,bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{detail_absensi}|CREATE OR REPLACE FUNCTION public.fn_siswa_memiliki_sesi(p_id_sesi bigint, p_id_pengguna bigint)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.detail_absensi AS da
+        JOIN public.siswa AS s ON s.id_siswa = da.id_siswa
+        WHERE da.id_sesi = p_id_sesi
+          AND s.id_pengguna = p_id_pengguna
+    )
+$function$
+
+fn_verifikasi_dokumen(character varying)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{kartu_pelajar,rapor}|CREATE OR REPLACE FUNCTION public.fn_verifikasi_dokumen(p_kode character varying)
+ RETURNS TABLE(jenis_dokumen character varying, status character varying)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT 'rapor'::varchar, public.fn_verifikasi_rapor(p_kode)
+    WHERE EXISTS (SELECT 1 FROM public.rapor WHERE kode_verifikasi = p_kode)
+    UNION ALL
+    SELECT 'kartu_pelajar'::varchar, public.fn_verifikasi_kartu(p_kode)
+    WHERE EXISTS (SELECT 1 FROM public.kartu_pelajar WHERE kode_verifikasi = p_kode)
+    LIMIT 1
+$function$
+
+fn_verifikasi_kartu(character varying)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{kartu_pelajar}|CREATE OR REPLACE FUNCTION public.fn_verifikasi_kartu(p_kode character varying)
+ RETURNS character varying
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT CASE
+        WHEN k.status = 'aktif'
+             AND (k.berlaku_sampai IS NULL OR k.berlaku_sampai >= CURRENT_DATE)
+            THEN 'VALID'
+        WHEN k.status = 'aktif' THEN 'KEDALUWARSA'
+        WHEN k.status IN ('hilang', 'dicabut') THEN 'TIDAK BERLAKU'
+        WHEN k.status IN ('antrean', 'tercetak') THEN 'BELUM AKTIF'
+        ELSE 'TIDAK DITEMUKAN'
+    END
+    FROM public.kartu_pelajar AS k
+    WHERE k.kode_verifikasi = p_kode
+    UNION ALL
+    SELECT 'TIDAK DITEMUKAN'
+    WHERE NOT EXISTS (
+        SELECT 1 FROM public.kartu_pelajar AS k WHERE k.kode_verifikasi = p_kode
+    )
+    LIMIT 1
+$function$
+
+fn_verifikasi_rapor(character varying)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{rapor,tanda_tangan_dokumen}|CREATE OR REPLACE FUNCTION public.fn_verifikasi_rapor(p_kode character varying)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT CASE
+        WHEN EXISTS (
+            SELECT 1
+            FROM public.rapor AS r
+            WHERE r.kode_verifikasi = p_kode
+              AND r.status IN ('disahkan', 'dirilis')
+              AND r.hash_dokumen IS NOT NULL
+              AND (
+                  SELECT count(*)
+                  FROM public.tanda_tangan_dokumen AS td
+                  WHERE td.jenis_dokumen = 'rapor'
+                    AND td.id_dokumen = r.id_rapor
+                    AND td.status = 'berlaku'
+                    AND td.hash_dokumen = r.hash_dokumen
+              ) = 2
+        ) THEN 'VALID'
+        WHEN EXISTS (
+            SELECT 1
+            FROM public.tanda_tangan_dokumen AS td
+            WHERE td.kode_verifikasi_snapshot = p_kode
+              AND td.status = 'dibatalkan'
+        ) THEN 'DIBATALKAN'
+        ELSE 'TIDAK DITEMUKAN'
+    END
+$function$
+
+fn_wali_memiliki_izin(bigint,bigint,date)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{}|CREATE OR REPLACE FUNCTION public.fn_wali_memiliki_izin(p_id_siswa bigint, p_id_pengguna bigint, p_tanggal date)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.guru AS g
+        JOIN public.penugasan_wali_kelas AS pw
+          ON pw.id_guru = g.id_guru
+        JOIN public.keanggotaan_kelas AS kk
+          ON kk.id_kelas = pw.id_kelas
+         AND kk.id_semester = pw.id_semester
+        WHERE g.id_pengguna = p_id_pengguna
+          AND g.is_aktif
+          AND kk.id_siswa = p_id_siswa
+          AND kk.status = 'aktif'
+          AND (kk.tanggal_mulai IS NULL OR kk.tanggal_mulai <= p_tanggal)
+          AND (kk.tanggal_selesai IS NULL OR kk.tanggal_selesai >= p_tanggal)
+    )
+$function$
+
+fn_wali_memiliki_rapor(bigint,bigint,bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{}|CREATE OR REPLACE FUNCTION public.fn_wali_memiliki_rapor(p_id_anggota bigint, p_id_semester bigint, p_id_pengguna bigint)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.keanggotaan_kelas AS kk
+        JOIN public.penugasan_wali_kelas AS pw
+          ON pw.id_kelas = kk.id_kelas
+         AND pw.id_semester = p_id_semester
+        JOIN public.guru AS g ON g.id_guru = pw.id_guru
+        WHERE kk.id_keanggotaan = p_id_anggota
+          AND kk.id_semester = p_id_semester
+          AND g.id_pengguna = p_id_pengguna
+          AND g.is_aktif
+    )
+$function$
+
+fn_wali_memiliki_sesi(bigint,bigint)|f|sql|app_owner|{"search_path=pg_catalog, public"}|f|f|{sesi_absensi}|CREATE OR REPLACE FUNCTION public.fn_wali_memiliki_sesi(p_id_sesi bigint, p_id_pengguna bigint)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.sesi_absensi AS sa
+        JOIN public.penugasan_wali_kelas AS pw
+          ON pw.id_kelas = sa.id_kelas
+         AND pw.id_semester = sa.id_semester
+        JOIN public.guru AS g ON g.id_guru = pw.id_guru
+        WHERE sa.id_sesi = p_id_sesi
+          AND g.id_pengguna = p_id_pengguna
+          AND g.is_aktif
+    )
+$function$
+
+sp_koreksi_absensi(bigint,character varying,time without time zone,text)|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{detail_absensi}|CREATE OR REPLACE FUNCTION public.sp_koreksi_absensi(p_id_detail bigint, p_kode_status character varying, p_waktu_tiba time without time zone, p_keterangan text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_id_status bigint;
+BEGIN
+    IF public.app_user_id() IS NULL
+       OR COALESCE(public.app_role_aktif(), '') <> 'pks_kesiswaan'
+       OR NULLIF(btrim(p_keterangan), '') IS NULL THEN
+        RAISE EXCEPTION 'Koreksi absensi memerlukan PKS Kesiswaan, konteks pengguna, dan alasan';
+    END IF;
+
+    SELECT id_status_hadir INTO v_id_status
+    FROM public.status_kehadiran
+    WHERE kode = p_kode_status;
+
+    IF v_id_status IS NULL THEN
+        RAISE EXCEPTION 'Status kehadiran tidak dikenal';
+    END IF;
+
+    UPDATE public.detail_absensi
+    SET id_status_hadir = v_id_status,
+        waktu_tiba = p_waktu_tiba,
+        keterangan = p_keterangan,
+        waktu_dicatat = CURRENT_TIMESTAMP
+    WHERE id_detail_absensi = p_id_detail;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Detail absensi tidak ditemukan';
+    END IF;
+END
+$function$
+
+sp_simpan_detail_absensi(bigint,bigint,character varying,time without time zone,text)|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{detail_absensi}|CREATE OR REPLACE FUNCTION public.sp_simpan_detail_absensi(p_id_sesi bigint, p_id_siswa bigint, p_kode_status character varying, p_waktu_tiba time without time zone, p_keterangan text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_id_status bigint;
+    v_id_pengguna bigint := public.app_user_id();
+    v_role text := public.app_role_aktif();
+BEGIN
+    IF v_id_pengguna IS NULL THEN
+        RAISE EXCEPTION 'Penyimpanan absensi memerlukan konteks pengguna';
+    END IF;
+
+    IF v_role = 'guru_mapel' THEN
+        IF public.fn_guru_memiliki_sesi(p_id_sesi, v_id_pengguna) IS NOT TRUE THEN
+            RAISE EXCEPTION 'Guru hanya dapat mengisi jadwal miliknya';
+        END IF;
+    ELSIF v_role = 'wali_kelas' THEN
+        IF public.fn_wali_memiliki_sesi(p_id_sesi, v_id_pengguna) IS NOT TRUE THEN
+            RAISE EXCEPTION 'Wali kelas hanya dapat mengubah absensi kelas perwaliannya';
+        END IF;
+    ELSE
+        RAISE EXCEPTION 'Role tidak berwenang menyimpan detail absensi';
+    END IF;
+
+    SELECT id_status_hadir INTO v_id_status
+    FROM public.status_kehadiran
+    WHERE kode = p_kode_status;
+
+    IF v_id_status IS NULL THEN
+        RAISE EXCEPTION 'Status kehadiran tidak dikenal';
+    END IF;
+
+    INSERT INTO public.detail_absensi (
+        id_sesi, id_siswa, id_status_hadir, waktu_tiba, keterangan, waktu_dicatat
+    )
+    VALUES (
+        p_id_sesi, p_id_siswa, v_id_status, p_waktu_tiba, p_keterangan, CURRENT_TIMESTAMP
+    )
+    ON CONFLICT (id_sesi, id_siswa)
+    DO UPDATE SET
+        id_status_hadir = EXCLUDED.id_status_hadir,
+        waktu_tiba = EXCLUDED.waktu_tiba,
+        keterangan = EXCLUDED.keterangan,
+        waktu_dicatat = EXCLUDED.waktu_dicatat;
+END
+$function$
+
+sp_sinkron_role_pengguna(bigint)|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|f|f|{}|CREATE OR REPLACE FUNCTION public.sp_sinkron_role_pengguna(p_id_pengguna bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_guru_role bigint;
+    v_wali_role bigint;
+BEGIN
+    IF p_id_pengguna IS NULL OR NOT EXISTS (
+        SELECT 1 FROM public.pengguna WHERE id_pengguna = p_id_pengguna
+    ) THEN
+        RETURN;
+    END IF;
+
+    SELECT id_role INTO v_guru_role FROM public.role WHERE nama_role = 'guru_mapel';
+    SELECT id_role INTO v_wali_role FROM public.role WHERE nama_role = 'wali_kelas';
+
+    IF v_guru_role IS NOT NULL AND EXISTS (
+        SELECT 1 FROM public.guru
+        WHERE id_pengguna = p_id_pengguna AND is_aktif
+    ) THEN
+        INSERT INTO public.pengguna_role (id_pengguna, id_role, sumber)
+        VALUES (p_id_pengguna, v_guru_role, 'penugasan')
+        ON CONFLICT (id_pengguna, id_role) DO NOTHING;
+    ELSIF v_guru_role IS NOT NULL THEN
+        DELETE FROM public.pengguna_role
+        WHERE id_pengguna = p_id_pengguna
+          AND id_role = v_guru_role
+          AND sumber = 'penugasan';
+    END IF;
+
+    IF v_wali_role IS NOT NULL AND EXISTS (
+        SELECT 1
+        FROM public.penugasan_wali_kelas AS pw
+        JOIN public.guru AS g ON g.id_guru = pw.id_guru
+        JOIN public.semester AS sem ON sem.id_semester = pw.id_semester
+        WHERE g.id_pengguna = p_id_pengguna
+          AND g.is_aktif
+          AND sem.is_aktif
+    ) THEN
+        INSERT INTO public.pengguna_role (id_pengguna, id_role, sumber)
+        VALUES (p_id_pengguna, v_wali_role, 'penugasan')
+        ON CONFLICT (id_pengguna, id_role) DO NOTHING;
+    ELSIF v_wali_role IS NOT NULL THEN
+        DELETE FROM public.pengguna_role
+        WHERE id_pengguna = p_id_pengguna
+          AND id_role = v_wali_role
+          AND sumber = 'penugasan';
+    END IF;
+END
+$function$
+
+sp_sinkron_role_penugasan()|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|f|f|{}|CREATE OR REPLACE FUNCTION public.sp_sinkron_role_penugasan()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_user_id bigint;
+BEGIN
+    IF TG_TABLE_NAME = 'semester' THEN
+        FOR v_user_id IN
+            SELECT DISTINCT id_pengguna
+            FROM public.guru
+            WHERE id_pengguna IS NOT NULL
+            UNION
+            SELECT DISTINCT g.id_pengguna
+            FROM public.penugasan_wali_kelas AS pw
+            JOIN public.guru AS g ON g.id_guru = pw.id_guru
+            WHERE g.id_pengguna IS NOT NULL
+        LOOP
+            PERFORM public.sp_sinkron_role_pengguna(v_user_id);
+        END LOOP;
+    ELSIF TG_TABLE_NAME = 'guru' THEN
+        IF TG_OP <> 'INSERT' THEN
+            PERFORM public.sp_sinkron_role_pengguna(OLD.id_pengguna);
+        END IF;
+        IF TG_OP <> 'DELETE' THEN
+            PERFORM public.sp_sinkron_role_pengguna(NEW.id_pengguna);
+        END IF;
+    ELSE
+        IF TG_OP <> 'INSERT' THEN
+            SELECT id_pengguna INTO v_user_id
+            FROM public.guru WHERE id_guru = OLD.id_guru;
+            PERFORM public.sp_sinkron_role_pengguna(v_user_id);
+        END IF;
+        IF TG_OP <> 'DELETE' THEN
+            SELECT id_pengguna INTO v_user_id
+            FROM public.guru WHERE id_guru = NEW.id_guru;
+            PERFORM public.sp_sinkron_role_pengguna(v_user_id);
+        END IF;
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+
+    RETURN NEW;
+END
+$function$
+
+sp_terapkan_koreksi_nilai(bigint,bigint)|f|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{koreksi_nilai,penilaian_mapel}|CREATE OR REPLACE FUNCTION public.sp_terapkan_koreksi_nilai(p_id_koreksi bigint, p_id_pemutus bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+DECLARE
+    v_koreksi public.koreksi_nilai%ROWTYPE;
+    v_penilaian public.penilaian_mapel%ROWTYPE;
+    v_role text := public.app_role_aktif();
+    v_user bigint := public.app_user_id();
+    v_bypass_lama text := current_setting('app.bypass_periode', true);
+    v_nilai_lama jsonb;
+BEGIN
+    IF v_user IS NULL
+       OR v_role <> 'pks_kurikulum'
+       OR p_id_pemutus IS DISTINCT FROM v_user THEN
+        RAISE EXCEPTION 'Hanya PKS Kurikulum dengan konteks pengguna yang dapat menerapkan koreksi';
+    END IF;
+
+    SELECT * INTO v_koreksi
+    FROM public.koreksi_nilai
+    WHERE id_koreksi = p_id_koreksi
+    FOR UPDATE;
+
+    IF NOT FOUND OR v_koreksi.status <> 'disetujui' THEN
+        RAISE EXCEPTION 'Koreksi tidak ditemukan atau belum disetujui';
+    END IF;
+
+    SELECT * INTO v_penilaian
+    FROM public.penilaian_mapel
+    WHERE id_penilaian = v_koreksi.id_penilaian
+    FOR UPDATE;
+
+    v_nilai_lama := jsonb_build_object(
+        'nilai_pengetahuan', v_penilaian.nilai_pengetahuan,
+        'nilai_tugas', v_penilaian.nilai_tugas,
+        'nilai_praktikum', v_penilaian.nilai_praktikum
+    );
+
+    IF v_nilai_lama IS DISTINCT FROM v_koreksi.nilai_lama THEN
+        IF v_nilai_lama = v_koreksi.nilai_baru THEN
+            RETURN;
+        END IF;
+
+        RAISE EXCEPTION 'Nilai berubah sejak koreksi diajukan; koreksi harus diajukan ulang';
+    END IF;
+
+    PERFORM set_config('app.bypass_periode', 'on', true);
+    UPDATE public.penilaian_mapel
+    SET nilai_pengetahuan = NULLIF(v_koreksi.nilai_baru->>'nilai_pengetahuan', '')::numeric,
+        nilai_tugas = NULLIF(v_koreksi.nilai_baru->>'nilai_tugas', '')::numeric,
+        nilai_praktikum = NULLIF(v_koreksi.nilai_baru->>'nilai_praktikum', '')::numeric
+    WHERE id_penilaian = v_penilaian.id_penilaian;
+    PERFORM set_config('app.bypass_periode', COALESCE(v_bypass_lama, ''), true);
+EXCEPTION
+    WHEN OTHERS THEN
+        PERFORM set_config('app.bypass_periode', COALESCE(v_bypass_lama, ''), true);
+        RAISE;
+END
+$function$
+
+sp_ajukan_rapor(bigint,bigint,bigint)|p|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{rapor}|CREATE OR REPLACE PROCEDURE public.sp_ajukan_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $procedure$
+DECLARE
+    v_count integer;
+BEGIN
+    IF public.app_user_id() IS DISTINCT FROM p_id_pengguna
+       OR public.app_role_aktif() <> 'tu' THEN
+        RAISE EXCEPTION 'Anda tidak berwenang mengajukan rapor.';
+    END IF;
+    UPDATE public.rapor AS r
+    SET status = 'diajukan', status_rapor = 'diajukan',
+        diajukan_oleh = p_id_pengguna, diajukan_pada = CURRENT_TIMESTAMP
+    FROM public.keanggotaan_kelas AS kk
+    WHERE kk.id_keanggotaan = r.id_keanggotaan
+      AND kk.id_kelas = p_id_kelas
+      AND r.id_periode_penilaian = p_id_periode
+      AND r.status = 'final';
+    GET DIAGNOSTICS v_count = ROW_COUNT;
+    IF v_count = 0 THEN
+        RAISE EXCEPTION 'Tidak ada rapor final yang dapat diajukan.';
+    END IF;
+END
+$procedure$
+
+sp_buat_periode_standar(bigint)|p|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{periode_penilaian}|CREATE OR REPLACE PROCEDURE public.sp_buat_periode_standar(IN p_id_semester bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $procedure$
+BEGIN
+    IF NOT (
+        public.app_user_id() IS NOT NULL
+        AND public.app_role_aktif() = 'pks_kurikulum'
+    ) AND SESSION_USER <> 'app_owner' THEN
+        RAISE EXCEPTION 'Hanya PKS Kurikulum yang dapat membuat periode penilaian';
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM public.semester WHERE id_semester = p_id_semester) THEN
+        RAISE EXCEPTION 'Semester tidak ditemukan';
+    END IF;
+
+    INSERT INTO public.periode_penilaian
+        (id_semester, urutan, jenis, paruh, label, judul_rapor, templat)
+    VALUES
+        (p_id_semester, 1, 'harian', 1, 'Harian 1', 'Penilaian Sumatif 1', 'ringkas'),
+        (p_id_semester, 2, 'harian', 1, 'Harian 2', 'Penilaian Sumatif 2', 'ringkas'),
+        (p_id_semester, 3, 'uts', 1, 'UTS', 'Penilaian Tengah Semester', 'ringkas'),
+        (p_id_semester, 4, 'harian', 2, 'Harian 1', 'Penilaian Sumatif 3', 'ringkas'),
+        (p_id_semester, 5, 'harian', 2, 'Harian 2', 'Penilaian Sumatif 4', 'ringkas'),
+        (p_id_semester, 6, 'uas', 2, 'UAS', 'Penilaian Akhir Semester', 'lengkap')
+    ON CONFLICT (id_semester, urutan) DO NOTHING;
+END
+$procedure$
+
+sp_buka_kembali_rapor(bigint,bigint,text,bigint)|p|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{rapor,tanda_tangan_dokumen}|CREATE OR REPLACE PROCEDURE public.sp_buka_kembali_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_alasan text, IN p_id_pengguna bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $procedure$
+DECLARE
+    v_count integer;
+BEGIN
+    IF public.app_user_id() IS DISTINCT FROM p_id_pengguna
+       OR public.app_role_aktif() <> 'pks_kurikulum'
+       OR length(btrim(COALESCE(p_alasan, ''))) = 0 THEN
+        RAISE EXCEPTION 'Anda tidak berwenang atau alasan membuka kembali rapor tidak valid.';
+    END IF;
+
+    UPDATE public.tanda_tangan_dokumen AS td
+    SET status = 'dibatalkan',
+        alasan_batal = p_alasan,
+        dibatalkan_pada = CURRENT_TIMESTAMP,
+        dibatalkan_oleh = p_id_pengguna
+    FROM public.rapor AS r
+    JOIN public.keanggotaan_kelas AS kk ON kk.id_keanggotaan = r.id_keanggotaan
+    WHERE td.jenis_dokumen = 'rapor'
+      AND td.id_dokumen = r.id_rapor
+      AND td.status = 'berlaku'
+      AND kk.id_kelas = p_id_kelas
+      AND r.id_periode_penilaian = p_id_periode;
+
+    UPDATE public.rapor AS r
+    SET status = 'draf',
+        status_rapor = 'draft',
+        difinalisasi_oleh = NULL,
+        difinalisasi_pada = NULL,
+        diajukan_oleh = NULL,
+        diajukan_pada = NULL,
+        disahkan_oleh = NULL,
+        disahkan_pada = NULL,
+        dirilis_oleh = NULL,
+        dirilis_pada = NULL,
+        nomor_dokumen = NULL,
+        kode_verifikasi = NULL,
+        hash_dokumen = NULL
+    FROM public.keanggotaan_kelas AS kk
+    WHERE kk.id_keanggotaan = r.id_keanggotaan
+      AND kk.id_kelas = p_id_kelas
+      AND r.id_periode_penilaian = p_id_periode
+      AND r.status <> 'draf';
+    GET DIAGNOSTICS v_count = ROW_COUNT;
+    IF v_count = 0 THEN
+        RAISE EXCEPTION 'Tidak ada rapor yang dapat dibuka kembali.';
+    END IF;
+END
+$procedure$
+
+sp_finalisasi_rapor(bigint,bigint,bigint)|p|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{ekstrakurikuler,nilai_ekskul,penilaian_kepribadian,periode_penilaian,prestasi_siswa,rapor,tanda_tangan_dokumen,tanda_tangan_pengguna}|CREATE OR REPLACE PROCEDURE public.sp_finalisasi_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $procedure$
+DECLARE
+    v_periode public.periode_penilaian%ROWTYPE;
+    v_semester public.semester%ROWTYPE;
+    v_id_guru bigint;
+    v_nama_wali varchar(180);
+    v_nama_kelas varchar(120);
+    v_missing text;
+BEGIN
+    IF public.app_user_id() IS DISTINCT FROM p_id_pengguna
+       OR public.app_role_aktif() <> 'wali_kelas' THEN
+        RAISE EXCEPTION 'Anda tidak berwenang memfinalisasi rapor.';
+    END IF;
+
+    SELECT * INTO v_periode
+    FROM public.periode_penilaian
+    WHERE id_periode_penilaian = p_id_periode;
+    IF NOT FOUND OR v_periode.tanggal_cutoff IS NULL THEN
+        RAISE EXCEPTION 'Periode rapor atau tanggal cutoff belum ditetapkan.';
+    END IF;
+
+    SELECT g.id_guru, g.nama_guru
+    INTO v_id_guru, v_nama_wali
+    FROM public.guru AS g
+    JOIN public.penugasan_wali_kelas AS pw ON pw.id_guru = g.id_guru
+    WHERE g.id_pengguna = p_id_pengguna
+      AND g.is_aktif
+      AND pw.id_kelas = p_id_kelas
+      AND pw.id_semester = v_periode.id_semester
+    LIMIT 1;
+    IF v_id_guru IS NULL THEN
+        RAISE EXCEPTION 'Pengguna bukan wali kelas untuk kelas dan periode ini.';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM public.tanda_tangan_pengguna
+        WHERE id_pengguna = p_id_pengguna AND is_aktif
+    ) THEN
+        RAISE EXCEPTION 'Tanda tangan aktif belum tersedia. Tambahkan tanda tangan pada halaman Tanda Tangan Saya.';
+    END IF;
+
+    SELECT string_agg(format('%s: %s', c.nama, c.item_kurang), ' | ')
+    INTO v_missing
+    FROM public.fn_cek_kelengkapan_rapor(p_id_kelas, p_id_periode) AS c;
+    IF v_missing IS NOT NULL THEN
+        RAISE EXCEPTION 'Rapor belum lengkap: %', v_missing;
+    END IF;
+
+    PERFORM r.id_rapor
+    FROM public.rapor AS r
+    JOIN public.keanggotaan_kelas AS kk ON kk.id_keanggotaan = r.id_keanggotaan
+    WHERE kk.id_kelas = p_id_kelas
+      AND kk.id_semester = v_periode.id_semester
+      AND kk.status = 'aktif'
+      AND r.id_periode_penilaian = p_id_periode
+      AND r.status = 'draf'
+    FOR UPDATE OF r;
+
+    IF NOT FOUND OR (
+        SELECT count(*) FROM public.rapor AS r
+        JOIN public.keanggotaan_kelas AS kk ON kk.id_keanggotaan = r.id_keanggotaan
+        WHERE kk.id_kelas = p_id_kelas
+          AND kk.id_semester = v_periode.id_semester
+          AND kk.status = 'aktif'
+          AND r.id_periode_penilaian = p_id_periode
+    ) <> (
+        SELECT count(*) FROM public.keanggotaan_kelas
+        WHERE id_kelas = p_id_kelas
+          AND id_semester = v_periode.id_semester
+          AND status = 'aktif'
+    ) THEN
+        RAISE EXCEPTION 'Belum semua siswa memiliki rapor draf yang siap difinalisasi.';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.rapor AS r
+        JOIN public.keanggotaan_kelas AS kk ON kk.id_keanggotaan = r.id_keanggotaan
+        WHERE kk.id_kelas = p_id_kelas
+          AND kk.id_semester = v_periode.id_semester
+          AND kk.status = 'aktif'
+          AND r.id_periode_penilaian = p_id_periode
+          AND NOT EXISTS (
+              SELECT 1 FROM public.tanda_tangan_dokumen AS td
+              WHERE td.jenis_dokumen = 'rapor'
+                AND td.id_dokumen = r.id_rapor
+                AND td.peran = 'wali_kelas'
+                AND td.id_pengguna = p_id_pengguna
+                AND td.status = 'berlaku'
+          )
+    ) THEN
+        RAISE EXCEPTION 'Salinan tanda tangan wali kelas belum disiapkan.';
+    END IF;
+
+    SELECT nama_kelas INTO v_nama_kelas
+    FROM public.kelas WHERE id_kelas = p_id_kelas;
+    SELECT * INTO v_semester
+    FROM public.semester WHERE id_semester = v_periode.id_semester;
+
+    UPDATE public.rapor AS r
+    SET nomor_urut = vn.nomor_urut,
+        fase = CASE WHEN t.nama_tingkat IN ('X', '10', '10.0') THEN 'E' ELSE 'F' END,
+        id_wali_kelas_snapshot = v_id_guru,
+        nama_wali_snapshot = v_nama_wali,
+        nama_kelas_snapshot = v_nama_kelas,
+        nis_snapshot = s.nis,
+        nisn_snapshot = s.nisn,
+        nama_siswa_snapshot = s.nama_lengkap,
+        perilaku_snapshot = pk.perilaku,
+        kerajinan_snapshot = pk.kerajinan,
+        kerapian_snapshot = pk.kerapian,
+        kebersihan_snapshot = pk.kebersihan,
+        ekstrakurikuler_snapshot = eks.snapshot,
+        prestasi_snapshot = ps.snapshot,
+        jumlah_sakit = rek.sakit,
+        jumlah_izin = rek.izin,
+        jumlah_alpa = rek.alpa,
+        jumlah_terlambat = rek.terlambat,
+        status = 'final',
+        status_rapor = 'final',
+        difinalisasi_oleh = p_id_pengguna,
+        difinalisasi_pada = CURRENT_TIMESTAMP
+    FROM public.keanggotaan_kelas AS kk
+    JOIN public.siswa AS s ON s.id_siswa = kk.id_siswa
+    JOIN public.kelas AS k ON k.id_kelas = kk.id_kelas
+    JOIN public.tingkat AS t ON t.id_tingkat = k.id_tingkat
+    JOIN public.vw_nomor_urut_kelas AS vn
+      ON vn.id_keanggotaan = kk.id_keanggotaan
+     AND vn.id_semester = kk.id_semester
+    JOIN public.penilaian_kepribadian AS pk
+      ON pk.id_keanggotaan = kk.id_keanggotaan
+     AND pk.id_periode_penilaian = p_id_periode
+    CROSS JOIN LATERAL public.fn_rekap_kehadiran(
+        kk.id_siswa, v_semester.tanggal_mulai, v_periode.tanggal_cutoff
+    ) AS rek
+    CROSS JOIN LATERAL (
+        SELECT COALESCE(
+            jsonb_agg(
+                jsonb_build_object(
+                    'nama', e.nama,
+                    'nilai', ne.nilai,
+                    'keterangan', ne.keterangan
+                )
+                ORDER BY e.nama
+            ),
+            '[]'::jsonb
+        ) AS snapshot
+        FROM public.nilai_ekskul AS ne
+        JOIN public.ekstrakurikuler AS e ON e.id_ekskul = ne.id_ekskul
+        WHERE ne.id_siswa = kk.id_siswa
+          AND ne.id_semester = v_periode.id_semester
+    ) AS eks
+    CROSS JOIN LATERAL (
+        SELECT COALESCE(
+            jsonb_agg(
+                jsonb_build_object(
+                    'jenis', pr.jenis_kegiatan,
+                    'keterangan', pr.keterangan
+                )
+                ORDER BY pr.dibuat_pada, pr.id_prestasi
+            ),
+            '[]'::jsonb
+        ) AS snapshot
+        FROM public.prestasi_siswa AS pr
+        WHERE pr.id_siswa = kk.id_siswa
+          AND pr.id_semester = v_periode.id_semester
+    ) AS ps
+    WHERE r.id_keanggotaan = kk.id_keanggotaan
+      AND kk.id_kelas = p_id_kelas
+      AND kk.id_semester = v_periode.id_semester
+      AND kk.status = 'aktif'
+      AND r.id_periode_penilaian = p_id_periode
+      AND r.status = 'draf';
+END
+$procedure$
+
+sp_generate_rapor(bigint,bigint)|p|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{detail_rapor,penilaian_mapel,periode_penilaian,rapor}|CREATE OR REPLACE PROCEDURE public.sp_generate_rapor(IN p_id_kelas bigint, IN p_id_periode bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $procedure$
+DECLARE
+    v_periode public.periode_penilaian%ROWTYPE;
+    v_anggota record;
+    v_rapor bigint;
+BEGIN
+    IF public.app_role_aktif() NOT IN ('wali_kelas', 'pks_kurikulum') THEN
+        RAISE EXCEPTION 'Anda tidak berwenang membuat rapor.';
+    END IF;
+    IF public.app_user_id() IS NULL THEN
+        RAISE EXCEPTION 'Identitas pengguna tidak tersedia.';
+    END IF;
+
+    SELECT * INTO v_periode
+    FROM public.periode_penilaian
+    WHERE id_periode_penilaian = p_id_periode;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Periode penilaian tidak ditemukan.';
+    END IF;
+    IF public.app_role_aktif() = 'wali_kelas' AND NOT EXISTS (
+        SELECT 1
+        FROM public.guru AS g
+        JOIN public.penugasan_wali_kelas AS pw ON pw.id_guru = g.id_guru
+        WHERE g.id_pengguna = public.app_user_id()
+          AND g.is_aktif
+          AND pw.id_kelas = p_id_kelas
+          AND pw.id_semester = v_periode.id_semester
+    ) THEN
+        RAISE EXCEPTION 'Anda bukan wali kelas untuk kelas dan periode ini.';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM public.kelas
+        WHERE id_kelas = p_id_kelas
+          AND id_tahun_ajaran = (
+              SELECT id_tahun_ajaran FROM public.semester
+              WHERE id_semester = v_periode.id_semester
+          )
+    ) THEN
+        RAISE EXCEPTION 'Kelas tidak sesuai dengan semester periode.';
+    END IF;
+
+    FOR v_anggota IN
+        SELECT kk.id_keanggotaan, kk.id_kelas, kk.id_semester, kk.id_siswa
+        FROM public.keanggotaan_kelas AS kk
+        WHERE kk.id_kelas = p_id_kelas
+          AND kk.id_semester = v_periode.id_semester
+          AND kk.status = 'aktif'
+        ORDER BY kk.id_keanggotaan
+    LOOP
+        INSERT INTO public.rapor (
+            id_anggota, id_semester, id_penyusun,
+            id_periode_penilaian, status, status_rapor, tgl_dibuat
+        )
+        VALUES (
+            v_anggota.id_keanggotaan, v_anggota.id_semester, public.app_user_id(),
+            p_id_periode, 'draf', 'draft', CURRENT_TIMESTAMP
+        )
+        ON CONFLICT (id_keanggotaan, id_periode_penilaian)
+            WHERE id_periode_penilaian IS NOT NULL
+        DO NOTHING
+        RETURNING id_rapor INTO v_rapor;
+
+        IF v_rapor IS NULL THEN
+            SELECT id_rapor INTO v_rapor
+            FROM public.rapor
+            WHERE id_keanggotaan = v_anggota.id_keanggotaan
+              AND id_periode_penilaian = p_id_periode
+            FOR UPDATE;
+        END IF;
+
+        IF EXISTS (
+            SELECT 1 FROM public.rapor
+            WHERE id_rapor = v_rapor AND status <> 'draf'
+        ) THEN
+            v_rapor := NULL;
+            CONTINUE;
+        END IF;
+
+        DELETE FROM public.detail_rapor WHERE id_rapor = v_rapor;
+
+        INSERT INTO public.detail_rapor (
+            id_rapor, id_mapel, id_predikat, nilai_akhir,
+            jenis_baris, kelompok, urutan,
+            nama_mapel_snapshot, kktp_snapshot, nilai_pengetahuan,
+            nilai_tugas, deskripsi_capaian
+        )
+        SELECT
+            v_rapor,
+            mp.id_mata_pelajaran,
+            NULL,
+            COALESCE(
+                (n.nilai_pengetahuan + n.nilai_tugas) / 2,
+                n.nilai_pengetahuan,
+                n.nilai_tugas,
+                0
+            ),
+            'mapel',
+            COALESCE(mp.kelompok, 'wajib'),
+            row_number() OVER (
+                PARTITION BY COALESCE(mp.kelompok, 'wajib')
+                ORDER BY mp.urutan_tampil, mp.nama_mapel, mp.id_mata_pelajaran
+            )::smallint,
+            mp.nama_mapel,
+            mp.kktp,
+            n.nilai_pengetahuan,
+            n.nilai_tugas,
+            public.fn_deskripsi_capaian(n.nilai_pengetahuan, n.nilai_tugas)
+        FROM public.kelas_mapel AS cm
+        JOIN public.mata_pelajaran AS mp
+          ON mp.id_mata_pelajaran = cm.id_mata_pelajaran
+        LEFT JOIN LATERAL (
+            SELECT pm.id_penugasan_mengajar
+            FROM public.penugasan_mengajar AS pm
+            WHERE pm.id_kelas = p_id_kelas
+              AND pm.id_semester = v_periode.id_semester
+              AND pm.id_mata_pelajaran = cm.id_mata_pelajaran
+            ORDER BY pm.id_penugasan_mengajar
+            LIMIT 1
+        ) AS tugas ON true
+        LEFT JOIN public.penilaian_mapel AS n
+          ON n.id_keanggotaan = v_anggota.id_keanggotaan
+         AND n.id_penugasan_mengajar = tugas.id_penugasan_mengajar
+         AND n.id_periode_penilaian = p_id_periode
+        WHERE cm.id_kelas = p_id_kelas;
+
+        INSERT INTO public.detail_rapor (
+            id_rapor, id_mapel, id_predikat, nilai_akhir,
+            jenis_baris, kelompok, urutan,
+            nama_mapel_snapshot, kktp_snapshot, nilai_pengetahuan,
+            nilai_tugas, deskripsi_capaian
+        )
+        SELECT
+            v_rapor,
+            mp.id_mata_pelajaran,
+            NULL,
+            COALESCE(n.nilai_praktikum, 0),
+            'praktikum',
+            'praktikum',
+            row_number() OVER (
+                ORDER BY mp.urutan_tampil, mp.nama_mapel, mp.id_mata_pelajaran
+            )::smallint,
+            mp.nama_mapel,
+            mp.kktp,
+            n.nilai_praktikum,
+            NULL,
+            NULL
+        FROM public.kelas_mapel AS cm
+        JOIN public.mata_pelajaran AS mp
+          ON mp.id_mata_pelajaran = cm.id_mata_pelajaran
+         AND mp.punya_praktikum
+        LEFT JOIN LATERAL (
+            SELECT pm.id_penugasan_mengajar
+            FROM public.penugasan_mengajar AS pm
+            WHERE pm.id_kelas = p_id_kelas
+              AND pm.id_semester = v_periode.id_semester
+              AND pm.id_mata_pelajaran = cm.id_mata_pelajaran
+            ORDER BY pm.id_penugasan_mengajar
+            LIMIT 1
+        ) AS tugas ON true
+        LEFT JOIN public.penilaian_mapel AS n
+          ON n.id_keanggotaan = v_anggota.id_keanggotaan
+         AND n.id_penugasan_mengajar = tugas.id_penugasan_mengajar
+         AND n.id_periode_penilaian = p_id_periode
+        WHERE cm.id_kelas = p_id_kelas;
+
+        v_rapor := NULL;
+    END LOOP;
+END
+$procedure$
+
+sp_rilis_rapor(bigint,bigint,bigint)|p|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{rapor}|CREATE OR REPLACE PROCEDURE public.sp_rilis_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $procedure$
+DECLARE
+    v_count integer;
+BEGIN
+    IF public.app_user_id() IS DISTINCT FROM p_id_pengguna
+       OR public.app_role_aktif() <> 'tu' THEN
+        RAISE EXCEPTION 'Anda tidak berwenang merilis rapor.';
+    END IF;
+    UPDATE public.rapor AS r
+    SET status = 'dirilis', status_rapor = 'dirilis',
+        dirilis_oleh = p_id_pengguna, dirilis_pada = CURRENT_TIMESTAMP
+    FROM public.keanggotaan_kelas AS kk
+    WHERE kk.id_keanggotaan = r.id_keanggotaan
+      AND kk.id_kelas = p_id_kelas
+      AND r.id_periode_penilaian = p_id_periode
+      AND r.status = 'disahkan';
+    GET DIAGNOSTICS v_count = ROW_COUNT;
+    IF v_count = 0 THEN
+        RAISE EXCEPTION 'Tidak ada rapor disahkan yang dapat dirilis.';
+    END IF;
+END
+$procedure$
+
+sp_sahkan_rapor(bigint,bigint,bigint)|p|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{periode_penilaian,rapor,tanda_tangan_dokumen,tanda_tangan_pengguna}|CREATE OR REPLACE PROCEDURE public.sp_sahkan_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengesah bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $procedure$
+DECLARE
+    v_count_kepsek integer;
+    v_nama_kepsek varchar(180);
+    v_report record;
+    v_hash text;
+    v_nomor varchar(60);
+    v_kode varchar(32);
+    v_tahun integer;
+    v_count integer := 0;
+BEGIN
+    IF public.app_user_id() IS DISTINCT FROM p_id_pengesah
+       OR public.app_role_aktif() <> 'kepsek' THEN
+        RAISE EXCEPTION 'Anda tidak berwenang mengesahkan rapor.';
+    END IF;
+
+    SELECT count(*), min(st.nama_staf)
+    INTO v_count_kepsek, v_nama_kepsek
+    FROM public.pengguna AS u
+    JOIN public.pengguna_role AS ur ON ur.id_pengguna = u.id_pengguna
+    JOIN public.role AS ro ON ro.id_role = ur.id_role AND ro.nama_role = 'kepsek'
+    JOIN public.staf AS st ON st.id_pengguna = u.id_pengguna AND st.is_aktif
+    WHERE u.is_aktif;
+    IF v_count_kepsek <> 1 THEN
+        RAISE EXCEPTION 'Pengesahan diblokir: harus ada tepat satu Kepala Sekolah aktif.';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM public.pengguna AS u
+        JOIN public.pengguna_role AS ur ON ur.id_pengguna = u.id_pengguna
+        JOIN public.role AS ro ON ro.id_role = ur.id_role AND ro.nama_role = 'kepsek'
+        JOIN public.staf AS st ON st.id_pengguna = u.id_pengguna AND st.is_aktif
+        WHERE u.id_pengguna = p_id_pengesah AND u.is_aktif
+    ) THEN
+        RAISE EXCEPTION 'Identitas Kepala Sekolah aktif tidak ditemukan.';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM public.tanda_tangan_pengguna
+        WHERE id_pengguna = p_id_pengesah AND is_aktif
+    ) THEN
+        RAISE EXCEPTION 'Kepala Sekolah belum memiliki tanda tangan aktif.';
+    END IF;
+
+    FOR v_report IN
+        SELECT r.id_rapor, r.id_periode_penilaian
+        FROM public.rapor AS r
+        JOIN public.keanggotaan_kelas AS kk ON kk.id_keanggotaan = r.id_keanggotaan
+        WHERE kk.id_kelas = p_id_kelas
+          AND r.id_periode_penilaian = p_id_periode
+          AND r.status = 'diajukan'
+        ORDER BY r.id_rapor
+        FOR UPDATE OF r
+    LOOP
+        v_hash := current_setting('app.rapor_hash_' || v_report.id_rapor::text, true);
+        IF v_hash IS NULL OR v_hash !~ '^[0-9a-f]{64}$' THEN
+            RAISE EXCEPTION 'Hash kanonik rapor % belum disiapkan.', v_report.id_rapor;
+        END IF;
+        IF NOT EXISTS (
+            SELECT 1 FROM public.tanda_tangan_dokumen AS td
+            WHERE td.jenis_dokumen = 'rapor'
+              AND td.id_dokumen = v_report.id_rapor
+              AND td.peran = 'kepsek'
+              AND td.id_pengguna = p_id_pengesah
+              AND td.status = 'berlaku'
+        ) THEN
+            RAISE EXCEPTION 'Salinan tanda tangan Kepala Sekolah belum disiapkan.';
+        END IF;
+
+        SELECT COALESCE(EXTRACT(YEAR FROM tanggal_rapor)::integer, EXTRACT(YEAR FROM CURRENT_DATE)::integer)
+        INTO v_tahun
+        FROM public.periode_penilaian
+        WHERE id_periode_penilaian = p_id_periode;
+        v_nomor := public.fn_nomor_dokumen('rapor', v_tahun);
+        v_kode := public.fn_kode_verifikasi();
+
+        UPDATE public.rapor
+        SET status = 'disahkan',
+            status_rapor = 'disahkan',
+            disahkan_oleh = p_id_pengesah,
+            disahkan_pada = CURRENT_TIMESTAMP,
+            nomor_dokumen = v_nomor,
+            kode_verifikasi = v_kode,
+            hash_dokumen = v_hash
+        WHERE id_rapor = v_report.id_rapor;
+
+        UPDATE public.tanda_tangan_dokumen
+        SET hash_dokumen = v_hash,
+            kode_verifikasi_snapshot = v_kode,
+            nomor_dokumen_snapshot = v_nomor,
+            nama_snapshot = v_nama_kepsek,
+            jabatan_snapshot = 'Kepala Sekolah'
+        WHERE jenis_dokumen = 'rapor'
+          AND id_dokumen = v_report.id_rapor
+          AND peran = 'kepsek'
+          AND status = 'berlaku';
+        UPDATE public.tanda_tangan_dokumen
+        SET hash_dokumen = v_hash,
+            kode_verifikasi_snapshot = v_kode,
+            nomor_dokumen_snapshot = v_nomor
+        WHERE jenis_dokumen = 'rapor'
+          AND id_dokumen = v_report.id_rapor
+          AND peran = 'wali_kelas'
+          AND status = 'berlaku';
+        v_count := v_count + 1;
+    END LOOP;
+
+    IF v_count = 0 THEN
+        RAISE EXCEPTION 'Tidak ada rapor yang diajukan untuk disahkan.';
+    END IF;
+END
+$procedure$
+
+sp_salin_kepribadian(bigint,bigint,bigint)|p|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{penilaian_kepribadian,periode_penilaian}|CREATE OR REPLACE PROCEDURE public.sp_salin_kepribadian(IN p_id_kelas bigint, IN p_dari_periode bigint, IN p_ke_periode bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $procedure$
+DECLARE
+    v_user bigint := public.app_user_id();
+    v_role text := public.app_role_aktif();
+    v_dari public.periode_penilaian%ROWTYPE;
+    v_ke public.periode_penilaian%ROWTYPE;
+BEGIN
+    SELECT * INTO v_dari FROM public.periode_penilaian WHERE id_periode_penilaian = p_dari_periode;
+    SELECT * INTO v_ke FROM public.periode_penilaian WHERE id_periode_penilaian = p_ke_periode FOR SHARE;
+
+    IF v_role <> 'wali_kelas'
+       OR v_user IS NULL
+       OR v_dari.id_semester IS DISTINCT FROM v_ke.id_semester
+       OR v_ke.status <> 'dibuka'
+       OR NOT EXISTS (
+           SELECT 1
+           FROM public.guru AS g
+           JOIN public.penugasan_wali_kelas AS pw ON pw.id_guru = g.id_guru
+           WHERE g.id_pengguna = v_user
+             AND g.is_aktif
+             AND pw.id_kelas = p_id_kelas
+             AND pw.id_semester = v_ke.id_semester
+       ) THEN
+        RAISE EXCEPTION 'Wali kelas tidak berwenang menyalin kepribadian untuk periode ini';
+    END IF;
+
+    INSERT INTO public.penilaian_kepribadian
+        (id_keanggotaan, id_periode_penilaian, perilaku, kerajinan, kerapian, kebersihan, id_penginput)
+    SELECT kk.id_keanggotaan, p_ke, pk.perilaku, pk.kerajinan, pk.kerapian, pk.kebersihan, v_user
+    FROM public.keanggotaan_kelas AS kk
+    JOIN public.penilaian_kepribadian AS pk
+      ON pk.id_keanggotaan = kk.id_keanggotaan
+     AND pk.id_periode_penilaian = p_dari_periode
+    WHERE kk.id_kelas = p_id_kelas
+      AND kk.id_semester = v_ke.id_semester
+      AND kk.status = 'aktif'
+    ON CONFLICT (id_keanggotaan, id_periode_penilaian) DO NOTHING;
+END
+$procedure$
+
+sp_setujui_pengajuan(bigint,bigint,text)|p|plpgsql|app_owner|{"search_path=pg_catalog, public"}|f|f|{}|CREATE OR REPLACE PROCEDURE public.sp_setujui_pengajuan(IN p_id_pengajuan bigint, IN p_id_pemeriksa bigint, IN p_catatan text DEFAULT NULL::text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $procedure$
+DECLARE
+    v_id_siswa bigint;
+    v_status varchar(30);
+    v_detail record;
+    v_field ref_field_data%ROWTYPE;
+    v_kolom text;
+    v_nilai text;
+    v_hubungan text;
+    v_target_id bigint;
+    v_jumlah_detail integer := 0;
+BEGIN
+    SELECT id_siswa, status_pengajuan
+      INTO v_id_siswa, v_status
+      FROM pengajuan_perubahan
+     WHERE id_pengajuan = p_id_pengajuan
+       FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Pengajuan dengan ID % tidak ditemukan.', p_id_pengajuan;
+    END IF;
+
+    IF v_status <> 'menunggu' THEN
+        RAISE EXCEPTION 'Pengajuan tidak dapat diproses karena statusnya %.', v_status;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pengguna WHERE id_pengguna = p_id_pemeriksa) THEN
+        RAISE EXCEPTION 'Pengguna pemeriksa dengan ID % tidak ditemukan.', p_id_pemeriksa;
+    END IF;
+
+    FOR v_detail IN
+        SELECT nama_field, nilai_baru, bukti_path
+          FROM detail_pengajuan
+         WHERE id_pengajuan = p_id_pengajuan
+         ORDER BY id_detail_pengajuan
+    LOOP
+        v_jumlah_detail := v_jumlah_detail + 1;
+
+        SELECT * INTO v_field
+          FROM ref_field_data
+         WHERE nama_tabel IN ('siswa', 'alamat_siswa', 'orang_tua_wali')
+           AND nama_kolom = v_detail.nama_field
+           AND boleh_diubah_siswa = true
+         LIMIT 1;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Field perubahan "%" belum diizinkan.', v_detail.nama_field;
+        END IF;
+
+        IF v_field.perlu_bukti AND COALESCE(v_detail.bukti_path, '') = '' THEN
+            RAISE EXCEPTION 'Field "%" wajib dilengkapi bukti.', v_field.label_field;
+        END IF;
+
+        IF v_detail.nilai_baru IS NULL THEN
+            CONTINUE;
+        END IF;
+
+        IF jsonb_typeof(v_detail.nilai_baru) = 'string' THEN
+            v_nilai := v_detail.nilai_baru #>> '{}';
+        ELSE
+            v_nilai := v_detail.nilai_baru::text;
+        END IF;
+
+        IF v_field.nama_tabel = 'siswa' THEN
+            IF v_field.nama_kolom NOT IN (
+                'nama_lengkap', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir',
+                'email', 'no_telepon', 'nis', 'nisn', 'nik'
+            ) THEN
+                RAISE EXCEPTION 'Kolom siswa "%" tidak boleh diubah.', v_field.nama_kolom;
+            END IF;
+
+            IF NOT EXISTS (SELECT 1 FROM siswa WHERE id_siswa = v_id_siswa) THEN
+                RAISE EXCEPTION 'Siswa dengan ID % tidak ditemukan.', v_id_siswa;
+            END IF;
+
+            IF v_field.nama_kolom = 'tanggal_lahir' THEN
+                UPDATE siswa
+                   SET tanggal_lahir = NULLIF(v_nilai, '')::date,
+                       diubah_pada = CURRENT_TIMESTAMP
+                 WHERE id_siswa = v_id_siswa;
+            ELSE
+                EXECUTE format(
+                    'UPDATE siswa SET %I = $1, diubah_pada = CURRENT_TIMESTAMP WHERE id_siswa = $2',
+                    v_field.nama_kolom
+                ) USING v_nilai, v_id_siswa;
+            END IF;
+
+        ELSIF v_field.nama_tabel = 'alamat_siswa' THEN
+            IF v_field.nama_kolom NOT IN (
+                'alamat', 'rt', 'rw', 'kelurahan', 'kecamatan', 'kota', 'provinsi', 'kode_pos'
+            ) THEN
+                RAISE EXCEPTION 'Kolom alamat "%" tidak boleh diubah.', v_field.nama_kolom;
+            END IF;
+
+            SELECT id_alamat INTO v_target_id
+              FROM alamat_siswa
+             WHERE id_siswa = v_id_siswa
+             ORDER BY id_alamat
+             LIMIT 1;
+
+            IF v_target_id IS NULL THEN
+                INSERT INTO alamat_siswa (id_siswa, alamat)
+                VALUES (v_id_siswa, '')
+                RETURNING id_alamat INTO v_target_id;
+            END IF;
+
+            EXECUTE format(
+                'UPDATE alamat_siswa SET %I = $1 WHERE id_alamat = $2',
+                v_field.nama_kolom
+            ) USING v_nilai, v_target_id;
+
+        ELSE
+            v_hubungan := CASE split_part(v_field.nama_kolom, '_', 1)
+                WHEN 'ayah' THEN 'ayah'
+                WHEN 'ibu' THEN 'ibu'
+                ELSE 'wali'
+            END;
+            v_kolom := regexp_replace(v_field.nama_kolom, '^(ayah|ibu|wali)_', '');
+
+            IF v_kolom NOT IN ('nama_lengkap', 'no_telepon', 'email', 'alamat') THEN
+                RAISE EXCEPTION 'Kolom orang tua/wali "%" tidak boleh diubah.', v_kolom;
+            END IF;
+
+            SELECT id_orang_tua_wali INTO v_target_id
+              FROM orang_tua_wali
+             WHERE id_siswa = v_id_siswa
+               AND lower(hubungan) = lower(v_hubungan)
+             ORDER BY id_orang_tua_wali
+             LIMIT 1;
+
+            IF v_target_id IS NULL THEN
+                INSERT INTO orang_tua_wali (id_siswa, hubungan, nama_lengkap)
+                VALUES (v_id_siswa, v_hubungan, '')
+                RETURNING id_orang_tua_wali INTO v_target_id;
+            END IF;
+
+            EXECUTE format(
+                'UPDATE orang_tua_wali SET %I = $1 WHERE id_orang_tua_wali = $2',
+                v_kolom
+            ) USING v_nilai, v_target_id;
+        END IF;
+    END LOOP;
+
+    IF v_jumlah_detail = 0 THEN
+        RAISE EXCEPTION 'Pengajuan tidak memiliki detail perubahan.';
+    END IF;
+
+    UPDATE pengajuan_perubahan
+       SET status_pengajuan = 'disetujui',
+           id_pemeriksa = p_id_pemeriksa,
+           catatan_pemeriksa = p_catatan,
+           diputuskan_pada = CURRENT_TIMESTAMP
+     WHERE id_pengajuan = p_id_pengajuan;
+END;
+$procedure$
+
+sp_simpan_hash_rapor(bigint,text,bigint)|p|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{rapor,tanda_tangan_dokumen}|CREATE OR REPLACE PROCEDURE public.sp_simpan_hash_rapor(IN p_id_rapor bigint, IN p_hash text, IN p_id_pengguna bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $procedure$
+DECLARE
+    v_count integer;
+BEGIN
+    IF public.app_user_id() IS DISTINCT FROM p_id_pengguna
+       OR public.app_role_aktif() NOT IN ('wali_kelas', 'kepsek')
+       OR p_hash !~ '^[0-9a-f]{64}$' THEN
+        RAISE EXCEPTION 'Hash kanonik atau identitas pengguna tidak valid.';
+    END IF;
+
+    UPDATE public.rapor AS r
+    SET hash_dokumen = p_hash
+    WHERE r.id_rapor = p_id_rapor
+      AND r.status IN ('final', 'diajukan', 'disahkan')
+      AND (
+          (public.app_role_aktif() = 'wali_kelas'
+           AND public.fn_wali_memiliki_rapor(r.id_anggota, r.id_semester, p_id_pengguna))
+          OR public.app_role_aktif() = 'kepsek'
+      );
+    GET DIAGNOSTICS v_count = ROW_COUNT;
+    IF v_count <> 1 THEN
+        RAISE EXCEPTION 'Rapor tidak ditemukan atau tidak dapat diberi hash.';
+    END IF;
+
+    UPDATE public.tanda_tangan_dokumen
+    SET hash_dokumen = p_hash
+    WHERE jenis_dokumen = 'rapor'
+      AND id_dokumen = p_id_rapor
+      AND status = 'berlaku';
+END
+$procedure$
+
+sp_terapkan_impor(bigint,boolean)|p|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{impor_baris,impor_batch,nilai_ekskul,penilaian_kepribadian,penilaian_mapel}|CREATE OR REPLACE PROCEDURE public.sp_terapkan_impor(IN p_id_impor_batch bigint, IN p_batalkan_bila_gagal boolean DEFAULT false)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $procedure$
+DECLARE
+    v_batch public.impor_batch%ROWTYPE;
+    v_row record;
+    v_user bigint := public.app_user_id();
+    v_role text := public.app_role_aktif();
+    v_jumlah_valid integer := 0;
+    v_id_siswa bigint;
+BEGIN
+    IF v_user IS NULL OR v_role IS NULL OR v_role NOT IN (
+        'admin', 'guru_mapel', 'wali_kelas', 'pks_kesiswaan'
+    ) THEN
+        RAISE EXCEPTION 'Role aktif tidak diizinkan menerapkan impor';
+    END IF;
+
+    SELECT * INTO v_batch
+    FROM public.impor_batch
+    WHERE id_impor_batch = p_id_impor_batch
+    FOR UPDATE;
+
+    IF NOT FOUND
+       OR v_batch.id_pengunggah <> v_user
+       OR v_batch.role_saat_unggah <> v_role
+       OR v_batch.status <> 'pratinjau' THEN
+        RAISE EXCEPTION 'Batch impor tidak ditemukan, bukan milik pengguna, atau sudah diproses';
+    END IF;
+
+    IF (v_role = 'guru_mapel' AND v_batch.jenis <> 'nilai_mapel')
+       OR (v_role = 'wali_kelas' AND v_batch.jenis NOT IN (
+           'nilai_ekskul', 'kepribadian'
+       ))
+       OR (v_role = 'pks_kesiswaan' AND v_batch.jenis <> 'nilai_ekskul')
+       OR (v_role = 'admin' AND v_batch.jenis NOT IN ('data_guru', 'data_siswa')) THEN
+        RAISE EXCEPTION 'Jenis impor tidak diizinkan untuk role aktif';
+    END IF;
+
+    IF p_batalkan_bila_gagal AND v_batch.baris_gagal > 0 THEN
+        RAISE EXCEPTION 'Batch memiliki baris gagal dan opsi batalkan semua dipilih';
+    END IF;
+
+    SELECT COUNT(*)::integer INTO v_jumlah_valid
+    FROM public.impor_baris
+    WHERE id_impor_batch = p_id_impor_batch
+      AND status = 'valid';
+
+    IF v_jumlah_valid = 0 THEN
+        RAISE EXCEPTION 'Batch tidak memiliki baris valid untuk diterapkan';
+    END IF;
+
+    FOR v_row IN
+        SELECT data
+        FROM public.impor_baris
+        WHERE id_impor_batch = p_id_impor_batch
+          AND status = 'valid'
+        ORDER BY nomor_baris
+    LOOP
+        IF v_batch.jenis = 'nilai_mapel' THEN
+            INSERT INTO public.penilaian_mapel (
+                id_keanggotaan, id_penugasan_mengajar, id_periode_penilaian,
+                nilai_pengetahuan, nilai_tugas, nilai_praktikum, id_penginput
+            )
+            VALUES (
+                (v_row.data->>'id_keanggotaan')::bigint,
+                (v_batch.konteks->>'id_penugasan_mengajar')::bigint,
+                (v_batch.konteks->>'id_periode_penilaian')::bigint,
+                NULLIF(v_row.data->>'nilai_pengetahuan', '')::numeric,
+                NULLIF(v_row.data->>'nilai_tugas', '')::numeric,
+                NULLIF(v_row.data->>'nilai_praktikum', '')::numeric,
+                v_user
+            )
+            ON CONFLICT (id_keanggotaan, id_penugasan_mengajar, id_periode_penilaian)
+            DO UPDATE SET
+                nilai_pengetahuan = EXCLUDED.nilai_pengetahuan,
+                nilai_tugas = EXCLUDED.nilai_tugas,
+                nilai_praktikum = EXCLUDED.nilai_praktikum,
+                id_penginput = EXCLUDED.id_penginput,
+                diperbarui_pada = CURRENT_TIMESTAMP;
+        ELSIF v_batch.jenis = 'nilai_ekskul' THEN
+            INSERT INTO public.nilai_ekskul (
+                id_siswa, id_ekskul, id_semester, nilai, keterangan, id_penginput, id_impor_batch
+            )
+            VALUES (
+                (v_row.data->>'id_siswa')::bigint,
+                (v_row.data->>'id_ekskul')::bigint,
+                (v_batch.konteks->>'id_semester')::bigint,
+                v_row.data->>'nilai',
+                NULLIF(v_row.data->>'keterangan', ''),
+                v_user,
+                p_id_impor_batch
+            )
+            ON CONFLICT (id_siswa, id_ekskul, id_semester)
+            DO UPDATE SET
+                nilai = EXCLUDED.nilai,
+                keterangan = EXCLUDED.keterangan,
+                id_penginput = EXCLUDED.id_penginput,
+                id_impor_batch = EXCLUDED.id_impor_batch;
+        ELSIF v_batch.jenis = 'kepribadian' THEN
+            INSERT INTO public.penilaian_kepribadian (
+                id_keanggotaan, id_periode_penilaian, perilaku, kerajinan,
+                kerapian, kebersihan, id_penginput
+            )
+            VALUES (
+                (v_row.data->>'id_keanggotaan')::bigint,
+                (v_batch.konteks->>'id_periode_penilaian')::bigint,
+                v_row.data->>'perilaku',
+                v_row.data->>'kerajinan',
+                v_row.data->>'kerapian',
+                v_row.data->>'kebersihan',
+                v_user
+            )
+            ON CONFLICT (id_keanggotaan, id_periode_penilaian)
+            DO UPDATE SET
+                perilaku = EXCLUDED.perilaku,
+                kerajinan = EXCLUDED.kerajinan,
+                kerapian = EXCLUDED.kerapian,
+                kebersihan = EXCLUDED.kebersihan,
+                id_penginput = EXCLUDED.id_penginput;
+        ELSIF v_batch.jenis = 'data_guru' THEN
+            INSERT INTO public.guru AS guru_current (
+                nip, nama_guru, email, no_telepon, id_rumpun
+            )
+            VALUES (
+                v_row.data->>'nip',
+                v_row.data->>'nama_guru',
+                NULLIF(v_row.data->>'email', ''),
+                NULLIF(v_row.data->>'no_telepon', ''),
+                (v_row.data->>'id_rumpun')::bigint
+            )
+            ON CONFLICT (nip)
+            DO UPDATE SET
+                nama_guru = EXCLUDED.nama_guru,
+                email = COALESCE(EXCLUDED.email, guru_current.email),
+                no_telepon = COALESCE(EXCLUDED.no_telepon, guru_current.no_telepon),
+                id_rumpun = EXCLUDED.id_rumpun;
+        ELSIF v_batch.jenis = 'data_siswa' THEN
+            v_id_siswa := NULLIF(v_row.data->>'id_siswa', '')::bigint;
+
+            IF v_id_siswa IS NULL THEN
+                INSERT INTO public.siswa (
+                    nis, nisn, nik, nama_lengkap, jenis_kelamin, tempat_lahir,
+                    tanggal_lahir, email, no_telepon, tanggal_masuk,
+                    id_agama, id_status_siswa, dibuat_pada, diubah_pada
+                )
+                VALUES (
+                    NULLIF(v_row.data->>'nis', ''),
+                    NULLIF(v_row.data->>'nisn', ''),
+                    NULLIF(v_row.data->>'nik', ''),
+                    v_row.data->>'nama_lengkap',
+                    NULLIF(v_row.data->>'jenis_kelamin', ''),
+                    NULLIF(v_row.data->>'tempat_lahir', ''),
+                    NULLIF(v_row.data->>'tanggal_lahir', '')::date,
+                    NULLIF(v_row.data->>'email', ''),
+                    NULLIF(v_row.data->>'no_telepon', ''),
+                    NULLIF(v_row.data->>'tanggal_masuk', '')::date,
+                    NULLIF(v_row.data->>'id_agama', '')::bigint,
+                    NULLIF(v_row.data->>'id_status_siswa', '')::bigint,
+                    CURRENT_TIMESTAMP,
+                    CURRENT_TIMESTAMP
+                );
+            ELSE
+                UPDATE public.siswa
+                SET nis = COALESCE(NULLIF(v_row.data->>'nis', ''), nis),
+                    nisn = COALESCE(NULLIF(v_row.data->>'nisn', ''), nisn),
+                    nik = COALESCE(NULLIF(v_row.data->>'nik', ''), nik),
+                    nama_lengkap = v_row.data->>'nama_lengkap',
+                    jenis_kelamin = COALESCE(NULLIF(v_row.data->>'jenis_kelamin', ''), jenis_kelamin),
+                    tempat_lahir = COALESCE(NULLIF(v_row.data->>'tempat_lahir', ''), tempat_lahir),
+                    tanggal_lahir = COALESCE(NULLIF(v_row.data->>'tanggal_lahir', '')::date, tanggal_lahir),
+                    email = COALESCE(NULLIF(v_row.data->>'email', ''), email),
+                    no_telepon = COALESCE(NULLIF(v_row.data->>'no_telepon', ''), no_telepon),
+                    tanggal_masuk = COALESCE(NULLIF(v_row.data->>'tanggal_masuk', '')::date, tanggal_masuk),
+                    id_agama = COALESCE(NULLIF(v_row.data->>'id_agama', '')::bigint, id_agama),
+                    id_status_siswa = COALESCE(NULLIF(v_row.data->>'id_status_siswa', '')::bigint, id_status_siswa),
+                    diubah_pada = CURRENT_TIMESTAMP
+                WHERE id_siswa = v_id_siswa;
+
+                IF NOT FOUND THEN
+                    RAISE EXCEPTION 'Data siswa yang di-preview sudah tidak tersedia';
+                END IF;
+            END IF;
+        END IF;
+    END LOOP;
+
+    UPDATE public.impor_batch
+    SET status = 'diterapkan',
+        diterapkan_pada = CURRENT_TIMESTAMP
+    WHERE id_impor_batch = p_id_impor_batch;
+END
+$procedure$
+
+sp_terbitkan_kartu(bigint,bigint)|p|plpgsql|app_owner|{"search_path=pg_catalog, public"}|t|t|{kartu_pelajar}|CREATE OR REPLACE PROCEDURE public.sp_terbitkan_kartu(IN p_id_siswa bigint, IN p_id_pengguna bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $procedure$
+DECLARE
+    v_tahun integer := EXTRACT(YEAR FROM CURRENT_DATE)::integer;
+BEGIN
+    IF public.app_user_id() IS DISTINCT FROM p_id_pengguna
+       OR public.app_role_aktif() <> 'tu' THEN
+        RAISE EXCEPTION 'Anda tidak berwenang menerbitkan kartu pelajar.';
+    END IF;
+
+    PERFORM 1
+    FROM public.siswa AS s
+    JOIN public.status_siswa AS st ON st.id_status_siswa = s.id_status_siswa
+    WHERE s.id_siswa = p_id_siswa
+      AND st.kode_status = 'aktif'
+    FOR UPDATE OF s;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Siswa tidak ditemukan atau tidak berstatus aktif.';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM public.kartu_pelajar
+        WHERE id_siswa = p_id_siswa
+          AND status IN ('antrean', 'tercetak', 'aktif')
+    ) THEN
+        RAISE EXCEPTION 'Siswa sudah memiliki kartu aktif atau dalam antrean.';
+    END IF;
+
+    INSERT INTO public.kartu_pelajar (id_siswa, nomor_kartu, tahun_terbit)
+    VALUES (
+        p_id_siswa,
+        public.fn_nomor_dokumen('kartu_pelajar', v_tahun),
+        v_tahun
+    );
+END
+$procedure$
+
+(53 rows)
+QUERY_EXIT_CODE=0

@@ -1,0 +1,53 @@
+﻿COMMAND=psql -X --no-password --dbname msbd_scratch_rubrikaudit_supp_20261206 -c [catalog metadata + fixture counts; only read queries]
+DATABASE=msbd_scratch_rubrikaudit_supp_20261206; scratch only.
+section|item|prokind|prosecdef|owner|proconfig|acl|detail
+FINALIZATION_SIGNATURE|sp_finalisasi_rapor(bigint,bigint,bigint)|p|true|app_owner|search_path=pg_catalog, public|{app_owner=X/app_owner,role_wali_kelas=X/app_owner}|CREATE OR REPLACE PROCEDURE public.sp_finalisasi_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint)  LANGUAGE plpgsql  SECURITY DEFINER  SET search_path TO 'pg_catalog', 'public' AS $procedure$ DECLARE     v_periode public.periode_penilaian%ROWTYPE;     v_semester public.semester%ROWTYPE;     v_id_guru bigint;     v_nama_wali varchar(180);     v_nama_kelas varchar(120);     v_missing text; BEGIN     IF public.app_user_id() IS DISTINCT FROM p_id_pengguna        OR public.app_role_aktif() <> 'wali_kelas' THEN         RAISE EXCEPTION 'Anda tidak berwenang memfinalisasi rapor.';     END IF;     SELECT * INTO v_periode     FROM public.periode_penilaian     WHERE id_periode_penilaian = p_id_periode;     IF NOT FOUND OR v_periode.tanggal_cutoff IS NULL THEN         RAISE EXCEPTION 'Periode rapor atau tanggal cutoff belum ditetapkan.';     END IF;     SELECT g.id_guru, g.nama_guru     INTO v_id_guru, v_nama_wali     FROM public.guru AS g     JOIN public.penugasan_wali_kelas AS pw ON pw.id_guru = g.id_guru     WHERE g.id_pengguna = p_id_pengguna       AND g.is_aktif       AND pw.id_kelas = p_id_kelas       AND pw.id_semester = v_periode.id_semester     LIMIT 1;     IF v_id_guru IS NULL THEN         RAISE EXCEPTION 'Pengguna bukan wali kelas untuk kelas dan periode ini.';     END IF;     IF NOT EXISTS (         SELECT 1 FROM public.tanda_tangan_pengguna         WHERE id_pengguna = p_id_pengguna AND is_aktif     ) THEN         RAISE EXCEPTION 'Tanda tangan aktif belum tersedia. Tambahkan tanda tangan pada halaman Tanda Tangan Saya.';     END IF;     SELECT string_agg(format('%s: %s', c.nama, c.item_kurang), ' | ')     INTO v_missing     FROM public.fn_cek_kelengkapan_rapor(p_id_kelas, p_id_periode) AS c;     IF v_missing IS NOT NULL THEN         RAISE EXC
+FINALIZATION_SIGNATURE|sp_finalisasi_rapor(bigint,character varying)|p|false|app_owner|(NULL)|{}|CREATE OR REPLACE PROCEDURE public.sp_finalisasi_rapor(IN p_id_rapor bigint, IN p_status_rapor character varying)  LANGUAGE plpgsql AS $procedure$ BEGIN     IF p_id_rapor IS NULL THEN         RAISE EXCEPTION 'ID rapor harus diisi';     END IF;     UPDATE public.rapor     SET status_rapor = COALESCE(p_status_rapor, 'final')     WHERE id_rapor = p_id_rapor;     IF NOT FOUND THEN         RAISE EXCEPTION 'Rapor dengan ID % tidak ditemukan.', p_id_rapor;     END IF; END; $procedure$ 
+SP_FUNCTION|sp_koreksi_absensi(bigint,character varying,time without time zone,text)|f|true|app_owner|search_path=pg_catalog, public|{app_owner=X/app_owner,role_pks_kesiswaan=X/app_owner}|CREATE OR REPLACE FUNCTION public.sp_koreksi_absensi(p_id_detail bigint, p_kode_status character varying, p_waktu_tiba time without time zone, p_keterangan text)  RETURNS void  LANGUAGE plpgsql  SECURITY DEFINER  SET search_path TO 'pg_catalog', 'public' AS $function$ DECLARE     v_id_status bigint; BEGIN     IF public.app_user_id() IS NULL        OR COALESCE(public.app_role_aktif(), '') <> 'pks_kesiswaan'        OR NULLIF(btrim(p_keterangan), '') IS NULL THEN         RAISE EXCEPTION 'Koreksi absensi memerlukan PKS Kesiswaan, konteks pengguna, dan alasan';     END IF;     SELECT id_status_hadir INTO v_id_status     FROM public.status_kehadiran     WHERE kode = p_kode_status;     IF v_id_stat
+SP_FUNCTION|sp_simpan_detail_absensi(bigint,bigint,character varying,time without time zone,text)|f|true|app_owner|search_path=pg_catalog, public|{app_owner=X/app_owner,role_guru_mapel=X/app_owner,role_wali_kelas=X/app_owner}|CREATE OR REPLACE FUNCTION public.sp_simpan_detail_absensi(p_id_sesi bigint, p_id_siswa bigint, p_kode_status character varying, p_waktu_tiba time without time zone, p_keterangan text)  RETURNS void  LANGUAGE plpgsql  SECURITY DEFINER  SET search_path TO 'pg_catalog', 'public' AS $function$ DECLARE     v_id_status bigint;     v_id_pengguna bigint := public.app_user_id();     v_role text := public.app_role_aktif(); BEGIN     IF v_id_pengguna IS NULL THEN         RAISE EXCEPTION 'Penyimpanan absensi memerlukan konteks pengguna';     END IF;     IF v_role = 'guru_mapel' THEN         IF public.fn_guru_memiliki_sesi(p_id_sesi, v_id_pengguna) IS NOT TRUE THEN             RAISE EXCEPTION 'Guru hany
+SP_FUNCTION|sp_sinkron_role_pengguna(bigint)|f|true|app_owner|search_path=pg_catalog, public|(default)|CREATE OR REPLACE FUNCTION public.sp_sinkron_role_pengguna(p_id_pengguna bigint)  RETURNS void  LANGUAGE plpgsql  SECURITY DEFINER  SET search_path TO 'pg_catalog', 'public' AS $function$ DECLARE     v_guru_role bigint;     v_wali_role bigint; BEGIN     IF p_id_pengguna IS NULL OR NOT EXISTS (         SELECT 1 FROM public.pengguna WHERE id_pengguna = p_id_pengguna     ) THEN         RETURN;     END IF;     SELECT id_role INTO v_guru_role FROM public.role WHERE nama_role = 'guru_mapel';     SELECT id_role INTO v_wali_role FROM public.role WHERE nama_role = 'wali_kelas';     IF v_guru_role IS NOT NULL AND EXISTS (         SELECT 1 FROM public.guru         WHERE id_pengguna = p_id_pengguna AND 
+SP_FUNCTION|sp_sinkron_role_penugasan()|f|true|app_owner|search_path=pg_catalog, public|(default)|CREATE OR REPLACE FUNCTION public.sp_sinkron_role_penugasan()  RETURNS trigger  LANGUAGE plpgsql  SECURITY DEFINER  SET search_path TO 'pg_catalog', 'public' AS $function$ DECLARE     v_user_id bigint; BEGIN     IF TG_TABLE_NAME = 'semester' THEN         FOR v_user_id IN             SELECT DISTINCT id_pengguna             FROM public.guru             WHERE id_pengguna IS NOT NULL             UNION             SELECT DISTINCT g.id_pengguna             FROM public.penugasan_wali_kelas AS pw             JOIN public.guru AS g ON g.id_guru = pw.id_guru             WHERE g.id_pengguna IS NOT NULL         LOOP             PERFORM public.sp_sinkron_role_pengguna(v_user_id);         END LOOP;     ELS
+SP_FUNCTION|sp_terapkan_koreksi_nilai(bigint,bigint)|f|true|app_owner|search_path=pg_catalog, public|{app_owner=X/app_owner,role_pks_kurikulum=X/app_owner}|CREATE OR REPLACE FUNCTION public.sp_terapkan_koreksi_nilai(p_id_koreksi bigint, p_id_pemutus bigint)  RETURNS void  LANGUAGE plpgsql  SECURITY DEFINER  SET search_path TO 'pg_catalog', 'public' AS $function$ DECLARE     v_koreksi public.koreksi_nilai%ROWTYPE;     v_penilaian public.penilaian_mapel%ROWTYPE;     v_role text := public.app_role_aktif();     v_user bigint := public.app_user_id();     v_bypass_lama text := current_setting('app.bypass_periode', true);     v_nilai_lama jsonb; BEGIN     IF v_user IS NULL        OR v_role <> 'pks_kurikulum'        OR p_id_pemutus IS DISTINCT FROM v_user THEN         RAISE EXCEPTION 'Hanya PKS Kurikulum dengan konteks pengguna yang dapat menerapkan ko
+(7 rows)
+section|relname|owner|relrowsecurity|relforcerowsecurity
+RLS_TABLE_OWNERS|cetak_dokumen|app_owner|t|f
+RLS_TABLE_OWNERS|detail_absensi|app_owner|t|f
+RLS_TABLE_OWNERS|detail_rapor|app_owner|t|f
+RLS_TABLE_OWNERS|ekstrakurikuler|app_owner|t|f
+RLS_TABLE_OWNERS|impor_baris|app_owner|t|f
+RLS_TABLE_OWNERS|impor_batch|app_owner|t|f
+RLS_TABLE_OWNERS|izin_hari_penuh|app_owner|t|f
+RLS_TABLE_OWNERS|kartu_cetak_ulang|app_owner|t|f
+RLS_TABLE_OWNERS|kartu_pelajar|app_owner|t|f
+RLS_TABLE_OWNERS|koreksi_nilai|app_owner|t|f
+RLS_TABLE_OWNERS|nilai_ekskul|app_owner|t|f
+RLS_TABLE_OWNERS|pengumuman|app_owner|t|f
+RLS_TABLE_OWNERS|pengumuman_sasaran_kelas|app_owner|t|f
+RLS_TABLE_OWNERS|pengumuman_sasaran_role|app_owner|t|f
+RLS_TABLE_OWNERS|penilaian_kepribadian|app_owner|t|f
+RLS_TABLE_OWNERS|penilaian_mapel|app_owner|t|f
+RLS_TABLE_OWNERS|periode_penilaian|app_owner|t|f
+RLS_TABLE_OWNERS|prestasi_siswa|app_owner|t|f
+RLS_TABLE_OWNERS|rapor|app_owner|t|f
+RLS_TABLE_OWNERS|sesi_absensi|app_owner|t|f
+RLS_TABLE_OWNERS|skala_deskripsi_capaian|app_owner|t|f
+RLS_TABLE_OWNERS|tanda_tangan_dokumen|app_owner|t|f
+RLS_TABLE_OWNERS|tanda_tangan_pengguna|app_owner|t|f
+RLS_TABLE_OWNERS|urutan_dokumen|app_owner|t|f
+(24 rows)
+section|table_name|count
+FIXTURE_COUNTS|siswa|2
+FIXTURE_COUNTS|periode_penilaian|6
+FIXTURE_COUNTS|rapor|1
+FIXTURE_COUNTS|detail_rapor|18
+FIXTURE_COUNTS|kartu_pelajar|0
+(5 rows)
+section|id_periode_penilaian|id_semester|judul_rapor|status|tanggal_cutoff|is_aktif
+DEMO_PERIODS|1|1|Penilaian Sumatif 1|ditutup|2026-10-30|t
+DEMO_PERIODS|2|1|Penilaian Sumatif 2|dibuka||t
+DEMO_PERIODS|3|1|Penilaian Tengah Semester|belum_dibuka||t
+DEMO_PERIODS|4|1|Penilaian Sumatif 3|belum_dibuka||t
+DEMO_PERIODS|5|1|Penilaian Sumatif 4|belum_dibuka||t
+DEMO_PERIODS|6|1|Penilaian Akhir Semester|belum_dibuka||t
+(6 rows)
+QUERY_EXIT_CODE=0
