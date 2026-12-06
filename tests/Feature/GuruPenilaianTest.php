@@ -82,6 +82,19 @@ class GuruPenilaianTest extends TestCase
             ])
             ->assertSessionHasErrors("nilai.{$membershipId}.nilai_pengetahuan");
 
+        $this->withSession($session)
+            ->post(route('guru.nilai.simpan'), [
+                'id_penugasan_mengajar' => $assignmentId,
+                'id_periode_penilaian' => $periodId,
+                'nilai' => [
+                    $membershipId => [
+                        'nilai_pengetahuan' => -0.01,
+                        'nilai_tugas' => 80,
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors("nilai.{$membershipId}.nilai_pengetahuan");
+
         $this->assertDatabaseCount('penilaian_mapel', 0);
 
         $scores = [
@@ -95,6 +108,14 @@ class GuruPenilaianTest extends TestCase
             ],
         ];
 
+        $scores['nilai'][$membershipId]['nilai_pengetahuan'] = 0;
+        $scores['nilai'][$membershipId]['nilai_tugas'] = 100;
+        $this->withSession($session)
+            ->post(route('guru.nilai.simpan'), $scores)
+            ->assertRedirect();
+
+        $scores['nilai'][$membershipId]['nilai_pengetahuan'] = 88.5;
+        $scores['nilai'][$membershipId]['nilai_tugas'] = 80;
         $this->withSession($session)
             ->post(route('guru.nilai.simpan'), $scores)
             ->assertRedirect(route('guru.nilai', [
@@ -130,6 +151,17 @@ class GuruPenilaianTest extends TestCase
             'nilai_tugas' => 76,
             'id_penginput' => $session['id_pengguna'],
         ], 'id_penilaian');
+
+        $this->withSession($session)
+            ->post(route('guru.nilai.koreksi'), [
+                'id_penilaian' => $gradeId,
+                'nilai_pengetahuan' => 101,
+                'nilai_tugas' => 80,
+                'nilai_praktikum' => '',
+                'alasan' => 'Nilai di atas batas untuk pengujian.',
+            ])
+            ->assertSessionHasErrors('nilai_pengetahuan');
+        $this->assertDatabaseCount('koreksi_nilai', 0);
 
         $this->withSession($session)
             ->post(route('guru.nilai.koreksi'), [
@@ -185,9 +217,10 @@ class GuruPenilaianTest extends TestCase
         [$session, $assignmentId, $periodId] = $this->createTeacherFixture();
         $file = UploadedFile::fake()->createWithContent('nilai.csv', implode("\n", [
             'NISN,NIS,Nama,Pengetahuan,Tugas,Praktikum',
-            '9999999998,1001,Siswa Penilaian,82,87,',
+            '9999999998,1001,Siswa Penilaian,100,87,',
             '9999999999,9999,Siswa Tidak Terdaftar,80,80,',
             '0000000001,1001,=HYPERLINK("https://example.invalid"),95,95,',
+            '9999999998,1001,Siswa Penilaian,101,87,',
             '',
         ]));
 
@@ -202,11 +235,15 @@ class GuruPenilaianTest extends TestCase
         $batch = DB::table('impor_batch')->first();
         $this->assertSame('pratinjau', $batch->status);
         $this->assertSame(1, (int) $batch->baris_valid);
-        $this->assertSame(2, (int) $batch->baris_gagal);
+        $this->assertSame(3, (int) $batch->baris_gagal);
         $this->assertDatabaseCount('penilaian_mapel', 0);
         $this->assertSame(
-            2,
+            3,
             DB::table('impor_baris')->where('status', 'gagal')->count(),
+        );
+        $this->assertStringContainsString(
+            'Pengetahuan harus berupa angka 0–100.',
+            (string) DB::table('impor_baris')->where('nomor_baris', 5)->value('pesan'),
         );
     }
 
@@ -498,7 +535,7 @@ class GuruPenilaianTest extends TestCase
     {
         [$session, $classId, $periodId, $membershipId] = $this->createHomeroomFixture();
 
-        $this->withSession($session)
+        $response = $this->withSession($session)
             ->get(route('wali.penilaian-kepribadian', [
                 'id_kelas' => $classId,
                 'id_periode_penilaian' => $periodId,
@@ -506,6 +543,7 @@ class GuruPenilaianTest extends TestCase
             ->assertOk()
             ->assertSee('Siswa Penilaian')
             ->assertSee('Kebersihan');
+        $this->assertSame(4, substr_count($response->getContent(), 'value="A" selected'));
 
         $this->withSession($session)
             ->post(route('wali.penilaian-kepribadian.simpan'), [

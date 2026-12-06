@@ -127,7 +127,7 @@
                                     <select class="input w-24" name="nilai[{{ $student->id_keanggotaan }}][{{ $field }}]" @disabled(! $periodOpen)>
                                         <option value="">-</option>
                                         @foreach (['A', 'B', 'C', 'D'] as $grade)
-                                            <option value="{{ $grade }}" @selected(old('nilai.'.$student->id_keanggotaan.'.'.$field, $student->{$field}) === $grade)>{{ $grade }}</option>
+                                            <option value="{{ $grade }}" @selected(old('nilai.'.$student->id_keanggotaan.'.'.$field, $student->{$field} ?? 'A') === $grade)>{{ $grade }}</option>
                                         @endforeach
                                     </select>
                                 </td>
