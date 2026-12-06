@@ -229,6 +229,48 @@ class RaporLifecycleService
             throw new RuntimeException('Konten rapor tidak valid.');
         }
 
+        $draft = DB::table('rapor as r')
+            ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+            ->join('periode_penilaian as pp', 'pp.id_periode_penilaian', '=', 'r.id_periode_penilaian')
+            ->join('semester as sm', 'sm.id_semester', '=', 'r.id_semester')
+            ->where('r.id_rapor', $idRapor)
+            ->where('r.status', 'draf')
+            ->first([
+                'kk.id_keanggotaan',
+                'kk.id_siswa',
+                'r.id_periode_penilaian',
+                'sm.tanggal_mulai',
+                'pp.tanggal_cutoff',
+            ]);
+
+        if ($draft) {
+            $personality = DB::table('penilaian_kepribadian')
+                ->where('id_keanggotaan', $draft->id_keanggotaan)
+                ->where('id_periode_penilaian', $draft->id_periode_penilaian)
+                ->first(['perilaku', 'kerajinan', 'kerapian', 'kebersihan']);
+
+            $content['kepribadian'] = [
+                'perilaku' => $personality?->perilaku,
+                'kerajinan' => $personality?->kerajinan,
+                'kerapian' => $personality?->kerapian,
+                'kebersihan' => $personality?->kebersihan,
+            ];
+
+            if ($draft->tanggal_cutoff !== null) {
+                $attendance = DB::selectOne(
+                    'SELECT * FROM public.fn_rekap_kehadiran(?, ?::date, ?::date)',
+                    [$draft->id_siswa, $draft->tanggal_mulai, $draft->tanggal_cutoff]
+                );
+
+                $content['kehadiran'] = [
+                    'sakit' => (int) ($attendance->sakit ?? 0),
+                    'izin' => (int) ($attendance->izin ?? 0),
+                    'alpa' => (int) ($attendance->alpa ?? 0),
+                    'terlambat' => (int) ($attendance->terlambat ?? 0),
+                ];
+            }
+        }
+
         return $content;
     }
 
