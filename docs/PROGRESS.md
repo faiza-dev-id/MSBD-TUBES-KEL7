@@ -187,10 +187,23 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 - `db:cek-role` pada fresh dan upgrade masing-masing **12/12 koneksi PASS**; seluruh role tidak superuser dan `BYPASSRLS=false`. `php artisan route:list --json`: **232 route**, exit 0.
 - `php artisan db:generate-docs --connection=pgsql_maintenance` menulis `MATRIKS_HAK_AKSES.md`, `ERD_V3.md`, dan `KAMUS_DATA.md` dari fresh scratch: **90 tabel, 694 kolom, 825 constraint, 140 relasi FK**. Seluruh daftar dokumentasi wajib Bagian 12 kini tersedia.
 - Validasi kode/dokumentasi: `php -l` migration lulus; Pint terarah dan `vendor/bin/pint --test` seluruh repository lulus; `git diff --check` lulus. `npm run build` pada validasi P9 sebelumnya sukses dengan peringatan opsional bahwa `fontaine` tidak terpasang.
-- Tidak ada perubahan `.env`, tidak ada operasi tulis pada database utama, dan tidak ada `DROP` pada database selain scratch.
+- Pada validasi P9 saat itu, `.env` tidak berubah, database utama belum ditulis, dan tidak ada `DROP` di luar database scratch.
 
 ### Catatan keputusan dan batasan P9
 
 - `database/schema/pgsql-schema.sql` tetap menjadi checkpoint Laravel dengan migration 1–28 tercatat. Dump tidak diperbarui menjadi snapshot penuh karena itu akan membuat migration lanjutan—termasuk migration data/backfill—terlewati atau terduplikasi; jalur fresh checkpoint + migration lanjutan telah diverifikasi. Ini mempertahankan keputusan bootstrap P0 yang telah dikonfirmasi pengguna.
 - Hak minimum dari migration P9 018–019 telah disinkronkan ke `database/sql/dcl/02_privileges.sql` pada langkah sebelumnya. Migration 000020 tidak menambah grant untuk role aplikasi: fungsi dimiliki `app_owner`, `SECURITY DEFINER`, dan EXECUTE dicabut dari `PUBLIC`; karena itu tidak ada perubahan DCL tambahan untuk migration ini.
-- P9 hanya divalidasi pada scratch. Jangan menafsirkan hasil ini sebagai penerapan atau persetujuan perubahan pada database utama.
+- Saat P9 ditutup, validasi hanya dilakukan pada scratch dan database utama belum diubah. Verifikasi serta penerapan utama dilakukan kemudian setelah persetujuan eksplisit pengguna; bukti dicatat di bagian berikut.
+
+## Verifikasi akhir dan pemulihan database utama — 2026-12-06
+
+- Sebelum perubahan utama, backup custom-format `backup/msbd_msbd_tubes_kel7_20261206_095418.dump` dibuat dan lolos `pg_restore --list` (**515.175 byte**). File backup sebelumnya tetap dipertahankan.
+- Pemeriksaan awal menunjukkan **48/98 migration Ran, 50 Pending**. Setelah P2–P9 dan migration prasyarat P5 diterapkan, `migrate:status` pada `msbd_tubes_kel7` menunjukkan **99 Ran, 0 Pending**; pemanggilan `php artisan migrate --database=pgsql_maintenance --force` berikutnya menghasilkan `Nothing to migrate`.
+- Restore backup utama pada scratch memerlukan grant prasyarat P5 karena objek legacy dimiliki `postgres`. Migration baru `2026_12_04_000002_grant_app_owner_p5_migration_prerequisites` memberi hak minimum tersebut sebelum P5, sehingga grant tidak perlu dilakukan manual. Migration lulus pada fresh owner `app_owner` dan pada clone upgrade setelah grant prasyarat dicabut.
+- P3 memetakan ulang data fixture yang ditemukan: menghapus 2 profil guru fixture (`wali_dummy_2026` dan guru tanpa akun bernama `-`) serta 1 penugasan wali; 2 catatan wali dan 3 sesi absensi dialihkan ke wali demo. Pemeriksaan akhir menemukan 0 placeholder guru dan 0 guru fixture yatim.
+- `DemoRoleAccountsSeeder` dijalankan sesuai prosedur P3. Jumlah akun `demo_*` pada database utama menjadi 17; empat akun demo yang sudah ada diperbarui memakai variabel `DEMO_ROLE_PASSWORD`. Nilai rahasia tidak dicatat.
+- `database/sql/dcl/02_privileges.sql` diterapkan apa adanya pada database utama dengan `ON_ERROR_STOP=1`. Sebelum DCL, tujuh dashboard guru menghasilkan HTTP 500 karena `app_login` tidak memiliki hak baca pada tabel `guru`; setelah DCL, `db:cek-role` lulus **12/12** dan seluruh **17/17** akun demo login serta mencapai dashboard sesuai role.
+- Smoke test HTTP utama: `GET /` dan `GET /masuk` masing-masing **200**. Halaman login ter-render di browser; pengujian login, dashboard, dan penolakan kredensial tidak valid dilakukan pada scratch sebelum perubahan utama. Server sementara dihentikan setelah pengujian.
+- `scripts/run-all-tests.ps1 -ScratchDatabase msbd_scratch_p9mainverify2_20261206`: **exit 0**; SQLite **283/283 lulus, 3.491 assertions, skipped 0** (1 warning runner tanpa rincian); PostgreSQL **7/7 lulus, 512 assertions, skipped 0**. `npm run build`: **exit 0**; hanya peringatan opsional bahwa `fontaine` tidak terpasang.
+- Dump schema-only normalized antara clone upgrade backup dan P9 fresh tidak menunjukkan perbedaan DDL setelah owner dan ACL dikecualikan. Pernyataan ACL mentah berbeda karena owner objek legacy pada clone tidak seragam; setelah DCL, pemeriksaan role dan seluruh dashboard lolos. Data rapor utama tetap **4 rapor / 5 detail rapor**.
+- `.env` dan `.env.example` tidak berubah. Perubahan kode baru hanya migration prasyarat P5; perubahan kerja lain yang sudah ada tidak disentuh.
