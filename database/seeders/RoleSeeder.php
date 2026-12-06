@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\DB;
 
 class RoleSeeder extends Seeder
 {
-    public function run(): void
+    public static function definitions(): array
     {
-        $roles = [
+        return [
             'admin' => 'Administrator',
             'kepsek' => 'Kepala Sekolah',
             'pks_kurikulum' => 'Pembantu Kepala Sekolah bidang kurikulum',
@@ -20,8 +20,11 @@ class RoleSeeder extends Seeder
             'guru_mapel' => 'Guru Mata Pelajaran',
             'siswa' => 'Siswa',
         ];
+    }
 
-        foreach ($roles as $role => $description) {
+    public function run(): void
+    {
+        foreach (self::definitions() as $role => $description) {
             DB::table('role')->updateOrInsert(
                 ['nama_role' => $role],
                 ['deskripsi' => $description]

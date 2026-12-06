@@ -27,13 +27,13 @@ use App\Http\Controllers\RoleDashboardController;
 use App\Http\Controllers\Siswa\AksiFormController as SiswaAksiFormController;
 use App\Http\Controllers\Siswa\PageController as SiswaPageController;
 use App\Http\Controllers\SiswaController;
+use App\Http\Controllers\TandaTanganController;
 use App\Http\Controllers\Tu\AksiFormController as TuAksiFormController;
 use App\Http\Controllers\Tu\KelasController;
 use App\Http\Controllers\Tu\KonfigurasiController;
 use App\Http\Controllers\Tu\PageController as TuPageController;
 use App\Http\Controllers\Tu\ReferensiController;
 use App\Http\Controllers\Tu\ResetSandiController;
-use App\Http\Controllers\TandaTanganController;
 use App\Http\Controllers\Wali\AksiFormController as WaliAksiFormController;
 use App\Http\Controllers\Wali\IzinHariPenuhController;
 use App\Http\Controllers\Wali\PageController as WaliPageController;
@@ -682,13 +682,13 @@ Route::prefix('akademik')
             ->name('penilaian.')
             ->group(function () {
                 Route::get('/', [App\Http\Controllers\Kurikulum\PenilaianController::class, 'index'])
-                    ->middleware('permission:periode.kelola')
+                    ->middleware('permission:periode_penilaian.kelola')
                     ->name('index');
                 Route::post('/periode-standar', [App\Http\Controllers\Kurikulum\PenilaianController::class, 'createStandardPeriods'])
-                    ->middleware('permission:periode.kelola')
+                    ->middleware('permission:periode_penilaian.kelola')
                     ->name('periode-standar');
                 Route::post('/periode', [App\Http\Controllers\Kurikulum\PenilaianController::class, 'updatePeriod'])
-                    ->middleware('permission:periode.kelola')
+                    ->middleware('permission:periode_penilaian.kelola')
                     ->name('periode-simpan');
                 Route::post('/koreksi', [App\Http\Controllers\Kurikulum\PenilaianController::class, 'decideCorrection'])
                     ->middleware('permission:nilai.koreksi_putuskan')
