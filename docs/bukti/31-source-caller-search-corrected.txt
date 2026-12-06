@@ -1,0 +1,56 @@
+﻿COMMANDS=rg -n (corrected single-backslash regex) over source
+SCOPE=read-only
+--- SCHEDULE APPROVAL ---
+COMMAND=rg -n jadwal\.sahkan|sp_sahkan_jadwal|sahkan_jadwal|pengesahan jadwal|persetujuan jadwal app routes tests database
+database\seeders\PermissionSeeder.php:42:        'jadwal.sahkan' => ['nama' => 'Mengesahkan jadwal pelajaran', 'roles' => ['kepsek']],
+EXIT_CODE=0
+--- SPEC SCHEDULE APPROVAL ---
+COMMAND=rg -n pengesahan jadwal|sahkan jadwal|persetujuan jadwal|jadwal\.sahkan docs\SPEC_ROMBAK_V3.md
+179:| `jadwal.sahkan` | | ✓ | | | | | | | |
+408:- **Fitur:** keputusan mutasi **[ADA]**; **Tanda Tangan Saya** **[BARU]**; **pengesahan rapor banyak kelas sekaligus** **[BARU]**; pengesahan jadwal semester **[BARU]**; laporan dan ekspor **[UBAH]**; lihat jadwal sekolah dan audit; menu Mengajar bila merangkap guru mapel (role `guru_mapel`).
+EXIT_CODE=0
+--- PREDICATE/AVERAGE ---
+COMMAND=rg -n fn_predikat_nilai|fn_rata_nilai_siswa app tests resources database
+database\schema\pgsql-schema.sql:268:-- Name: fn_predikat_nilai(numeric); Type: FUNCTION; Schema: public; Owner: -
+database\schema\pgsql-schema.sql:271:CREATE FUNCTION public.fn_predikat_nilai(p_nilai numeric) RETURNS character varying
+database\schema\pgsql-schema.sql:285:-- Name: fn_rata_nilai_siswa(bigint); Type: FUNCTION; Schema: public; Owner: -
+database\schema\pgsql-schema.sql:288:CREATE FUNCTION public.fn_rata_nilai_siswa(p_id_siswa bigint) RETURNS numeric
+database\sql\dcl\02_privileges.sql:48:REVOKE ALL ON FUNCTION public.fn_predikat_nilai(numeric) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
+database\sql\dcl\02_privileges.sql:49:REVOKE ALL ON FUNCTION public.fn_rata_nilai_siswa(bigint) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
+database\sql\dcl\02_privileges.sql:68:GRANT EXECUTE ON FUNCTION public.fn_predikat_nilai(numeric) TO role_kepsek;
+database\sql\dcl\02_privileges.sql:69:GRANT EXECUTE ON FUNCTION public.fn_predikat_nilai(numeric) TO role_siswa;
+database\sql\dcl\02_privileges.sql:70:GRANT EXECUTE ON FUNCTION public.fn_predikat_nilai(numeric) TO role_tu;
+database\sql\dcl\02_privileges.sql:71:GRANT EXECUTE ON FUNCTION public.fn_predikat_nilai(numeric) TO role_wali_kelas;
+database\migrations\2026_11_25_000002_use_configured_predicate_scale.php:15:            CREATE OR REPLACE FUNCTION public.fn_predikat_nilai(p_nilai numeric)
+database\migrations\2026_11_25_000002_use_configured_predicate_scale.php:36:            CREATE OR REPLACE FUNCTION public.fn_predikat_nilai(p_nilai numeric)
+app\Http\Controllers\Siswa\PageController.php:381:                    'SELECT public.fn_predikat_nilai(?) AS predikat',
+EXIT_CODE=0
+--- ROUTINE CALLS ---
+COMMAND=rg -n sp_[A-Za-z0-9_]+\s*\( app tests routes
+app\Console\Commands\SeedLargeDemoDataset.php:456:                $connection->statement('CALL public.sp_generate_rapor(?, ?)', [$classId, $periodId]);
+tests\Integration\PostgresP7FeatureTest.php:72:            $connection->statement('CALL public.sp_terbitkan_kartu(?, ?)', [
+tests\Integration\PostgresAssessmentImportTest.php:102:            $connection->statement('CALL public.sp_terapkan_impor(?, false)', [$batchId]);
+tests\Integration\PostgresAssessmentImportTest.php:133:            $connection->statement('CALL public.sp_terapkan_impor(?, false)', [$updateBatchId]);
+tests\Integration\PostgresAssessmentImportTest.php:176:            $connection->statement('CALL public.sp_terapkan_impor(?, false)', [$studentBatchId]);
+tests\Integration\PostgresAssessmentImportTest.php:213:            $connection->statement('CALL public.sp_terapkan_impor(?, false)', [$studentUpdateBatchId]);
+tests\Integration\PostgresAssessmentImportTest.php:244:                $connection->statement('CALL public.sp_terapkan_impor(?, false)', [$forbiddenBatchId]);
+app\Http\Controllers\AbsensiCorrectionController.php:57:                'SELECT public.sp_koreksi_absensi(?, ?, ?::time, ?)',
+app\Http\Controllers\AbsensiCorrectionController.php:74:                'SELECT public.sp_simpan_detail_absensi(?, ?, ?, ?::time, ?)',
+app\Services\PengajuanPerubahanService.php:131:                DB::statement('CALL sp_setujui_pengajuan(?, ?, ?)', [$id, $petugas, $catatan]);
+app\Services\RaporLifecycleService.php:20:            DB::statement('CALL public.sp_generate_rapor(?, ?)', [$idKelas, $idPeriode]);
+app\Services\RaporLifecycleService.php:66:                    'CALL public.sp_finalisasi_rapor(?, ?, ?)',
+app\Services\RaporLifecycleService.php:73:                        'CALL public.sp_simpan_hash_rapor(?, ?, ?)',
+app\Services\RaporLifecycleService.php:90:                'CALL public.sp_ajukan_rapor(?, ?, ?)',
+app\Services\RaporLifecycleService.php:138:                        'CALL public.sp_simpan_hash_rapor(?, ?, ?)',
+app\Services\RaporLifecycleService.php:148:                    'CALL public.sp_sahkan_rapor(?, ?, ?)',
+app\Services\RaporLifecycleService.php:164:                'CALL public.sp_rilis_rapor(?, ?, ?)',
+app\Services\RaporLifecycleService.php:174:                'CALL public.sp_buka_kembali_rapor(?, ?, ?, ?)',
+app\Http\Controllers\KartuPelajarController.php:75:                DB::statement('CALL public.sp_terbitkan_kartu(?, ?)', [
+app\Http\Controllers\AssessmentImportController.php:132:        DB::statement('CALL public.sp_terapkan_impor(?, ?)', [
+app\Http\Controllers\Guru\GradeImportController.php:75:        DB::statement('CALL public.sp_terapkan_impor(?, ?)', [
+app\Http\Controllers\Guru\AbsensiController.php:300:                    'SELECT public.sp_simpan_detail_absensi(?, ?, ?, ?::time, ?)',
+app\Http\Controllers\Kurikulum\PenilaianController.php:83:        DB::statement('CALL public.sp_buat_periode_standar(?)', [$semesterId]);
+app\Http\Controllers\Kurikulum\PenilaianController.php:140:                DB::select('SELECT public.sp_terapkan_koreksi_nilai(?, ?)', [
+app\Http\Controllers\Wali\PenilaianController.php:181:        DB::statement('CALL public.sp_salin_kepribadian(?, ?, ?)', [
+app\Http\Controllers\Wali\AksiFormController.php:324:                    'CALL public.sp_finalisasi_rapor(?, ?)',
+EXIT_CODE=0

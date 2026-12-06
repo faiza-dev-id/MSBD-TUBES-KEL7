@@ -1,0 +1,26 @@
+﻿DATABASE=msbd_scratch_rubrikaudit_20260612
+COMMAND=psql scratch counts for fictional P9 seed, permission catalog, pg_settings archive/WAL flags; no row values.
+database_current_date|database_size
+2026-12-06|1555 MB
+(1 row)
+metric|count
+synthetic_P9_classes|60
+synthetic_P9_students|2000
+synthetic_P9_teachers|80
+synthetic_P9_attendance_detail|2576000
+synthetic_P9_attendance_sessions|77280
+synthetic_P9_assessments|0
+synthetic_P9_reports|0
+(7 rows)
+name|setting|unit
+archive_command|(disabled)|
+archive_mode|off|
+wal_level|replica|
+(3 rows)
+app_permissions
+64
+(1 row)
+app_role_permission_assignments
+101
+(1 row)
+PSQL_EXIT_CODE=0

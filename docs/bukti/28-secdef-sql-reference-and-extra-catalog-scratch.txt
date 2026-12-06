@@ -1,0 +1,74 @@
+﻿COMMAND=psql -X -A -F "|" --dbname msbd_scratch_rubrikaudit_supp_20261206 -c [SECURITY DEFINER source marker/SQL reference catalog scan; no execution or data mutation]
+NOTE=SQL table-name matching is a conservative static scan, not proof of control-flow ordering; full routine bodies are in 24-secdef-audit-scratch.txt.
+signature|prokind|owner|rolbypassrls|path_config|acl|user_marker|role_marker|direct_rls_sql_refs|first_context|first_rls_sql_ref
+fn_absensi_validasi_detail()|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner}|f|t|sesi_absensi|1816|338
+fn_absensi_validasi_izin()|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner}|t|t|(none)|284|
+fn_absensi_validasi_sesi()|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner}|t|t|(none)|1258|
+fn_audit_absensi_trail()|f|app_owner|f|search_path=pg_catalog, public, pg_temp|{app_owner=X/app_owner}|t|f|(none)|767|
+fn_audit_trail()|f|app_owner|f|search_path=pg_catalog, public, pg_temp|{app_owner=X/app_owner}|t|f|(none)|182|
+fn_cek_kelengkapan_rapor(bigint,bigint)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_wali_kelas=X/app_owner,role_pks_kurikulum=X/app_owner,role_tu=X/app_owner,role_kepsek=X/app_owner}|f|f|penilaian_kepribadian, penilaian_mapel, periode_penilaian||70
+fn_dashboard_progres_guru(bigint)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_guru_mapel=X/app_owner}|t|t|(none)|100|
+fn_dashboard_progres_wali(bigint)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_wali_kelas=X/app_owner}|t|t|(none)|100|
+fn_deskripsi_capaian(numeric,numeric)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_guru_mapel=X/app_owner,role_wali_kelas=X/app_owner,role_pks_kurikulum=X/app_owner,role_kepsek=X/app_owner,role_tu=X/app_owner,role_siswa=X/app_owner}|f|f|skala_deskripsi_capaian||41
+fn_guru_memiliki_jadwal(bigint,bigint)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_guru_mapel=X/app_owner,role_wali_kelas=X/app_owner,role_pks_kesiswaan=X/app_owner}|f|f|(none)||
+fn_guru_memiliki_sesi(bigint,bigint)|f|app_owner|f|search_path=pg_catalog, public|{=X/app_owner,app_owner=X/app_owner,role_guru_mapel=X/app_owner}|f|f|sesi_absensi||59
+fn_id_guru_pengguna(bigint)|f|app_owner|f|search_path=pg_catalog, public|{=X/app_owner,app_owner=X/app_owner,role_guru_mapel=X/app_owner,role_wali_kelas=X/app_owner}|f|f|(none)||
+fn_id_siswa_pengguna(bigint)|f|app_owner|f|search_path=pg_catalog, public|{=X/app_owner,app_owner=X/app_owner,role_siswa=X/app_owner}|f|f|(none)||
+fn_kelas_perwalian_pengguna(bigint)|f|app_owner|f|search_path=pg_catalog, public|{=X/app_owner,app_owner=X/app_owner,role_wali_kelas=X/app_owner}|f|f|(none)||
+fn_kepribadian_validasi()|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner}|t|t|periode_penilaian|108|53
+fn_konten_kanonik_rapor(bigint)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_wali_kelas=X/app_owner,role_tu=X/app_owner,role_kepsek=X/app_owner,role_pks_kurikulum=X/app_owner,role_siswa=X/app_owner}|t|t|detail_rapor, periode_penilaian, rapor|2728|673
+fn_koreksi_nilai_validasi()|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner}|t|t|penilaian_mapel, periode_penilaian, rapor|38|581
+fn_kunci_nilai_rapor()|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner}|f|t|periode_penilaian, rapor|191|551
+fn_kunci_rapor_final()|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner}|f|f|rapor||122
+fn_kunci_sumber_rapor()|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner}|f|f|rapor||19
+fn_legger_data(bigint,bigint)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_kepsek=X/app_owner,role_pks_kurikulum=X/app_owner,role_tu=X/app_owner,role_wali_kelas=X/app_owner}|t|t|penilaian_mapel, periode_penilaian|56|310
+fn_nilai_ekskul_validasi()|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner}|t|t|(none)|38|
+fn_nomor_dokumen(character varying,integer)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner}|f|f|urutan_dokumen||426
+fn_path_dokumen(character varying)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_wali_kelas=X/app_owner,role_tu=X/app_owner,role_kepsek=X/app_owner,role_pks_kurikulum=X/app_owner,role_siswa=X/app_owner}|f|f|(none)||
+fn_pengumuman_terlihat(bigint)|f|app_owner|f|search_path=pg_catalog, public|{=X/app_owner,app_owner=X/app_owner,role_admin=X/app_owner,role_kepsek=X/app_owner,role_pks_kurikulum=X/app_owner,role_pks_kesiswaan=X/app_owner,role_pks_sarpras=X/app_owner,role_tu=X/app_owner,role_wali_kelas=X/app_owner,role_guru_mapel=X/app_owner,role_siswa=X/app_owner}|t|t|pengumuman, pengumuman_sasaran_kelas, pengumuman_sasaran_role|612|59
+fn_penilaian_validasi()|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner}|t|t|periode_penilaian, rapor|110|55
+fn_record_verifikasi_pendaftaran(bigint,bigint,character varying,text,timestamp with time zone)|f|app_owner|f|search_path=pg_catalog, public|{role_tu=X/app_owner}|t|f|(none)|44|
+fn_rekap_kehadiran(bigint,date,date)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_guru_mapel=X/app_owner,role_wali_kelas=X/app_owner,role_pks_kesiswaan=X/app_owner,role_pks_kurikulum=X/app_owner,role_kepsek=X/app_owner,role_siswa=X/app_owner}|t|t|detail_absensi, sesi_absensi|1280|2872
+fn_siswa_memiliki_rapor(bigint,bigint)|f|app_owner|f|search_path=pg_catalog, public|{=X/app_owner,app_owner=X/app_owner,role_siswa=X/app_owner}|f|f|(none)||
+fn_siswa_memiliki_sesi(bigint,bigint)|f|app_owner|f|search_path=pg_catalog, public|{=X/app_owner,app_owner=X/app_owner,role_siswa=X/app_owner}|f|f|detail_absensi||59
+fn_verifikasi_dokumen(character varying)|f|app_owner|f|search_path=pg_catalog, public|{=X/app_owner,app_owner=X/app_owner}|f|f|kartu_pelajar, rapor||14
+fn_verifikasi_kartu(character varying)|f|app_owner|f|search_path=pg_catalog, public|{=X/app_owner,app_owner=X/app_owner}|f|f|kartu_pelajar||397
+fn_verifikasi_rapor(character varying)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,=X/app_owner}|f|f|rapor, tanda_tangan_dokumen||85
+fn_wali_memiliki_izin(bigint,bigint,date)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_wali_kelas=X/app_owner}|f|f|(none)||
+fn_wali_memiliki_rapor(bigint,bigint,bigint)|f|app_owner|f|search_path=pg_catalog, public|{=X/app_owner,app_owner=X/app_owner,role_wali_kelas=X/app_owner}|f|f|(none)||
+fn_wali_memiliki_sesi(bigint,bigint)|f|app_owner|f|search_path=pg_catalog, public|{=X/app_owner,app_owner=X/app_owner,role_wali_kelas=X/app_owner}|f|f|sesi_absensi||59
+sp_koreksi_absensi(bigint,character varying,time without time zone,text)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_pks_kesiswaan=X/app_owner}|t|t|detail_absensi|54|540
+sp_simpan_detail_absensi(bigint,bigint,character varying,time without time zone,text)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_guru_mapel=X/app_owner,role_wali_kelas=X/app_owner}|t|t|detail_absensi|69|1018
+sp_sinkron_role_pengguna(bigint)|f|app_owner|f|search_path=pg_catalog, public|(default)|f|f|(none)||
+sp_sinkron_role_penugasan()|f|app_owner|f|search_path=pg_catalog, public|(default)|f|f|(none)||
+sp_terapkan_koreksi_nilai(bigint,bigint)|f|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_pks_kurikulum=X/app_owner}|t|t|koreksi_nilai, penilaian_mapel|128|31
+sp_ajukan_rapor(bigint,bigint,bigint)|p|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_tu=X/app_owner}|t|t|rapor|51|200
+sp_buat_periode_standar(bigint)|p|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_pks_kurikulum=X/app_owner}|t|t|periode_penilaian|36|433
+sp_buka_kembali_rapor(bigint,bigint,text,bigint)|p|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_pks_kurikulum=X/app_owner}|t|t|rapor, tanda_tangan_dokumen|51|280
+sp_finalisasi_rapor(bigint,bigint,bigint)|p|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_wali_kelas=X/app_owner}|t|t|ekstrakurikuler, nilai_ekskul, penilaian_kepribadian, periode_penilaian, prestasi_siswa, rapor, tanda_tangan_dokumen, tanda_tangan_pengguna|221|31
+sp_generate_rapor(bigint,bigint)|p|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_wali_kelas=X/app_owner,role_pks_kurikulum=X/app_owner}|t|t|detail_rapor, penilaian_mapel, periode_penilaian, rapor|120|31
+sp_rilis_rapor(bigint,bigint,bigint)|p|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_tu=X/app_owner}|t|t|rapor|51|197
+sp_sahkan_rapor(bigint,bigint,bigint)|p|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_kepsek=X/app_owner}|t|t|periode_penilaian, rapor, tanda_tangan_dokumen, tanda_tangan_pengguna|224|378
+sp_salin_kepribadian(bigint,bigint,bigint)|p|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_wali_kelas=X/app_owner}|t|t|penilaian_kepribadian, periode_penilaian|38|115
+sp_setujui_pengajuan(bigint,bigint,text)|p|app_owner|f|search_path=pg_catalog, public|{role_wali_kelas=X/app_owner}|f|f|(none)||
+sp_simpan_hash_rapor(bigint,text,bigint)|p|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_wali_kelas=X/app_owner,role_kepsek=X/app_owner}|t|t|rapor, tanda_tangan_dokumen|51|312
+sp_terapkan_impor(bigint,boolean)|p|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_guru_mapel=X/app_owner,role_wali_kelas=X/app_owner,role_pks_kesiswaan=X/app_owner,role_admin=X/app_owner}|t|t|impor_baris, impor_batch, nilai_ekskul, penilaian_kepribadian, penilaian_mapel|96|29
+sp_terbitkan_kartu(bigint,bigint)|p|app_owner|f|search_path=pg_catalog, public|{app_owner=X/app_owner,role_tu=X/app_owner}|t|t|kartu_pelajar|95|640
+(53 rows)
+section|rolname|rolbypassrls
+ROLE_OWNER|app_owner|f
+(1 row)
+section|forced|total
+RLS_FORCE_COUNT|0|24
+(1 row)
+section|matches
+PUBLIC_SCHEDULE_APPROVAL_ROUTINE|0
+(1 row)
+section|oid|prokind
+SP_FUNCTION_NAMES|sp_koreksi_absensi(bigint,character varying,time without time zone,text)|f
+SP_FUNCTION_NAMES|sp_simpan_detail_absensi(bigint,bigint,character varying,time without time zone,text)|f
+SP_FUNCTION_NAMES|sp_sinkron_role_pengguna(bigint)|f
+SP_FUNCTION_NAMES|sp_sinkron_role_penugasan()|f
+SP_FUNCTION_NAMES|sp_terapkan_koreksi_nilai(bigint,bigint)|f
+(5 rows)
+QUERY_EXIT_CODE=0

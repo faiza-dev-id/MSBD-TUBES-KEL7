@@ -1,0 +1,62 @@
+﻿DATABASE=msbd_scratch_rubrikaudit_20260612
+COMMAND=psql scratch transaction; attempt UPDATE and DELETE against one log_audit row; inspect role/account counts; ROLLBACK; no log payload selected.
+BEGIN
+NOTICE:  AUDIT_UPDATE_RESULT|BLOCKED|SQLSTATE=P0001|MESSAGE=Log audit dan log login bersifat append-only dan tidak dapat diubah
+SET
+NOTICE:  AUDIT_DELETE_RESULT|BLOCKED|SQLSTATE=P0001|MESSAGE=Log audit dan log login bersifat append-only dan tidak dapat diubah
+DO
+DO
+   metric   | count 
+------------+-------
+ ROLE_COUNT |     9
+(1 row)
+
+    section    |       username        | role_count 
+---------------+-----------------------+------------
+ DEMO_ACCOUNTS | demo_admin            |          1
+ DEMO_ACCOUNTS | demo_guru_agama       |          1
+ DEMO_ACCOUNTS | demo_guru_fisika      |          1
+ DEMO_ACCOUNTS | demo_guru_informatika |          1
+ DEMO_ACCOUNTS | demo_guru_inggris     |          1
+ DEMO_ACCOUNTS | demo_guru_mandarin    |          1
+ DEMO_ACCOUNTS | demo_guru_mapel       |          1
+ DEMO_ACCOUNTS | demo_guru_pancasila   |          1
+ DEMO_ACCOUNTS | demo_kepsek           |          2
+ DEMO_ACCOUNTS | demo_pks_kesiswaan    |          2
+ DEMO_ACCOUNTS | demo_pks_kurikulum    |          2
+ DEMO_ACCOUNTS | demo_pks_sarpras      |          2
+ERROR:  kolom « is_aktif » tidak ada
+LINE 21: ..._COUNT' AS metric,count(*) FROM public.role WHERE is_aktif=t...
+ DEMO_ACCOUNTS | demo_siswa            |          1
+ DEMO_ACCOUNTS | demo_siswa_rapor      |          1
+ DEMO_ACCOUNTS | demo_tu               |          1
+ DEMO_ACCOUNTS | demo_wali_kelas       |          2
+ DEMO_ACCOUNTS | demo_wali_kelas_2     |          2
+(17 rows)
+
+                                                              ^
+PSQL_EXIT_CODE=1
+RETRY: omit nonexistent role.is_aktif column; all attempts remain in transaction rolled back.
+NOTICE:  AUDIT_UPDATE_RESULT|BLOCKED|SQLSTATE=P0001|MESSAGE=Log audit dan log login bersifat append-only dan tidak dapat diubah
+BEGIN
+NOTICE:  AUDIT_DELETE_RESULT|BLOCKED|SQLSTATE=P0001|MESSAGE=Log audit dan log login bersifat append-only dan tidak dapat diubah
+SET
+DO
+DO
+   metric   | count 
+------------+-------
+ ROLE_COUNT |     9
+(1 row)
+
+       metric       | count 
+--------------------+-------
+ DEMO_ACCOUNT_COUNT |    17
+(1 row)
+
+        metric         | count 
+-----------------------+-------
+ DEMO_MULTI_ROLE_COUNT |     6
+(1 row)
+
+ROLLBACK
+RETRY_PSQL_EXIT_CODE=0

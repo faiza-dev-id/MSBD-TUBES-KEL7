@@ -1,0 +1,22 @@
+
+
+An error occurred inside PHPUnit.
+
+Message:  Pest must be run through its own binary. Please run [./vendor/bin/pest] instead.
+Location: C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\pestphp\pest\src\TestSuite.php:72
+
+#0 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\pestphp\pest\src\PendingCalls\UsesCall.php(133): Pest\TestSuite::getInstance()
+#1 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\pestphp\pest\src\Functions.php(95): Pest\PendingCalls\UsesCall->__destruct()
+#2 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\tests\Unit\KelasUrutanTest.php(6): uses('Tests\\TestCase')
+#3 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\phpunit\phpunit\src\Runner\TestSuiteLoader.php(134): require_once('C:\\Backup DATA ...')
+#4 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\phpunit\phpunit\src\Runner\TestSuiteLoader.php(56): PHPUnit\Runner\TestSuiteLoader->loadSuiteClassFile('C:\\Backup DATA ...')
+#5 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\phpunit\phpunit\src\Framework\TestSuite.php(275): PHPUnit\Runner\TestSuiteLoader->load('C:\\Backup DATA ...')
+#6 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\phpunit\phpunit\src\TextUI\Configuration\Xml\TestSuiteMapper.php(129): PHPUnit\Framework\TestSuite->addTestFile('C:\\Backup DATA ...', Array, 1, 1)
+#7 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\phpunit\phpunit\src\Runner\TestIndex\NullTestFileSkipper.php(43): PHPUnit\TextUI\XmlConfiguration\TestSuiteMapper::{closure:PHPUnit\TextUI\XmlConfiguration\TestSuiteMapper::map():127}()
+#8 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\phpunit\phpunit\src\TextUI\Configuration\Xml\TestSuiteMapper.php(125): PHPUnit\Runner\TestIndex\NullTestFileSkipper->record('C:\\Backup DATA ...', Object(Closure))
+#9 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\phpunit\phpunit\src\TextUI\Configuration\TestSuiteBuilder.php(139): PHPUnit\TextUI\XmlConfiguration\TestSuiteMapper->map('C:\\Backup DATA ...', Object(PHPUnit\TextUI\Configuration\TestSuiteCollection), Array, Array, 1, 1)
+#10 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\phpunit\phpunit\src\TextUI\Application.php(472): PHPUnit\TextUI\Configuration\TestSuiteBuilder->build(Object(PHPUnit\TextUI\Configuration\Configuration))
+#11 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\phpunit\phpunit\src\TextUI\Application.php(235): PHPUnit\TextUI\Application->buildTestSuite(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\TextUI\CliArguments\Configuration))
+#12 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\phpunit\phpunit\phpunit(104): PHPUnit\TextUI\Application->run(Array)
+#13 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\vendor\bin\phpunit(122): include('C:\\Backup DATA ...')
+#14 {main}

@@ -1,0 +1,1566 @@
+﻿DATABASE=msbd_scratch_rubrikaudit_20260612
+COMMAND=psql -X --no-password [maintenance credentials omitted] -A -F "|" -P pager=off -c [catalog queries: counts, indexes, constraints, RLS, roles/grants, types, routines, triggers, partitions, extensions]
+section|object|value
+COUNTS|tables|90
+COUNTS|views|19
+COUNTS|materialized_views|1
+COUNTS|functions|56
+COUNTS|procedures|15
+COUNTS|triggers|69
+(6 rows)
+section|amname|count|partial|composite
+INDEX_KIND_COUNTS|btree|307|16|67
+INDEX_KIND_COUNTS|gist|3|0|0
+(2 rows)
+section|index_name|table_name|method|partial|key_columns|definition
+INDEX_DETAIL|agama_nama_agama_key|agama|btree|f|1|CREATE UNIQUE INDEX agama_nama_agama_key ON public.agama USING btree (nama_agama)
+INDEX_DETAIL|agama_pkey|agama|btree|f|1|CREATE UNIQUE INDEX agama_pkey ON public.agama USING btree (id_agama)
+INDEX_DETAIL|uq_agama_id_agama|agama|btree|f|1|CREATE UNIQUE INDEX uq_agama_id_agama ON public.agama USING btree (id_agama)
+INDEX_DETAIL|alamat_siswa_id_siswa_key|alamat_siswa|btree|f|1|CREATE UNIQUE INDEX alamat_siswa_id_siswa_key ON public.alamat_siswa USING btree (id_siswa)
+INDEX_DETAIL|alamat_siswa_pkey|alamat_siswa|btree|f|1|CREATE UNIQUE INDEX alamat_siswa_pkey ON public.alamat_siswa USING btree (id_alamat)
+INDEX_DETAIL|cache_key_unique|cache|btree|f|1|CREATE UNIQUE INDEX cache_key_unique ON public.cache USING btree (key)
+INDEX_DETAIL|cache_pkey|cache|btree|f|1|CREATE UNIQUE INDEX cache_pkey ON public.cache USING btree (key)
+INDEX_DETAIL|cache_locks_key_unique|cache_locks|btree|f|1|CREATE UNIQUE INDEX cache_locks_key_unique ON public.cache_locks USING btree (key)
+INDEX_DETAIL|cache_locks_pkey|cache_locks|btree|f|1|CREATE UNIQUE INDEX cache_locks_pkey ON public.cache_locks USING btree (key)
+INDEX_DETAIL|catatan_wali_kelas_pkey|catatan_wali_kelas|btree|f|1|CREATE UNIQUE INDEX catatan_wali_kelas_pkey ON public.catatan_wali_kelas USING btree (id_catatan)
+INDEX_DETAIL|p9_fk_995fe487011744e4_idx|catatan_wali_kelas|btree|f|1|CREATE INDEX p9_fk_995fe487011744e4_idx ON public.catatan_wali_kelas USING btree (id_siswa)
+INDEX_DETAIL|p9_fk_d7291a97913260bc_idx|catatan_wali_kelas|btree|f|1|CREATE INDEX p9_fk_d7291a97913260bc_idx ON public.catatan_wali_kelas USING btree (id_guru)
+INDEX_DETAIL|p9_fk_f4a25bb90550315c_idx|catatan_wali_kelas|btree|f|1|CREATE INDEX p9_fk_f4a25bb90550315c_idx ON public.catatan_wali_kelas USING btree (id_tahun_ajaran)
+INDEX_DETAIL|cetak_dokumen_pkey|cetak_dokumen|btree|f|1|CREATE UNIQUE INDEX cetak_dokumen_pkey ON public.cetak_dokumen USING btree (id_cetak)
+INDEX_DETAIL|cetak_dokumen_riwayat_p6_idx|cetak_dokumen|btree|f|3|CREATE INDEX cetak_dokumen_riwayat_p6_idx ON public.cetak_dokumen USING btree (jenis_dokumen, id_dokumen, dicetak_pada DESC)
+INDEX_DETAIL|p9_fk_b55ee0f5b2b5c815_idx|cetak_dokumen|btree|f|1|CREATE INDEX p9_fk_b55ee0f5b2b5c815_idx ON public.cetak_dokumen USING btree (id_pencetak)
+INDEX_DETAIL|detail_absensi_id_sesi_id_siswa_key|detail_absensi|btree|f|2|CREATE UNIQUE INDEX detail_absensi_id_sesi_id_siswa_key ON public.detail_absensi USING btree (id_sesi, id_siswa)
+INDEX_DETAIL|detail_absensi_pkey|detail_absensi|btree|f|1|CREATE UNIQUE INDEX detail_absensi_pkey ON public.detail_absensi USING btree (id_detail_absensi)
+INDEX_DETAIL|detail_absensi_siswa_tanggal_p4_idx|detail_absensi|btree|f|2|CREATE INDEX detail_absensi_siswa_tanggal_p4_idx ON public.detail_absensi USING btree (id_siswa, tanggal)
+INDEX_DETAIL|p9_fk_d6677aee01578f2d_idx|detail_absensi|btree|f|1|CREATE INDEX p9_fk_d6677aee01578f2d_idx ON public.detail_absensi USING btree (id_status_hadir)
+INDEX_DETAIL|detail_pengajuan_id_pengajuan_nama_field_key|detail_pengajuan|btree|f|2|CREATE UNIQUE INDEX detail_pengajuan_id_pengajuan_nama_field_key ON public.detail_pengajuan USING btree (id_pengajuan, nama_field)
+INDEX_DETAIL|detail_pengajuan_pkey|detail_pengajuan|btree|f|1|CREATE UNIQUE INDEX detail_pengajuan_pkey ON public.detail_pengajuan USING btree (id_detail_pengajuan)
+INDEX_DETAIL|detail_rapor_id_rapor_id_mapel_jenis_baris_key|detail_rapor|btree|f|3|CREATE UNIQUE INDEX detail_rapor_id_rapor_id_mapel_jenis_baris_key ON public.detail_rapor USING btree (id_rapor, id_mapel, jenis_baris)
+INDEX_DETAIL|detail_rapor_pkey|detail_rapor|btree|f|1|CREATE UNIQUE INDEX detail_rapor_pkey ON public.detail_rapor USING btree (id_detail_rapor)
+INDEX_DETAIL|detail_rapor_urutan_p6_idx|detail_rapor|btree|f|4|CREATE INDEX detail_rapor_urutan_p6_idx ON public.detail_rapor USING btree (id_rapor, jenis_baris, kelompok, urutan)
+INDEX_DETAIL|p9_fk_a1b8d7966e30f16e_idx|detail_rapor|btree|f|1|CREATE INDEX p9_fk_a1b8d7966e30f16e_idx ON public.detail_rapor USING btree (id_predikat)
+INDEX_DETAIL|p9_fk_e40560f2e10886e0_idx|detail_rapor|btree|f|1|CREATE INDEX p9_fk_e40560f2e10886e0_idx ON public.detail_rapor USING btree (id_mata_pelajaran)
+INDEX_DETAIL|p9_fk_f543dbe07da25c57_idx|detail_rapor|btree|f|1|CREATE INDEX p9_fk_f543dbe07da25c57_idx ON public.detail_rapor USING btree (id_mapel)
+INDEX_DETAIL|dokumen_siswa_pkey|dokumen_siswa|btree|f|1|CREATE UNIQUE INDEX dokumen_siswa_pkey ON public.dokumen_siswa USING btree (id_dokumen)
+INDEX_DETAIL|p9_fk_05a540351638d398_idx|dokumen_siswa|btree|f|1|CREATE INDEX p9_fk_05a540351638d398_idx ON public.dokumen_siswa USING btree (id_siswa)
+INDEX_DETAIL|p9_fk_6ca36ee2148e762a_idx|dokumen_siswa|btree|f|1|CREATE INDEX p9_fk_6ca36ee2148e762a_idx ON public.dokumen_siswa USING btree (id_pendaftaran)
+INDEX_DETAIL|ekstrakurikuler_nama_key|ekstrakurikuler|btree|f|1|CREATE UNIQUE INDEX ekstrakurikuler_nama_key ON public.ekstrakurikuler USING btree (nama)
+INDEX_DETAIL|ekstrakurikuler_pkey|ekstrakurikuler|btree|f|1|CREATE UNIQUE INDEX ekstrakurikuler_pkey ON public.ekstrakurikuler USING btree (id_ekskul)
+INDEX_DETAIL|guru_id_id_rumpun_uq|guru|btree|f|2|CREATE UNIQUE INDEX guru_id_id_rumpun_uq ON public.guru USING btree (id_guru, id_rumpun)
+INDEX_DETAIL|guru_id_pengguna_key|guru|btree|f|1|CREATE UNIQUE INDEX guru_id_pengguna_key ON public.guru USING btree (id_pengguna)
+INDEX_DETAIL|guru_id_rumpun_idx|guru|btree|f|1|CREATE INDEX guru_id_rumpun_idx ON public.guru USING btree (id_rumpun)
+INDEX_DETAIL|guru_nip_key|guru|btree|f|1|CREATE UNIQUE INDEX guru_nip_key ON public.guru USING btree (nip)
+INDEX_DETAIL|guru_pkey|guru|btree|f|1|CREATE UNIQUE INDEX guru_pkey ON public.guru USING btree (id_guru)
+INDEX_DETAIL|hak_akses_kode_unique|hak_akses|btree|f|1|CREATE UNIQUE INDEX hak_akses_kode_unique ON public.hak_akses USING btree (kode)
+INDEX_DETAIL|hak_akses_pkey|hak_akses|btree|f|1|CREATE UNIQUE INDEX hak_akses_pkey ON public.hak_akses USING btree (id_hak_akses)
+INDEX_DETAIL|impor_baris_batch_nomor_uq|impor_baris|btree|f|2|CREATE UNIQUE INDEX impor_baris_batch_nomor_uq ON public.impor_baris USING btree (id_impor_batch, nomor_baris)
+INDEX_DETAIL|impor_baris_batch_status_idx|impor_baris|btree|f|3|CREATE INDEX impor_baris_batch_status_idx ON public.impor_baris USING btree (id_impor_batch, status, nomor_baris)
+INDEX_DETAIL|impor_baris_pkey|impor_baris|btree|f|1|CREATE UNIQUE INDEX impor_baris_pkey ON public.impor_baris USING btree (id_impor_baris)
+INDEX_DETAIL|impor_batch_pkey|impor_batch|btree|f|1|CREATE UNIQUE INDEX impor_batch_pkey ON public.impor_batch USING btree (id_impor_batch)
+INDEX_DETAIL|p9_fk_9e2fcfb824ea5d19_idx|impor_batch|btree|f|1|CREATE INDEX p9_fk_9e2fcfb824ea5d19_idx ON public.impor_batch USING btree (id_pengunggah)
+INDEX_DETAIL|izin_hari_penuh_pkey|izin_hari_penuh|btree|f|1|CREATE UNIQUE INDEX izin_hari_penuh_pkey ON public.izin_hari_penuh USING btree (id_izin)
+INDEX_DETAIL|izin_hari_penuh_siswa_tanggal_uq|izin_hari_penuh|btree|f|2|CREATE UNIQUE INDEX izin_hari_penuh_siswa_tanggal_uq ON public.izin_hari_penuh USING btree (id_siswa, tanggal)
+INDEX_DETAIL|izin_hari_penuh_tanggal_p4_idx|izin_hari_penuh|btree|f|2|CREATE INDEX izin_hari_penuh_tanggal_p4_idx ON public.izin_hari_penuh USING btree (tanggal, id_siswa)
+INDEX_DETAIL|p9_fk_c6371b9618d6f9b3_idx|izin_hari_penuh|btree|f|1|CREATE INDEX p9_fk_c6371b9618d6f9b3_idx ON public.izin_hari_penuh USING btree (id_pencatat)
+INDEX_DETAIL|jadwal_guru_p3_idx|jadwal_pelajaran|btree|f|1|CREATE INDEX jadwal_guru_p3_idx ON public.jadwal_pelajaran USING btree (id_guru)
+INDEX_DETAIL|jadwal_guru_slot_p3_uq|jadwal_pelajaran|btree|t|4|CREATE UNIQUE INDEX jadwal_guru_slot_p3_uq ON public.jadwal_pelajaran USING btree (id_semester, id_guru, hari, jam_ke) WHERE (id_guru IS NOT NULL)
+INDEX_DETAIL|jadwal_id_ruang_p3_idx|jadwal_pelajaran|btree|f|1|CREATE INDEX jadwal_id_ruang_p3_idx ON public.jadwal_pelajaran USING btree (id_ruang)
+INDEX_DETAIL|jadwal_kelas_p3_idx|jadwal_pelajaran|btree|f|1|CREATE INDEX jadwal_kelas_p3_idx ON public.jadwal_pelajaran USING btree (id_kelas)
+INDEX_DETAIL|jadwal_kelas_slot_p3_uq|jadwal_pelajaran|btree|f|4|CREATE UNIQUE INDEX jadwal_kelas_slot_p3_uq ON public.jadwal_pelajaran USING btree (id_semester, id_kelas, hari, jam_ke)
+INDEX_DETAIL|jadwal_mapel_p3_idx|jadwal_pelajaran|btree|f|1|CREATE INDEX jadwal_mapel_p3_idx ON public.jadwal_pelajaran USING btree (id_mata_pelajaran)
+INDEX_DETAIL|jadwal_pelajaran_pkey|jadwal_pelajaran|btree|f|1|CREATE UNIQUE INDEX jadwal_pelajaran_pkey ON public.jadwal_pelajaran USING btree (id_jadwal)
+INDEX_DETAIL|jadwal_penugasan_mengajar_p3_idx|jadwal_pelajaran|btree|f|1|CREATE INDEX jadwal_penugasan_mengajar_p3_idx ON public.jadwal_pelajaran USING btree (id_penugasan_mengajar)
+INDEX_DETAIL|jadwal_ruang_slot_p3_uq|jadwal_pelajaran|btree|t|4|CREATE UNIQUE INDEX jadwal_ruang_slot_p3_uq ON public.jadwal_pelajaran USING btree (id_semester, id_ruang, hari, jam_ke) WHERE (id_ruang IS NOT NULL)
+INDEX_DETAIL|jenis_dokumen_nama_dokumen_key|jenis_dokumen|btree|f|1|CREATE UNIQUE INDEX jenis_dokumen_nama_dokumen_key ON public.jenis_dokumen USING btree (nama_dokumen)
+INDEX_DETAIL|jenis_dokumen_pkey|jenis_dokumen|btree|f|1|CREATE UNIQUE INDEX jenis_dokumen_pkey ON public.jenis_dokumen USING btree (id_jenis_dokumen)
+INDEX_DETAIL|jenjang_nama_jenjang_key|jenjang|btree|f|1|CREATE UNIQUE INDEX jenjang_nama_jenjang_key ON public.jenjang USING btree (nama_jenjang)
+INDEX_DETAIL|jenjang_pkey|jenjang|btree|f|1|CREATE UNIQUE INDEX jenjang_pkey ON public.jenjang USING btree (id_jenjang)
+INDEX_DETAIL|jurusan_kode_jurusan_unique|jurusan|btree|f|1|CREATE UNIQUE INDEX jurusan_kode_jurusan_unique ON public.jurusan USING btree (kode_jurusan)
+INDEX_DETAIL|jurusan_pkey|jurusan|btree|f|1|CREATE UNIQUE INDEX jurusan_pkey ON public.jurusan USING btree (id_jurusan)
+INDEX_DETAIL|kalender_akademik_pkey|kalender_akademik|btree|f|1|CREATE UNIQUE INDEX kalender_akademik_pkey ON public.kalender_akademik USING btree (tanggal)
+INDEX_DETAIL|kartu_cetak_ulang_menunggu_uq|kartu_cetak_ulang|btree|t|1|CREATE UNIQUE INDEX kartu_cetak_ulang_menunggu_uq ON public.kartu_cetak_ulang USING btree (id_kartu) WHERE ((status)::text = 'menunggu'::text)
+INDEX_DETAIL|kartu_cetak_ulang_pkey|kartu_cetak_ulang|btree|f|1|CREATE UNIQUE INDEX kartu_cetak_ulang_pkey ON public.kartu_cetak_ulang USING btree (id_permintaan)
+INDEX_DETAIL|kartu_cetak_ulang_status_idx|kartu_cetak_ulang|btree|f|2|CREATE INDEX kartu_cetak_ulang_status_idx ON public.kartu_cetak_ulang USING btree (status, diajukan_pada)
+INDEX_DETAIL|p9_fk_7491cb60972d967b_idx|kartu_cetak_ulang|btree|f|1|CREATE INDEX p9_fk_7491cb60972d967b_idx ON public.kartu_cetak_ulang USING btree (id_pengaju)
+INDEX_DETAIL|p9_fk_81ce6ca45c10e96f_idx|kartu_cetak_ulang|btree|f|1|CREATE INDEX p9_fk_81ce6ca45c10e96f_idx ON public.kartu_cetak_ulang USING btree (id_penyetuju)
+INDEX_DETAIL|p9_fk_c0ee318749fa7c8f_idx|kartu_cetak_ulang|btree|f|1|CREATE INDEX p9_fk_c0ee318749fa7c8f_idx ON public.kartu_cetak_ulang USING btree (id_kartu)
+INDEX_DETAIL|kartu_pelajar_kode_verifikasi_key|kartu_pelajar|btree|f|1|CREATE UNIQUE INDEX kartu_pelajar_kode_verifikasi_key ON public.kartu_pelajar USING btree (kode_verifikasi)
+INDEX_DETAIL|kartu_pelajar_nomor_kartu_key|kartu_pelajar|btree|f|1|CREATE UNIQUE INDEX kartu_pelajar_nomor_kartu_key ON public.kartu_pelajar USING btree (nomor_kartu)
+INDEX_DETAIL|kartu_pelajar_pkey|kartu_pelajar|btree|f|1|CREATE UNIQUE INDEX kartu_pelajar_pkey ON public.kartu_pelajar USING btree (id_kartu)
+INDEX_DETAIL|kartu_pelajar_siswa_aktif_uq|kartu_pelajar|btree|t|1|CREATE UNIQUE INDEX kartu_pelajar_siswa_aktif_uq ON public.kartu_pelajar USING btree (id_siswa) WHERE ((status)::text = ANY ((ARRAY['antrean'::character varying, 'tercetak'::character varying, 'aktif'::character varying])::text[]))
+INDEX_DETAIL|kartu_pelajar_status_tahun_idx|kartu_pelajar|btree|f|3|CREATE INDEX kartu_pelajar_status_tahun_idx ON public.kartu_pelajar USING btree (status, tahun_terbit, id_kartu)
+INDEX_DETAIL|p9_fk_164f767b7166fb32_idx|kartu_pelajar|btree|f|1|CREATE INDEX p9_fk_164f767b7166fb32_idx ON public.kartu_pelajar USING btree (id_penyetuju_cetak_ulang)
+INDEX_DETAIL|p9_fk_4d5dc6fe0c3ea5f8_idx|kartu_pelajar|btree|f|1|CREATE INDEX p9_fk_4d5dc6fe0c3ea5f8_idx ON public.kartu_pelajar USING btree (dicetak_oleh)
+INDEX_DETAIL|p9_fk_7492a6cfd1fd2230_idx|kartu_pelajar|btree|f|1|CREATE INDEX p9_fk_7492a6cfd1fd2230_idx ON public.kartu_pelajar USING btree (id_siswa)
+INDEX_DETAIL|keanggotaan_kelas_id_kelas_id_semester_index|keanggotaan_kelas|btree|f|2|CREATE INDEX keanggotaan_kelas_id_kelas_id_semester_index ON public.keanggotaan_kelas USING btree (id_kelas, id_semester)
+INDEX_DETAIL|keanggotaan_kelas_id_siswa_id_semester_index|keanggotaan_kelas|btree|f|2|CREATE INDEX keanggotaan_kelas_id_siswa_id_semester_index ON public.keanggotaan_kelas USING btree (id_siswa, id_semester)
+INDEX_DETAIL|keanggotaan_kelas_one_active_per_semester|keanggotaan_kelas|btree|t|2|CREATE UNIQUE INDEX keanggotaan_kelas_one_active_per_semester ON public.keanggotaan_kelas USING btree (id_siswa, id_semester) WHERE ((status)::text = 'aktif'::text)
+INDEX_DETAIL|keanggotaan_kelas_pkey|keanggotaan_kelas|btree|f|1|CREATE UNIQUE INDEX keanggotaan_kelas_pkey ON public.keanggotaan_kelas USING btree (id_keanggotaan)
+INDEX_DETAIL|p9_fk_7ea7aa16246a0ac9_idx|keanggotaan_kelas|btree|f|1|CREATE INDEX p9_fk_7ea7aa16246a0ac9_idx ON public.keanggotaan_kelas USING btree (id_semester)
+INDEX_DETAIL|kecamatan_id_kota_nama_kecamatan_key|kecamatan|btree|f|2|CREATE UNIQUE INDEX kecamatan_id_kota_nama_kecamatan_key ON public.kecamatan USING btree (id_kota, nama_kecamatan)
+INDEX_DETAIL|kecamatan_pkey|kecamatan|btree|f|1|CREATE UNIQUE INDEX kecamatan_pkey ON public.kecamatan USING btree (id_kecamatan)
+INDEX_DETAIL|kelas_id_jurusan_index|kelas|btree|f|1|CREATE INDEX kelas_id_jurusan_index ON public.kelas USING btree (id_jurusan)
+INDEX_DETAIL|kelas_id_tahun_ajaran_nama_kelas_unique|kelas|btree|f|2|CREATE UNIQUE INDEX kelas_id_tahun_ajaran_nama_kelas_unique ON public.kelas USING btree (id_tahun_ajaran, lower((nama_kelas)::text))
+INDEX_DETAIL|kelas_pkey|kelas|btree|f|1|CREATE UNIQUE INDEX kelas_pkey ON public.kelas USING btree (id_kelas)
+INDEX_DETAIL|p9_fk_b0ba3bd9788e1b87_idx|kelas|btree|f|1|CREATE INDEX p9_fk_b0ba3bd9788e1b87_idx ON public.kelas USING btree (id_tahun_ajaran)
+INDEX_DETAIL|p9_fk_cd25a6c86dac2dc0_idx|kelas|btree|f|1|CREATE INDEX p9_fk_cd25a6c86dac2dc0_idx ON public.kelas USING btree (id_tingkat)
+INDEX_DETAIL|uq_kelas_id_kelas|kelas|btree|f|1|CREATE UNIQUE INDEX uq_kelas_id_kelas ON public.kelas USING btree (id_kelas)
+INDEX_DETAIL|kelas_mapel_pkey|kelas_mapel|btree|f|2|CREATE UNIQUE INDEX kelas_mapel_pkey ON public.kelas_mapel USING btree (id_kelas, id_mata_pelajaran)
+INDEX_DETAIL|p9_fk_d2e9e95c293d30f0_idx|kelas_mapel|btree|f|1|CREATE INDEX p9_fk_d2e9e95c293d30f0_idx ON public.kelas_mapel USING btree (id_mata_pelajaran)
+INDEX_DETAIL|kelurahan_id_kecamatan_nama_kelurahan_key|kelurahan|btree|f|2|CREATE UNIQUE INDEX kelurahan_id_kecamatan_nama_kelurahan_key ON public.kelurahan USING btree (id_kecamatan, nama_kelurahan)
+INDEX_DETAIL|kelurahan_pkey|kelurahan|btree|f|1|CREATE UNIQUE INDEX kelurahan_pkey ON public.kelurahan USING btree (id_kelurahan)
+INDEX_DETAIL|komponen_penilaian_nama_komponen_key|komponen_penilaian|btree|f|1|CREATE UNIQUE INDEX komponen_penilaian_nama_komponen_key ON public.komponen_penilaian USING btree (nama_komponen)
+INDEX_DETAIL|komponen_penilaian_pkey|komponen_penilaian|btree|f|1|CREATE UNIQUE INDEX komponen_penilaian_pkey ON public.komponen_penilaian USING btree (id_komponen)
+INDEX_DETAIL|konfirmasi_data_id_periode_update_id_siswa_key|konfirmasi_data|btree|f|2|CREATE UNIQUE INDEX konfirmasi_data_id_periode_update_id_siswa_key ON public.konfirmasi_data USING btree (id_periode_update, id_siswa)
+INDEX_DETAIL|konfirmasi_data_pkey|konfirmasi_data|btree|f|1|CREATE UNIQUE INDEX konfirmasi_data_pkey ON public.konfirmasi_data USING btree (id_konfirmasi)
+INDEX_DETAIL|p9_fk_0049da3db4964a30_idx|konfirmasi_data|btree|f|1|CREATE INDEX p9_fk_0049da3db4964a30_idx ON public.konfirmasi_data USING btree (id_siswa)
+INDEX_DETAIL|koreksi_nilai_pkey|koreksi_nilai|btree|f|1|CREATE UNIQUE INDEX koreksi_nilai_pkey ON public.koreksi_nilai USING btree (id_koreksi)
+INDEX_DETAIL|koreksi_nilai_satu_menunggu_uq|koreksi_nilai|btree|t|1|CREATE UNIQUE INDEX koreksi_nilai_satu_menunggu_uq ON public.koreksi_nilai USING btree (id_penilaian) WHERE ((status)::text = 'menunggu'::text)
+INDEX_DETAIL|p9_fk_087437f4e5e6e058_idx|koreksi_nilai|btree|f|1|CREATE INDEX p9_fk_087437f4e5e6e058_idx ON public.koreksi_nilai USING btree (id_pengaju)
+INDEX_DETAIL|p9_fk_b33fb76a7803cbb6_idx|koreksi_nilai|btree|f|1|CREATE INDEX p9_fk_b33fb76a7803cbb6_idx ON public.koreksi_nilai USING btree (id_pemutus)
+INDEX_DETAIL|p9_fk_e083870f157c4f65_idx|koreksi_nilai|btree|f|1|CREATE INDEX p9_fk_e083870f157c4f65_idx ON public.koreksi_nilai USING btree (id_penilaian)
+INDEX_DETAIL|kota_id_provinsi_nama_kota_key|kota|btree|f|2|CREATE UNIQUE INDEX kota_id_provinsi_nama_kota_key ON public.kota USING btree (id_provinsi, nama_kota)
+INDEX_DETAIL|kota_pkey|kota|btree|f|1|CREATE UNIQUE INDEX kota_pkey ON public.kota USING btree (id_kota)
+INDEX_DETAIL|log_audit_pkey|log_audit|btree|f|1|CREATE UNIQUE INDEX log_audit_pkey ON public.log_audit USING btree (id_log)
+INDEX_DETAIL|p9_fk_99ac1884c66198f2_idx|log_audit|btree|f|1|CREATE INDEX p9_fk_99ac1884c66198f2_idx ON public.log_audit USING btree (id_pengguna_pengubah)
+INDEX_DETAIL|log_login_pkey|log_login|btree|f|1|CREATE UNIQUE INDEX log_login_pkey ON public.log_login USING btree (id_log_login)
+INDEX_DETAIL|p9_fk_3f532a91e206d059_idx|log_login|btree|f|1|CREATE INDEX p9_fk_3f532a91e206d059_idx ON public.log_login USING btree (id_pengguna)
+INDEX_DETAIL|mata_pelajaran_id_id_rumpun_uq|mata_pelajaran|btree|f|2|CREATE UNIQUE INDEX mata_pelajaran_id_id_rumpun_uq ON public.mata_pelajaran USING btree (id_mata_pelajaran, id_rumpun)
+INDEX_DETAIL|mata_pelajaran_id_rumpun_idx|mata_pelajaran|btree|f|1|CREATE INDEX mata_pelajaran_id_rumpun_idx ON public.mata_pelajaran USING btree (id_rumpun)
+INDEX_DETAIL|mata_pelajaran_kode_mapel_key|mata_pelajaran|btree|f|1|CREATE UNIQUE INDEX mata_pelajaran_kode_mapel_key ON public.mata_pelajaran USING btree (kode_mapel)
+INDEX_DETAIL|mata_pelajaran_nama_mapel_key|mata_pelajaran|btree|f|1|CREATE UNIQUE INDEX mata_pelajaran_nama_mapel_key ON public.mata_pelajaran USING btree (nama_mapel)
+INDEX_DETAIL|mata_pelajaran_pkey|mata_pelajaran|btree|f|1|CREATE UNIQUE INDEX mata_pelajaran_pkey ON public.mata_pelajaran USING btree (id_mata_pelajaran)
+INDEX_DETAIL|migrations_pkey|migrations|btree|f|1|CREATE UNIQUE INDEX migrations_pkey ON public.migrations USING btree (id)
+INDEX_DETAIL|mutasi_siswa_pkey|mutasi_siswa|btree|f|1|CREATE UNIQUE INDEX mutasi_siswa_pkey ON public.mutasi_siswa USING btree (id_mutasi)
+INDEX_DETAIL|mutasi_siswa_rekomendasi_status_idx|mutasi_siswa|btree|t|2|CREATE INDEX mutasi_siswa_rekomendasi_status_idx ON public.mutasi_siswa USING btree (status_rekomendasi, tgl_pengajuan DESC) WHERE ((jenis)::text = ANY ((ARRAY['pindah_keluar'::character varying, 'mengundurkan_diri'::character varying, 'dikeluarkan'::character varying, 'putus_sekolah'::character varying, 'meninggal_dunia'::character varying])::text[]))
+INDEX_DETAIL|p9_fk_088e7e4966167529_idx|mutasi_siswa|btree|f|1|CREATE INDEX p9_fk_088e7e4966167529_idx ON public.mutasi_siswa USING btree (id_penyetuju)
+INDEX_DETAIL|p9_fk_5d6ad3f442a75a68_idx|mutasi_siswa|btree|f|1|CREATE INDEX p9_fk_5d6ad3f442a75a68_idx ON public.mutasi_siswa USING btree (id_siswa)
+INDEX_DETAIL|p9_fk_dd4d80f56ef9b6cf_idx|mutasi_siswa|btree|f|1|CREATE INDEX p9_fk_dd4d80f56ef9b6cf_idx ON public.mutasi_siswa USING btree (id_perekomendasi)
+INDEX_DETAIL|p9_fk_ef2e48aec193a0c8_idx|mutasi_siswa|btree|f|1|CREATE INDEX p9_fk_ef2e48aec193a0c8_idx ON public.mutasi_siswa USING btree (id_pengaju)
+INDEX_DETAIL|p9_fk_fd6c73d113666152_idx|mutasi_siswa|btree|f|1|CREATE INDEX p9_fk_fd6c73d113666152_idx ON public.mutasi_siswa USING btree (id_sekolah_tujuan)
+INDEX_DETAIL|mv_rekap_kehadiran_harian_siswa_tanggal_uq|mv_rekap_kehadiran_harian|btree|f|2|CREATE UNIQUE INDEX mv_rekap_kehadiran_harian_siswa_tanggal_uq ON public.mv_rekap_kehadiran_harian USING btree (id_siswa, tanggal)
+INDEX_DETAIL|nilai_ekskul_kunci_uq|nilai_ekskul|btree|f|3|CREATE UNIQUE INDEX nilai_ekskul_kunci_uq ON public.nilai_ekskul USING btree (id_siswa, id_ekskul, id_semester)
+INDEX_DETAIL|nilai_ekskul_pkey|nilai_ekskul|btree|f|1|CREATE UNIQUE INDEX nilai_ekskul_pkey ON public.nilai_ekskul USING btree (id_nilai_ekskul)
+INDEX_DETAIL|nilai_ekskul_semester_ekskul_idx|nilai_ekskul|btree|f|2|CREATE INDEX nilai_ekskul_semester_ekskul_idx ON public.nilai_ekskul USING btree (id_semester, id_ekskul)
+INDEX_DETAIL|p9_fk_0925753920faed45_idx|nilai_ekskul|btree|f|1|CREATE INDEX p9_fk_0925753920faed45_idx ON public.nilai_ekskul USING btree (id_penginput)
+INDEX_DETAIL|p9_fk_92e4b8cbb1462c6a_idx|nilai_ekskul|btree|f|1|CREATE INDEX p9_fk_92e4b8cbb1462c6a_idx ON public.nilai_ekskul USING btree (id_impor_batch)
+INDEX_DETAIL|p9_fk_fc6b2d3260a93116_idx|nilai_ekskul|btree|f|1|CREATE INDEX p9_fk_fc6b2d3260a93116_idx ON public.nilai_ekskul USING btree (id_ekskul)
+INDEX_DETAIL|nilai_siswa_id_anggota_id_mapel_id_semester_id_komponen_key|nilai_siswa|btree|f|4|CREATE UNIQUE INDEX nilai_siswa_id_anggota_id_mapel_id_semester_id_komponen_key ON public.nilai_siswa USING btree (id_anggota, id_mapel, id_semester, id_komponen)
+INDEX_DETAIL|nilai_siswa_pkey|nilai_siswa|btree|f|1|CREATE UNIQUE INDEX nilai_siswa_pkey ON public.nilai_siswa USING btree (id_nilai)
+INDEX_DETAIL|p9_fk_6a846bfcd8bdbda0_idx|nilai_siswa|btree|f|1|CREATE INDEX p9_fk_6a846bfcd8bdbda0_idx ON public.nilai_siswa USING btree (id_komponen)
+INDEX_DETAIL|p9_fk_883c5af9526da332_idx|nilai_siswa|btree|f|1|CREATE INDEX p9_fk_883c5af9526da332_idx ON public.nilai_siswa USING btree (id_semester)
+INDEX_DETAIL|p9_fk_c0b015f7ab36b383_idx|nilai_siswa|btree|f|1|CREATE INDEX p9_fk_c0b015f7ab36b383_idx ON public.nilai_siswa USING btree (id_penginput)
+INDEX_DETAIL|p9_fk_d13af773b35554cf_idx|nilai_siswa|btree|f|1|CREATE INDEX p9_fk_d13af773b35554cf_idx ON public.nilai_siswa USING btree (id_mapel)
+INDEX_DETAIL|notifikasi_pkey|notifikasi|btree|f|1|CREATE UNIQUE INDEX notifikasi_pkey ON public.notifikasi USING btree (id_notifikasi)
+INDEX_DETAIL|p9_fk_400ad7569f06d7d8_idx|notifikasi|btree|f|1|CREATE INDEX p9_fk_400ad7569f06d7d8_idx ON public.notifikasi USING btree (id_pengguna)
+INDEX_DETAIL|orang_tua_wali_id_siswa_hubungan_key|orang_tua_wali|btree|f|2|CREATE UNIQUE INDEX orang_tua_wali_id_siswa_hubungan_key ON public.orang_tua_wali USING btree (id_siswa, hubungan)
+INDEX_DETAIL|orang_tua_wali_pkey|orang_tua_wali|btree|f|1|CREATE UNIQUE INDEX orang_tua_wali_pkey ON public.orang_tua_wali USING btree (id_orang_tua_wali)
+INDEX_DETAIL|p9_fk_41f8315dbcc7896d_idx|orang_tua_wali|btree|f|1|CREATE INDEX p9_fk_41f8315dbcc7896d_idx ON public.orang_tua_wali USING btree (id_pekerjaan)
+INDEX_DETAIL|password_reset_tokens_pkey|password_reset_tokens|btree|f|1|CREATE UNIQUE INDEX password_reset_tokens_pkey ON public.password_reset_tokens USING btree (email)
+INDEX_DETAIL|pekerjaan_nama_pekerjaan_key|pekerjaan|btree|f|1|CREATE UNIQUE INDEX pekerjaan_nama_pekerjaan_key ON public.pekerjaan USING btree (nama_pekerjaan)
+INDEX_DETAIL|pekerjaan_pkey|pekerjaan|btree|f|1|CREATE UNIQUE INDEX pekerjaan_pkey ON public.pekerjaan USING btree (id_pekerjaan)
+INDEX_DETAIL|uq_pekerjaan_id_pekerjaan|pekerjaan|btree|f|1|CREATE UNIQUE INDEX uq_pekerjaan_id_pekerjaan ON public.pekerjaan USING btree (id_pekerjaan)
+INDEX_DETAIL|p9_fk_4ddfd763f589695f_idx|pendaftaran_ppdb|btree|f|1|CREATE INDEX p9_fk_4ddfd763f589695f_idx ON public.pendaftaran_ppdb USING btree (id_pengguna_pemeriksa)
+INDEX_DETAIL|p9_fk_6a72ed7571d72c33_idx|pendaftaran_ppdb|btree|f|1|CREATE INDEX p9_fk_6a72ed7571d72c33_idx ON public.pendaftaran_ppdb USING btree (id_agama)
+INDEX_DETAIL|p9_fk_87c99f3903423869_idx|pendaftaran_ppdb|btree|f|1|CREATE INDEX p9_fk_87c99f3903423869_idx ON public.pendaftaran_ppdb USING btree (id_kelas_diterima)
+INDEX_DETAIL|pendaftaran_ppdb_nik_terkirim_unique|pendaftaran_ppdb|btree|t|1|CREATE UNIQUE INDEX pendaftaran_ppdb_nik_terkirim_unique ON public.pendaftaran_ppdb USING btree (TRIM(BOTH FROM nik)) WHERE (((status_pendaftaran)::text <> 'draf'::text) AND (nik IS NOT NULL) AND (TRIM(BOTH FROM nik) <> ''::text))
+INDEX_DETAIL|pendaftaran_ppdb_nisn_terkirim_unique|pendaftaran_ppdb|btree|t|1|CREATE UNIQUE INDEX pendaftaran_ppdb_nisn_terkirim_unique ON public.pendaftaran_ppdb USING btree (TRIM(BOTH FROM nisn)) WHERE (((status_pendaftaran)::text <> 'draf'::text) AND (nisn IS NOT NULL) AND (TRIM(BOTH FROM nisn) <> ''::text))
+INDEX_DETAIL|pendaftaran_ppdb_nomor_pendaftaran_key|pendaftaran_ppdb|btree|f|1|CREATE UNIQUE INDEX pendaftaran_ppdb_nomor_pendaftaran_key ON public.pendaftaran_ppdb USING btree (nomor_pendaftaran)
+INDEX_DETAIL|pendaftaran_ppdb_pkey|pendaftaran_ppdb|btree|f|1|CREATE UNIQUE INDEX pendaftaran_ppdb_pkey ON public.pendaftaran_ppdb USING btree (id_pendaftaran)
+INDEX_DETAIL|pendaftaran_ppdb_status_pendaftaran_index|pendaftaran_ppdb|btree|f|1|CREATE INDEX pendaftaran_ppdb_status_pendaftaran_index ON public.pendaftaran_ppdb USING btree (status_pendaftaran)
+INDEX_DETAIL|pendaftaran_ppdb_token_draf_unique|pendaftaran_ppdb|btree|f|1|CREATE UNIQUE INDEX pendaftaran_ppdb_token_draf_unique ON public.pendaftaran_ppdb USING btree (token_draf)
+INDEX_DETAIL|uq_pendaftaran_ppdb_id|pendaftaran_ppdb|btree|f|1|CREATE UNIQUE INDEX uq_pendaftaran_ppdb_id ON public.pendaftaran_ppdb USING btree (id_pendaftaran)
+INDEX_DETAIL|p9_fk_0dbcfb666a4f4469_idx|pengajuan_perubahan|btree|f|1|CREATE INDEX p9_fk_0dbcfb666a4f4469_idx ON public.pengajuan_perubahan USING btree (id_pemeriksa)
+INDEX_DETAIL|p9_fk_9010c2af7d661a70_idx|pengajuan_perubahan|btree|f|1|CREATE INDEX p9_fk_9010c2af7d661a70_idx ON public.pengajuan_perubahan USING btree (id_siswa)
+INDEX_DETAIL|p9_fk_9a79ad705ef86df4_idx|pengajuan_perubahan|btree|f|1|CREATE INDEX p9_fk_9a79ad705ef86df4_idx ON public.pengajuan_perubahan USING btree (id_alasan_pengembalian)
+INDEX_DETAIL|p9_fk_a6f59ed828731fca_idx|pengajuan_perubahan|btree|f|1|CREATE INDEX p9_fk_a6f59ed828731fca_idx ON public.pengajuan_perubahan USING btree (id_periode_update)
+INDEX_DETAIL|pengajuan_perubahan_pkey|pengajuan_perubahan|btree|f|1|CREATE UNIQUE INDEX pengajuan_perubahan_pkey ON public.pengajuan_perubahan USING btree (id_pengajuan)
+INDEX_DETAIL|p9_fk_c57a51ab24d911a5_idx|pengaturan_sistem|btree|f|1|CREATE INDEX p9_fk_c57a51ab24d911a5_idx ON public.pengaturan_sistem USING btree (id_pengguna_pengubah)
+INDEX_DETAIL|pengaturan_sistem_kunci_key|pengaturan_sistem|btree|f|1|CREATE UNIQUE INDEX pengaturan_sistem_kunci_key ON public.pengaturan_sistem USING btree (kunci)
+INDEX_DETAIL|pengaturan_sistem_pkey|pengaturan_sistem|btree|f|1|CREATE UNIQUE INDEX pengaturan_sistem_pkey ON public.pengaturan_sistem USING btree (id_pengaturan)
+INDEX_DETAIL|p9_fk_44970fa04cbe62dc_idx|pengguna|btree|f|1|CREATE INDEX p9_fk_44970fa04cbe62dc_idx ON public.pengguna USING btree (id_role)
+INDEX_DETAIL|pengguna_pkey|pengguna|btree|f|1|CREATE UNIQUE INDEX pengguna_pkey ON public.pengguna USING btree (id_pengguna)
+INDEX_DETAIL|pengguna_username_key|pengguna|btree|f|1|CREATE UNIQUE INDEX pengguna_username_key ON public.pengguna USING btree (username)
+INDEX_DETAIL|pengguna_role_id_role_index|pengguna_role|btree|f|1|CREATE INDEX pengguna_role_id_role_index ON public.pengguna_role USING btree (id_role)
+INDEX_DETAIL|pengguna_role_pkey|pengguna_role|btree|f|2|CREATE UNIQUE INDEX pengguna_role_pkey ON public.pengguna_role USING btree (id_pengguna, id_role)
+INDEX_DETAIL|p9_fk_a40cbc8fae8b69c2_idx|pengumuman|btree|f|1|CREATE INDEX p9_fk_a40cbc8fae8b69c2_idx ON public.pengumuman USING btree (id_pembuat)
+INDEX_DETAIL|pengumuman_pkey|pengumuman|btree|f|1|CREATE UNIQUE INDEX pengumuman_pkey ON public.pengumuman USING btree (id_pengumuman)
+INDEX_DETAIL|pengumuman_status_tayang_idx|pengumuman|btree|f|3|CREATE INDEX pengumuman_status_tayang_idx ON public.pengumuman USING btree (status, mulai_tayang, akhir_tayang)
+INDEX_DETAIL|pengumuman_sasaran_kelas_id_idx|pengumuman_sasaran_kelas|btree|f|2|CREATE INDEX pengumuman_sasaran_kelas_id_idx ON public.pengumuman_sasaran_kelas USING btree (id_kelas, id_pengumuman)
+INDEX_DETAIL|pengumuman_sasaran_kelas_id_pengumuman_id_kelas_key|pengumuman_sasaran_kelas|btree|f|2|CREATE UNIQUE INDEX pengumuman_sasaran_kelas_id_pengumuman_id_kelas_key ON public.pengumuman_sasaran_kelas USING btree (id_pengumuman, id_kelas)
+INDEX_DETAIL|pengumuman_sasaran_kelas_pkey|pengumuman_sasaran_kelas|btree|f|1|CREATE UNIQUE INDEX pengumuman_sasaran_kelas_pkey ON public.pengumuman_sasaran_kelas USING btree (id_sasaran_kelas)
+INDEX_DETAIL|pengumuman_sasaran_role_id_idx|pengumuman_sasaran_role|btree|f|2|CREATE INDEX pengumuman_sasaran_role_id_idx ON public.pengumuman_sasaran_role USING btree (id_role, id_pengumuman)
+INDEX_DETAIL|pengumuman_sasaran_role_id_pengumuman_id_role_key|pengumuman_sasaran_role|btree|f|2|CREATE UNIQUE INDEX pengumuman_sasaran_role_id_pengumuman_id_role_key ON public.pengumuman_sasaran_role USING btree (id_pengumuman, id_role)
+INDEX_DETAIL|pengumuman_sasaran_role_pkey|pengumuman_sasaran_role|btree|f|1|CREATE UNIQUE INDEX pengumuman_sasaran_role_pkey ON public.pengumuman_sasaran_role USING btree (id_sasaran_role)
+INDEX_DETAIL|p9_fk_093ca55f1b3c3864_idx|penilaian_kepribadian|btree|f|1|CREATE INDEX p9_fk_093ca55f1b3c3864_idx ON public.penilaian_kepribadian USING btree (id_penginput)
+INDEX_DETAIL|p9_fk_e482c25371cadfed_idx|penilaian_kepribadian|btree|f|1|CREATE INDEX p9_fk_e482c25371cadfed_idx ON public.penilaian_kepribadian USING btree (id_periode_penilaian)
+INDEX_DETAIL|penilaian_kepribadian_kunci_uq|penilaian_kepribadian|btree|f|2|CREATE UNIQUE INDEX penilaian_kepribadian_kunci_uq ON public.penilaian_kepribadian USING btree (id_keanggotaan, id_periode_penilaian)
+INDEX_DETAIL|penilaian_kepribadian_pkey|penilaian_kepribadian|btree|f|1|CREATE UNIQUE INDEX penilaian_kepribadian_pkey ON public.penilaian_kepribadian USING btree (id_penilaian_kepribadian)
+INDEX_DETAIL|p9_fk_76689c9cd5f50a0b_idx|penilaian_mapel|btree|f|1|CREATE INDEX p9_fk_76689c9cd5f50a0b_idx ON public.penilaian_mapel USING btree (id_periode_penilaian)
+INDEX_DETAIL|p9_fk_cffc3e8781c7d330_idx|penilaian_mapel|btree|f|1|CREATE INDEX p9_fk_cffc3e8781c7d330_idx ON public.penilaian_mapel USING btree (id_penginput)
+INDEX_DETAIL|penilaian_mapel_keanggotaan_periode_idx|penilaian_mapel|btree|f|2|CREATE INDEX penilaian_mapel_keanggotaan_periode_idx ON public.penilaian_mapel USING btree (id_keanggotaan, id_periode_penilaian)
+INDEX_DETAIL|penilaian_mapel_kunci_uq|penilaian_mapel|btree|f|3|CREATE UNIQUE INDEX penilaian_mapel_kunci_uq ON public.penilaian_mapel USING btree (id_keanggotaan, id_penugasan_mengajar, id_periode_penilaian)
+INDEX_DETAIL|penilaian_mapel_penugasan_periode_idx|penilaian_mapel|btree|f|2|CREATE INDEX penilaian_mapel_penugasan_periode_idx ON public.penilaian_mapel USING btree (id_penugasan_mengajar, id_periode_penilaian)
+INDEX_DETAIL|penilaian_mapel_pkey|penilaian_mapel|btree|f|1|CREATE UNIQUE INDEX penilaian_mapel_pkey ON public.penilaian_mapel USING btree (id_penilaian)
+INDEX_DETAIL|penugasan_mengajar_guru_rumpun_idx|penugasan_mengajar|btree|f|2|CREATE INDEX penugasan_mengajar_guru_rumpun_idx ON public.penugasan_mengajar USING btree (id_guru, id_rumpun)
+INDEX_DETAIL|penugasan_mengajar_guru_semester_idx|penugasan_mengajar|btree|f|2|CREATE INDEX penugasan_mengajar_guru_semester_idx ON public.penugasan_mengajar USING btree (id_guru, id_semester)
+INDEX_DETAIL|penugasan_mengajar_kelas_mapel_semester_uq|penugasan_mengajar|btree|f|3|CREATE UNIQUE INDEX penugasan_mengajar_kelas_mapel_semester_uq ON public.penugasan_mengajar USING btree (id_kelas, id_mata_pelajaran, id_semester)
+INDEX_DETAIL|penugasan_mengajar_mapel_rumpun_idx|penugasan_mengajar|btree|f|2|CREATE INDEX penugasan_mengajar_mapel_rumpun_idx ON public.penugasan_mengajar USING btree (id_mata_pelajaran, id_rumpun)
+INDEX_DETAIL|penugasan_mengajar_pkey|penugasan_mengajar|btree|f|1|CREATE UNIQUE INDEX penugasan_mengajar_pkey ON public.penugasan_mengajar USING btree (id_penugasan_mengajar)
+INDEX_DETAIL|penugasan_mengajar_semester_idx|penugasan_mengajar|btree|f|1|CREATE INDEX penugasan_mengajar_semester_idx ON public.penugasan_mengajar USING btree (id_semester)
+INDEX_DETAIL|p9_fk_7ac1e5ebe56d5def_idx|penugasan_wali_kelas|btree|f|1|CREATE INDEX p9_fk_7ac1e5ebe56d5def_idx ON public.penugasan_wali_kelas USING btree (id_semester)
+INDEX_DETAIL|penugasan_wali_kelas_guru_semester_p3_uq|penugasan_wali_kelas|btree|f|2|CREATE UNIQUE INDEX penugasan_wali_kelas_guru_semester_p3_uq ON public.penugasan_wali_kelas USING btree (id_guru, id_semester)
+INDEX_DETAIL|penugasan_wali_kelas_id_kelas_id_semester_key|penugasan_wali_kelas|btree|f|2|CREATE UNIQUE INDEX penugasan_wali_kelas_id_kelas_id_semester_key ON public.penugasan_wali_kelas USING btree (id_kelas, id_semester)
+INDEX_DETAIL|penugasan_wali_kelas_kelas_semester_p3_uq|penugasan_wali_kelas|btree|f|2|CREATE UNIQUE INDEX penugasan_wali_kelas_kelas_semester_p3_uq ON public.penugasan_wali_kelas USING btree (id_kelas, id_semester)
+INDEX_DETAIL|penugasan_wali_kelas_pkey|penugasan_wali_kelas|btree|f|1|CREATE UNIQUE INDEX penugasan_wali_kelas_pkey ON public.penugasan_wali_kelas USING btree (id_penugasan_wali_kelas)
+INDEX_DETAIL|periode_penilaian_pkey|periode_penilaian|btree|f|1|CREATE UNIQUE INDEX periode_penilaian_pkey ON public.periode_penilaian USING btree (id_periode_penilaian)
+INDEX_DETAIL|periode_penilaian_semester_status_idx|periode_penilaian|btree|f|3|CREATE INDEX periode_penilaian_semester_status_idx ON public.periode_penilaian USING btree (id_semester, status, urutan)
+INDEX_DETAIL|periode_penilaian_urutan_uq|periode_penilaian|btree|f|2|CREATE UNIQUE INDEX periode_penilaian_urutan_uq ON public.periode_penilaian USING btree (id_semester, urutan)
+INDEX_DETAIL|p9_fk_0f6fa95bd0829285_idx|periode_update|btree|f|1|CREATE INDEX p9_fk_0f6fa95bd0829285_idx ON public.periode_update USING btree (id_tahun_ajaran)
+INDEX_DETAIL|p9_fk_2807480e0a04337a_idx|periode_update|btree|f|1|CREATE INDEX p9_fk_2807480e0a04337a_idx ON public.periode_update USING btree (dibuat_oleh)
+INDEX_DETAIL|periode_update_pkey|periode_update|btree|f|1|CREATE UNIQUE INDEX periode_update_pkey ON public.periode_update USING btree (id_periode_update)
+INDEX_DETAIL|personal_access_tokens_expires_at_index|personal_access_tokens|btree|f|1|CREATE INDEX personal_access_tokens_expires_at_index ON public.personal_access_tokens USING btree (expires_at)
+INDEX_DETAIL|personal_access_tokens_pkey|personal_access_tokens|btree|f|1|CREATE UNIQUE INDEX personal_access_tokens_pkey ON public.personal_access_tokens USING btree (id)
+INDEX_DETAIL|personal_access_tokens_token_unique|personal_access_tokens|btree|f|1|CREATE UNIQUE INDEX personal_access_tokens_token_unique ON public.personal_access_tokens USING btree (token)
+INDEX_DETAIL|personal_access_tokens_tokenable_type_tokenable_id_index|personal_access_tokens|btree|f|2|CREATE INDEX personal_access_tokens_tokenable_type_tokenable_id_index ON public.personal_access_tokens USING btree (tokenable_type, tokenable_id)
+INDEX_DETAIL|ppdb_alamat_pkey|ppdb_alamat|btree|f|1|CREATE UNIQUE INDEX ppdb_alamat_pkey ON public.ppdb_alamat USING btree (id_pendaftaran)
+INDEX_DETAIL|p9_fk_899788103e2f023d_idx|ppdb_beasiswa|btree|f|1|CREATE INDEX p9_fk_899788103e2f023d_idx ON public.ppdb_beasiswa USING btree (id_pendaftaran)
+INDEX_DETAIL|ppdb_beasiswa_pkey|ppdb_beasiswa|btree|f|1|CREATE UNIQUE INDEX ppdb_beasiswa_pkey ON public.ppdb_beasiswa USING btree (id_beasiswa)
+INDEX_DETAIL|ppdb_keluar_pkey|ppdb_keluar|btree|f|1|CREATE UNIQUE INDEX ppdb_keluar_pkey ON public.ppdb_keluar USING btree (id_pendaftaran)
+INDEX_DETAIL|p9_fk_6a3e87bedf235515_idx|ppdb_orang_tua|btree|f|1|CREATE INDEX p9_fk_6a3e87bedf235515_idx ON public.ppdb_orang_tua USING btree (id_pekerjaan)
+INDEX_DETAIL|ppdb_orang_tua_id_pendaftaran_hubungan_unique|ppdb_orang_tua|btree|f|2|CREATE UNIQUE INDEX ppdb_orang_tua_id_pendaftaran_hubungan_unique ON public.ppdb_orang_tua USING btree (id_pendaftaran, hubungan)
+INDEX_DETAIL|ppdb_orang_tua_pkey|ppdb_orang_tua|btree|f|1|CREATE UNIQUE INDEX ppdb_orang_tua_pkey ON public.ppdb_orang_tua USING btree (id_orang_tua)
+INDEX_DETAIL|ppdb_periodik_pkey|ppdb_periodik|btree|f|1|CREATE UNIQUE INDEX ppdb_periodik_pkey ON public.ppdb_periodik USING btree (id_pendaftaran)
+INDEX_DETAIL|p9_fk_646e3f18e3fbe0f0_idx|ppdb_prestasi|btree|f|1|CREATE INDEX p9_fk_646e3f18e3fbe0f0_idx ON public.ppdb_prestasi USING btree (id_pendaftaran)
+INDEX_DETAIL|ppdb_prestasi_pkey|ppdb_prestasi|btree|f|1|CREATE UNIQUE INDEX ppdb_prestasi_pkey ON public.ppdb_prestasi USING btree (id_prestasi)
+INDEX_DETAIL|p9_fk_5abbe905877c0b5c_idx|prestasi_siswa|btree|f|1|CREATE INDEX p9_fk_5abbe905877c0b5c_idx ON public.prestasi_siswa USING btree (id_pencatat)
+INDEX_DETAIL|p9_fk_a789063aeb5afde0_idx|prestasi_siswa|btree|f|1|CREATE INDEX p9_fk_a789063aeb5afde0_idx ON public.prestasi_siswa USING btree (id_siswa)
+INDEX_DETAIL|prestasi_siswa_pkey|prestasi_siswa|btree|f|1|CREATE UNIQUE INDEX prestasi_siswa_pkey ON public.prestasi_siswa USING btree (id_prestasi)
+INDEX_DETAIL|prestasi_siswa_semester_siswa_idx|prestasi_siswa|btree|f|2|CREATE INDEX prestasi_siswa_semester_siswa_idx ON public.prestasi_siswa USING btree (id_semester, id_siswa)
+INDEX_DETAIL|provinsi_kode_provinsi_unique|provinsi|btree|f|1|CREATE UNIQUE INDEX provinsi_kode_provinsi_unique ON public.provinsi USING btree (kode_provinsi)
+INDEX_DETAIL|provinsi_nama_provinsi_key|provinsi|btree|f|1|CREATE UNIQUE INDEX provinsi_nama_provinsi_key ON public.provinsi USING btree (nama_provinsi)
+INDEX_DETAIL|provinsi_pkey|provinsi|btree|f|1|CREATE UNIQUE INDEX provinsi_pkey ON public.provinsi USING btree (id_provinsi)
+INDEX_DETAIL|p9_fk_27d70b00863397c5_idx|rapor|btree|f|1|CREATE INDEX p9_fk_27d70b00863397c5_idx ON public.rapor USING btree (id_semester)
+INDEX_DETAIL|p9_fk_471b7f656745a521_idx|rapor|btree|f|1|CREATE INDEX p9_fk_471b7f656745a521_idx ON public.rapor USING btree (id_periode_penilaian)
+INDEX_DETAIL|p9_fk_5530470902afbc56_idx|rapor|btree|f|1|CREATE INDEX p9_fk_5530470902afbc56_idx ON public.rapor USING btree (id_penyusun)
+INDEX_DETAIL|p9_fk_9f99f31d642e2e0e_idx|rapor|btree|f|1|CREATE INDEX p9_fk_9f99f31d642e2e0e_idx ON public.rapor USING btree (id_anggota)
+INDEX_DETAIL|rapor_keanggotaan_periode_p6_uq|rapor|btree|t|2|CREATE UNIQUE INDEX rapor_keanggotaan_periode_p6_uq ON public.rapor USING btree (id_keanggotaan, id_periode_penilaian) WHERE (id_periode_penilaian IS NOT NULL)
+INDEX_DETAIL|rapor_kode_verifikasi_p6_uq|rapor|btree|t|1|CREATE UNIQUE INDEX rapor_kode_verifikasi_p6_uq ON public.rapor USING btree (kode_verifikasi) WHERE (kode_verifikasi IS NOT NULL)
+INDEX_DETAIL|rapor_nomor_dokumen_p6_uq|rapor|btree|t|1|CREATE UNIQUE INDEX rapor_nomor_dokumen_p6_uq ON public.rapor USING btree (nomor_dokumen) WHERE (nomor_dokumen IS NOT NULL)
+INDEX_DETAIL|rapor_pkey|rapor|btree|f|1|CREATE UNIQUE INDEX rapor_pkey ON public.rapor USING btree (id_rapor)
+INDEX_DETAIL|rapor_status_periode_p6_idx|rapor|btree|f|3|CREATE INDEX rapor_status_periode_p6_idx ON public.rapor USING btree (status, id_periode_penilaian, id_anggota)
+INDEX_DETAIL|ref_alasan_pengembalian_nama_alasan_key|ref_alasan_pengembalian|btree|f|1|CREATE UNIQUE INDEX ref_alasan_pengembalian_nama_alasan_key ON public.ref_alasan_pengembalian USING btree (nama_alasan)
+INDEX_DETAIL|ref_alasan_pengembalian_pkey|ref_alasan_pengembalian|btree|f|1|CREATE UNIQUE INDEX ref_alasan_pengembalian_pkey ON public.ref_alasan_pengembalian USING btree (id_alasan)
+INDEX_DETAIL|uq_ref_alasan_pengembalian_id|ref_alasan_pengembalian|btree|f|1|CREATE UNIQUE INDEX uq_ref_alasan_pengembalian_id ON public.ref_alasan_pengembalian USING btree (id_alasan)
+INDEX_DETAIL|p9_fk_4b846bd0adcffad4_idx|ref_field_data|btree|f|1|CREATE INDEX p9_fk_4b846bd0adcffad4_idx ON public.ref_field_data USING btree (id_jenis_dokumen_bukti)
+INDEX_DETAIL|ref_field_data_nama_tabel_nama_kolom_key|ref_field_data|btree|f|2|CREATE UNIQUE INDEX ref_field_data_nama_tabel_nama_kolom_key ON public.ref_field_data USING btree (nama_tabel, nama_kolom)
+INDEX_DETAIL|ref_field_data_pkey|ref_field_data|btree|f|1|CREATE UNIQUE INDEX ref_field_data_pkey ON public.ref_field_data USING btree (id_field)
+INDEX_DETAIL|uq_ref_field_data_tabel_kolom|ref_field_data|btree|f|2|CREATE UNIQUE INDEX uq_ref_field_data_tabel_kolom ON public.ref_field_data USING btree (nama_tabel, nama_kolom)
+INDEX_DETAIL|role_nama_role_key|role|btree|f|1|CREATE UNIQUE INDEX role_nama_role_key ON public.role USING btree (nama_role)
+INDEX_DETAIL|role_pkey|role|btree|f|1|CREATE UNIQUE INDEX role_pkey ON public.role USING btree (id_role)
+INDEX_DETAIL|role_hak_akses_id_hak_akses_index|role_hak_akses|btree|f|1|CREATE INDEX role_hak_akses_id_hak_akses_index ON public.role_hak_akses USING btree (id_hak_akses)
+INDEX_DETAIL|role_hak_akses_pkey|role_hak_akses|btree|f|2|CREATE UNIQUE INDEX role_hak_akses_pkey ON public.role_hak_akses USING btree (id_role, id_hak_akses)
+INDEX_DETAIL|ruang_kode_unique|ruang|btree|f|1|CREATE UNIQUE INDEX ruang_kode_unique ON public.ruang USING btree (kode)
+INDEX_DETAIL|ruang_pkey|ruang|btree|f|1|CREATE UNIQUE INDEX ruang_pkey ON public.ruang USING btree (id_ruang)
+INDEX_DETAIL|rumpun_mapel_nama_unique|rumpun_mapel|btree|f|1|CREATE UNIQUE INDEX rumpun_mapel_nama_unique ON public.rumpun_mapel USING btree (nama)
+INDEX_DETAIL|rumpun_mapel_pkey|rumpun_mapel|btree|f|1|CREATE UNIQUE INDEX rumpun_mapel_pkey ON public.rumpun_mapel USING btree (id_rumpun)
+INDEX_DETAIL|sekolah_pkey|sekolah|btree|f|1|CREATE UNIQUE INDEX sekolah_pkey ON public.sekolah USING btree (id_sekolah)
+INDEX_DETAIL|uq_sekolah_npsn|sekolah|btree|f|1|CREATE UNIQUE INDEX uq_sekolah_npsn ON public.sekolah USING btree (npsn)
+INDEX_DETAIL|semester_id_semester_unique|semester|btree|f|1|CREATE UNIQUE INDEX semester_id_semester_unique ON public.semester USING btree (id_semester)
+INDEX_DETAIL|semester_id_tahun_ajaran_nama_semester_key|semester|btree|f|2|CREATE UNIQUE INDEX semester_id_tahun_ajaran_nama_semester_key ON public.semester USING btree (id_tahun_ajaran, nama_semester)
+INDEX_DETAIL|semester_pkey|semester|btree|f|1|CREATE UNIQUE INDEX semester_pkey ON public.semester USING btree (id_semester)
+INDEX_DETAIL|p9_fk_a26c5937ef821623_idx|sesi_absensi|btree|f|1|CREATE INDEX p9_fk_a26c5937ef821623_idx ON public.sesi_absensi USING btree (id_semester)
+INDEX_DETAIL|p9_fk_f10a416180deac6e_idx|sesi_absensi|btree|f|1|CREATE INDEX p9_fk_f10a416180deac6e_idx ON public.sesi_absensi USING btree (id_guru_pencatat)
+INDEX_DETAIL|sesi_absensi_harian_kelas_tanggal_unique|sesi_absensi|btree|t|3|CREATE UNIQUE INDEX sesi_absensi_harian_kelas_tanggal_unique ON public.sesi_absensi USING btree (id_kelas, id_semester, tanggal) WHERE (id_jadwal IS NULL)
+INDEX_DETAIL|sesi_absensi_id_jadwal_tanggal_key|sesi_absensi|btree|f|2|CREATE UNIQUE INDEX sesi_absensi_id_jadwal_tanggal_key ON public.sesi_absensi USING btree (id_jadwal, tanggal)
+INDEX_DETAIL|sesi_absensi_id_kelas_id_semester_tanggal_index|sesi_absensi|btree|f|3|CREATE INDEX sesi_absensi_id_kelas_id_semester_tanggal_index ON public.sesi_absensi USING btree (id_kelas, id_semester, tanggal)
+INDEX_DETAIL|sesi_absensi_pkey|sesi_absensi|btree|f|1|CREATE UNIQUE INDEX sesi_absensi_pkey ON public.sesi_absensi USING btree (id_sesi)
+INDEX_DETAIL|sessions_pkey|sessions|btree|f|1|CREATE UNIQUE INDEX sessions_pkey ON public.sessions USING btree (id)
+INDEX_DETAIL|p9_fk_0d470fc4ca26d41f_idx|siswa|btree|f|1|CREATE INDEX p9_fk_0d470fc4ca26d41f_idx ON public.siswa USING btree (id_sekolah_asal)
+INDEX_DETAIL|p9_fk_2cafd6c7ceddc586_idx|siswa|btree|f|1|CREATE INDEX p9_fk_2cafd6c7ceddc586_idx ON public.siswa USING btree (id_agama)
+INDEX_DETAIL|p9_fk_aa23bb39f980f324_idx|siswa|btree|f|1|CREATE INDEX p9_fk_aa23bb39f980f324_idx ON public.siswa USING btree (id_status_siswa)
+INDEX_DETAIL|siswa_id_pengguna_key|siswa|btree|f|1|CREATE UNIQUE INDEX siswa_id_pengguna_key ON public.siswa USING btree (id_pengguna)
+INDEX_DETAIL|siswa_nik_key|siswa|btree|f|1|CREATE UNIQUE INDEX siswa_nik_key ON public.siswa USING btree (nik)
+INDEX_DETAIL|siswa_nis_key|siswa|btree|f|1|CREATE UNIQUE INDEX siswa_nis_key ON public.siswa USING btree (nis)
+INDEX_DETAIL|siswa_nisn_key|siswa|btree|f|1|CREATE UNIQUE INDEX siswa_nisn_key ON public.siswa USING btree (nisn)
+INDEX_DETAIL|siswa_pkey|siswa|btree|f|1|CREATE UNIQUE INDEX siswa_pkey ON public.siswa USING btree (id_siswa)
+INDEX_DETAIL|skala_deskripsi_capaian_min_uq|skala_deskripsi_capaian|btree|f|1|CREATE UNIQUE INDEX skala_deskripsi_capaian_min_uq ON public.skala_deskripsi_capaian USING btree (nilai_min)
+INDEX_DETAIL|skala_deskripsi_capaian_pkey|skala_deskripsi_capaian|btree|f|1|CREATE UNIQUE INDEX skala_deskripsi_capaian_pkey ON public.skala_deskripsi_capaian USING btree (id_skala)
+INDEX_DETAIL|skala_deskripsi_capaian_tidak_tumpang_tindih|skala_deskripsi_capaian|gist|f|1|CREATE INDEX skala_deskripsi_capaian_tidak_tumpang_tindih ON public.skala_deskripsi_capaian USING gist (numrange(nilai_min, nilai_maks_eksklusif, '[)'::text))
+INDEX_DETAIL|ex_skala_predikat_tidak_tumpang_tindih|skala_predikat|gist|f|1|CREATE INDEX ex_skala_predikat_tidak_tumpang_tindih ON public.skala_predikat USING gist (numrange(nilai_min, nilai_maks, '[]'::text))
+INDEX_DETAIL|skala_predikat_huruf_key|skala_predikat|btree|f|1|CREATE UNIQUE INDEX skala_predikat_huruf_key ON public.skala_predikat USING btree (huruf)
+INDEX_DETAIL|skala_predikat_pkey|skala_predikat|btree|f|1|CREATE UNIQUE INDEX skala_predikat_pkey ON public.skala_predikat USING btree (id_predikat)
+INDEX_DETAIL|slot_waktu_jam_ke_unique|slot_waktu|btree|f|1|CREATE UNIQUE INDEX slot_waktu_jam_ke_unique ON public.slot_waktu USING btree (jam_ke)
+INDEX_DETAIL|slot_waktu_pkey|slot_waktu|btree|f|1|CREATE UNIQUE INDEX slot_waktu_pkey ON public.slot_waktu USING btree (id_slot_waktu)
+INDEX_DETAIL|slot_waktu_urutan_unique|slot_waktu|btree|f|1|CREATE UNIQUE INDEX slot_waktu_urutan_unique ON public.slot_waktu USING btree (urutan)
+INDEX_DETAIL|staf_id_pengguna_key|staf|btree|f|1|CREATE UNIQUE INDEX staf_id_pengguna_key ON public.staf USING btree (id_pengguna)
+INDEX_DETAIL|staf_pkey|staf|btree|f|1|CREATE UNIQUE INDEX staf_pkey ON public.staf USING btree (id_staf)
+INDEX_DETAIL|status_kehadiran_kode_key|status_kehadiran|btree|f|1|CREATE UNIQUE INDEX status_kehadiran_kode_key ON public.status_kehadiran USING btree (kode)
+INDEX_DETAIL|status_kehadiran_pkey|status_kehadiran|btree|f|1|CREATE UNIQUE INDEX status_kehadiran_pkey ON public.status_kehadiran USING btree (id_status_hadir)
+INDEX_DETAIL|status_siswa_kode_status_key|status_siswa|btree|f|1|CREATE UNIQUE INDEX status_siswa_kode_status_key ON public.status_siswa USING btree (kode_status)
+INDEX_DETAIL|status_siswa_nama_status_key|status_siswa|btree|f|1|CREATE UNIQUE INDEX status_siswa_nama_status_key ON public.status_siswa USING btree (nama_status)
+INDEX_DETAIL|status_siswa_pkey|status_siswa|btree|f|1|CREATE UNIQUE INDEX status_siswa_pkey ON public.status_siswa USING btree (id_status_siswa)
+INDEX_DETAIL|ex_tahun_ajaran_tidak_tumpang_tindih|tahun_ajaran|gist|f|1|CREATE INDEX ex_tahun_ajaran_tidak_tumpang_tindih ON public.tahun_ajaran USING gist (daterange(tanggal_mulai, tanggal_selesai, '[]'::text))
+INDEX_DETAIL|tahun_ajaran_nama_tahun_ajaran_key|tahun_ajaran|btree|f|1|CREATE UNIQUE INDEX tahun_ajaran_nama_tahun_ajaran_key ON public.tahun_ajaran USING btree (nama_tahun_ajaran)
+INDEX_DETAIL|tahun_ajaran_pkey|tahun_ajaran|btree|f|1|CREATE UNIQUE INDEX tahun_ajaran_pkey ON public.tahun_ajaran USING btree (id_tahun_ajaran)
+INDEX_DETAIL|p9_fk_0eddede3eeefbe80_idx|tanda_tangan_dokumen|btree|f|1|CREATE INDEX p9_fk_0eddede3eeefbe80_idx ON public.tanda_tangan_dokumen USING btree (id_pengguna)
+INDEX_DETAIL|p9_fk_350092395fbdf1e4_idx|tanda_tangan_dokumen|btree|f|1|CREATE INDEX p9_fk_350092395fbdf1e4_idx ON public.tanda_tangan_dokumen USING btree (dibatalkan_oleh)
+INDEX_DETAIL|tanda_tangan_dokumen_dokumen_p6_idx|tanda_tangan_dokumen|btree|f|3|CREATE INDEX tanda_tangan_dokumen_dokumen_p6_idx ON public.tanda_tangan_dokumen USING btree (jenis_dokumen, id_dokumen, ditandatangani_pada DESC)
+INDEX_DETAIL|tanda_tangan_dokumen_path_berkas_salinan_key|tanda_tangan_dokumen|btree|f|1|CREATE UNIQUE INDEX tanda_tangan_dokumen_path_berkas_salinan_key ON public.tanda_tangan_dokumen USING btree (path_berkas_salinan)
+INDEX_DETAIL|tanda_tangan_dokumen_pkey|tanda_tangan_dokumen|btree|f|1|CREATE UNIQUE INDEX tanda_tangan_dokumen_pkey ON public.tanda_tangan_dokumen USING btree (id)
+INDEX_DETAIL|tanda_tangan_dokumen_satu_berlaku_p6_uq|tanda_tangan_dokumen|btree|t|3|CREATE UNIQUE INDEX tanda_tangan_dokumen_satu_berlaku_p6_uq ON public.tanda_tangan_dokumen USING btree (jenis_dokumen, id_dokumen, peran) WHERE ((status)::text = 'berlaku'::text)
+INDEX_DETAIL|tanda_tangan_dokumen_verifikasi_p6_idx|tanda_tangan_dokumen|btree|t|1|CREATE INDEX tanda_tangan_dokumen_verifikasi_p6_idx ON public.tanda_tangan_dokumen USING btree (kode_verifikasi_snapshot) WHERE (kode_verifikasi_snapshot IS NOT NULL)
+INDEX_DETAIL|tanda_tangan_pengguna_path_berkas_key|tanda_tangan_pengguna|btree|f|1|CREATE UNIQUE INDEX tanda_tangan_pengguna_path_berkas_key ON public.tanda_tangan_pengguna USING btree (path_berkas)
+INDEX_DETAIL|tanda_tangan_pengguna_pkey|tanda_tangan_pengguna|btree|f|1|CREATE UNIQUE INDEX tanda_tangan_pengguna_pkey ON public.tanda_tangan_pengguna USING btree (id_tanda_tangan)
+INDEX_DETAIL|tanda_tangan_pengguna_riwayat_p6_idx|tanda_tangan_pengguna|btree|f|2|CREATE INDEX tanda_tangan_pengguna_riwayat_p6_idx ON public.tanda_tangan_pengguna USING btree (id_pengguna, dibuat_pada DESC)
+INDEX_DETAIL|tanda_tangan_pengguna_satu_aktif_p6_uq|tanda_tangan_pengguna|btree|t|1|CREATE UNIQUE INDEX tanda_tangan_pengguna_satu_aktif_p6_uq ON public.tanda_tangan_pengguna USING btree (id_pengguna) WHERE is_aktif
+INDEX_DETAIL|p9_fk_12db4b2025656192_idx|tingkat|btree|f|1|CREATE INDEX p9_fk_12db4b2025656192_idx ON public.tingkat USING btree (id_jenjang)
+INDEX_DETAIL|tingkat_nama_tingkat_key|tingkat|btree|f|1|CREATE UNIQUE INDEX tingkat_nama_tingkat_key ON public.tingkat USING btree (nama_tingkat)
+INDEX_DETAIL|tingkat_pkey|tingkat|btree|f|1|CREATE UNIQUE INDEX tingkat_pkey ON public.tingkat USING btree (id_tingkat)
+INDEX_DETAIL|tingkat_urutan_key|tingkat|btree|f|1|CREATE UNIQUE INDEX tingkat_urutan_key ON public.tingkat USING btree (urutan)
+INDEX_DETAIL|urutan_dokumen_pkey|urutan_dokumen|btree|f|2|CREATE UNIQUE INDEX urutan_dokumen_pkey ON public.urutan_dokumen USING btree (jenis, tahun)
+INDEX_DETAIL|p9_fk_1460c8bbd386da1e_idx|verifikasi_pendaftaran|btree|f|1|CREATE INDEX p9_fk_1460c8bbd386da1e_idx ON public.verifikasi_pendaftaran USING btree (id_alasan)
+INDEX_DETAIL|p9_fk_5076bdbbf068638e_idx|verifikasi_pendaftaran|btree|f|1|CREATE INDEX p9_fk_5076bdbbf068638e_idx ON public.verifikasi_pendaftaran USING btree (id_petugas)
+INDEX_DETAIL|p9_fk_b713431a2b927158_idx|verifikasi_pendaftaran|btree|f|1|CREATE INDEX p9_fk_b713431a2b927158_idx ON public.verifikasi_pendaftaran USING btree (id_pendaftaran)
+INDEX_DETAIL|verifikasi_pendaftaran_pkey|verifikasi_pendaftaran|btree|f|1|CREATE UNIQUE INDEX verifikasi_pendaftaran_pkey ON public.verifikasi_pendaftaran USING btree (id_verifikasi)
+(310 rows)
+section|contype|count
+CONSTRAINT_COUNTS|CHECK|105
+CONSTRAINT_COUNTS|EXCLUDE|3
+CONSTRAINT_COUNTS|FK|137
+CONSTRAINT_COUNTS|n|418
+CONSTRAINT_COUNTS|PK|90
+CONSTRAINT_COUNTS|UNIQUE|72
+(6 rows)
+section|relname
+(0 rows)
+section|relname|conname|pg_get_constraintdef
+(0 rows)
+section|relname|conname|contype|pg_get_constraintdef
+CONSTRAINT_DETAIL|agama|agama_id_agama_not_null|n|NOT NULL id_agama
+CONSTRAINT_DETAIL|agama|agama_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|agama|agama_nama_agama_not_null|n|NOT NULL nama_agama
+CONSTRAINT_DETAIL|agama|agama_pkey|p|PRIMARY KEY (id_agama)
+CONSTRAINT_DETAIL|agama|agama_nama_agama_key|u|UNIQUE (nama_agama)
+CONSTRAINT_DETAIL|alamat_siswa|alamat_siswa_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE CASCADE
+CONSTRAINT_DETAIL|alamat_siswa|alamat_siswa_alamat_not_null|n|NOT NULL alamat
+CONSTRAINT_DETAIL|alamat_siswa|alamat_siswa_id_alamat_not_null|n|NOT NULL id_alamat
+CONSTRAINT_DETAIL|alamat_siswa|alamat_siswa_id_siswa_not_null|n|NOT NULL id_siswa
+CONSTRAINT_DETAIL|alamat_siswa|alamat_siswa_pkey|p|PRIMARY KEY (id_alamat)
+CONSTRAINT_DETAIL|alamat_siswa|alamat_siswa_id_siswa_key|u|UNIQUE (id_siswa)
+CONSTRAINT_DETAIL|cache|cache_expiration_not_null|n|NOT NULL expiration
+CONSTRAINT_DETAIL|cache|cache_key_not_null|n|NOT NULL key
+CONSTRAINT_DETAIL|cache|cache_value_not_null|n|NOT NULL value
+CONSTRAINT_DETAIL|cache|cache_pkey|p|PRIMARY KEY (key)
+CONSTRAINT_DETAIL|cache|cache_key_unique|u|UNIQUE (key)
+CONSTRAINT_DETAIL|cache_locks|cache_locks_expiration_not_null|n|NOT NULL expiration
+CONSTRAINT_DETAIL|cache_locks|cache_locks_key_not_null|n|NOT NULL key
+CONSTRAINT_DETAIL|cache_locks|cache_locks_owner_not_null|n|NOT NULL owner
+CONSTRAINT_DETAIL|cache_locks|cache_locks_pkey|p|PRIMARY KEY (key)
+CONSTRAINT_DETAIL|cache_locks|cache_locks_key_unique|u|UNIQUE (key)
+CONSTRAINT_DETAIL|catatan_wali_kelas|catatan_wali_kelas_id_guru_fkey|f|FOREIGN KEY (id_guru) REFERENCES guru(id_guru) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|catatan_wali_kelas|catatan_wali_kelas_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|catatan_wali_kelas|catatan_wali_kelas_id_tahun_ajaran_fkey|f|FOREIGN KEY (id_tahun_ajaran) REFERENCES tahun_ajaran(id_tahun_ajaran) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|catatan_wali_kelas|catatan_wali_kelas_id_catatan_not_null|n|NOT NULL id_catatan
+CONSTRAINT_DETAIL|catatan_wali_kelas|catatan_wali_kelas_id_guru_not_null|n|NOT NULL id_guru
+CONSTRAINT_DETAIL|catatan_wali_kelas|catatan_wali_kelas_id_siswa_not_null|n|NOT NULL id_siswa
+CONSTRAINT_DETAIL|catatan_wali_kelas|catatan_wali_kelas_id_tahun_ajaran_not_null|n|NOT NULL id_tahun_ajaran
+CONSTRAINT_DETAIL|catatan_wali_kelas|catatan_wali_kelas_isi_catatan_not_null|n|NOT NULL isi_catatan
+CONSTRAINT_DETAIL|catatan_wali_kelas|catatan_wali_kelas_tgl_dibuat_not_null|n|NOT NULL tgl_dibuat
+CONSTRAINT_DETAIL|catatan_wali_kelas|catatan_wali_kelas_pkey|p|PRIMARY KEY (id_catatan)
+CONSTRAINT_DETAIL|cetak_dokumen|cetak_dokumen_hash_dokumen_check|c|CHECK (((hash_dokumen IS NULL) OR (hash_dokumen ~ '^[0-9a-f]{64}$'::text)))
+CONSTRAINT_DETAIL|cetak_dokumen|cetak_dokumen_jenis_dokumen_check|c|CHECK (((jenis_dokumen)::text = ANY ((ARRAY['rapor'::character varying, 'kartu_pelajar'::character varying, 'jadwal'::character varying, 'legger'::character varying])::text[])))
+CONSTRAINT_DETAIL|cetak_dokumen|cetak_dokumen_jumlah_lembar_check|c|CHECK ((jumlah_lembar > 0))
+CONSTRAINT_DETAIL|cetak_dokumen|cetak_dokumen_id_pencetak_fkey|f|FOREIGN KEY (id_pencetak) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|cetak_dokumen|cetak_dokumen_dicetak_pada_not_null|n|NOT NULL dicetak_pada
+CONSTRAINT_DETAIL|cetak_dokumen|cetak_dokumen_id_cetak_not_null|n|NOT NULL id_cetak
+CONSTRAINT_DETAIL|cetak_dokumen|cetak_dokumen_id_dokumen_not_null|n|NOT NULL id_dokumen
+CONSTRAINT_DETAIL|cetak_dokumen|cetak_dokumen_id_pencetak_not_null|n|NOT NULL id_pencetak
+CONSTRAINT_DETAIL|cetak_dokumen|cetak_dokumen_jenis_dokumen_not_null|n|NOT NULL jenis_dokumen
+CONSTRAINT_DETAIL|cetak_dokumen|cetak_dokumen_jumlah_lembar_not_null|n|NOT NULL jumlah_lembar
+CONSTRAINT_DETAIL|cetak_dokumen|cetak_dokumen_role_saat_cetak_not_null|n|NOT NULL role_saat_cetak
+CONSTRAINT_DETAIL|cetak_dokumen|cetak_dokumen_pkey|p|PRIMARY KEY (id_cetak)
+CONSTRAINT_DETAIL|detail_absensi|detail_absensi_id_sesi_fkey|f|FOREIGN KEY (id_sesi) REFERENCES sesi_absensi(id_sesi) ON DELETE CASCADE
+CONSTRAINT_DETAIL|detail_absensi|detail_absensi_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|detail_absensi|detail_absensi_id_status_hadir_fkey|f|FOREIGN KEY (id_status_hadir) REFERENCES status_kehadiran(id_status_hadir) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|detail_absensi|detail_absensi_id_detail_absensi_not_null|n|NOT NULL id_detail_absensi
+CONSTRAINT_DETAIL|detail_absensi|detail_absensi_id_sesi_not_null|n|NOT NULL id_sesi
+CONSTRAINT_DETAIL|detail_absensi|detail_absensi_id_siswa_not_null|n|NOT NULL id_siswa
+CONSTRAINT_DETAIL|detail_absensi|detail_absensi_id_status_hadir_not_null|n|NOT NULL id_status_hadir
+CONSTRAINT_DETAIL|detail_absensi|detail_absensi_tanggal_not_null|n|NOT NULL tanggal
+CONSTRAINT_DETAIL|detail_absensi|detail_absensi_waktu_dicatat_not_null|n|NOT NULL waktu_dicatat
+CONSTRAINT_DETAIL|detail_absensi|detail_absensi_pkey|p|PRIMARY KEY (id_detail_absensi)
+CONSTRAINT_DETAIL|detail_absensi|detail_absensi_id_sesi_id_siswa_key|u|UNIQUE (id_sesi, id_siswa)
+CONSTRAINT_DETAIL|detail_pengajuan|detail_pengajuan_id_pengajuan_fkey|f|FOREIGN KEY (id_pengajuan) REFERENCES pengajuan_perubahan(id_pengajuan) ON DELETE CASCADE
+CONSTRAINT_DETAIL|detail_pengajuan|detail_pengajuan_id_detail_pengajuan_not_null|n|NOT NULL id_detail_pengajuan
+CONSTRAINT_DETAIL|detail_pengajuan|detail_pengajuan_id_pengajuan_not_null|n|NOT NULL id_pengajuan
+CONSTRAINT_DETAIL|detail_pengajuan|detail_pengajuan_nama_field_not_null|n|NOT NULL nama_field
+CONSTRAINT_DETAIL|detail_pengajuan|detail_pengajuan_pkey|p|PRIMARY KEY (id_detail_pengajuan)
+CONSTRAINT_DETAIL|detail_pengajuan|detail_pengajuan_id_pengajuan_nama_field_key|u|UNIQUE (id_pengajuan, nama_field)
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_jenis_baris_p6_ck|c|CHECK (((jenis_baris)::text = ANY ((ARRAY['mapel'::character varying, 'praktikum'::character varying])::text[])))
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_kktp_p6_ck|c|CHECK (((kktp_snapshot IS NULL) OR ((kktp_snapshot >= (0)::numeric) AND (kktp_snapshot <= (100)::numeric))))
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_nilai_akhir_check|c|CHECK (((nilai_akhir >= (0)::numeric) AND (nilai_akhir <= (100)::numeric)))
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_nilai_pengetahuan_p6_ck|c|CHECK (((nilai_pengetahuan IS NULL) OR ((nilai_pengetahuan >= (0)::numeric) AND (nilai_pengetahuan <= (100)::numeric))))
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_nilai_tugas_p6_ck|c|CHECK (((nilai_tugas IS NULL) OR ((nilai_tugas >= (0)::numeric) AND (nilai_tugas <= (100)::numeric))))
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_id_mapel_fkey|f|FOREIGN KEY (id_mapel) REFERENCES mata_pelajaran(id_mata_pelajaran) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_id_mata_pelajaran_p6_fkey|f|FOREIGN KEY (id_mata_pelajaran) REFERENCES mata_pelajaran(id_mata_pelajaran) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_id_predikat_fkey|f|FOREIGN KEY (id_predikat) REFERENCES skala_predikat(id_predikat) ON DELETE SET NULL
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_id_rapor_fkey|f|FOREIGN KEY (id_rapor) REFERENCES rapor(id_rapor) ON DELETE CASCADE
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_id_detail_rapor_not_null|n|NOT NULL id_detail_rapor
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_id_mapel_not_null|n|NOT NULL id_mapel
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_id_rapor_not_null|n|NOT NULL id_rapor
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_jenis_baris_not_null|n|NOT NULL jenis_baris
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_kelompok_not_null|n|NOT NULL kelompok
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_nilai_akhir_not_null|n|NOT NULL nilai_akhir
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_urutan_not_null|n|NOT NULL urutan
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_pkey|p|PRIMARY KEY (id_detail_rapor)
+CONSTRAINT_DETAIL|detail_rapor|detail_rapor_id_rapor_id_mapel_jenis_baris_key|u|UNIQUE (id_rapor, id_mapel, jenis_baris)
+CONSTRAINT_DETAIL|dokumen_siswa|dokumen_siswa_check|c|CHECK (((id_siswa IS NOT NULL) OR (id_pendaftaran IS NOT NULL)))
+CONSTRAINT_DETAIL|dokumen_siswa|dokumen_siswa_status_verifikasi_check|c|CHECK (((status_verifikasi)::text = ANY (ARRAY[('menunggu'::character varying)::text, ('valid'::character varying)::text, ('ditolak'::character varying)::text, ('perlu_perbaikan'::character varying)::text])))
+CONSTRAINT_DETAIL|dokumen_siswa|dokumen_siswa_id_pendaftaran_fkey|f|FOREIGN KEY (id_pendaftaran) REFERENCES pendaftaran_ppdb(id_pendaftaran) ON DELETE CASCADE
+CONSTRAINT_DETAIL|dokumen_siswa|dokumen_siswa_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE CASCADE
+CONSTRAINT_DETAIL|dokumen_siswa|dokumen_siswa_diunggah_pada_not_null|n|NOT NULL diunggah_pada
+CONSTRAINT_DETAIL|dokumen_siswa|dokumen_siswa_id_dokumen_not_null|n|NOT NULL id_dokumen
+CONSTRAINT_DETAIL|dokumen_siswa|dokumen_siswa_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|dokumen_siswa|dokumen_siswa_jenis_dokumen_not_null|n|NOT NULL jenis_dokumen
+CONSTRAINT_DETAIL|dokumen_siswa|dokumen_siswa_nama_file_asli_not_null|n|NOT NULL nama_file_asli
+CONSTRAINT_DETAIL|dokumen_siswa|dokumen_siswa_path_file_not_null|n|NOT NULL path_file
+CONSTRAINT_DETAIL|dokumen_siswa|dokumen_siswa_status_verifikasi_not_null|n|NOT NULL status_verifikasi
+CONSTRAINT_DETAIL|dokumen_siswa|dokumen_siswa_pkey|p|PRIMARY KEY (id_dokumen)
+CONSTRAINT_DETAIL|ekstrakurikuler|ekstrakurikuler_id_ekskul_not_null|n|NOT NULL id_ekskul
+CONSTRAINT_DETAIL|ekstrakurikuler|ekstrakurikuler_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|ekstrakurikuler|ekstrakurikuler_nama_not_null|n|NOT NULL nama
+CONSTRAINT_DETAIL|ekstrakurikuler|ekstrakurikuler_pkey|p|PRIMARY KEY (id_ekskul)
+CONSTRAINT_DETAIL|ekstrakurikuler|ekstrakurikuler_nama_key|u|UNIQUE (nama)
+CONSTRAINT_DETAIL|guru|guru_id_pengguna_fkey|f|FOREIGN KEY (id_pengguna) REFERENCES pengguna(id_pengguna) ON DELETE SET NULL
+CONSTRAINT_DETAIL|guru|guru_id_rumpun_fk|f|FOREIGN KEY (id_rumpun) REFERENCES rumpun_mapel(id_rumpun) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|guru|guru_id_guru_not_null|n|NOT NULL id_guru
+CONSTRAINT_DETAIL|guru|guru_id_rumpun_not_null|n|NOT NULL id_rumpun
+CONSTRAINT_DETAIL|guru|guru_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|guru|guru_nama_guru_not_null|n|NOT NULL nama_guru
+CONSTRAINT_DETAIL|guru|guru_pkey|p|PRIMARY KEY (id_guru)
+CONSTRAINT_DETAIL|guru|guru_id_id_rumpun_uq|u|UNIQUE (id_guru, id_rumpun)
+CONSTRAINT_DETAIL|guru|guru_id_pengguna_key|u|UNIQUE (id_pengguna)
+CONSTRAINT_DETAIL|guru|guru_nip_key|u|UNIQUE (nip)
+CONSTRAINT_DETAIL|hak_akses|hak_akses_id_hak_akses_not_null|n|NOT NULL id_hak_akses
+CONSTRAINT_DETAIL|hak_akses|hak_akses_kode_not_null|n|NOT NULL kode
+CONSTRAINT_DETAIL|hak_akses|hak_akses_modul_not_null|n|NOT NULL modul
+CONSTRAINT_DETAIL|hak_akses|hak_akses_nama_not_null|n|NOT NULL nama
+CONSTRAINT_DETAIL|hak_akses|hak_akses_pkey|p|PRIMARY KEY (id_hak_akses)
+CONSTRAINT_DETAIL|hak_akses|hak_akses_kode_unique|u|UNIQUE (kode)
+CONSTRAINT_DETAIL|impor_baris|impor_baris_data_check|c|CHECK ((jsonb_typeof(data) = 'object'::text))
+CONSTRAINT_DETAIL|impor_baris|impor_baris_nomor_baris_check|c|CHECK ((nomor_baris > 0))
+CONSTRAINT_DETAIL|impor_baris|impor_baris_status_check|c|CHECK (((status)::text = ANY ((ARRAY['valid'::character varying, 'gagal'::character varying, 'dilewati'::character varying])::text[])))
+CONSTRAINT_DETAIL|impor_baris|impor_baris_id_impor_batch_fkey|f|FOREIGN KEY (id_impor_batch) REFERENCES impor_batch(id_impor_batch) ON DELETE CASCADE
+CONSTRAINT_DETAIL|impor_baris|impor_baris_data_not_null|n|NOT NULL data
+CONSTRAINT_DETAIL|impor_baris|impor_baris_id_impor_baris_not_null|n|NOT NULL id_impor_baris
+CONSTRAINT_DETAIL|impor_baris|impor_baris_id_impor_batch_not_null|n|NOT NULL id_impor_batch
+CONSTRAINT_DETAIL|impor_baris|impor_baris_nomor_baris_not_null|n|NOT NULL nomor_baris
+CONSTRAINT_DETAIL|impor_baris|impor_baris_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|impor_baris|impor_baris_pkey|p|PRIMARY KEY (id_impor_baris)
+CONSTRAINT_DETAIL|impor_baris|impor_baris_batch_nomor_uq|u|UNIQUE (id_impor_batch, nomor_baris)
+CONSTRAINT_DETAIL|impor_batch|impor_batch_baris_gagal_check|c|CHECK ((baris_gagal >= 0))
+CONSTRAINT_DETAIL|impor_batch|impor_batch_baris_valid_check|c|CHECK ((baris_valid >= 0))
+CONSTRAINT_DETAIL|impor_batch|impor_batch_jenis_check|c|CHECK (((jenis)::text = ANY ((ARRAY['nilai_mapel'::character varying, 'nilai_ekskul'::character varying, 'kepribadian'::character varying, 'data_guru'::character varying, 'data_siswa'::character varying])::text[])))
+CONSTRAINT_DETAIL|impor_batch|impor_batch_jumlah_ck|c|CHECK (((baris_valid + baris_gagal) <= total_baris))
+CONSTRAINT_DETAIL|impor_batch|impor_batch_konteks_check|c|CHECK ((jsonb_typeof(konteks) = 'object'::text))
+CONSTRAINT_DETAIL|impor_batch|impor_batch_sha256_check|c|CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))
+CONSTRAINT_DETAIL|impor_batch|impor_batch_status_check|c|CHECK (((status)::text = ANY ((ARRAY['pratinjau'::character varying, 'diterapkan'::character varying, 'dibatalkan'::character varying, 'gagal'::character varying])::text[])))
+CONSTRAINT_DETAIL|impor_batch|impor_batch_total_baris_check|c|CHECK ((total_baris >= 0))
+CONSTRAINT_DETAIL|impor_batch|impor_batch_id_pengunggah_fkey|f|FOREIGN KEY (id_pengunggah) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|impor_batch|impor_batch_baris_gagal_not_null|n|NOT NULL baris_gagal
+CONSTRAINT_DETAIL|impor_batch|impor_batch_baris_valid_not_null|n|NOT NULL baris_valid
+CONSTRAINT_DETAIL|impor_batch|impor_batch_dibuat_pada_not_null|n|NOT NULL dibuat_pada
+CONSTRAINT_DETAIL|impor_batch|impor_batch_id_impor_batch_not_null|n|NOT NULL id_impor_batch
+CONSTRAINT_DETAIL|impor_batch|impor_batch_id_pengunggah_not_null|n|NOT NULL id_pengunggah
+CONSTRAINT_DETAIL|impor_batch|impor_batch_jenis_not_null|n|NOT NULL jenis
+CONSTRAINT_DETAIL|impor_batch|impor_batch_konteks_not_null|n|NOT NULL konteks
+CONSTRAINT_DETAIL|impor_batch|impor_batch_nama_file_not_null|n|NOT NULL nama_file
+CONSTRAINT_DETAIL|impor_batch|impor_batch_role_saat_unggah_not_null|n|NOT NULL role_saat_unggah
+CONSTRAINT_DETAIL|impor_batch|impor_batch_sha256_not_null|n|NOT NULL sha256
+CONSTRAINT_DETAIL|impor_batch|impor_batch_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|impor_batch|impor_batch_total_baris_not_null|n|NOT NULL total_baris
+CONSTRAINT_DETAIL|impor_batch|impor_batch_pkey|p|PRIMARY KEY (id_impor_batch)
+CONSTRAINT_DETAIL|izin_hari_penuh|izin_hari_penuh_keterangan_check|c|CHECK ((length(btrim(keterangan)) > 0))
+CONSTRAINT_DETAIL|izin_hari_penuh|izin_hari_penuh_status_check|c|CHECK (((status)::text = ANY ((ARRAY['S'::character varying, 'I'::character varying])::text[])))
+CONSTRAINT_DETAIL|izin_hari_penuh|izin_hari_penuh_id_pencatat_fkey|f|FOREIGN KEY (id_pencatat) REFERENCES guru(id_guru) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|izin_hari_penuh|izin_hari_penuh_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|izin_hari_penuh|izin_hari_penuh_id_izin_not_null|n|NOT NULL id_izin
+CONSTRAINT_DETAIL|izin_hari_penuh|izin_hari_penuh_id_pencatat_not_null|n|NOT NULL id_pencatat
+CONSTRAINT_DETAIL|izin_hari_penuh|izin_hari_penuh_id_siswa_not_null|n|NOT NULL id_siswa
+CONSTRAINT_DETAIL|izin_hari_penuh|izin_hari_penuh_keterangan_not_null|n|NOT NULL keterangan
+CONSTRAINT_DETAIL|izin_hari_penuh|izin_hari_penuh_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|izin_hari_penuh|izin_hari_penuh_tanggal_not_null|n|NOT NULL tanggal
+CONSTRAINT_DETAIL|izin_hari_penuh|izin_hari_penuh_pkey|p|PRIMARY KEY (id_izin)
+CONSTRAINT_DETAIL|izin_hari_penuh|izin_hari_penuh_siswa_tanggal_uq|u|UNIQUE (id_siswa, tanggal)
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_hari_p3_ck|c|CHECK (((hari >= 1) AND (hari <= 5)))
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_jam_ke_p3_ck|c|CHECK (((jam_ke >= 1) AND (jam_ke <= 8)))
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_check|c|CHECK ((jam_selesai > jam_mulai))
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_hari_check|c|CHECK (((hari >= 1) AND (hari <= 7)))
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_id_ruang_fk|f|FOREIGN KEY (id_ruang) REFERENCES ruang(id_ruang) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_id_guru_fkey|f|FOREIGN KEY (id_guru) REFERENCES guru(id_guru) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_id_kelas_fkey|f|FOREIGN KEY (id_kelas) REFERENCES kelas(id_kelas) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_id_mata_pelajaran_fkey|f|FOREIGN KEY (id_mata_pelajaran) REFERENCES mata_pelajaran(id_mata_pelajaran) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_id_semester_fkey|f|FOREIGN KEY (id_semester) REFERENCES semester(id_semester) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_penugasan_mengajar_fk|f|FOREIGN KEY (id_penugasan_mengajar) REFERENCES penugasan_mengajar(id_penugasan_mengajar) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_hari_not_null|n|NOT NULL hari
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_id_jadwal_not_null|n|NOT NULL id_jadwal
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_id_kelas_not_null|n|NOT NULL id_kelas
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_id_mata_pelajaran_not_null|n|NOT NULL id_mata_pelajaran
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_id_semester_not_null|n|NOT NULL id_semester
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_jam_ke_not_null|n|NOT NULL jam_ke
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_jam_mulai_not_null|n|NOT NULL jam_mulai
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_jam_selesai_not_null|n|NOT NULL jam_selesai
+CONSTRAINT_DETAIL|jadwal_pelajaran|jadwal_pelajaran_pkey|p|PRIMARY KEY (id_jadwal)
+CONSTRAINT_DETAIL|jenis_dokumen|jenis_dokumen_id_jenis_dokumen_not_null|n|NOT NULL id_jenis_dokumen
+CONSTRAINT_DETAIL|jenis_dokumen|jenis_dokumen_nama_dokumen_not_null|n|NOT NULL nama_dokumen
+CONSTRAINT_DETAIL|jenis_dokumen|jenis_dokumen_pkey|p|PRIMARY KEY (id_jenis_dokumen)
+CONSTRAINT_DETAIL|jenis_dokumen|jenis_dokumen_nama_dokumen_key|u|UNIQUE (nama_dokumen)
+CONSTRAINT_DETAIL|jenjang|jenjang_id_jenjang_not_null|n|NOT NULL id_jenjang
+CONSTRAINT_DETAIL|jenjang|jenjang_nama_jenjang_not_null|n|NOT NULL nama_jenjang
+CONSTRAINT_DETAIL|jenjang|jenjang_pkey|p|PRIMARY KEY (id_jenjang)
+CONSTRAINT_DETAIL|jenjang|jenjang_nama_jenjang_key|u|UNIQUE (nama_jenjang)
+CONSTRAINT_DETAIL|jurusan|jurusan_id_jurusan_not_null|n|NOT NULL id_jurusan
+CONSTRAINT_DETAIL|jurusan|jurusan_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|jurusan|jurusan_kode_jurusan_not_null|n|NOT NULL kode_jurusan
+CONSTRAINT_DETAIL|jurusan|jurusan_nama_jurusan_not_null|n|NOT NULL nama_jurusan
+CONSTRAINT_DETAIL|jurusan|jurusan_pkey|p|PRIMARY KEY (id_jurusan)
+CONSTRAINT_DETAIL|jurusan|jurusan_kode_jurusan_unique|u|UNIQUE (kode_jurusan)
+CONSTRAINT_DETAIL|kalender_akademik|kalender_akademik_jenis_ck|c|CHECK (((jenis)::text = ANY ((ARRAY['efektif'::character varying, 'libur'::character varying, 'ujian'::character varying])::text[])))
+CONSTRAINT_DETAIL|kalender_akademik|kalender_akademik_jenis_not_null|n|NOT NULL jenis
+CONSTRAINT_DETAIL|kalender_akademik|kalender_akademik_tanggal_not_null|n|NOT NULL tanggal
+CONSTRAINT_DETAIL|kalender_akademik|kalender_akademik_pkey|p|PRIMARY KEY (tanggal)
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_alasan_check|c|CHECK ((length(btrim(alasan)) > 0))
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_kondisi_check|c|CHECK (((kondisi)::text = ANY ((ARRAY['hilang'::character varying, 'rusak'::character varying, 'perubahan_data'::character varying])::text[])))
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_status_check|c|CHECK (((status)::text = ANY ((ARRAY['menunggu'::character varying, 'disetujui'::character varying, 'ditolak'::character varying])::text[])))
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_id_kartu_fkey|f|FOREIGN KEY (id_kartu) REFERENCES kartu_pelajar(id_kartu) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_id_pengaju_fkey|f|FOREIGN KEY (id_pengaju) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_id_penyetuju_fkey|f|FOREIGN KEY (id_penyetuju) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_alasan_not_null|n|NOT NULL alasan
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_diajukan_pada_not_null|n|NOT NULL diajukan_pada
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_id_kartu_not_null|n|NOT NULL id_kartu
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_id_pengaju_not_null|n|NOT NULL id_pengaju
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_id_permintaan_not_null|n|NOT NULL id_permintaan
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_kondisi_not_null|n|NOT NULL kondisi
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|kartu_cetak_ulang|kartu_cetak_ulang_pkey|p|PRIMARY KEY (id_permintaan)
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_jumlah_cetak_check|c|CHECK ((jumlah_cetak >= 0))
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_status_check|c|CHECK (((status)::text = ANY ((ARRAY['antrean'::character varying, 'tercetak'::character varying, 'aktif'::character varying, 'hilang'::character varying, 'dicabut'::character varying])::text[])))
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_tahun_terbit_check|c|CHECK (((tahun_terbit >= 2000) AND (tahun_terbit <= 9999)))
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_dicetak_oleh_fkey|f|FOREIGN KEY (dicetak_oleh) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_id_penyetuju_cetak_ulang_fkey|f|FOREIGN KEY (id_penyetuju_cetak_ulang) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_dibuat_pada_not_null|n|NOT NULL dibuat_pada
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_id_kartu_not_null|n|NOT NULL id_kartu
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_id_siswa_not_null|n|NOT NULL id_siswa
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_jumlah_cetak_not_null|n|NOT NULL jumlah_cetak
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_kode_verifikasi_not_null|n|NOT NULL kode_verifikasi
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_nomor_kartu_not_null|n|NOT NULL nomor_kartu
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_tahun_terbit_not_null|n|NOT NULL tahun_terbit
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_pkey|p|PRIMARY KEY (id_kartu)
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_kode_verifikasi_key|u|UNIQUE (kode_verifikasi)
+CONSTRAINT_DETAIL|kartu_pelajar|kartu_pelajar_nomor_kartu_key|u|UNIQUE (nomor_kartu)
+CONSTRAINT_DETAIL|keanggotaan_kelas|keanggotaan_kelas_check|c|CHECK (((tanggal_selesai IS NULL) OR (tanggal_selesai >= tanggal_mulai)))
+CONSTRAINT_DETAIL|keanggotaan_kelas|keanggotaan_kelas_status_check|c|CHECK (((status)::text = ANY (ARRAY[('aktif'::character varying)::text, ('pindah'::character varying)::text, ('naik_kelas'::character varying)::text, ('tidak_naik_kelas'::character varying)::text, ('lulus'::character varying)::text, ('keluar'::character varying)::text])))
+CONSTRAINT_DETAIL|keanggotaan_kelas|keanggotaan_kelas_id_kelas_fkey|f|FOREIGN KEY (id_kelas) REFERENCES kelas(id_kelas) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|keanggotaan_kelas|keanggotaan_kelas_id_semester_fkey|f|FOREIGN KEY (id_semester) REFERENCES semester(id_semester) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|keanggotaan_kelas|keanggotaan_kelas_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|keanggotaan_kelas|keanggotaan_kelas_id_keanggotaan_not_null|n|NOT NULL id_keanggotaan
+CONSTRAINT_DETAIL|keanggotaan_kelas|keanggotaan_kelas_id_kelas_not_null|n|NOT NULL id_kelas
+CONSTRAINT_DETAIL|keanggotaan_kelas|keanggotaan_kelas_id_semester_not_null|n|NOT NULL id_semester
+CONSTRAINT_DETAIL|keanggotaan_kelas|keanggotaan_kelas_id_siswa_not_null|n|NOT NULL id_siswa
+CONSTRAINT_DETAIL|keanggotaan_kelas|keanggotaan_kelas_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|keanggotaan_kelas|keanggotaan_kelas_tanggal_mulai_not_null|n|NOT NULL tanggal_mulai
+CONSTRAINT_DETAIL|keanggotaan_kelas|keanggotaan_kelas_pkey|p|PRIMARY KEY (id_keanggotaan)
+CONSTRAINT_DETAIL|kecamatan|kecamatan_id_kota_fkey|f|FOREIGN KEY (id_kota) REFERENCES kota(id_kota) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|kecamatan|kecamatan_id_kecamatan_not_null|n|NOT NULL id_kecamatan
+CONSTRAINT_DETAIL|kecamatan|kecamatan_id_kota_not_null|n|NOT NULL id_kota
+CONSTRAINT_DETAIL|kecamatan|kecamatan_nama_kecamatan_not_null|n|NOT NULL nama_kecamatan
+CONSTRAINT_DETAIL|kecamatan|kecamatan_pkey|p|PRIMARY KEY (id_kecamatan)
+CONSTRAINT_DETAIL|kecamatan|kecamatan_id_kota_nama_kecamatan_key|u|UNIQUE (id_kota, nama_kecamatan)
+CONSTRAINT_DETAIL|kelas|kelas_kapasitas_check|c|CHECK (((kapasitas IS NULL) OR (kapasitas > 0)))
+CONSTRAINT_DETAIL|kelas|fk_kelas_tahun_ajaran|f|FOREIGN KEY (id_tahun_ajaran) REFERENCES tahun_ajaran(id_tahun_ajaran) ON DELETE SET NULL
+CONSTRAINT_DETAIL|kelas|kelas_id_jurusan_foreign|f|FOREIGN KEY (id_jurusan) REFERENCES jurusan(id_jurusan) ON DELETE SET NULL
+CONSTRAINT_DETAIL|kelas|kelas_id_tingkat_fkey|f|FOREIGN KEY (id_tingkat) REFERENCES tingkat(id_tingkat) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|kelas|kelas_id_kelas_not_null|n|NOT NULL id_kelas
+CONSTRAINT_DETAIL|kelas|kelas_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|kelas|kelas_nama_kelas_not_null|n|NOT NULL nama_kelas
+CONSTRAINT_DETAIL|kelas|kelas_pkey|p|PRIMARY KEY (id_kelas)
+CONSTRAINT_DETAIL|kelas_mapel|kelas_mapel_id_kelas_foreign|f|FOREIGN KEY (id_kelas) REFERENCES kelas(id_kelas) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|kelas_mapel|kelas_mapel_id_mata_pelajaran_foreign|f|FOREIGN KEY (id_mata_pelajaran) REFERENCES mata_pelajaran(id_mata_pelajaran) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|kelas_mapel|kelas_mapel_id_kelas_not_null|n|NOT NULL id_kelas
+CONSTRAINT_DETAIL|kelas_mapel|kelas_mapel_id_mata_pelajaran_not_null|n|NOT NULL id_mata_pelajaran
+CONSTRAINT_DETAIL|kelas_mapel|kelas_mapel_pkey|p|PRIMARY KEY (id_kelas, id_mata_pelajaran)
+CONSTRAINT_DETAIL|kelurahan|kelurahan_id_kecamatan_fkey|f|FOREIGN KEY (id_kecamatan) REFERENCES kecamatan(id_kecamatan) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|kelurahan|kelurahan_id_kecamatan_not_null|n|NOT NULL id_kecamatan
+CONSTRAINT_DETAIL|kelurahan|kelurahan_id_kelurahan_not_null|n|NOT NULL id_kelurahan
+CONSTRAINT_DETAIL|kelurahan|kelurahan_nama_kelurahan_not_null|n|NOT NULL nama_kelurahan
+CONSTRAINT_DETAIL|kelurahan|kelurahan_pkey|p|PRIMARY KEY (id_kelurahan)
+CONSTRAINT_DETAIL|kelurahan|kelurahan_id_kecamatan_nama_kelurahan_key|u|UNIQUE (id_kecamatan, nama_kelurahan)
+CONSTRAINT_DETAIL|komponen_penilaian|komponen_penilaian_bobot_persen_check|c|CHECK (((bobot_persen >= (0)::numeric) AND (bobot_persen <= (100)::numeric)))
+CONSTRAINT_DETAIL|komponen_penilaian|komponen_penilaian_bobot_persen_not_null|n|NOT NULL bobot_persen
+CONSTRAINT_DETAIL|komponen_penilaian|komponen_penilaian_id_komponen_not_null|n|NOT NULL id_komponen
+CONSTRAINT_DETAIL|komponen_penilaian|komponen_penilaian_nama_komponen_not_null|n|NOT NULL nama_komponen
+CONSTRAINT_DETAIL|komponen_penilaian|komponen_penilaian_pkey|p|PRIMARY KEY (id_komponen)
+CONSTRAINT_DETAIL|komponen_penilaian|komponen_penilaian_nama_komponen_key|u|UNIQUE (nama_komponen)
+CONSTRAINT_DETAIL|konfirmasi_data|konfirmasi_data_status_check|c|CHECK (((status)::text = ANY (ARRAY[('belum'::character varying)::text, ('dikonfirmasi'::character varying)::text, ('perlu_perubahan'::character varying)::text])))
+CONSTRAINT_DETAIL|konfirmasi_data|konfirmasi_data_id_periode_update_fkey|f|FOREIGN KEY (id_periode_update) REFERENCES periode_update(id_periode_update) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|konfirmasi_data|konfirmasi_data_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|konfirmasi_data|konfirmasi_data_id_konfirmasi_not_null|n|NOT NULL id_konfirmasi
+CONSTRAINT_DETAIL|konfirmasi_data|konfirmasi_data_id_periode_update_not_null|n|NOT NULL id_periode_update
+CONSTRAINT_DETAIL|konfirmasi_data|konfirmasi_data_id_siswa_not_null|n|NOT NULL id_siswa
+CONSTRAINT_DETAIL|konfirmasi_data|konfirmasi_data_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|konfirmasi_data|konfirmasi_data_pkey|p|PRIMARY KEY (id_konfirmasi)
+CONSTRAINT_DETAIL|konfirmasi_data|konfirmasi_data_id_periode_update_id_siswa_key|u|UNIQUE (id_periode_update, id_siswa)
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_alasan_check|c|CHECK ((length(btrim(alasan)) > 0))
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_keputusan_ck|c|CHECK (((((status)::text = 'menunggu'::text) AND (id_pemutus IS NULL) AND (diputuskan_pada IS NULL)) OR (((status)::text <> 'menunggu'::text) AND (id_pemutus IS NOT NULL) AND (diputuskan_pada IS NOT NULL))))
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_nilai_baru_check|c|CHECK ((jsonb_typeof(nilai_baru) = 'object'::text))
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_nilai_lama_check|c|CHECK ((jsonb_typeof(nilai_lama) = 'object'::text))
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_status_check|c|CHECK (((status)::text = ANY ((ARRAY['menunggu'::character varying, 'disetujui'::character varying, 'ditolak'::character varying])::text[])))
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_id_pemutus_fkey|f|FOREIGN KEY (id_pemutus) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_id_pengaju_fkey|f|FOREIGN KEY (id_pengaju) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_id_penilaian_fkey|f|FOREIGN KEY (id_penilaian) REFERENCES penilaian_mapel(id_penilaian) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_alasan_not_null|n|NOT NULL alasan
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_diajukan_pada_not_null|n|NOT NULL diajukan_pada
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_id_koreksi_not_null|n|NOT NULL id_koreksi
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_id_pengaju_not_null|n|NOT NULL id_pengaju
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_id_penilaian_not_null|n|NOT NULL id_penilaian
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_nilai_baru_not_null|n|NOT NULL nilai_baru
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_nilai_lama_not_null|n|NOT NULL nilai_lama
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|koreksi_nilai|koreksi_nilai_pkey|p|PRIMARY KEY (id_koreksi)
+CONSTRAINT_DETAIL|kota|kota_id_provinsi_fkey|f|FOREIGN KEY (id_provinsi) REFERENCES provinsi(id_provinsi) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|kota|kota_id_kota_not_null|n|NOT NULL id_kota
+CONSTRAINT_DETAIL|kota|kota_id_provinsi_not_null|n|NOT NULL id_provinsi
+CONSTRAINT_DETAIL|kota|kota_nama_kota_not_null|n|NOT NULL nama_kota
+CONSTRAINT_DETAIL|kota|kota_pkey|p|PRIMARY KEY (id_kota)
+CONSTRAINT_DETAIL|kota|kota_id_provinsi_nama_kota_key|u|UNIQUE (id_provinsi, nama_kota)
+CONSTRAINT_DETAIL|log_audit|log_audit_operasi_check|c|CHECK (((operasi)::text = ANY (ARRAY[('INSERT'::character varying)::text, ('UPDATE'::character varying)::text, ('DELETE'::character varying)::text])))
+CONSTRAINT_DETAIL|log_audit|log_audit_id_pengguna_pengubah_fkey|f|FOREIGN KEY (id_pengguna_pengubah) REFERENCES pengguna(id_pengguna) ON DELETE SET NULL
+CONSTRAINT_DETAIL|log_audit|log_audit_id_log_not_null|n|NOT NULL id_log
+CONSTRAINT_DETAIL|log_audit|log_audit_nama_tabel_not_null|n|NOT NULL nama_tabel
+CONSTRAINT_DETAIL|log_audit|log_audit_operasi_not_null|n|NOT NULL operasi
+CONSTRAINT_DETAIL|log_audit|log_audit_waktu_not_null|n|NOT NULL waktu
+CONSTRAINT_DETAIL|log_audit|log_audit_pkey|p|PRIMARY KEY (id_log)
+CONSTRAINT_DETAIL|log_login|log_login_id_pengguna_fkey|f|FOREIGN KEY (id_pengguna) REFERENCES pengguna(id_pengguna) ON DELETE SET NULL
+CONSTRAINT_DETAIL|log_login|log_login_berhasil_not_null|n|NOT NULL berhasil
+CONSTRAINT_DETAIL|log_login|log_login_id_log_login_not_null|n|NOT NULL id_log_login
+CONSTRAINT_DETAIL|log_login|log_login_username_dicoba_not_null|n|NOT NULL username_dicoba
+CONSTRAINT_DETAIL|log_login|log_login_waktu_not_null|n|NOT NULL waktu
+CONSTRAINT_DETAIL|log_login|log_login_pkey|p|PRIMARY KEY (id_log_login)
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_jenis_ck|c|CHECK (((jenis)::text = ANY ((ARRAY['akademik'::character varying, 'kegiatan'::character varying])::text[])))
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_kelompok_ck|c|CHECK (((kelompok IS NULL) OR ((kelompok)::text = ANY ((ARRAY['wajib'::character varying, 'pilihan'::character varying, 'muatan_lokal'::character varying])::text[]))))
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_kktp_ck|c|CHECK (((kktp >= 0) AND (kktp <= 100)))
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_rumpun_jenis_ck|c|CHECK (((((jenis)::text = 'kegiatan'::text) AND (id_rumpun IS NULL) AND (kelompok IS NULL)) OR (((jenis)::text = 'akademik'::text) AND (id_rumpun IS NOT NULL) AND (kelompok IS NOT NULL))))
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_id_rumpun_fk|f|FOREIGN KEY (id_rumpun) REFERENCES rumpun_mapel(id_rumpun) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_id_mata_pelajaran_not_null|n|NOT NULL id_mata_pelajaran
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_jenis_not_null|n|NOT NULL jenis
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_kktp_not_null|n|NOT NULL kktp
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_nama_mapel_not_null|n|NOT NULL nama_mapel
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_punya_praktikum_not_null|n|NOT NULL punya_praktikum
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_pkey|p|PRIMARY KEY (id_mata_pelajaran)
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_id_id_rumpun_uq|u|UNIQUE (id_mata_pelajaran, id_rumpun)
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_kode_mapel_key|u|UNIQUE (kode_mapel)
+CONSTRAINT_DETAIL|mata_pelajaran|mata_pelajaran_nama_mapel_key|u|UNIQUE (nama_mapel)
+CONSTRAINT_DETAIL|migrations|migrations_batch_not_null|n|NOT NULL batch
+CONSTRAINT_DETAIL|migrations|migrations_id_not_null|n|NOT NULL id
+CONSTRAINT_DETAIL|migrations|migrations_migration_not_null|n|NOT NULL migration
+CONSTRAINT_DETAIL|migrations|migrations_pkey|p|PRIMARY KEY (id)
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_status_rekomendasi_check|c|CHECK (((status_rekomendasi)::text = ANY ((ARRAY['menunggu'::character varying, 'direkomendasikan'::character varying, 'ditolak'::character varying])::text[])))
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_id_pengaju_fkey|f|FOREIGN KEY (id_pengaju) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_id_penyetuju_fkey|f|FOREIGN KEY (id_penyetuju) REFERENCES pengguna(id_pengguna) ON DELETE SET NULL
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_id_perekomendasi_fkey|f|FOREIGN KEY (id_perekomendasi) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_id_sekolah_tujuan_fkey|f|FOREIGN KEY (id_sekolah_tujuan) REFERENCES sekolah(id_sekolah) ON DELETE SET NULL
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_id_mutasi_not_null|n|NOT NULL id_mutasi
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_id_pengaju_not_null|n|NOT NULL id_pengaju
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_jenis_not_null|n|NOT NULL jenis
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_status_rekomendasi_not_null|n|NOT NULL status_rekomendasi
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_tgl_pengajuan_not_null|n|NOT NULL tgl_pengajuan
+CONSTRAINT_DETAIL|mutasi_siswa|mutasi_siswa_pkey|p|PRIMARY KEY (id_mutasi)
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_nilai_check|c|CHECK ((nilai = ANY (ARRAY['A'::bpchar, 'B'::bpchar, 'C'::bpchar, 'D'::bpchar])))
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_id_ekskul_fkey|f|FOREIGN KEY (id_ekskul) REFERENCES ekstrakurikuler(id_ekskul) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_id_impor_batch_fkey|f|FOREIGN KEY (id_impor_batch) REFERENCES impor_batch(id_impor_batch) ON DELETE SET NULL
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_id_penginput_fkey|f|FOREIGN KEY (id_penginput) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_id_semester_fkey|f|FOREIGN KEY (id_semester) REFERENCES semester(id_semester) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_id_ekskul_not_null|n|NOT NULL id_ekskul
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_id_nilai_ekskul_not_null|n|NOT NULL id_nilai_ekskul
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_id_penginput_not_null|n|NOT NULL id_penginput
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_id_semester_not_null|n|NOT NULL id_semester
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_id_siswa_not_null|n|NOT NULL id_siswa
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_nilai_not_null|n|NOT NULL nilai
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_pkey|p|PRIMARY KEY (id_nilai_ekskul)
+CONSTRAINT_DETAIL|nilai_ekskul|nilai_ekskul_kunci_uq|u|UNIQUE (id_siswa, id_ekskul, id_semester)
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_nilai_check|c|CHECK (((nilai >= (0)::numeric) AND (nilai <= (100)::numeric)))
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_id_anggota_fkey|f|FOREIGN KEY (id_anggota) REFERENCES keanggotaan_kelas(id_keanggotaan) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_id_komponen_fkey|f|FOREIGN KEY (id_komponen) REFERENCES komponen_penilaian(id_komponen) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_id_mapel_fkey|f|FOREIGN KEY (id_mapel) REFERENCES mata_pelajaran(id_mata_pelajaran) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_id_penginput_fkey|f|FOREIGN KEY (id_penginput) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_id_semester_fkey|f|FOREIGN KEY (id_semester) REFERENCES semester(id_semester) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_id_anggota_not_null|n|NOT NULL id_anggota
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_id_komponen_not_null|n|NOT NULL id_komponen
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_id_mapel_not_null|n|NOT NULL id_mapel
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_id_nilai_not_null|n|NOT NULL id_nilai
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_id_penginput_not_null|n|NOT NULL id_penginput
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_id_semester_not_null|n|NOT NULL id_semester
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_nilai_not_null|n|NOT NULL nilai
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_tgl_input_not_null|n|NOT NULL tgl_input
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_pkey|p|PRIMARY KEY (id_nilai)
+CONSTRAINT_DETAIL|nilai_siswa|nilai_siswa_id_anggota_id_mapel_id_semester_id_komponen_key|u|UNIQUE (id_anggota, id_mapel, id_semester, id_komponen)
+CONSTRAINT_DETAIL|notifikasi|notifikasi_id_pengguna_fkey|f|FOREIGN KEY (id_pengguna) REFERENCES pengguna(id_pengguna) ON DELETE CASCADE
+CONSTRAINT_DETAIL|notifikasi|notifikasi_dibaca_not_null|n|NOT NULL dibaca
+CONSTRAINT_DETAIL|notifikasi|notifikasi_dibuat_pada_not_null|n|NOT NULL dibuat_pada
+CONSTRAINT_DETAIL|notifikasi|notifikasi_id_notifikasi_not_null|n|NOT NULL id_notifikasi
+CONSTRAINT_DETAIL|notifikasi|notifikasi_id_pengguna_not_null|n|NOT NULL id_pengguna
+CONSTRAINT_DETAIL|notifikasi|notifikasi_judul_not_null|n|NOT NULL judul
+CONSTRAINT_DETAIL|notifikasi|notifikasi_pesan_not_null|n|NOT NULL pesan
+CONSTRAINT_DETAIL|notifikasi|notifikasi_pkey|p|PRIMARY KEY (id_notifikasi)
+CONSTRAINT_DETAIL|orang_tua_wali|orang_tua_wali_hubungan_check|c|CHECK (((hubungan)::text = ANY (ARRAY[('ayah'::character varying)::text, ('ibu'::character varying)::text, ('wali'::character varying)::text])))
+CONSTRAINT_DETAIL|orang_tua_wali|orang_tua_wali_id_pekerjaan_fkey|f|FOREIGN KEY (id_pekerjaan) REFERENCES pekerjaan(id_pekerjaan) ON DELETE SET NULL
+CONSTRAINT_DETAIL|orang_tua_wali|orang_tua_wali_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE CASCADE
+CONSTRAINT_DETAIL|orang_tua_wali|orang_tua_wali_hubungan_not_null|n|NOT NULL hubungan
+CONSTRAINT_DETAIL|orang_tua_wali|orang_tua_wali_id_orang_tua_wali_not_null|n|NOT NULL id_orang_tua_wali
+CONSTRAINT_DETAIL|orang_tua_wali|orang_tua_wali_id_siswa_not_null|n|NOT NULL id_siswa
+CONSTRAINT_DETAIL|orang_tua_wali|orang_tua_wali_nama_lengkap_not_null|n|NOT NULL nama_lengkap
+CONSTRAINT_DETAIL|orang_tua_wali|orang_tua_wali_pkey|p|PRIMARY KEY (id_orang_tua_wali)
+CONSTRAINT_DETAIL|orang_tua_wali|orang_tua_wali_id_siswa_hubungan_key|u|UNIQUE (id_siswa, hubungan)
+CONSTRAINT_DETAIL|password_reset_tokens|password_reset_tokens_email_not_null|n|NOT NULL email
+CONSTRAINT_DETAIL|password_reset_tokens|password_reset_tokens_token_not_null|n|NOT NULL token
+CONSTRAINT_DETAIL|password_reset_tokens|password_reset_tokens_pkey|p|PRIMARY KEY (email)
+CONSTRAINT_DETAIL|pekerjaan|pekerjaan_id_pekerjaan_not_null|n|NOT NULL id_pekerjaan
+CONSTRAINT_DETAIL|pekerjaan|pekerjaan_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|pekerjaan|pekerjaan_nama_pekerjaan_not_null|n|NOT NULL nama_pekerjaan
+CONSTRAINT_DETAIL|pekerjaan|pekerjaan_pkey|p|PRIMARY KEY (id_pekerjaan)
+CONSTRAINT_DETAIL|pekerjaan|pekerjaan_nama_pekerjaan_key|u|UNIQUE (nama_pekerjaan)
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_status_pendaftaran_check|c|CHECK (((status_pendaftaran)::text = ANY (ARRAY[('draf'::character varying)::text, ('menunggu'::character varying)::text, ('diverifikasi'::character varying)::text, ('diterima'::character varying)::text, ('ditolak'::character varying)::text, ('perlu_perbaikan'::character varying)::text])))
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_id_agama_foreign|f|FOREIGN KEY (id_agama) REFERENCES agama(id_agama) ON DELETE SET NULL
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_id_kelas_diterima_foreign|f|FOREIGN KEY (id_kelas_diterima) REFERENCES kelas(id_kelas) ON DELETE SET NULL
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_id_pengguna_pemeriksa_fkey|f|FOREIGN KEY (id_pengguna_pemeriksa) REFERENCES pengguna(id_pengguna) ON DELETE SET NULL
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_diajukan_pada_not_null|n|NOT NULL diajukan_pada
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_id_pendaftaran_not_null|n|NOT NULL id_pendaftaran
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_langkah_terakhir_not_null|n|NOT NULL langkah_terakhir
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_nama_calon_siswa_not_null|n|NOT NULL nama_calon_siswa
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_nomor_pendaftaran_not_null|n|NOT NULL nomor_pendaftaran
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_pernyataan_not_null|n|NOT NULL pernyataan
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_persetujuan_ortu_not_null|n|NOT NULL persetujuan_ortu
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_status_pendaftaran_not_null|n|NOT NULL status_pendaftaran
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_pkey|p|PRIMARY KEY (id_pendaftaran)
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_nomor_pendaftaran_key|u|UNIQUE (nomor_pendaftaran)
+CONSTRAINT_DETAIL|pendaftaran_ppdb|pendaftaran_ppdb_token_draf_unique|u|UNIQUE (token_draf)
+CONSTRAINT_DETAIL|pengajuan_perubahan|pengajuan_perubahan_status_pengajuan_check|c|CHECK (((status_pengajuan)::text = ANY (ARRAY[('menunggu'::character varying)::text, ('disetujui'::character varying)::text, ('ditolak'::character varying)::text, ('perlu_perbaikan'::character varying)::text])))
+CONSTRAINT_DETAIL|pengajuan_perubahan|pengajuan_perubahan_id_alasan_pengembalian_foreign|f|FOREIGN KEY (id_alasan_pengembalian) REFERENCES ref_alasan_pengembalian(id_alasan) ON DELETE SET NULL
+CONSTRAINT_DETAIL|pengajuan_perubahan|pengajuan_perubahan_id_pemeriksa_fkey|f|FOREIGN KEY (id_pemeriksa) REFERENCES pengguna(id_pengguna) ON DELETE SET NULL
+CONSTRAINT_DETAIL|pengajuan_perubahan|pengajuan_perubahan_id_periode_update_fkey|f|FOREIGN KEY (id_periode_update) REFERENCES periode_update(id_periode_update) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|pengajuan_perubahan|pengajuan_perubahan_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|pengajuan_perubahan|pengajuan_perubahan_id_pengajuan_not_null|n|NOT NULL id_pengajuan
+CONSTRAINT_DETAIL|pengajuan_perubahan|pengajuan_perubahan_id_siswa_not_null|n|NOT NULL id_siswa
+CONSTRAINT_DETAIL|pengajuan_perubahan|pengajuan_perubahan_status_pengajuan_not_null|n|NOT NULL status_pengajuan
+CONSTRAINT_DETAIL|pengajuan_perubahan|pengajuan_perubahan_tgl_pengajuan_not_null|n|NOT NULL tgl_pengajuan
+CONSTRAINT_DETAIL|pengajuan_perubahan|pengajuan_perubahan_pkey|p|PRIMARY KEY (id_pengajuan)
+CONSTRAINT_DETAIL|pengaturan_sistem|pengaturan_sistem_id_pengguna_pengubah_fkey|f|FOREIGN KEY (id_pengguna_pengubah) REFERENCES pengguna(id_pengguna) ON DELETE SET NULL
+CONSTRAINT_DETAIL|pengaturan_sistem|pengaturan_sistem_id_pengaturan_not_null|n|NOT NULL id_pengaturan
+CONSTRAINT_DETAIL|pengaturan_sistem|pengaturan_sistem_kunci_not_null|n|NOT NULL kunci
+CONSTRAINT_DETAIL|pengaturan_sistem|pengaturan_sistem_tgl_diubah_not_null|n|NOT NULL tgl_diubah
+CONSTRAINT_DETAIL|pengaturan_sistem|pengaturan_sistem_pkey|p|PRIMARY KEY (id_pengaturan)
+CONSTRAINT_DETAIL|pengaturan_sistem|pengaturan_sistem_kunci_key|u|UNIQUE (kunci)
+CONSTRAINT_DETAIL|pengguna|pengguna_id_role_fkey|f|FOREIGN KEY (id_role) REFERENCES role(id_role) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|pengguna|pengguna_dibuat_pada_not_null|n|NOT NULL dibuat_pada
+CONSTRAINT_DETAIL|pengguna|pengguna_diubah_pada_not_null|n|NOT NULL diubah_pada
+CONSTRAINT_DETAIL|pengguna|pengguna_id_pengguna_not_null|n|NOT NULL id_pengguna
+CONSTRAINT_DETAIL|pengguna|pengguna_id_role_not_null|n|NOT NULL id_role
+CONSTRAINT_DETAIL|pengguna|pengguna_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|pengguna|pengguna_password_hash_not_null|n|NOT NULL password_hash
+CONSTRAINT_DETAIL|pengguna|pengguna_username_not_null|n|NOT NULL username
+CONSTRAINT_DETAIL|pengguna|pengguna_pkey|p|PRIMARY KEY (id_pengguna)
+CONSTRAINT_DETAIL|pengguna|pengguna_username_key|u|UNIQUE (username)
+CONSTRAINT_DETAIL|pengguna_role|pengguna_role_sumber_check|c|CHECK (((sumber)::text = ANY ((ARRAY['manual'::character varying, 'penugasan'::character varying])::text[])))
+CONSTRAINT_DETAIL|pengguna_role|pengguna_role_id_pengguna_foreign|f|FOREIGN KEY (id_pengguna) REFERENCES pengguna(id_pengguna) ON DELETE CASCADE
+CONSTRAINT_DETAIL|pengguna_role|pengguna_role_id_role_foreign|f|FOREIGN KEY (id_role) REFERENCES role(id_role) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|pengguna_role|pengguna_role_dibuat_pada_not_null|n|NOT NULL dibuat_pada
+CONSTRAINT_DETAIL|pengguna_role|pengguna_role_id_pengguna_not_null|n|NOT NULL id_pengguna
+CONSTRAINT_DETAIL|pengguna_role|pengguna_role_id_role_not_null|n|NOT NULL id_role
+CONSTRAINT_DETAIL|pengguna_role|pengguna_role_sumber_not_null|n|NOT NULL sumber
+CONSTRAINT_DETAIL|pengguna_role|pengguna_role_pkey|p|PRIMARY KEY (id_pengguna, id_role)
+CONSTRAINT_DETAIL|pengumuman|pengumuman_isi_check|c|CHECK ((length(btrim(isi)) > 0))
+CONSTRAINT_DETAIL|pengumuman|pengumuman_judul_check|c|CHECK ((length(btrim((judul)::text)) > 0))
+CONSTRAINT_DETAIL|pengumuman|pengumuman_masa_tayang_ck|c|CHECK (((akhir_tayang IS NULL) OR (akhir_tayang > mulai_tayang)))
+CONSTRAINT_DETAIL|pengumuman|pengumuman_status_check|c|CHECK (((status)::text = ANY ((ARRAY['draf'::character varying, 'tayang'::character varying, 'arsip'::character varying])::text[])))
+CONSTRAINT_DETAIL|pengumuman|pengumuman_id_pembuat_fkey|f|FOREIGN KEY (id_pembuat) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|pengumuman|pengumuman_dibuat_pada_not_null|n|NOT NULL dibuat_pada
+CONSTRAINT_DETAIL|pengumuman|pengumuman_diubah_pada_not_null|n|NOT NULL diubah_pada
+CONSTRAINT_DETAIL|pengumuman|pengumuman_id_pembuat_not_null|n|NOT NULL id_pembuat
+CONSTRAINT_DETAIL|pengumuman|pengumuman_id_pengumuman_not_null|n|NOT NULL id_pengumuman
+CONSTRAINT_DETAIL|pengumuman|pengumuman_isi_not_null|n|NOT NULL isi
+CONSTRAINT_DETAIL|pengumuman|pengumuman_judul_not_null|n|NOT NULL judul
+CONSTRAINT_DETAIL|pengumuman|pengumuman_mulai_tayang_not_null|n|NOT NULL mulai_tayang
+CONSTRAINT_DETAIL|pengumuman|pengumuman_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|pengumuman|pengumuman_target_semua_not_null|n|NOT NULL target_semua
+CONSTRAINT_DETAIL|pengumuman|pengumuman_pkey|p|PRIMARY KEY (id_pengumuman)
+CONSTRAINT_DETAIL|pengumuman_sasaran_kelas|pengumuman_sasaran_kelas_id_kelas_fkey|f|FOREIGN KEY (id_kelas) REFERENCES kelas(id_kelas) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|pengumuman_sasaran_kelas|pengumuman_sasaran_kelas_id_pengumuman_fkey|f|FOREIGN KEY (id_pengumuman) REFERENCES pengumuman(id_pengumuman) ON DELETE CASCADE
+CONSTRAINT_DETAIL|pengumuman_sasaran_kelas|pengumuman_sasaran_kelas_id_kelas_not_null|n|NOT NULL id_kelas
+CONSTRAINT_DETAIL|pengumuman_sasaran_kelas|pengumuman_sasaran_kelas_id_pengumuman_not_null|n|NOT NULL id_pengumuman
+CONSTRAINT_DETAIL|pengumuman_sasaran_kelas|pengumuman_sasaran_kelas_id_sasaran_kelas_not_null|n|NOT NULL id_sasaran_kelas
+CONSTRAINT_DETAIL|pengumuman_sasaran_kelas|pengumuman_sasaran_kelas_pkey|p|PRIMARY KEY (id_sasaran_kelas)
+CONSTRAINT_DETAIL|pengumuman_sasaran_kelas|pengumuman_sasaran_kelas_id_pengumuman_id_kelas_key|u|UNIQUE (id_pengumuman, id_kelas)
+CONSTRAINT_DETAIL|pengumuman_sasaran_role|pengumuman_sasaran_role_id_pengumuman_fkey|f|FOREIGN KEY (id_pengumuman) REFERENCES pengumuman(id_pengumuman) ON DELETE CASCADE
+CONSTRAINT_DETAIL|pengumuman_sasaran_role|pengumuman_sasaran_role_id_role_fkey|f|FOREIGN KEY (id_role) REFERENCES role(id_role) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|pengumuman_sasaran_role|pengumuman_sasaran_role_id_pengumuman_not_null|n|NOT NULL id_pengumuman
+CONSTRAINT_DETAIL|pengumuman_sasaran_role|pengumuman_sasaran_role_id_role_not_null|n|NOT NULL id_role
+CONSTRAINT_DETAIL|pengumuman_sasaran_role|pengumuman_sasaran_role_id_sasaran_role_not_null|n|NOT NULL id_sasaran_role
+CONSTRAINT_DETAIL|pengumuman_sasaran_role|pengumuman_sasaran_role_pkey|p|PRIMARY KEY (id_sasaran_role)
+CONSTRAINT_DETAIL|pengumuman_sasaran_role|pengumuman_sasaran_role_id_pengumuman_id_role_key|u|UNIQUE (id_pengumuman, id_role)
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_kebersihan_check|c|CHECK ((kebersihan = ANY (ARRAY['A'::bpchar, 'B'::bpchar, 'C'::bpchar, 'D'::bpchar])))
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_kerajinan_check|c|CHECK ((kerajinan = ANY (ARRAY['A'::bpchar, 'B'::bpchar, 'C'::bpchar, 'D'::bpchar])))
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_kerapian_check|c|CHECK ((kerapian = ANY (ARRAY['A'::bpchar, 'B'::bpchar, 'C'::bpchar, 'D'::bpchar])))
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_perilaku_check|c|CHECK ((perilaku = ANY (ARRAY['A'::bpchar, 'B'::bpchar, 'C'::bpchar, 'D'::bpchar])))
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_id_keanggotaan_fkey|f|FOREIGN KEY (id_keanggotaan) REFERENCES keanggotaan_kelas(id_keanggotaan) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_id_penginput_fkey|f|FOREIGN KEY (id_penginput) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_id_periode_penilaian_fkey|f|FOREIGN KEY (id_periode_penilaian) REFERENCES periode_penilaian(id_periode_penilaian) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_id_keanggotaan_not_null|n|NOT NULL id_keanggotaan
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_id_penginput_not_null|n|NOT NULL id_penginput
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_id_penilaian_kepribadian_not_null|n|NOT NULL id_penilaian_kepribadian
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_id_periode_penilaian_not_null|n|NOT NULL id_periode_penilaian
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_pkey|p|PRIMARY KEY (id_penilaian_kepribadian)
+CONSTRAINT_DETAIL|penilaian_kepribadian|penilaian_kepribadian_kunci_uq|u|UNIQUE (id_keanggotaan, id_periode_penilaian)
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_nilai_pengetahuan_check|c|CHECK (((nilai_pengetahuan >= (0)::numeric) AND (nilai_pengetahuan <= (100)::numeric)))
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_nilai_praktikum_check|c|CHECK (((nilai_praktikum >= (0)::numeric) AND (nilai_praktikum <= (100)::numeric)))
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_nilai_tugas_check|c|CHECK (((nilai_tugas >= (0)::numeric) AND (nilai_tugas <= (100)::numeric)))
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_id_keanggotaan_fkey|f|FOREIGN KEY (id_keanggotaan) REFERENCES keanggotaan_kelas(id_keanggotaan) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_id_penginput_fkey|f|FOREIGN KEY (id_penginput) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_id_penugasan_mengajar_fkey|f|FOREIGN KEY (id_penugasan_mengajar) REFERENCES penugasan_mengajar(id_penugasan_mengajar) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_id_periode_penilaian_fkey|f|FOREIGN KEY (id_periode_penilaian) REFERENCES periode_penilaian(id_periode_penilaian) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_diperbarui_pada_not_null|n|NOT NULL diperbarui_pada
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_id_keanggotaan_not_null|n|NOT NULL id_keanggotaan
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_id_penginput_not_null|n|NOT NULL id_penginput
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_id_penilaian_not_null|n|NOT NULL id_penilaian
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_id_penugasan_mengajar_not_null|n|NOT NULL id_penugasan_mengajar
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_id_periode_penilaian_not_null|n|NOT NULL id_periode_penilaian
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_pkey|p|PRIMARY KEY (id_penilaian)
+CONSTRAINT_DETAIL|penilaian_mapel|penilaian_mapel_kunci_uq|u|UNIQUE (id_keanggotaan, id_penugasan_mengajar, id_periode_penilaian)
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_guru_rumpun_fk|f|FOREIGN KEY (id_guru, id_rumpun) REFERENCES guru(id_guru, id_rumpun) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_id_semester_foreign|f|FOREIGN KEY (id_semester) REFERENCES semester(id_semester) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_kelas_mapel_fk|f|FOREIGN KEY (id_kelas, id_mata_pelajaran) REFERENCES kelas_mapel(id_kelas, id_mata_pelajaran) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_mapel_rumpun_fk|f|FOREIGN KEY (id_mata_pelajaran, id_rumpun) REFERENCES mata_pelajaran(id_mata_pelajaran, id_rumpun) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_id_guru_not_null|n|NOT NULL id_guru
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_id_kelas_not_null|n|NOT NULL id_kelas
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_id_mata_pelajaran_not_null|n|NOT NULL id_mata_pelajaran
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_id_penugasan_mengajar_not_null|n|NOT NULL id_penugasan_mengajar
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_id_rumpun_not_null|n|NOT NULL id_rumpun
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_id_semester_not_null|n|NOT NULL id_semester
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_jam_per_minggu_not_null|n|NOT NULL jam_per_minggu
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_pkey|p|PRIMARY KEY (id_penugasan_mengajar)
+CONSTRAINT_DETAIL|penugasan_mengajar|penugasan_mengajar_kelas_mapel_semester_uq|u|UNIQUE (id_kelas, id_mata_pelajaran, id_semester)
+CONSTRAINT_DETAIL|penugasan_wali_kelas|penugasan_wali_kelas_id_guru_fkey|f|FOREIGN KEY (id_guru) REFERENCES guru(id_guru) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penugasan_wali_kelas|penugasan_wali_kelas_id_kelas_fkey|f|FOREIGN KEY (id_kelas) REFERENCES kelas(id_kelas) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penugasan_wali_kelas|penugasan_wali_kelas_id_semester_fkey|f|FOREIGN KEY (id_semester) REFERENCES semester(id_semester) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|penugasan_wali_kelas|penugasan_wali_kelas_ditugaskan_pada_not_null|n|NOT NULL ditugaskan_pada
+CONSTRAINT_DETAIL|penugasan_wali_kelas|penugasan_wali_kelas_id_guru_not_null|n|NOT NULL id_guru
+CONSTRAINT_DETAIL|penugasan_wali_kelas|penugasan_wali_kelas_id_kelas_not_null|n|NOT NULL id_kelas
+CONSTRAINT_DETAIL|penugasan_wali_kelas|penugasan_wali_kelas_id_penugasan_wali_kelas_not_null|n|NOT NULL id_penugasan_wali_kelas
+CONSTRAINT_DETAIL|penugasan_wali_kelas|penugasan_wali_kelas_id_semester_not_null|n|NOT NULL id_semester
+CONSTRAINT_DETAIL|penugasan_wali_kelas|penugasan_wali_kelas_pkey|p|PRIMARY KEY (id_penugasan_wali_kelas)
+CONSTRAINT_DETAIL|penugasan_wali_kelas|penugasan_wali_kelas_id_kelas_id_semester_key|u|UNIQUE (id_kelas, id_semester)
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_jenis_check|c|CHECK (((jenis)::text = ANY ((ARRAY['harian'::character varying, 'uts'::character varying, 'uas'::character varying])::text[])))
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_paruh_check|c|CHECK ((paruh = ANY (ARRAY[1, 2])))
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_status_check|c|CHECK (((status)::text = ANY ((ARRAY['belum_dibuka'::character varying, 'dibuka'::character varying, 'ditutup'::character varying])::text[])))
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_tanggal_input_ck|c|CHECK (((tanggal_mulai_input IS NULL) OR (tanggal_akhir_input IS NULL) OR (tanggal_mulai_input <= tanggal_akhir_input)))
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_templat_check|c|CHECK (((templat)::text = ANY ((ARRAY['ringkas'::character varying, 'lengkap'::character varying])::text[])))
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_urutan_check|c|CHECK (((urutan >= 1) AND (urutan <= 6)))
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_id_semester_fkey|f|FOREIGN KEY (id_semester) REFERENCES semester(id_semester) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_id_periode_penilaian_not_null|n|NOT NULL id_periode_penilaian
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_id_semester_not_null|n|NOT NULL id_semester
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_jenis_not_null|n|NOT NULL jenis
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_judul_rapor_not_null|n|NOT NULL judul_rapor
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_label_not_null|n|NOT NULL label
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_paruh_not_null|n|NOT NULL paruh
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_templat_not_null|n|NOT NULL templat
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_urutan_not_null|n|NOT NULL urutan
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_pkey|p|PRIMARY KEY (id_periode_penilaian)
+CONSTRAINT_DETAIL|periode_penilaian|periode_penilaian_urutan_uq|u|UNIQUE (id_semester, urutan)
+CONSTRAINT_DETAIL|periode_update|periode_update_check|c|CHECK ((tanggal_selesai >= tanggal_mulai))
+CONSTRAINT_DETAIL|periode_update|periode_update_status_check|c|CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('aktif'::character varying)::text, ('ditutup'::character varying)::text])))
+CONSTRAINT_DETAIL|periode_update|periode_update_dibuat_oleh_fkey|f|FOREIGN KEY (dibuat_oleh) REFERENCES pengguna(id_pengguna) ON DELETE SET NULL
+CONSTRAINT_DETAIL|periode_update|periode_update_id_tahun_ajaran_fkey|f|FOREIGN KEY (id_tahun_ajaran) REFERENCES tahun_ajaran(id_tahun_ajaran) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|periode_update|periode_update_id_periode_update_not_null|n|NOT NULL id_periode_update
+CONSTRAINT_DETAIL|periode_update|periode_update_id_tahun_ajaran_not_null|n|NOT NULL id_tahun_ajaran
+CONSTRAINT_DETAIL|periode_update|periode_update_nama_periode_not_null|n|NOT NULL nama_periode
+CONSTRAINT_DETAIL|periode_update|periode_update_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|periode_update|periode_update_tanggal_mulai_not_null|n|NOT NULL tanggal_mulai
+CONSTRAINT_DETAIL|periode_update|periode_update_tanggal_selesai_not_null|n|NOT NULL tanggal_selesai
+CONSTRAINT_DETAIL|periode_update|periode_update_pkey|p|PRIMARY KEY (id_periode_update)
+CONSTRAINT_DETAIL|personal_access_tokens|personal_access_tokens_id_not_null|n|NOT NULL id
+CONSTRAINT_DETAIL|personal_access_tokens|personal_access_tokens_name_not_null|n|NOT NULL name
+CONSTRAINT_DETAIL|personal_access_tokens|personal_access_tokens_token_not_null|n|NOT NULL token
+CONSTRAINT_DETAIL|personal_access_tokens|personal_access_tokens_tokenable_id_not_null|n|NOT NULL tokenable_id
+CONSTRAINT_DETAIL|personal_access_tokens|personal_access_tokens_tokenable_type_not_null|n|NOT NULL tokenable_type
+CONSTRAINT_DETAIL|personal_access_tokens|personal_access_tokens_pkey|p|PRIMARY KEY (id)
+CONSTRAINT_DETAIL|personal_access_tokens|personal_access_tokens_token_unique|u|UNIQUE (token)
+CONSTRAINT_DETAIL|ppdb_alamat|ppdb_alamat_id_pendaftaran_foreign|f|FOREIGN KEY (id_pendaftaran) REFERENCES pendaftaran_ppdb(id_pendaftaran) ON DELETE CASCADE
+CONSTRAINT_DETAIL|ppdb_alamat|ppdb_alamat_id_pendaftaran_not_null|n|NOT NULL id_pendaftaran
+CONSTRAINT_DETAIL|ppdb_alamat|ppdb_alamat_pkey|p|PRIMARY KEY (id_pendaftaran)
+CONSTRAINT_DETAIL|ppdb_beasiswa|ppdb_beasiswa_id_pendaftaran_foreign|f|FOREIGN KEY (id_pendaftaran) REFERENCES pendaftaran_ppdb(id_pendaftaran) ON DELETE CASCADE
+CONSTRAINT_DETAIL|ppdb_beasiswa|ppdb_beasiswa_id_beasiswa_not_null|n|NOT NULL id_beasiswa
+CONSTRAINT_DETAIL|ppdb_beasiswa|ppdb_beasiswa_id_pendaftaran_not_null|n|NOT NULL id_pendaftaran
+CONSTRAINT_DETAIL|ppdb_beasiswa|ppdb_beasiswa_pkey|p|PRIMARY KEY (id_beasiswa)
+CONSTRAINT_DETAIL|ppdb_keluar|ppdb_keluar_id_pendaftaran_foreign|f|FOREIGN KEY (id_pendaftaran) REFERENCES pendaftaran_ppdb(id_pendaftaran) ON DELETE CASCADE
+CONSTRAINT_DETAIL|ppdb_keluar|ppdb_keluar_id_pendaftaran_not_null|n|NOT NULL id_pendaftaran
+CONSTRAINT_DETAIL|ppdb_keluar|ppdb_keluar_pkey|p|PRIMARY KEY (id_pendaftaran)
+CONSTRAINT_DETAIL|ppdb_orang_tua|ppdb_orang_tua_id_pekerjaan_foreign|f|FOREIGN KEY (id_pekerjaan) REFERENCES pekerjaan(id_pekerjaan) ON DELETE SET NULL
+CONSTRAINT_DETAIL|ppdb_orang_tua|ppdb_orang_tua_id_pendaftaran_foreign|f|FOREIGN KEY (id_pendaftaran) REFERENCES pendaftaran_ppdb(id_pendaftaran) ON DELETE CASCADE
+CONSTRAINT_DETAIL|ppdb_orang_tua|ppdb_orang_tua_hubungan_not_null|n|NOT NULL hubungan
+CONSTRAINT_DETAIL|ppdb_orang_tua|ppdb_orang_tua_id_orang_tua_not_null|n|NOT NULL id_orang_tua
+CONSTRAINT_DETAIL|ppdb_orang_tua|ppdb_orang_tua_id_pendaftaran_not_null|n|NOT NULL id_pendaftaran
+CONSTRAINT_DETAIL|ppdb_orang_tua|ppdb_orang_tua_pkey|p|PRIMARY KEY (id_orang_tua)
+CONSTRAINT_DETAIL|ppdb_orang_tua|ppdb_orang_tua_id_pendaftaran_hubungan_unique|u|UNIQUE (id_pendaftaran, hubungan)
+CONSTRAINT_DETAIL|ppdb_periodik|ppdb_periodik_id_pendaftaran_foreign|f|FOREIGN KEY (id_pendaftaran) REFERENCES pendaftaran_ppdb(id_pendaftaran) ON DELETE CASCADE
+CONSTRAINT_DETAIL|ppdb_periodik|ppdb_periodik_id_pendaftaran_not_null|n|NOT NULL id_pendaftaran
+CONSTRAINT_DETAIL|ppdb_periodik|ppdb_periodik_pkey|p|PRIMARY KEY (id_pendaftaran)
+CONSTRAINT_DETAIL|ppdb_prestasi|ppdb_prestasi_id_pendaftaran_foreign|f|FOREIGN KEY (id_pendaftaran) REFERENCES pendaftaran_ppdb(id_pendaftaran) ON DELETE CASCADE
+CONSTRAINT_DETAIL|ppdb_prestasi|ppdb_prestasi_id_pendaftaran_not_null|n|NOT NULL id_pendaftaran
+CONSTRAINT_DETAIL|ppdb_prestasi|ppdb_prestasi_id_prestasi_not_null|n|NOT NULL id_prestasi
+CONSTRAINT_DETAIL|ppdb_prestasi|ppdb_prestasi_pkey|p|PRIMARY KEY (id_prestasi)
+CONSTRAINT_DETAIL|prestasi_siswa|prestasi_siswa_id_pencatat_fkey|f|FOREIGN KEY (id_pencatat) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|prestasi_siswa|prestasi_siswa_id_semester_fkey|f|FOREIGN KEY (id_semester) REFERENCES semester(id_semester) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|prestasi_siswa|prestasi_siswa_id_siswa_fkey|f|FOREIGN KEY (id_siswa) REFERENCES siswa(id_siswa) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|prestasi_siswa|prestasi_siswa_dibuat_pada_not_null|n|NOT NULL dibuat_pada
+CONSTRAINT_DETAIL|prestasi_siswa|prestasi_siswa_id_pencatat_not_null|n|NOT NULL id_pencatat
+CONSTRAINT_DETAIL|prestasi_siswa|prestasi_siswa_id_prestasi_not_null|n|NOT NULL id_prestasi
+CONSTRAINT_DETAIL|prestasi_siswa|prestasi_siswa_id_semester_not_null|n|NOT NULL id_semester
+CONSTRAINT_DETAIL|prestasi_siswa|prestasi_siswa_id_siswa_not_null|n|NOT NULL id_siswa
+CONSTRAINT_DETAIL|prestasi_siswa|prestasi_siswa_jenis_kegiatan_not_null|n|NOT NULL jenis_kegiatan
+CONSTRAINT_DETAIL|prestasi_siswa|prestasi_siswa_keterangan_not_null|n|NOT NULL keterangan
+CONSTRAINT_DETAIL|prestasi_siswa|prestasi_siswa_pkey|p|PRIMARY KEY (id_prestasi)
+CONSTRAINT_DETAIL|provinsi|provinsi_id_provinsi_not_null|n|NOT NULL id_provinsi
+CONSTRAINT_DETAIL|provinsi|provinsi_nama_provinsi_not_null|n|NOT NULL nama_provinsi
+CONSTRAINT_DETAIL|provinsi|provinsi_pkey|p|PRIMARY KEY (id_provinsi)
+CONSTRAINT_DETAIL|provinsi|provinsi_kode_provinsi_unique|u|UNIQUE (kode_provinsi)
+CONSTRAINT_DETAIL|provinsi|provinsi_nama_provinsi_key|u|UNIQUE (nama_provinsi)
+CONSTRAINT_DETAIL|rapor|rapor_check|c|CHECK (((jumlah_sakit >= 0) AND (jumlah_izin >= 0) AND (jumlah_alpa >= 0)))
+CONSTRAINT_DETAIL|rapor|rapor_fase_p6_ck|c|CHECK (((fase IS NULL) OR (fase = ANY (ARRAY['E'::bpchar, 'F'::bpchar]))))
+CONSTRAINT_DETAIL|rapor|rapor_hash_dokumen_p6_ck|c|CHECK (((hash_dokumen IS NULL) OR (hash_dokumen ~ '^[0-9a-f]{64}$'::text)))
+CONSTRAINT_DETAIL|rapor|rapor_jumlah_terlambat_p6_ck|c|CHECK ((jumlah_terlambat >= 0))
+CONSTRAINT_DETAIL|rapor|rapor_nomor_urut_p6_ck|c|CHECK (((nomor_urut IS NULL) OR (nomor_urut > 0)))
+CONSTRAINT_DETAIL|rapor|rapor_peringkat_check|c|CHECK (((peringkat IS NULL) OR (peringkat > 0)))
+CONSTRAINT_DETAIL|rapor|rapor_status_p6_ck|c|CHECK (((status)::text = ANY ((ARRAY['draf'::character varying, 'final'::character varying, 'diajukan'::character varying, 'disahkan'::character varying, 'dirilis'::character varying])::text[])))
+CONSTRAINT_DETAIL|rapor|rapor_id_anggota_fkey|f|FOREIGN KEY (id_anggota) REFERENCES keanggotaan_kelas(id_keanggotaan) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|rapor|rapor_id_penyusun_fkey|f|FOREIGN KEY (id_penyusun) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|rapor|rapor_id_periode_penilaian_fkey|f|FOREIGN KEY (id_periode_penilaian) REFERENCES periode_penilaian(id_periode_penilaian) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|rapor|rapor_id_semester_fkey|f|FOREIGN KEY (id_semester) REFERENCES semester(id_semester) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|rapor|rapor_ekstrakurikuler_snapshot_not_null|n|NOT NULL ekstrakurikuler_snapshot
+CONSTRAINT_DETAIL|rapor|rapor_id_anggota_not_null|n|NOT NULL id_anggota
+CONSTRAINT_DETAIL|rapor|rapor_id_penyusun_not_null|n|NOT NULL id_penyusun
+CONSTRAINT_DETAIL|rapor|rapor_id_rapor_not_null|n|NOT NULL id_rapor
+CONSTRAINT_DETAIL|rapor|rapor_id_semester_not_null|n|NOT NULL id_semester
+CONSTRAINT_DETAIL|rapor|rapor_jumlah_alpa_not_null|n|NOT NULL jumlah_alpa
+CONSTRAINT_DETAIL|rapor|rapor_jumlah_izin_not_null|n|NOT NULL jumlah_izin
+CONSTRAINT_DETAIL|rapor|rapor_jumlah_sakit_not_null|n|NOT NULL jumlah_sakit
+CONSTRAINT_DETAIL|rapor|rapor_jumlah_terlambat_not_null|n|NOT NULL jumlah_terlambat
+CONSTRAINT_DETAIL|rapor|rapor_prestasi_snapshot_not_null|n|NOT NULL prestasi_snapshot
+CONSTRAINT_DETAIL|rapor|rapor_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|rapor|rapor_status_rapor_not_null|n|NOT NULL status_rapor
+CONSTRAINT_DETAIL|rapor|rapor_tgl_dibuat_not_null|n|NOT NULL tgl_dibuat
+CONSTRAINT_DETAIL|rapor|rapor_pkey|p|PRIMARY KEY (id_rapor)
+CONSTRAINT_DETAIL|ref_alasan_pengembalian|ref_alasan_pengembalian_id_alasan_not_null|n|NOT NULL id_alasan
+CONSTRAINT_DETAIL|ref_alasan_pengembalian|ref_alasan_pengembalian_nama_alasan_not_null|n|NOT NULL nama_alasan
+CONSTRAINT_DETAIL|ref_alasan_pengembalian|ref_alasan_pengembalian_pkey|p|PRIMARY KEY (id_alasan)
+CONSTRAINT_DETAIL|ref_alasan_pengembalian|ref_alasan_pengembalian_nama_alasan_key|u|UNIQUE (nama_alasan)
+CONSTRAINT_DETAIL|ref_field_data|ref_field_data_id_jenis_dokumen_bukti_fkey|f|FOREIGN KEY (id_jenis_dokumen_bukti) REFERENCES jenis_dokumen(id_jenis_dokumen) ON DELETE SET NULL
+CONSTRAINT_DETAIL|ref_field_data|ref_field_data_boleh_diubah_siswa_not_null|n|NOT NULL boleh_diubah_siswa
+CONSTRAINT_DETAIL|ref_field_data|ref_field_data_id_field_not_null|n|NOT NULL id_field
+CONSTRAINT_DETAIL|ref_field_data|ref_field_data_label_field_not_null|n|NOT NULL label_field
+CONSTRAINT_DETAIL|ref_field_data|ref_field_data_nama_kolom_not_null|n|NOT NULL nama_kolom
+CONSTRAINT_DETAIL|ref_field_data|ref_field_data_nama_tabel_not_null|n|NOT NULL nama_tabel
+CONSTRAINT_DETAIL|ref_field_data|ref_field_data_perlu_bukti_not_null|n|NOT NULL perlu_bukti
+CONSTRAINT_DETAIL|ref_field_data|ref_field_data_pkey|p|PRIMARY KEY (id_field)
+CONSTRAINT_DETAIL|ref_field_data|ref_field_data_nama_tabel_nama_kolom_key|u|UNIQUE (nama_tabel, nama_kolom)
+CONSTRAINT_DETAIL|role|role_id_role_not_null|n|NOT NULL id_role
+CONSTRAINT_DETAIL|role|role_nama_role_not_null|n|NOT NULL nama_role
+CONSTRAINT_DETAIL|role|role_pkey|p|PRIMARY KEY (id_role)
+CONSTRAINT_DETAIL|role|role_nama_role_key|u|UNIQUE (nama_role)
+CONSTRAINT_DETAIL|role_hak_akses|role_hak_akses_id_hak_akses_foreign|f|FOREIGN KEY (id_hak_akses) REFERENCES hak_akses(id_hak_akses) ON DELETE CASCADE
+CONSTRAINT_DETAIL|role_hak_akses|role_hak_akses_id_role_foreign|f|FOREIGN KEY (id_role) REFERENCES role(id_role) ON DELETE CASCADE
+CONSTRAINT_DETAIL|role_hak_akses|role_hak_akses_id_hak_akses_not_null|n|NOT NULL id_hak_akses
+CONSTRAINT_DETAIL|role_hak_akses|role_hak_akses_id_role_not_null|n|NOT NULL id_role
+CONSTRAINT_DETAIL|role_hak_akses|role_hak_akses_pkey|p|PRIMARY KEY (id_role, id_hak_akses)
+CONSTRAINT_DETAIL|ruang|ruang_jenis_ck|c|CHECK (((jenis)::text = ANY ((ARRAY['kelas'::character varying, 'lab'::character varying, 'aula'::character varying, 'lainnya'::character varying])::text[])))
+CONSTRAINT_DETAIL|ruang|ruang_kondisi_ck|c|CHECK (((kondisi)::text = ANY ((ARRAY['baik'::character varying, 'rusak_ringan'::character varying, 'rusak_berat'::character varying])::text[])))
+CONSTRAINT_DETAIL|ruang|ruang_id_ruang_not_null|n|NOT NULL id_ruang
+CONSTRAINT_DETAIL|ruang|ruang_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|ruang|ruang_jenis_not_null|n|NOT NULL jenis
+CONSTRAINT_DETAIL|ruang|ruang_kode_not_null|n|NOT NULL kode
+CONSTRAINT_DETAIL|ruang|ruang_kondisi_not_null|n|NOT NULL kondisi
+CONSTRAINT_DETAIL|ruang|ruang_nama_not_null|n|NOT NULL nama
+CONSTRAINT_DETAIL|ruang|ruang_pkey|p|PRIMARY KEY (id_ruang)
+CONSTRAINT_DETAIL|ruang|ruang_kode_unique|u|UNIQUE (kode)
+CONSTRAINT_DETAIL|rumpun_mapel|rumpun_mapel_id_rumpun_not_null|n|NOT NULL id_rumpun
+CONSTRAINT_DETAIL|rumpun_mapel|rumpun_mapel_nama_not_null|n|NOT NULL nama
+CONSTRAINT_DETAIL|rumpun_mapel|rumpun_mapel_pkey|p|PRIMARY KEY (id_rumpun)
+CONSTRAINT_DETAIL|rumpun_mapel|rumpun_mapel_nama_unique|u|UNIQUE (nama)
+CONSTRAINT_DETAIL|sekolah|sekolah_id_sekolah_not_null|n|NOT NULL id_sekolah
+CONSTRAINT_DETAIL|sekolah|sekolah_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|sekolah|sekolah_nama_sekolah_not_null|n|NOT NULL nama_sekolah
+CONSTRAINT_DETAIL|sekolah|sekolah_pkey|p|PRIMARY KEY (id_sekolah)
+CONSTRAINT_DETAIL|sekolah|uq_sekolah_npsn|u|UNIQUE (npsn)
+CONSTRAINT_DETAIL|semester|semester_check|c|CHECK (((tanggal_selesai IS NULL) OR (tanggal_mulai IS NULL) OR (tanggal_selesai > tanggal_mulai)))
+CONSTRAINT_DETAIL|semester|semester_id_tahun_ajaran_fkey|f|FOREIGN KEY (id_tahun_ajaran) REFERENCES tahun_ajaran(id_tahun_ajaran) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|semester|semester_id_semester_not_null|n|NOT NULL id_semester
+CONSTRAINT_DETAIL|semester|semester_id_tahun_ajaran_not_null|n|NOT NULL id_tahun_ajaran
+CONSTRAINT_DETAIL|semester|semester_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|semester|semester_nama_semester_not_null|n|NOT NULL nama_semester
+CONSTRAINT_DETAIL|semester|semester_pkey|p|PRIMARY KEY (id_semester)
+CONSTRAINT_DETAIL|semester|semester_id_semester_unique|u|UNIQUE (id_semester)
+CONSTRAINT_DETAIL|semester|semester_id_tahun_ajaran_nama_semester_key|u|UNIQUE (id_tahun_ajaran, nama_semester)
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_status_p4_ck|c|CHECK (((status_sesi)::text = ANY ((ARRAY['dibuka'::character varying, 'selesai'::character varying])::text[])))
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_id_guru_pencatat_fkey|f|FOREIGN KEY (id_guru_pencatat) REFERENCES guru(id_guru) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_id_jadwal_fkey|f|FOREIGN KEY (id_jadwal) REFERENCES jadwal_pelajaran(id_jadwal) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_id_kelas_foreign|f|FOREIGN KEY (id_kelas) REFERENCES kelas(id_kelas) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_id_semester_foreign|f|FOREIGN KEY (id_semester) REFERENCES semester(id_semester) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_id_guru_pencatat_not_null|n|NOT NULL id_guru_pencatat
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_id_kelas_not_null|n|NOT NULL id_kelas
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_id_semester_not_null|n|NOT NULL id_semester
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_id_sesi_not_null|n|NOT NULL id_sesi
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_status_sesi_not_null|n|NOT NULL status_sesi
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_tanggal_not_null|n|NOT NULL tanggal
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_pkey|p|PRIMARY KEY (id_sesi)
+CONSTRAINT_DETAIL|sesi_absensi|sesi_absensi_id_jadwal_tanggal_key|u|UNIQUE (id_jadwal, tanggal)
+CONSTRAINT_DETAIL|sessions|sessions_id_not_null|n|NOT NULL id
+CONSTRAINT_DETAIL|sessions|sessions_last_activity_not_null|n|NOT NULL last_activity
+CONSTRAINT_DETAIL|sessions|sessions_payload_not_null|n|NOT NULL payload
+CONSTRAINT_DETAIL|sessions|sessions_pkey|p|PRIMARY KEY (id)
+CONSTRAINT_DETAIL|siswa|siswa_jenis_kelamin_check|c|CHECK ((jenis_kelamin = ANY (ARRAY['L'::bpchar, 'P'::bpchar])))
+CONSTRAINT_DETAIL|siswa|siswa_id_agama_fkey|f|FOREIGN KEY (id_agama) REFERENCES agama(id_agama) ON DELETE SET NULL
+CONSTRAINT_DETAIL|siswa|siswa_id_pengguna_fkey|f|FOREIGN KEY (id_pengguna) REFERENCES pengguna(id_pengguna) ON DELETE SET NULL
+CONSTRAINT_DETAIL|siswa|siswa_id_sekolah_asal_fkey|f|FOREIGN KEY (id_sekolah_asal) REFERENCES sekolah(id_sekolah) ON DELETE SET NULL
+CONSTRAINT_DETAIL|siswa|siswa_id_status_siswa_fkey|f|FOREIGN KEY (id_status_siswa) REFERENCES status_siswa(id_status_siswa) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|siswa|siswa_dibuat_pada_not_null|n|NOT NULL dibuat_pada
+CONSTRAINT_DETAIL|siswa|siswa_diubah_pada_not_null|n|NOT NULL diubah_pada
+CONSTRAINT_DETAIL|siswa|siswa_id_siswa_not_null|n|NOT NULL id_siswa
+CONSTRAINT_DETAIL|siswa|siswa_nama_lengkap_not_null|n|NOT NULL nama_lengkap
+CONSTRAINT_DETAIL|siswa|siswa_pkey|p|PRIMARY KEY (id_siswa)
+CONSTRAINT_DETAIL|siswa|siswa_id_pengguna_key|u|UNIQUE (id_pengguna)
+CONSTRAINT_DETAIL|siswa|siswa_nik_key|u|UNIQUE (nik)
+CONSTRAINT_DETAIL|siswa|siswa_nis_key|u|UNIQUE (nis)
+CONSTRAINT_DETAIL|siswa|siswa_nisn_key|u|UNIQUE (nisn)
+CONSTRAINT_DETAIL|skala_deskripsi_capaian|skala_deskripsi_capaian_deskripsi_check|c|CHECK ((length(btrim(deskripsi)) > 0))
+CONSTRAINT_DETAIL|skala_deskripsi_capaian|skala_deskripsi_capaian_rentang_ck|c|CHECK (((nilai_min >= (0)::numeric) AND (nilai_maks_eksklusif <= 100.01) AND (nilai_min < nilai_maks_eksklusif)))
+CONSTRAINT_DETAIL|skala_deskripsi_capaian|skala_deskripsi_capaian_deskripsi_not_null|n|NOT NULL deskripsi
+CONSTRAINT_DETAIL|skala_deskripsi_capaian|skala_deskripsi_capaian_id_skala_not_null|n|NOT NULL id_skala
+CONSTRAINT_DETAIL|skala_deskripsi_capaian|skala_deskripsi_capaian_nilai_maks_eksklusif_not_null|n|NOT NULL nilai_maks_eksklusif
+CONSTRAINT_DETAIL|skala_deskripsi_capaian|skala_deskripsi_capaian_nilai_min_not_null|n|NOT NULL nilai_min
+CONSTRAINT_DETAIL|skala_deskripsi_capaian|skala_deskripsi_capaian_pkey|p|PRIMARY KEY (id_skala)
+CONSTRAINT_DETAIL|skala_deskripsi_capaian|skala_deskripsi_capaian_min_uq|u|UNIQUE (nilai_min)
+CONSTRAINT_DETAIL|skala_deskripsi_capaian|skala_deskripsi_capaian_tidak_tumpang_tindih|x|EXCLUDE USING gist (numrange(nilai_min, nilai_maks_eksklusif, '[)'::text) WITH &&)
+CONSTRAINT_DETAIL|skala_predikat|skala_predikat_check|c|CHECK ((nilai_min <= nilai_maks))
+CONSTRAINT_DETAIL|skala_predikat|skala_predikat_huruf_not_null|n|NOT NULL huruf
+CONSTRAINT_DETAIL|skala_predikat|skala_predikat_id_predikat_not_null|n|NOT NULL id_predikat
+CONSTRAINT_DETAIL|skala_predikat|skala_predikat_nilai_maks_not_null|n|NOT NULL nilai_maks
+CONSTRAINT_DETAIL|skala_predikat|skala_predikat_nilai_min_not_null|n|NOT NULL nilai_min
+CONSTRAINT_DETAIL|skala_predikat|skala_predikat_pkey|p|PRIMARY KEY (id_predikat)
+CONSTRAINT_DETAIL|skala_predikat|skala_predikat_huruf_key|u|UNIQUE (huruf)
+CONSTRAINT_DETAIL|skala_predikat|ex_skala_predikat_tidak_tumpang_tindih|x|EXCLUDE USING gist (numrange(nilai_min, nilai_maks, '[]'::text) WITH &&)
+CONSTRAINT_DETAIL|slot_waktu|slot_waktu_id_slot_waktu_not_null|n|NOT NULL id_slot_waktu
+CONSTRAINT_DETAIL|slot_waktu|slot_waktu_jam_ke_not_null|n|NOT NULL jam_ke
+CONSTRAINT_DETAIL|slot_waktu|slot_waktu_jenis_not_null|n|NOT NULL jenis
+CONSTRAINT_DETAIL|slot_waktu|slot_waktu_label_not_null|n|NOT NULL label
+CONSTRAINT_DETAIL|slot_waktu|slot_waktu_mulai_not_null|n|NOT NULL mulai
+CONSTRAINT_DETAIL|slot_waktu|slot_waktu_selesai_not_null|n|NOT NULL selesai
+CONSTRAINT_DETAIL|slot_waktu|slot_waktu_urutan_not_null|n|NOT NULL urutan
+CONSTRAINT_DETAIL|slot_waktu|slot_waktu_pkey|p|PRIMARY KEY (id_slot_waktu)
+CONSTRAINT_DETAIL|slot_waktu|slot_waktu_jam_ke_unique|u|UNIQUE (jam_ke)
+CONSTRAINT_DETAIL|slot_waktu|slot_waktu_urutan_unique|u|UNIQUE (urutan)
+CONSTRAINT_DETAIL|staf|staf_id_pengguna_fkey|f|FOREIGN KEY (id_pengguna) REFERENCES pengguna(id_pengguna) ON DELETE SET NULL
+CONSTRAINT_DETAIL|staf|staf_id_staf_not_null|n|NOT NULL id_staf
+CONSTRAINT_DETAIL|staf|staf_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|staf|staf_nama_staf_not_null|n|NOT NULL nama_staf
+CONSTRAINT_DETAIL|staf|staf_pkey|p|PRIMARY KEY (id_staf)
+CONSTRAINT_DETAIL|staf|staf_id_pengguna_key|u|UNIQUE (id_pengguna)
+CONSTRAINT_DETAIL|status_kehadiran|status_kehadiran_dihitung_hadir_ck|c|CHECK ((dihitung_hadir = ((kode)::text = ANY ((ARRAY['H'::character varying, 'T'::character varying])::text[]))))
+CONSTRAINT_DETAIL|status_kehadiran|status_kehadiran_dihitung_hadir_not_null|n|NOT NULL dihitung_hadir
+CONSTRAINT_DETAIL|status_kehadiran|status_kehadiran_id_status_hadir_not_null|n|NOT NULL id_status_hadir
+CONSTRAINT_DETAIL|status_kehadiran|status_kehadiran_kode_not_null|n|NOT NULL kode
+CONSTRAINT_DETAIL|status_kehadiran|status_kehadiran_nama_status_not_null|n|NOT NULL nama_status
+CONSTRAINT_DETAIL|status_kehadiran|status_kehadiran_pkey|p|PRIMARY KEY (id_status_hadir)
+CONSTRAINT_DETAIL|status_kehadiran|status_kehadiran_kode_key|u|UNIQUE (kode)
+CONSTRAINT_DETAIL|status_siswa|status_siswa_boleh_diubah_siswa_not_null|n|NOT NULL boleh_diubah_siswa
+CONSTRAINT_DETAIL|status_siswa|status_siswa_id_status_siswa_not_null|n|NOT NULL id_status_siswa
+CONSTRAINT_DETAIL|status_siswa|status_siswa_kode_status_not_null|n|NOT NULL kode_status
+CONSTRAINT_DETAIL|status_siswa|status_siswa_nama_status_not_null|n|NOT NULL nama_status
+CONSTRAINT_DETAIL|status_siswa|status_siswa_pkey|p|PRIMARY KEY (id_status_siswa)
+CONSTRAINT_DETAIL|status_siswa|status_siswa_kode_status_key|u|UNIQUE (kode_status)
+CONSTRAINT_DETAIL|status_siswa|status_siswa_nama_status_key|u|UNIQUE (nama_status)
+CONSTRAINT_DETAIL|tahun_ajaran|tahun_ajaran_check|c|CHECK ((tanggal_selesai > tanggal_mulai))
+CONSTRAINT_DETAIL|tahun_ajaran|tahun_ajaran_id_tahun_ajaran_not_null|n|NOT NULL id_tahun_ajaran
+CONSTRAINT_DETAIL|tahun_ajaran|tahun_ajaran_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|tahun_ajaran|tahun_ajaran_nama_tahun_ajaran_not_null|n|NOT NULL nama_tahun_ajaran
+CONSTRAINT_DETAIL|tahun_ajaran|tahun_ajaran_tanggal_mulai_not_null|n|NOT NULL tanggal_mulai
+CONSTRAINT_DETAIL|tahun_ajaran|tahun_ajaran_tanggal_selesai_not_null|n|NOT NULL tanggal_selesai
+CONSTRAINT_DETAIL|tahun_ajaran|tahun_ajaran_pkey|p|PRIMARY KEY (id_tahun_ajaran)
+CONSTRAINT_DETAIL|tahun_ajaran|tahun_ajaran_nama_tahun_ajaran_key|u|UNIQUE (nama_tahun_ajaran)
+CONSTRAINT_DETAIL|tahun_ajaran|ex_tahun_ajaran_tidak_tumpang_tindih|x|EXCLUDE USING gist (daterange(tanggal_mulai, tanggal_selesai, '[]'::text) WITH &&)
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_hash_p6_ck|c|CHECK (((hash_dokumen IS NULL) OR (hash_dokumen ~ '^[0-9a-f]{64}$'::text)))
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_jenis_dokumen_check|c|CHECK (((jenis_dokumen)::text = ANY ((ARRAY['rapor'::character varying, 'jadwal'::character varying, 'kartu_pelajar'::character varying])::text[])))
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_pembatalan_p6_ck|c|CHECK (((((status)::text = 'berlaku'::text) AND (dibatalkan_pada IS NULL) AND (dibatalkan_oleh IS NULL)) OR (((status)::text = 'dibatalkan'::text) AND (dibatalkan_pada IS NOT NULL) AND (dibatalkan_oleh IS NOT NULL))))
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_peran_check|c|CHECK (((peran)::text = ANY ((ARRAY['wali_kelas'::character varying, 'kepsek'::character varying])::text[])))
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_status_check|c|CHECK (((status)::text = ANY ((ARRAY['berlaku'::character varying, 'dibatalkan'::character varying])::text[])))
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_dibatalkan_oleh_fkey|f|FOREIGN KEY (dibatalkan_oleh) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_id_pengguna_fkey|f|FOREIGN KEY (id_pengguna) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_ditandatangani_pada_not_null|n|NOT NULL ditandatangani_pada
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_id_dokumen_not_null|n|NOT NULL id_dokumen
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_id_not_null|n|NOT NULL id
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_id_pengguna_not_null|n|NOT NULL id_pengguna
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_jabatan_snapshot_not_null|n|NOT NULL jabatan_snapshot
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_jenis_dokumen_not_null|n|NOT NULL jenis_dokumen
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_nama_snapshot_not_null|n|NOT NULL nama_snapshot
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_path_berkas_salinan_not_null|n|NOT NULL path_berkas_salinan
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_peran_not_null|n|NOT NULL peran
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_status_not_null|n|NOT NULL status
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_pkey|p|PRIMARY KEY (id)
+CONSTRAINT_DETAIL|tanda_tangan_dokumen|tanda_tangan_dokumen_path_berkas_salinan_key|u|UNIQUE (path_berkas_salinan)
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_metode_check|c|CHECK (((metode)::text = ANY ((ARRAY['gambar'::character varying, 'unggah'::character varying])::text[])))
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_mime_check|c|CHECK (((mime)::text = 'image/png'::text))
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_sha256_check|c|CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_ukuran_check|c|CHECK (((ukuran >= 1) AND (ukuran <= 2097152)))
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_id_pengguna_fkey|f|FOREIGN KEY (id_pengguna) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_dibuat_pada_not_null|n|NOT NULL dibuat_pada
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_id_pengguna_not_null|n|NOT NULL id_pengguna
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_id_tanda_tangan_not_null|n|NOT NULL id_tanda_tangan
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_is_aktif_not_null|n|NOT NULL is_aktif
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_metode_not_null|n|NOT NULL metode
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_mime_not_null|n|NOT NULL mime
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_path_berkas_not_null|n|NOT NULL path_berkas
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_sha256_not_null|n|NOT NULL sha256
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_ukuran_not_null|n|NOT NULL ukuran
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_pkey|p|PRIMARY KEY (id_tanda_tangan)
+CONSTRAINT_DETAIL|tanda_tangan_pengguna|tanda_tangan_pengguna_path_berkas_key|u|UNIQUE (path_berkas)
+CONSTRAINT_DETAIL|tingkat|tingkat_urutan_check|c|CHECK ((urutan > 0))
+CONSTRAINT_DETAIL|tingkat|fk_tingkat_jenjang|f|FOREIGN KEY (id_jenjang) REFERENCES jenjang(id_jenjang) ON DELETE SET NULL
+CONSTRAINT_DETAIL|tingkat|tingkat_id_tingkat_not_null|n|NOT NULL id_tingkat
+CONSTRAINT_DETAIL|tingkat|tingkat_nama_tingkat_not_null|n|NOT NULL nama_tingkat
+CONSTRAINT_DETAIL|tingkat|tingkat_urutan_not_null|n|NOT NULL urutan
+CONSTRAINT_DETAIL|tingkat|tingkat_pkey|p|PRIMARY KEY (id_tingkat)
+CONSTRAINT_DETAIL|tingkat|tingkat_nama_tingkat_key|u|UNIQUE (nama_tingkat)
+CONSTRAINT_DETAIL|tingkat|tingkat_urutan_key|u|UNIQUE (urutan)
+CONSTRAINT_DETAIL|urutan_dokumen|urutan_dokumen_jenis_check|c|CHECK (((jenis)::text = ANY ((ARRAY['rapor'::character varying, 'jadwal'::character varying, 'kartu_pelajar'::character varying, 'legger'::character varying])::text[])))
+CONSTRAINT_DETAIL|urutan_dokumen|urutan_dokumen_tahun_check|c|CHECK (((tahun >= 2000) AND (tahun <= 9999)))
+CONSTRAINT_DETAIL|urutan_dokumen|urutan_dokumen_terakhir_check|c|CHECK ((terakhir >= 0))
+CONSTRAINT_DETAIL|urutan_dokumen|urutan_dokumen_jenis_not_null|n|NOT NULL jenis
+CONSTRAINT_DETAIL|urutan_dokumen|urutan_dokumen_tahun_not_null|n|NOT NULL tahun
+CONSTRAINT_DETAIL|urutan_dokumen|urutan_dokumen_terakhir_not_null|n|NOT NULL terakhir
+CONSTRAINT_DETAIL|urutan_dokumen|urutan_dokumen_pkey|p|PRIMARY KEY (jenis, tahun)
+CONSTRAINT_DETAIL|verifikasi_pendaftaran|verifikasi_pendaftaran_id_alasan_fkey|f|FOREIGN KEY (id_alasan) REFERENCES ref_alasan_pengembalian(id_alasan) ON DELETE SET NULL
+CONSTRAINT_DETAIL|verifikasi_pendaftaran|verifikasi_pendaftaran_id_pendaftaran_fkey|f|FOREIGN KEY (id_pendaftaran) REFERENCES pendaftaran_ppdb(id_pendaftaran) ON DELETE CASCADE
+CONSTRAINT_DETAIL|verifikasi_pendaftaran|verifikasi_pendaftaran_id_petugas_fkey|f|FOREIGN KEY (id_petugas) REFERENCES pengguna(id_pengguna) ON DELETE RESTRICT
+CONSTRAINT_DETAIL|verifikasi_pendaftaran|verifikasi_pendaftaran_hasil_not_null|n|NOT NULL hasil
+CONSTRAINT_DETAIL|verifikasi_pendaftaran|verifikasi_pendaftaran_id_pendaftaran_not_null|n|NOT NULL id_pendaftaran
+CONSTRAINT_DETAIL|verifikasi_pendaftaran|verifikasi_pendaftaran_id_petugas_not_null|n|NOT NULL id_petugas
+CONSTRAINT_DETAIL|verifikasi_pendaftaran|verifikasi_pendaftaran_id_verifikasi_not_null|n|NOT NULL id_verifikasi
+CONSTRAINT_DETAIL|verifikasi_pendaftaran|verifikasi_pendaftaran_tgl_verifikasi_not_null|n|NOT NULL tgl_verifikasi
+CONSTRAINT_DETAIL|verifikasi_pendaftaran|verifikasi_pendaftaran_pkey|p|PRIMARY KEY (id_verifikasi)
+(825 rows)
+section|tablename|policyname|permissive|roles|cmd|qual|with_check
+RLS_POLICIES|cetak_dokumen|cetak_dokumen_admin_select_p6|PERMISSIVE|{role_admin}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|cetak_dokumen|cetak_dokumen_siswa_insert_p6|PERMISSIVE|{role_siswa}|INSERT||((id_pencetak = app_user_id()) AND ((role_saat_cetak)::text = 'siswa'::text) AND (app_role_aktif() = 'siswa'::text) AND ((jenis_dokumen)::text = 'rapor'::text) AND (EXISTS ( SELECT 1
+   FROM (rapor r
+     JOIN keanggotaan_kelas kk ON ((kk.id_keanggotaan = r.id_keanggotaan)))
+  WHERE ((r.id_rapor = cetak_dokumen.id_dokumen) AND ((r.status)::text = 'dirilis'::text) AND (kk.id_siswa = fn_id_siswa_pengguna(app_user_id()))))))
+RLS_POLICIES|cetak_dokumen|cetak_dokumen_staff_insert_p7|PERMISSIVE|{role_kepsek,role_pks_kurikulum,role_wali_kelas}|INSERT||((id_pencetak = app_user_id()) AND ((role_saat_cetak)::text = app_role_aktif()) AND ((jenis_dokumen)::text = 'legger'::text))
+RLS_POLICIES|cetak_dokumen|cetak_dokumen_tu_insert_p6|PERMISSIVE|{role_tu}|INSERT||((id_pencetak = app_user_id()) AND ((role_saat_cetak)::text = 'tu'::text) AND (app_role_aktif() = 'tu'::text))
+RLS_POLICIES|detail_absensi|detail_absensi_guru_mapel_all|PERMISSIVE|{role_guru_mapel}|ALL|((app_user_id() IS NOT NULL) AND fn_guru_memiliki_sesi(id_sesi, app_user_id()))|((app_user_id() IS NOT NULL) AND fn_guru_memiliki_sesi(id_sesi, app_user_id()))
+RLS_POLICIES|detail_absensi|detail_absensi_pks_ks_select|PERMISSIVE|{role_kepsek,role_pks_kesiswaan,role_pks_kurikulum}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|detail_absensi|detail_absensi_siswa_select|PERMISSIVE|{role_siswa}|SELECT|((app_user_id() IS NOT NULL) AND (id_siswa = fn_id_siswa_pengguna(app_user_id())))|
+RLS_POLICIES|detail_absensi|detail_absensi_wali_select|PERMISSIVE|{role_wali_kelas}|SELECT|((app_user_id() IS NOT NULL) AND fn_wali_memiliki_sesi(id_sesi, app_user_id()))|
+RLS_POLICIES|detail_absensi|detail_absensi_wali_update|PERMISSIVE|{role_wali_kelas}|UPDATE|((app_user_id() IS NOT NULL) AND fn_wali_memiliki_sesi(id_sesi, app_user_id()))|((app_user_id() IS NOT NULL) AND fn_wali_memiliki_sesi(id_sesi, app_user_id()))
+RLS_POLICIES|detail_rapor|detail_rapor_kepsek_select|PERMISSIVE|{role_kepsek}|SELECT|((app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM rapor r
+  WHERE ((r.id_rapor = detail_rapor.id_rapor) AND ((r.status_rapor)::text = ANY ((ARRAY['diajukan'::character varying, 'disahkan'::character varying, 'dirilis'::character varying])::text[]))))))|
+RLS_POLICIES|detail_rapor|detail_rapor_pks_kurikulum_select|PERMISSIVE|{role_pks_kurikulum}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|detail_rapor|detail_rapor_siswa_select|PERMISSIVE|{role_siswa}|SELECT|((app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM rapor r
+  WHERE ((r.id_rapor = detail_rapor.id_rapor) AND ((r.status_rapor)::text = 'dirilis'::text) AND fn_siswa_memiliki_rapor(r.id_anggota, app_user_id())))))|
+RLS_POLICIES|detail_rapor|detail_rapor_tu_select|PERMISSIVE|{role_tu}|SELECT|((app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM rapor r
+  WHERE ((r.id_rapor = detail_rapor.id_rapor) AND ((r.status_rapor)::text = ANY ((ARRAY['final'::character varying, 'diajukan'::character varying, 'disahkan'::character varying, 'dirilis'::character varying])::text[]))))))|
+RLS_POLICIES|detail_rapor|detail_rapor_wali_select|PERMISSIVE|{role_wali_kelas}|SELECT|((app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM rapor r
+  WHERE ((r.id_rapor = detail_rapor.id_rapor) AND fn_wali_memiliki_rapor(r.id_anggota, r.id_semester, app_user_id())))))|
+RLS_POLICIES|ekstrakurikuler|ekskul_pks_all|PERMISSIVE|{role_pks_kesiswaan}|ALL|(app_user_id() IS NOT NULL)|(app_user_id() IS NOT NULL)
+RLS_POLICIES|ekstrakurikuler|ekskul_read|PERMISSIVE|{role_kepsek,role_pks_kurikulum,role_wali_kelas}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|impor_baris|impor_baris_batch_owner_all|PERMISSIVE|{role_admin,role_guru_mapel,role_pks_kesiswaan,role_wali_kelas}|ALL|((app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM impor_batch b
+  WHERE ((b.id_impor_batch = impor_baris.id_impor_batch) AND (b.id_pengunggah = app_user_id())))))|((app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM impor_batch b
+  WHERE ((b.id_impor_batch = impor_baris.id_impor_batch) AND (b.id_pengunggah = app_user_id())))))
+RLS_POLICIES|impor_batch|impor_batch_owner_all|PERMISSIVE|{role_admin,role_guru_mapel,role_pks_kesiswaan,role_wali_kelas}|ALL|((app_user_id() IS NOT NULL) AND (id_pengunggah = app_user_id()))|((app_user_id() IS NOT NULL) AND (id_pengunggah = app_user_id()))
+RLS_POLICIES|impor_batch|impor_batch_pks_select|PERMISSIVE|{role_pks_kurikulum}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|izin_hari_penuh|izin_hari_penuh_guru_select|PERMISSIVE|{role_guru_mapel}|SELECT|((app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM ((keanggotaan_kelas kk
+     JOIN jadwal_pelajaran j ON (((j.id_kelas = kk.id_kelas) AND (j.id_semester = kk.id_semester) AND (j.id_guru = fn_id_guru_pengguna(app_user_id())) AND (j.hari = (EXTRACT(isodow FROM izin_hari_penuh.tanggal))::integer))))
+     JOIN mata_pelajaran m ON (((m.id_mata_pelajaran = j.id_mata_pelajaran) AND ((m.jenis)::text = 'akademik'::text))))
+  WHERE ((kk.id_siswa = izin_hari_penuh.id_siswa) AND ((kk.status)::text = 'aktif'::text) AND ((kk.tanggal_mulai IS NULL) OR (kk.tanggal_mulai <= izin_hari_penuh.tanggal)) AND ((kk.tanggal_selesai IS NULL) OR (kk.tanggal_selesai >= izin_hari_penuh.tanggal))))))|
+RLS_POLICIES|izin_hari_penuh|izin_hari_penuh_pks_select|PERMISSIVE|{role_pks_kesiswaan}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|izin_hari_penuh|izin_hari_penuh_siswa_select|PERMISSIVE|{role_siswa}|SELECT|((app_user_id() IS NOT NULL) AND (id_siswa = fn_id_siswa_pengguna(app_user_id())))|
+RLS_POLICIES|izin_hari_penuh|izin_hari_penuh_wali_all|PERMISSIVE|{role_wali_kelas}|ALL|((app_user_id() IS NOT NULL) AND fn_wali_memiliki_izin(id_siswa, app_user_id(), tanggal))|((app_user_id() IS NOT NULL) AND (id_pencatat = fn_id_guru_pengguna(app_user_id())) AND fn_wali_memiliki_izin(id_siswa, app_user_id(), tanggal))
+RLS_POLICIES|kartu_cetak_ulang|kartu_cetak_ulang_pks_select_p7|PERMISSIVE|{role_pks_kesiswaan}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|kartu_cetak_ulang|kartu_cetak_ulang_pks_update_p7|PERMISSIVE|{role_pks_kesiswaan}|UPDATE|(app_user_id() IS NOT NULL)|(id_penyetuju = app_user_id())
+RLS_POLICIES|kartu_cetak_ulang|kartu_cetak_ulang_tu_insert_p7|PERMISSIVE|{role_tu}|INSERT||(id_pengaju = app_user_id())
+RLS_POLICIES|kartu_cetak_ulang|kartu_cetak_ulang_tu_select_p7|PERMISSIVE|{role_tu}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|kartu_pelajar|kartu_pelajar_pks_select_p7|PERMISSIVE|{role_pks_kesiswaan}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|kartu_pelajar|kartu_pelajar_pks_update_p7|PERMISSIVE|{role_pks_kesiswaan}|UPDATE|(app_user_id() IS NOT NULL)|(app_user_id() IS NOT NULL)
+RLS_POLICIES|kartu_pelajar|kartu_pelajar_siswa_select_p7|PERMISSIVE|{role_siswa}|SELECT|(id_siswa = fn_id_siswa_pengguna(app_user_id()))|
+RLS_POLICIES|kartu_pelajar|kartu_pelajar_tu_select_p7|PERMISSIVE|{role_tu}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|kartu_pelajar|kartu_pelajar_tu_update_p7|PERMISSIVE|{role_tu}|UPDATE|(app_user_id() IS NOT NULL)|(app_user_id() IS NOT NULL)
+RLS_POLICIES|koreksi_nilai|koreksi_guru_insert|PERMISSIVE|{role_guru_mapel}|INSERT||((app_user_id() IS NOT NULL) AND (id_pengaju = app_user_id()))
+RLS_POLICIES|koreksi_nilai|koreksi_guru_select|PERMISSIVE|{role_guru_mapel}|SELECT|((app_user_id() IS NOT NULL) AND (id_pengaju = app_user_id()))|
+RLS_POLICIES|koreksi_nilai|koreksi_pks_select|PERMISSIVE|{role_pks_kurikulum}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|koreksi_nilai|koreksi_pks_update|PERMISSIVE|{role_pks_kurikulum}|UPDATE|(app_user_id() IS NOT NULL)|((app_user_id() IS NOT NULL) AND (id_pemutus = app_user_id()))
+RLS_POLICIES|nilai_ekskul|nilai_ekskul_pks_all|PERMISSIVE|{role_pks_kesiswaan}|ALL|(app_user_id() IS NOT NULL)|((app_user_id() IS NOT NULL) AND (id_penginput = app_user_id()))
+RLS_POLICIES|nilai_ekskul|nilai_ekskul_read|PERMISSIVE|{role_kepsek,role_pks_kurikulum}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|nilai_ekskul|nilai_ekskul_wali_all|PERMISSIVE|{role_wali_kelas}|ALL|((app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM ((guru g
+     JOIN penugasan_wali_kelas pw ON ((pw.id_guru = g.id_guru)))
+     JOIN keanggotaan_kelas kk ON (((kk.id_kelas = pw.id_kelas) AND (kk.id_semester = pw.id_semester) AND (kk.id_siswa = nilai_ekskul.id_siswa) AND (kk.id_semester = nilai_ekskul.id_semester) AND ((kk.status)::text = 'aktif'::text))))
+  WHERE ((g.id_pengguna = app_user_id()) AND g.is_aktif))))|((app_user_id() IS NOT NULL) AND (id_penginput = app_user_id()) AND (EXISTS ( SELECT 1
+   FROM ((guru g
+     JOIN penugasan_wali_kelas pw ON ((pw.id_guru = g.id_guru)))
+     JOIN keanggotaan_kelas kk ON (((kk.id_kelas = pw.id_kelas) AND (kk.id_semester = pw.id_semester) AND (kk.id_siswa = nilai_ekskul.id_siswa) AND (kk.id_semester = nilai_ekskul.id_semester) AND ((kk.status)::text = 'aktif'::text))))
+  WHERE ((g.id_pengguna = app_user_id()) AND g.is_aktif))))
+RLS_POLICIES|pengumuman|pengumuman_manage_p7|PERMISSIVE|{role_kepsek,role_pks_sarpras}|ALL|(app_user_id() IS NOT NULL)|(app_user_id() IS NOT NULL)
+RLS_POLICIES|pengumuman|pengumuman_visible_p7|PERMISSIVE|{role_admin,role_guru_mapel,role_kepsek,role_pks_kesiswaan,role_pks_kurikulum,role_pks_sarpras,role_siswa,role_tu,role_wali_kelas}|SELECT|fn_pengumuman_terlihat(id_pengumuman)|
+RLS_POLICIES|pengumuman_sasaran_kelas|pengumuman_sasaran_kelas_manage_p7|PERMISSIVE|{role_kepsek,role_pks_sarpras}|ALL|(app_user_id() IS NOT NULL)|(app_user_id() IS NOT NULL)
+RLS_POLICIES|pengumuman_sasaran_kelas|pengumuman_sasaran_kelas_visible_p7|PERMISSIVE|{role_admin,role_guru_mapel,role_kepsek,role_pks_kesiswaan,role_pks_kurikulum,role_pks_sarpras,role_siswa,role_tu,role_wali_kelas}|SELECT|fn_pengumuman_terlihat(id_pengumuman)|
+RLS_POLICIES|pengumuman_sasaran_role|pengumuman_sasaran_role_manage_p7|PERMISSIVE|{role_kepsek,role_pks_sarpras}|ALL|(app_user_id() IS NOT NULL)|(app_user_id() IS NOT NULL)
+RLS_POLICIES|pengumuman_sasaran_role|pengumuman_sasaran_role_visible_p7|PERMISSIVE|{role_admin,role_guru_mapel,role_kepsek,role_pks_kesiswaan,role_pks_kurikulum,role_pks_sarpras,role_siswa,role_tu,role_wali_kelas}|SELECT|fn_pengumuman_terlihat(id_pengumuman)|
+RLS_POLICIES|penilaian_kepribadian|kepribadian_management_select|PERMISSIVE|{role_kepsek,role_pks_kurikulum}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|penilaian_kepribadian|kepribadian_wali_all|PERMISSIVE|{role_wali_kelas}|ALL|((app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM (keanggotaan_kelas kk
+     JOIN penugasan_wali_kelas pw ON (((pw.id_kelas = kk.id_kelas) AND (pw.id_semester = kk.id_semester))))
+  WHERE ((kk.id_keanggotaan = penilaian_kepribadian.id_keanggotaan) AND ((kk.status)::text = 'aktif'::text) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id()))))))|((app_user_id() IS NOT NULL) AND (id_penginput = app_user_id()) AND (EXISTS ( SELECT 1
+   FROM (keanggotaan_kelas kk
+     JOIN penugasan_wali_kelas pw ON (((pw.id_kelas = kk.id_kelas) AND (pw.id_semester = kk.id_semester))))
+  WHERE ((kk.id_keanggotaan = penilaian_kepribadian.id_keanggotaan) AND ((kk.status)::text = 'aktif'::text) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id()))))))
+RLS_POLICIES|penilaian_mapel|penilaian_guru_all|PERMISSIVE|{role_guru_mapel}|ALL|((app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM penugasan_mengajar pm
+  WHERE ((pm.id_penugasan_mengajar = penilaian_mapel.id_penugasan_mengajar) AND (pm.id_guru = fn_id_guru_pengguna(app_user_id()))))))|((app_user_id() IS NOT NULL) AND (id_penginput = app_user_id()) AND (EXISTS ( SELECT 1
+   FROM penugasan_mengajar pm
+  WHERE ((pm.id_penugasan_mengajar = penilaian_mapel.id_penugasan_mengajar) AND (pm.id_guru = fn_id_guru_pengguna(app_user_id()))))))
+RLS_POLICIES|penilaian_mapel|penilaian_management_select|PERMISSIVE|{role_kepsek,role_pks_kurikulum}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|penilaian_mapel|penilaian_wali_select|PERMISSIVE|{role_wali_kelas}|SELECT|((app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM (keanggotaan_kelas kk
+     JOIN penugasan_wali_kelas pw ON (((pw.id_kelas = kk.id_kelas) AND (pw.id_semester = kk.id_semester))))
+  WHERE ((kk.id_keanggotaan = penilaian_mapel.id_keanggotaan) AND ((kk.status)::text = 'aktif'::text) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id()))))))|
+RLS_POLICIES|periode_penilaian|periode_pks_all|PERMISSIVE|{role_pks_kurikulum}|ALL|(app_user_id() IS NOT NULL)|(app_user_id() IS NOT NULL)
+RLS_POLICIES|periode_penilaian|periode_read|PERMISSIVE|{role_guru_mapel,role_kepsek,role_pks_kesiswaan,role_siswa,role_tu,role_wali_kelas}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|prestasi_siswa|prestasi_pks_all|PERMISSIVE|{role_pks_kesiswaan}|ALL|(app_user_id() IS NOT NULL)|((app_user_id() IS NOT NULL) AND (id_pencatat = app_user_id()))
+RLS_POLICIES|prestasi_siswa|prestasi_read|PERMISSIVE|{role_kepsek,role_pks_kurikulum}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|prestasi_siswa|prestasi_wali_select|PERMISSIVE|{role_wali_kelas}|SELECT|((app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM (keanggotaan_kelas kk
+     JOIN penugasan_wali_kelas pw ON (((pw.id_kelas = kk.id_kelas) AND (pw.id_semester = kk.id_semester))))
+  WHERE ((kk.id_siswa = prestasi_siswa.id_siswa) AND (kk.id_semester = prestasi_siswa.id_semester) AND ((kk.status)::text = 'aktif'::text) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id()))))))|
+RLS_POLICIES|rapor|rapor_kepsek_select|PERMISSIVE|{role_kepsek}|SELECT|((app_user_id() IS NOT NULL) AND ((status_rapor)::text = ANY ((ARRAY['diajukan'::character varying, 'disahkan'::character varying, 'dirilis'::character varying])::text[])))|
+RLS_POLICIES|rapor|rapor_pks_kurikulum_select|PERMISSIVE|{role_pks_kurikulum}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|rapor|rapor_siswa_select|PERMISSIVE|{role_siswa}|SELECT|((app_user_id() IS NOT NULL) AND ((status_rapor)::text = 'dirilis'::text) AND fn_siswa_memiliki_rapor(id_anggota, app_user_id()))|
+RLS_POLICIES|rapor|rapor_tu_select|PERMISSIVE|{role_tu}|SELECT|((app_user_id() IS NOT NULL) AND ((status_rapor)::text = ANY ((ARRAY['final'::character varying, 'diajukan'::character varying, 'disahkan'::character varying, 'dirilis'::character varying])::text[])))|
+RLS_POLICIES|rapor|rapor_wali_select|PERMISSIVE|{role_wali_kelas}|SELECT|((app_user_id() IS NOT NULL) AND fn_wali_memiliki_rapor(id_anggota, id_semester, app_user_id()))|
+RLS_POLICIES|sesi_absensi|sesi_absensi_guru_mapel_all|PERMISSIVE|{role_guru_mapel}|ALL|((app_user_id() IS NOT NULL) AND (fn_guru_memiliki_sesi(id_sesi, app_user_id()) OR fn_guru_memiliki_jadwal(id_jadwal, app_user_id())))|((app_user_id() IS NOT NULL) AND (id_guru_pencatat = fn_id_guru_pengguna(app_user_id())) AND fn_guru_memiliki_jadwal(id_jadwal, app_user_id()))
+RLS_POLICIES|sesi_absensi|sesi_absensi_pks_ks_select|PERMISSIVE|{role_kepsek,role_pks_kesiswaan,role_pks_kurikulum}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|sesi_absensi|sesi_absensi_siswa_select|PERMISSIVE|{role_siswa}|SELECT|((app_user_id() IS NOT NULL) AND fn_siswa_memiliki_sesi(id_sesi, app_user_id()))|
+RLS_POLICIES|sesi_absensi|sesi_absensi_wali_select|PERMISSIVE|{role_wali_kelas}|SELECT|((app_user_id() IS NOT NULL) AND fn_wali_memiliki_sesi(id_sesi, app_user_id()))|
+RLS_POLICIES|sesi_absensi|sesi_absensi_wali_update|PERMISSIVE|{role_wali_kelas}|UPDATE|((app_user_id() IS NOT NULL) AND fn_wali_memiliki_sesi(id_sesi, app_user_id()))|((app_user_id() IS NOT NULL) AND fn_wali_memiliki_sesi(id_sesi, app_user_id()))
+RLS_POLICIES|skala_deskripsi_capaian|skala_deskripsi_pks_all|PERMISSIVE|{role_pks_kurikulum}|ALL|(app_user_id() IS NOT NULL)|(app_user_id() IS NOT NULL)
+RLS_POLICIES|skala_deskripsi_capaian|skala_deskripsi_read|PERMISSIVE|{role_guru_mapel,role_kepsek,role_wali_kelas}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|tanda_tangan_dokumen|tanda_tangan_dokumen_kepsek_insert_p6|PERMISSIVE|{role_kepsek}|INSERT||(((peran)::text = 'kepsek'::text) AND (id_pengguna = app_user_id()) AND ((jenis_dokumen)::text = 'rapor'::text))
+RLS_POLICIES|tanda_tangan_dokumen|tanda_tangan_dokumen_kepsek_p6|PERMISSIVE|{role_kepsek}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|tanda_tangan_dokumen|tanda_tangan_dokumen_siswa_select_p6|PERMISSIVE|{role_siswa}|SELECT|(((jenis_dokumen)::text = 'rapor'::text) AND (EXISTS ( SELECT 1
+   FROM (rapor r
+     JOIN keanggotaan_kelas kk ON ((kk.id_keanggotaan = r.id_keanggotaan)))
+  WHERE ((r.id_rapor = tanda_tangan_dokumen.id_dokumen) AND ((r.status)::text = 'dirilis'::text) AND (kk.id_siswa = fn_id_siswa_pengguna(app_user_id()))))))|
+RLS_POLICIES|tanda_tangan_dokumen|tanda_tangan_dokumen_tu_select_p6|PERMISSIVE|{role_tu}|SELECT|(app_user_id() IS NOT NULL)|
+RLS_POLICIES|tanda_tangan_dokumen|tanda_tangan_dokumen_wali_insert_p6|PERMISSIVE|{role_wali_kelas}|INSERT||(((peran)::text = 'wali_kelas'::text) AND (id_pengguna = app_user_id()) AND ((jenis_dokumen)::text = 'rapor'::text) AND (EXISTS ( SELECT 1
+   FROM rapor r
+  WHERE ((r.id_rapor = tanda_tangan_dokumen.id_dokumen) AND fn_wali_memiliki_rapor(r.id_anggota, r.id_semester, app_user_id())))))
+RLS_POLICIES|tanda_tangan_dokumen|tanda_tangan_dokumen_wali_p6|PERMISSIVE|{role_wali_kelas}|SELECT|(((peran)::text = 'wali_kelas'::text) AND (app_user_id() IS NOT NULL) AND (EXISTS ( SELECT 1
+   FROM rapor r
+  WHERE ((r.id_rapor = tanda_tangan_dokumen.id_dokumen) AND ((tanda_tangan_dokumen.jenis_dokumen)::text = 'rapor'::text) AND fn_wali_memiliki_rapor(r.id_anggota, r.id_semester, app_user_id())))))|
+RLS_POLICIES|tanda_tangan_pengguna|tanda_tangan_pengguna_self_insert_p6|PERMISSIVE|{role_kepsek,role_wali_kelas}|INSERT||((id_pengguna = app_user_id()) AND (app_role_aktif() = ANY (ARRAY['wali_kelas'::text, 'kepsek'::text])))
+RLS_POLICIES|tanda_tangan_pengguna|tanda_tangan_pengguna_self_select_p6|PERMISSIVE|{role_kepsek,role_wali_kelas}|SELECT|(id_pengguna = app_user_id())|
+RLS_POLICIES|tanda_tangan_pengguna|tanda_tangan_pengguna_self_update_p6|PERMISSIVE|{role_kepsek,role_wali_kelas}|UPDATE|(id_pengguna = app_user_id())|((id_pengguna = app_user_id()) AND (app_role_aktif() = ANY (ARRAY['wali_kelas'::text, 'kepsek'::text])))
+(76 rows)
+section|rolname|rolsuper|rolinherit|rolcreaterole|rolcreatedb|rolcanlogin|rolreplication|rolbypassrls
+ROLE_ATTRS|app_login|f|f|f|f|t|f|f
+ROLE_ATTRS|app_owner|f|t|f|f|t|f|f
+ROLE_ATTRS|role_admin|f|f|f|f|f|f|f
+ROLE_ATTRS|role_guru_mapel|f|f|f|f|f|f|f
+ROLE_ATTRS|role_kepsek|f|f|f|f|t|f|f
+ROLE_ATTRS|role_pks_kesiswaan|f|f|f|f|f|f|f
+ROLE_ATTRS|role_pks_kurikulum|f|f|f|f|f|f|f
+ROLE_ATTRS|role_pks_sarpras|f|f|f|f|f|f|f
+ROLE_ATTRS|role_siswa|f|f|f|f|t|f|f
+ROLE_ATTRS|role_tu|f|f|f|f|t|f|f
+ROLE_ATTRS|role_wali_kelas|f|f|f|f|t|f|f
+(11 rows)
+section|rolname|rolname
+ROLE_MEMBERS|mahasiswa|raden
+ROLE_MEMBERS|pg_read_all_settings|pg_monitor
+ROLE_MEMBERS|pg_read_all_stats|pg_monitor
+ROLE_MEMBERS|pg_stat_scan_tables|pg_monitor
+ROLE_MEMBERS|role_admin|app_login
+ROLE_MEMBERS|role_guru_mapel|app_login
+ROLE_MEMBERS|role_kepsek|app_login
+ROLE_MEMBERS|role_pks_kesiswaan|app_login
+ROLE_MEMBERS|role_pks_kurikulum|app_login
+ROLE_MEMBERS|role_pks_sarpras|app_login
+ROLE_MEMBERS|role_siswa|app_login
+ROLE_MEMBERS|role_tu|app_login
+ROLE_MEMBERS|role_wali_kelas|app_login
+(13 rows)
+section|grantee|privilege_type|count
+TABLE_GRANTS|app_login|DELETE|10
+TABLE_GRANTS|app_login|INSERT|15
+TABLE_GRANTS|app_login|SELECT|29
+TABLE_GRANTS|app_login|UPDATE|12
+TABLE_GRANTS|app_owner|DELETE|20
+TABLE_GRANTS|app_owner|INSERT|38
+TABLE_GRANTS|app_owner|REFERENCES|14
+TABLE_GRANTS|app_owner|SELECT|62
+TABLE_GRANTS|app_owner|TRIGGER|9
+TABLE_GRANTS|app_owner|UPDATE|40
+TABLE_GRANTS|role_admin|DELETE|4
+TABLE_GRANTS|role_admin|INSERT|6
+TABLE_GRANTS|role_admin|SELECT|18
+TABLE_GRANTS|role_admin|UPDATE|6
+TABLE_GRANTS|role_guru_mapel|DELETE|2
+TABLE_GRANTS|role_guru_mapel|INSERT|3
+TABLE_GRANTS|role_guru_mapel|SELECT|29
+TABLE_GRANTS|role_guru_mapel|UPDATE|3
+TABLE_GRANTS|role_kepsek|DELETE|2
+TABLE_GRANTS|role_kepsek|INSERT|6
+TABLE_GRANTS|role_kepsek|SELECT|35
+TABLE_GRANTS|role_kepsek|UPDATE|2
+TABLE_GRANTS|role_pks_kesiswaan|DELETE|3
+TABLE_GRANTS|role_pks_kesiswaan|INSERT|5
+TABLE_GRANTS|role_pks_kesiswaan|SELECT|31
+TABLE_GRANTS|role_pks_kesiswaan|UPDATE|7
+TABLE_GRANTS|role_pks_kurikulum|DELETE|12
+TABLE_GRANTS|role_pks_kurikulum|INSERT|12
+TABLE_GRANTS|role_pks_kurikulum|SELECT|41
+TABLE_GRANTS|role_pks_kurikulum|UPDATE|12
+TABLE_GRANTS|role_pks_sarpras|DELETE|3
+TABLE_GRANTS|role_pks_sarpras|INSERT|4
+TABLE_GRANTS|role_pks_sarpras|SELECT|13
+TABLE_GRANTS|role_pks_sarpras|UPDATE|2
+TABLE_GRANTS|role_siswa|INSERT|3
+TABLE_GRANTS|role_siswa|SELECT|34
+TABLE_GRANTS|role_siswa|UPDATE|2
+TABLE_GRANTS|role_tu|DELETE|12
+TABLE_GRANTS|role_tu|INSERT|7
+TABLE_GRANTS|role_tu|SELECT|47
+TABLE_GRANTS|role_tu|UPDATE|6
+TABLE_GRANTS|role_wali_kelas|DELETE|4
+TABLE_GRANTS|role_wali_kelas|INSERT|11
+TABLE_GRANTS|role_wali_kelas|SELECT|41
+TABLE_GRANTS|role_wali_kelas|UPDATE|12
+(45 rows)
+section|grantee|privilege_type|count
+COLUMN_GRANTS|app_login|INSERT|155
+COLUMN_GRANTS|app_login|SELECT|230
+COLUMN_GRANTS|app_login|UPDATE|128
+COLUMN_GRANTS|app_owner|INSERT|342
+COLUMN_GRANTS|app_owner|REFERENCES|101
+COLUMN_GRANTS|app_owner|SELECT|510
+COLUMN_GRANTS|app_owner|UPDATE|397
+COLUMN_GRANTS|role_admin|INSERT|53
+COLUMN_GRANTS|role_admin|SELECT|128
+COLUMN_GRANTS|role_admin|UPDATE|52
+COLUMN_GRANTS|role_guru_mapel|INSERT|41
+COLUMN_GRANTS|role_guru_mapel|SELECT|250
+COLUMN_GRANTS|role_guru_mapel|UPDATE|35
+COLUMN_GRANTS|role_kepsek|INSERT|73
+COLUMN_GRANTS|role_kepsek|SELECT|378
+COLUMN_GRANTS|role_kepsek|UPDATE|32
+COLUMN_GRANTS|role_pks_kesiswaan|INSERT|42
+COLUMN_GRANTS|role_pks_kesiswaan|SELECT|278
+COLUMN_GRANTS|role_pks_kesiswaan|UPDATE|67
+COLUMN_GRANTS|role_pks_kurikulum|INSERT|77
+COLUMN_GRANTS|role_pks_kurikulum|SELECT|336
+COLUMN_GRANTS|role_pks_kurikulum|UPDATE|83
+COLUMN_GRANTS|role_pks_sarpras|INSERT|23
+COLUMN_GRANTS|role_pks_sarpras|SELECT|80
+COLUMN_GRANTS|role_pks_sarpras|UPDATE|18
+COLUMN_GRANTS|role_siswa|INSERT|21
+COLUMN_GRANTS|role_siswa|SELECT|410
+COLUMN_GRANTS|role_siswa|UPDATE|19
+COLUMN_GRANTS|role_tu|INSERT|167
+COLUMN_GRANTS|role_tu|SELECT|447
+COLUMN_GRANTS|role_tu|UPDATE|91
+COLUMN_GRANTS|role_wali_kelas|INSERT|150
+COLUMN_GRANTS|role_wali_kelas|SELECT|403
+COLUMN_GRANTS|role_wali_kelas|UPDATE|146
+(34 rows)
+section|table_name|column_name|udt_name
+SPECIAL_TYPES|detail_pengajuan|nilai_lama|jsonb
+SPECIAL_TYPES|detail_pengajuan|nilai_baru|jsonb
+SPECIAL_TYPES|impor_baris|data|jsonb
+SPECIAL_TYPES|impor_batch|konteks|jsonb
+SPECIAL_TYPES|koreksi_nilai|nilai_lama|jsonb
+SPECIAL_TYPES|koreksi_nilai|nilai_baru|jsonb
+SPECIAL_TYPES|log_audit|nilai_lama|jsonb
+SPECIAL_TYPES|log_audit|nilai_baru|jsonb
+SPECIAL_TYPES|rapor|ekstrakurikuler_snapshot|jsonb
+SPECIAL_TYPES|rapor|prestasi_snapshot|jsonb
+(10 rows)
+section|oid|prokind|lanname|prosecdef|provolatile|proisstrict|pronargdefaults|pg_get_function_arguments|proretset|prorettype
+ROUTINES|app_role_aktif()|f|sql|f|s|f|0||f|text
+ROUTINES|app_user_id()|f|sql|f|s|f|0||f|bigint
+ROUTINES|fn_absensi_validasi_detail()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|fn_absensi_validasi_izin()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|fn_absensi_validasi_sesi()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|fn_audit_absensi_trail()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|fn_audit_trail()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|fn_blokir_ubah_log()|f|plpgsql|f|v|f|0||f|trigger
+ROUTINES|fn_buat_konfirmasi_data()|f|plpgsql|f|v|f|0||f|trigger
+ROUTINES|fn_cek_kelengkapan_rapor(bigint,bigint)|f|sql|t|s|f|0|p_id_kelas bigint, p_id_periode bigint|t|record
+ROUTINES|fn_cek_penginput_wali_kelas()|f|plpgsql|f|v|f|0||f|trigger
+ROUTINES|fn_dashboard_progres_guru(bigint)|f|sql|t|s|f|0|p_id_pengguna bigint|t|vw_progres_nilai
+ROUTINES|fn_dashboard_progres_wali(bigint)|f|sql|t|s|f|0|p_id_pengguna bigint|t|vw_progres_nilai
+ROUTINES|fn_deskripsi_capaian(numeric,numeric)|f|sql|t|s|f|0|p_nilai_pengetahuan numeric, p_nilai_tugas numeric|f|text
+ROUTINES|fn_guru_memiliki_jadwal(bigint,bigint)|f|sql|t|s|f|0|p_id_jadwal bigint, p_id_pengguna bigint|f|boolean
+ROUTINES|fn_guru_memiliki_sesi(bigint,bigint)|f|sql|t|s|f|0|p_id_sesi bigint, p_id_pengguna bigint|f|boolean
+ROUTINES|fn_hari_efektif(date)|f|sql|f|s|f|0|p_tanggal date|f|boolean
+ROUTINES|fn_id_guru_pengguna(bigint)|f|sql|t|s|f|0|p_id_pengguna bigint|f|bigint
+ROUTINES|fn_id_siswa_pengguna(bigint)|f|sql|t|s|f|0|p_id_pengguna bigint|f|bigint
+ROUTINES|fn_jumlah_siswa_kelas(bigint)|f|sql|f|s|f|0|p_id_kelas bigint|f|bigint
+ROUTINES|fn_kelas_perwalian_pengguna(bigint)|f|sql|t|s|f|0|p_id_pengguna bigint|t|bigint
+ROUTINES|fn_kepribadian_validasi()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|fn_kode_verifikasi()|f|sql|f|v|f|0||f|character varying
+ROUTINES|fn_konfirmasi_terbuka()|f|plpgsql|f|v|f|0||f|trigger
+ROUTINES|fn_konten_kanonik_rapor(bigint)|f|sql|t|s|f|0|p_id_rapor bigint|f|jsonb
+ROUTINES|fn_koreksi_nilai_validasi()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|fn_kunci_nilai_rapor()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|fn_kunci_rapor_final()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|fn_kunci_sumber_rapor()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|fn_legger_data(bigint,bigint)|f|plpgsql|t|s|f|0|p_id_kelas bigint, p_id_periode bigint|t|record
+ROUTINES|fn_nilai_ekskul_validasi()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|fn_nomor_dokumen(character varying,integer)|f|plpgsql|t|v|f|0|p_jenis character varying, p_tahun integer|f|character varying
+ROUTINES|fn_path_dokumen(character varying)|f|sql|t|s|f|0|p_kunci character varying|f|text
+ROUTINES|fn_pengumuman_terlihat(bigint)|f|sql|t|s|f|0|p_id_pengumuman bigint|f|boolean
+ROUTINES|fn_penilaian_validasi()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|fn_persen_kehadiran(bigint)|f|sql|f|s|f|0|p_id_siswa bigint|f|numeric
+ROUTINES|fn_persen_konfirmasi_periode(bigint)|f|sql|f|s|f|0|p_id_periode_update bigint|f|numeric
+ROUTINES|fn_predikat_nilai(numeric)|f|sql|f|s|f|0|p_nilai numeric|f|character varying
+ROUTINES|fn_rata_nilai_siswa(bigint)|f|sql|f|s|f|0|p_id_siswa bigint|f|numeric
+ROUTINES|fn_record_verifikasi_pendaftaran(bigint,bigint,character varying,text,timestamp with time zone)|f|plpgsql|t|v|f|0|p_id_pendaftaran bigint, p_id_alasan bigint, p_hasil character varying, p_catatan text, p_tgl_verifikasi timestamp with time zone|f|void
+ROUTINES|fn_rekap_kehadiran(bigint,date,date)|f|sql|t|s|f|0|p_id_siswa bigint, p_dari date, p_sampai date|t|record
+ROUTINES|fn_semester_aktif()|f|sql|f|s|f|0||f|bigint
+ROUTINES|fn_siswa_memiliki_rapor(bigint,bigint)|f|sql|t|s|f|0|p_id_anggota bigint, p_id_pengguna bigint|f|boolean
+ROUTINES|fn_siswa_memiliki_sesi(bigint,bigint)|f|sql|t|s|f|0|p_id_sesi bigint, p_id_pengguna bigint|f|boolean
+ROUTINES|fn_verifikasi_dokumen(character varying)|f|sql|t|s|f|0|p_kode character varying|t|record
+ROUTINES|fn_verifikasi_kartu(character varying)|f|sql|t|s|f|0|p_kode character varying|f|character varying
+ROUTINES|fn_verifikasi_rapor(character varying)|f|sql|t|s|f|0|p_kode character varying|f|text
+ROUTINES|fn_wali_memiliki_izin(bigint,bigint,date)|f|sql|t|s|f|0|p_id_siswa bigint, p_id_pengguna bigint, p_tanggal date|f|boolean
+ROUTINES|fn_wali_memiliki_rapor(bigint,bigint,bigint)|f|sql|t|s|f|0|p_id_anggota bigint, p_id_semester bigint, p_id_pengguna bigint|f|boolean
+ROUTINES|fn_wali_memiliki_sesi(bigint,bigint)|f|sql|t|s|f|0|p_id_sesi bigint, p_id_pengguna bigint|f|boolean
+ROUTINES|sp_koreksi_absensi(bigint,character varying,time without time zone,text)|f|plpgsql|t|v|f|0|p_id_detail bigint, p_kode_status character varying, p_waktu_tiba time without time zone, p_keterangan text|f|void
+ROUTINES|sp_simpan_detail_absensi(bigint,bigint,character varying,time without time zone,text)|f|plpgsql|t|v|f|0|p_id_sesi bigint, p_id_siswa bigint, p_kode_status character varying, p_waktu_tiba time without time zone, p_keterangan text|f|void
+ROUTINES|sp_sinkron_role_pengguna(bigint)|f|plpgsql|t|v|f|0|p_id_pengguna bigint|f|void
+ROUTINES|sp_sinkron_role_penugasan()|f|plpgsql|t|v|f|0||f|trigger
+ROUTINES|sp_terapkan_koreksi_nilai(bigint,bigint)|f|plpgsql|t|v|f|0|p_id_koreksi bigint, p_id_pemutus bigint|f|void
+ROUTINES|trg_jadwal_validasi()|f|plpgsql|f|v|f|0||f|trigger
+ROUTINES|sp_ajukan_rapor(bigint,bigint,bigint)|p|plpgsql|t|v|f|0|IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint|f|void
+ROUTINES|sp_buat_periode_standar(bigint)|p|plpgsql|t|v|f|0|IN p_id_semester bigint|f|void
+ROUTINES|sp_buka_kembali_rapor(bigint,bigint,text,bigint)|p|plpgsql|t|v|f|0|IN p_id_kelas bigint, IN p_id_periode bigint, IN p_alasan text, IN p_id_pengguna bigint|f|void
+ROUTINES|sp_finalisasi_rapor(bigint,bigint,bigint)|p|plpgsql|t|v|f|0|IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint|f|void
+ROUTINES|sp_finalisasi_rapor(bigint,character varying)|p|plpgsql|f|v|f|0|IN p_id_rapor bigint, IN p_status_rapor character varying|f|void
+ROUTINES|sp_generate_rapor(bigint,bigint)|p|plpgsql|t|v|f|0|IN p_id_kelas bigint, IN p_id_periode bigint|f|void
+ROUTINES|sp_naik_kelas(bigint,bigint)|p|plpgsql|f|v|f|0|IN p_id_kelas bigint, IN p_id_tahun_ajaran bigint|f|void
+ROUTINES|sp_proses_mutasi(bigint,bigint,bigint)|p|plpgsql|f|v|f|0|IN p_id_siswa bigint, IN p_id_kelas_baru bigint, IN p_id_semester_baru bigint|f|void
+ROUTINES|sp_rilis_rapor(bigint,bigint,bigint)|p|plpgsql|t|v|f|0|IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint|f|void
+ROUTINES|sp_sahkan_rapor(bigint,bigint,bigint)|p|plpgsql|t|v|f|0|IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengesah bigint|f|void
+ROUTINES|sp_salin_kepribadian(bigint,bigint,bigint)|p|plpgsql|t|v|f|0|IN p_id_kelas bigint, IN p_dari_periode bigint, IN p_ke_periode bigint|f|void
+ROUTINES|sp_setujui_pengajuan(bigint,bigint,text)|p|plpgsql|t|v|f|1|IN p_id_pengajuan bigint, IN p_id_pemeriksa bigint, IN p_catatan text DEFAULT NULL::text|f|void
+ROUTINES|sp_simpan_hash_rapor(bigint,text,bigint)|p|plpgsql|t|v|f|0|IN p_id_rapor bigint, IN p_hash text, IN p_id_pengguna bigint|f|void
+ROUTINES|sp_terapkan_impor(bigint,boolean)|p|plpgsql|t|v|f|1|IN p_id_impor_batch bigint, IN p_batalkan_bila_gagal boolean DEFAULT false|f|void
+ROUTINES|sp_terbitkan_kartu(bigint,bigint)|p|plpgsql|t|v|f|0|IN p_id_siswa bigint, IN p_id_pengguna bigint|f|void
+(71 rows)
+section|relname|tgname|pg_get_triggerdef|oid
+TRIGGERS|agama|trg_audit_agama|CREATE TRIGGER trg_audit_agama AFTER INSERT OR DELETE OR UPDATE ON public.agama FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|alamat_siswa|trg_audit_alamat_siswa|CREATE TRIGGER trg_audit_alamat_siswa AFTER INSERT OR DELETE OR UPDATE ON public.alamat_siswa FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|cetak_dokumen|trg_audit_cetak_dokumen_p6|CREATE TRIGGER trg_audit_cetak_dokumen_p6 AFTER INSERT OR DELETE OR UPDATE ON public.cetak_dokumen FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|detail_absensi|audit_detail_absensi_p4|CREATE TRIGGER audit_detail_absensi_p4 AFTER INSERT OR DELETE OR UPDATE ON public.detail_absensi FOR EACH ROW EXECUTE FUNCTION fn_audit_absensi_trail()|fn_audit_absensi_trail()
+TRIGGERS|detail_absensi|trg_absensi_validasi_detail|CREATE TRIGGER trg_absensi_validasi_detail BEFORE INSERT OR UPDATE ON public.detail_absensi FOR EACH ROW EXECUTE FUNCTION fn_absensi_validasi_detail()|fn_absensi_validasi_detail()
+TRIGGERS|detail_rapor|trg_00_kunci_sumber_rapor_detail_p9|CREATE TRIGGER trg_00_kunci_sumber_rapor_detail_p9 BEFORE INSERT OR DELETE OR UPDATE ON public.detail_rapor FOR EACH ROW EXECUTE FUNCTION fn_kunci_sumber_rapor()|fn_kunci_sumber_rapor()
+TRIGGERS|detail_rapor|trg_kunci_detail_rapor_final_p6|CREATE TRIGGER trg_kunci_detail_rapor_final_p6 BEFORE INSERT OR DELETE OR UPDATE ON public.detail_rapor FOR EACH ROW EXECUTE FUNCTION fn_kunci_rapor_final()|fn_kunci_rapor_final()
+TRIGGERS|dokumen_siswa|trg_audit_dokumen_siswa|CREATE TRIGGER trg_audit_dokumen_siswa AFTER INSERT OR DELETE OR UPDATE ON public.dokumen_siswa FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|ekstrakurikuler|trg_audit_ekstrakurikuler|CREATE TRIGGER trg_audit_ekstrakurikuler AFTER INSERT OR DELETE OR UPDATE ON public.ekstrakurikuler FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|guru|trg_sinkron_role_guru|CREATE TRIGGER trg_sinkron_role_guru AFTER INSERT OR DELETE OR UPDATE ON public.guru FOR EACH ROW EXECUTE FUNCTION sp_sinkron_role_penugasan()|sp_sinkron_role_penugasan()
+TRIGGERS|impor_batch|trg_audit_impor_batch|CREATE TRIGGER trg_audit_impor_batch AFTER INSERT OR DELETE OR UPDATE ON public.impor_batch FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|izin_hari_penuh|audit_izin_hari_penuh_p4|CREATE TRIGGER audit_izin_hari_penuh_p4 AFTER INSERT OR DELETE OR UPDATE ON public.izin_hari_penuh FOR EACH ROW EXECUTE FUNCTION fn_audit_absensi_trail()|fn_audit_absensi_trail()
+TRIGGERS|izin_hari_penuh|trg_absensi_validasi_izin|CREATE TRIGGER trg_absensi_validasi_izin BEFORE INSERT OR UPDATE ON public.izin_hari_penuh FOR EACH ROW EXECUTE FUNCTION fn_absensi_validasi_izin()|fn_absensi_validasi_izin()
+TRIGGERS|jadwal_pelajaran|trg_jadwal_validasi|CREATE TRIGGER trg_jadwal_validasi BEFORE INSERT OR UPDATE OF id_kelas, id_semester, id_mata_pelajaran, id_guru, id_penugasan_mengajar, hari, jam_ke ON public.jadwal_pelajaran FOR EACH ROW EXECUTE FUNCTION trg_jadwal_validasi()|trg_jadwal_validasi()
+TRIGGERS|jenis_dokumen|trg_audit_jenis_dokumen|CREATE TRIGGER trg_audit_jenis_dokumen AFTER INSERT OR DELETE OR UPDATE ON public.jenis_dokumen FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|kartu_cetak_ulang|trg_audit_kartu_cetak_ulang_p7|CREATE TRIGGER trg_audit_kartu_cetak_ulang_p7 AFTER INSERT OR DELETE OR UPDATE ON public.kartu_cetak_ulang FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|kartu_pelajar|trg_audit_kartu_pelajar_p7|CREATE TRIGGER trg_audit_kartu_pelajar_p7 AFTER INSERT OR DELETE OR UPDATE ON public.kartu_pelajar FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|keanggotaan_kelas|trg_audit_keanggotaan_kelas|CREATE TRIGGER trg_audit_keanggotaan_kelas AFTER INSERT OR DELETE OR UPDATE ON public.keanggotaan_kelas FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|kelas|trg_audit_kelas|CREATE TRIGGER trg_audit_kelas AFTER INSERT OR DELETE OR UPDATE ON public.kelas FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|konfirmasi_data|trg_audit_konfirmasi_data|CREATE TRIGGER trg_audit_konfirmasi_data AFTER INSERT OR DELETE OR UPDATE ON public.konfirmasi_data FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|konfirmasi_data|trg_blokir_update_konfirmasi|CREATE TRIGGER trg_blokir_update_konfirmasi BEFORE INSERT OR DELETE OR UPDATE ON public.konfirmasi_data FOR EACH ROW EXECUTE FUNCTION fn_konfirmasi_terbuka()|fn_konfirmasi_terbuka()
+TRIGGERS|koreksi_nilai|trg_audit_koreksi_nilai|CREATE TRIGGER trg_audit_koreksi_nilai AFTER INSERT OR DELETE OR UPDATE ON public.koreksi_nilai FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|koreksi_nilai|trg_koreksi_nilai_validasi|CREATE TRIGGER trg_koreksi_nilai_validasi BEFORE INSERT OR UPDATE ON public.koreksi_nilai FOR EACH ROW EXECUTE FUNCTION fn_koreksi_nilai_validasi()|fn_koreksi_nilai_validasi()
+TRIGGERS|log_audit|trg_blokir_update_log_audit|CREATE TRIGGER trg_blokir_update_log_audit BEFORE DELETE OR UPDATE ON public.log_audit FOR EACH ROW EXECUTE FUNCTION fn_blokir_ubah_log()|fn_blokir_ubah_log()
+TRIGGERS|log_login|trg_blokir_update_log_login|CREATE TRIGGER trg_blokir_update_log_login BEFORE DELETE OR UPDATE ON public.log_login FOR EACH ROW EXECUTE FUNCTION fn_blokir_ubah_log()|fn_blokir_ubah_log()
+TRIGGERS|mutasi_siswa|trg_audit_mutasi_siswa|CREATE TRIGGER trg_audit_mutasi_siswa AFTER INSERT OR DELETE OR UPDATE ON public.mutasi_siswa FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|nilai_ekskul|trg_00_kunci_sumber_rapor_ekskul_p9|CREATE TRIGGER trg_00_kunci_sumber_rapor_ekskul_p9 BEFORE INSERT OR DELETE OR UPDATE ON public.nilai_ekskul FOR EACH ROW EXECUTE FUNCTION fn_kunci_sumber_rapor()|fn_kunci_sumber_rapor()
+TRIGGERS|nilai_ekskul|trg_audit_nilai_ekskul|CREATE TRIGGER trg_audit_nilai_ekskul AFTER INSERT OR DELETE OR UPDATE ON public.nilai_ekskul FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|nilai_ekskul|trg_kunci_ekskul_rapor_p6|CREATE TRIGGER trg_kunci_ekskul_rapor_p6 BEFORE INSERT OR DELETE OR UPDATE ON public.nilai_ekskul FOR EACH ROW EXECUTE FUNCTION fn_kunci_rapor_final()|fn_kunci_rapor_final()
+TRIGGERS|nilai_ekskul|trg_nilai_ekskul_kunci_rapor|CREATE TRIGGER trg_nilai_ekskul_kunci_rapor BEFORE DELETE OR UPDATE ON public.nilai_ekskul FOR EACH ROW EXECUTE FUNCTION fn_kunci_nilai_rapor()|fn_kunci_nilai_rapor()
+TRIGGERS|nilai_ekskul|trg_nilai_ekskul_validasi|CREATE TRIGGER trg_nilai_ekskul_validasi BEFORE INSERT OR UPDATE ON public.nilai_ekskul FOR EACH ROW EXECUTE FUNCTION fn_nilai_ekskul_validasi()|fn_nilai_ekskul_validasi()
+TRIGGERS|nilai_siswa|trg_audit_nilai_siswa|CREATE TRIGGER trg_audit_nilai_siswa AFTER INSERT OR DELETE OR UPDATE ON public.nilai_siswa FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|orang_tua_wali|trg_audit_orang_tua_wali|CREATE TRIGGER trg_audit_orang_tua_wali AFTER INSERT OR DELETE OR UPDATE ON public.orang_tua_wali FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|pekerjaan|trg_audit_pekerjaan|CREATE TRIGGER trg_audit_pekerjaan AFTER INSERT OR DELETE OR UPDATE ON public.pekerjaan FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|pendaftaran_ppdb|trg_audit_pendaftaran_ppdb|CREATE TRIGGER trg_audit_pendaftaran_ppdb AFTER INSERT OR DELETE OR UPDATE ON public.pendaftaran_ppdb FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|pengajuan_perubahan|trg_audit_pengajuan_perubahan|CREATE TRIGGER trg_audit_pengajuan_perubahan AFTER INSERT OR DELETE OR UPDATE ON public.pengajuan_perubahan FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|pengguna|trg_audit_pengguna|CREATE TRIGGER trg_audit_pengguna AFTER INSERT OR DELETE OR UPDATE ON public.pengguna FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|pengumuman|trg_audit_pengumuman_p7|CREATE TRIGGER trg_audit_pengumuman_p7 AFTER INSERT OR DELETE OR UPDATE ON public.pengumuman FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|pengumuman_sasaran_kelas|trg_audit_pengumuman_kelas_p7|CREATE TRIGGER trg_audit_pengumuman_kelas_p7 AFTER INSERT OR DELETE OR UPDATE ON public.pengumuman_sasaran_kelas FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|pengumuman_sasaran_role|trg_audit_pengumuman_role_p7|CREATE TRIGGER trg_audit_pengumuman_role_p7 AFTER INSERT OR DELETE OR UPDATE ON public.pengumuman_sasaran_role FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|penilaian_kepribadian|trg_00_kunci_sumber_rapor_kepribadian_p9|CREATE TRIGGER trg_00_kunci_sumber_rapor_kepribadian_p9 BEFORE INSERT OR DELETE OR UPDATE ON public.penilaian_kepribadian FOR EACH ROW EXECUTE FUNCTION fn_kunci_sumber_rapor()|fn_kunci_sumber_rapor()
+TRIGGERS|penilaian_kepribadian|trg_audit_penilaian_kepribadian|CREATE TRIGGER trg_audit_penilaian_kepribadian AFTER INSERT OR DELETE OR UPDATE ON public.penilaian_kepribadian FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|penilaian_kepribadian|trg_kunci_kepribadian_rapor_p6|CREATE TRIGGER trg_kunci_kepribadian_rapor_p6 BEFORE INSERT OR DELETE OR UPDATE ON public.penilaian_kepribadian FOR EACH ROW EXECUTE FUNCTION fn_kunci_rapor_final()|fn_kunci_rapor_final()
+TRIGGERS|penilaian_kepribadian|trg_penilaian_kepribadian_kunci_rapor|CREATE TRIGGER trg_penilaian_kepribadian_kunci_rapor BEFORE DELETE OR UPDATE ON public.penilaian_kepribadian FOR EACH ROW EXECUTE FUNCTION fn_kunci_nilai_rapor()|fn_kunci_nilai_rapor()
+TRIGGERS|penilaian_kepribadian|trg_penilaian_kepribadian_validasi|CREATE TRIGGER trg_penilaian_kepribadian_validasi BEFORE INSERT OR UPDATE ON public.penilaian_kepribadian FOR EACH ROW EXECUTE FUNCTION fn_kepribadian_validasi()|fn_kepribadian_validasi()
+TRIGGERS|penilaian_mapel|trg_00_kunci_sumber_rapor_mapel_p9|CREATE TRIGGER trg_00_kunci_sumber_rapor_mapel_p9 BEFORE INSERT OR DELETE OR UPDATE ON public.penilaian_mapel FOR EACH ROW EXECUTE FUNCTION fn_kunci_sumber_rapor()|fn_kunci_sumber_rapor()
+TRIGGERS|penilaian_mapel|trg_audit_penilaian_mapel|CREATE TRIGGER trg_audit_penilaian_mapel AFTER INSERT OR DELETE OR UPDATE ON public.penilaian_mapel FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|penilaian_mapel|trg_kunci_penilaian_mapel_rapor_p6|CREATE TRIGGER trg_kunci_penilaian_mapel_rapor_p6 BEFORE INSERT OR DELETE OR UPDATE ON public.penilaian_mapel FOR EACH ROW EXECUTE FUNCTION fn_kunci_rapor_final()|fn_kunci_rapor_final()
+TRIGGERS|penilaian_mapel|trg_penilaian_mapel_kunci_rapor|CREATE TRIGGER trg_penilaian_mapel_kunci_rapor BEFORE DELETE OR UPDATE ON public.penilaian_mapel FOR EACH ROW EXECUTE FUNCTION fn_kunci_nilai_rapor()|fn_kunci_nilai_rapor()
+TRIGGERS|penilaian_mapel|trg_penilaian_mapel_validasi|CREATE TRIGGER trg_penilaian_mapel_validasi BEFORE INSERT OR UPDATE ON public.penilaian_mapel FOR EACH ROW EXECUTE FUNCTION fn_penilaian_validasi()|fn_penilaian_validasi()
+TRIGGERS|penugasan_wali_kelas|trg_audit_penugasan_wali_kelas|CREATE TRIGGER trg_audit_penugasan_wali_kelas AFTER INSERT OR DELETE OR UPDATE ON public.penugasan_wali_kelas FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|penugasan_wali_kelas|trg_sinkron_role_wali|CREATE TRIGGER trg_sinkron_role_wali AFTER INSERT OR DELETE OR UPDATE ON public.penugasan_wali_kelas FOR EACH ROW EXECUTE FUNCTION sp_sinkron_role_penugasan()|sp_sinkron_role_penugasan()
+TRIGGERS|periode_update|trg_audit_periode_update|CREATE TRIGGER trg_audit_periode_update AFTER INSERT OR DELETE OR UPDATE ON public.periode_update FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|periode_update|trg_konfirmasi_auto|CREATE TRIGGER trg_konfirmasi_auto AFTER INSERT OR UPDATE OF status ON public.periode_update FOR EACH ROW WHEN (((new.status)::text = 'aktif'::text)) EXECUTE FUNCTION fn_buat_konfirmasi_data()|fn_buat_konfirmasi_data()
+TRIGGERS|prestasi_siswa|trg_audit_prestasi_siswa|CREATE TRIGGER trg_audit_prestasi_siswa AFTER INSERT OR DELETE OR UPDATE ON public.prestasi_siswa FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|rapor|trg_audit_rapor|CREATE TRIGGER trg_audit_rapor AFTER INSERT OR DELETE OR UPDATE ON public.rapor FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|rapor|trg_kunci_rapor_final_p6|CREATE TRIGGER trg_kunci_rapor_final_p6 BEFORE INSERT OR DELETE OR UPDATE ON public.rapor FOR EACH ROW EXECUTE FUNCTION fn_kunci_rapor_final()|fn_kunci_rapor_final()
+TRIGGERS|ref_alasan_pengembalian|trg_audit_ref_alasan_pengembalian|CREATE TRIGGER trg_audit_ref_alasan_pengembalian AFTER INSERT OR DELETE OR UPDATE ON public.ref_alasan_pengembalian FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|ref_field_data|trg_audit_ref_field_data|CREATE TRIGGER trg_audit_ref_field_data AFTER INSERT OR DELETE OR UPDATE ON public.ref_field_data FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|sekolah|trg_audit_sekolah|CREATE TRIGGER trg_audit_sekolah AFTER INSERT OR DELETE OR UPDATE ON public.sekolah FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|semester|trg_audit_semester|CREATE TRIGGER trg_audit_semester AFTER INSERT OR DELETE OR UPDATE ON public.semester FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|semester|trg_sinkron_role_semester|CREATE TRIGGER trg_sinkron_role_semester AFTER INSERT OR DELETE OR UPDATE ON public.semester FOR EACH ROW EXECUTE FUNCTION sp_sinkron_role_penugasan()|sp_sinkron_role_penugasan()
+TRIGGERS|sesi_absensi|audit_sesi_absensi_p4|CREATE TRIGGER audit_sesi_absensi_p4 AFTER INSERT OR DELETE OR UPDATE ON public.sesi_absensi FOR EACH ROW EXECUTE FUNCTION fn_audit_absensi_trail()|fn_audit_absensi_trail()
+TRIGGERS|sesi_absensi|trg_absensi_validasi_sesi|CREATE TRIGGER trg_absensi_validasi_sesi BEFORE INSERT OR UPDATE ON public.sesi_absensi FOR EACH ROW EXECUTE FUNCTION fn_absensi_validasi_sesi()|fn_absensi_validasi_sesi()
+TRIGGERS|siswa|trg_audit_siswa|CREATE TRIGGER trg_audit_siswa AFTER INSERT OR DELETE OR UPDATE ON public.siswa FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|status_siswa|trg_audit_status_siswa|CREATE TRIGGER trg_audit_status_siswa AFTER INSERT OR DELETE OR UPDATE ON public.status_siswa FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|tahun_ajaran|trg_audit_tahun_ajaran|CREATE TRIGGER trg_audit_tahun_ajaran AFTER INSERT OR DELETE OR UPDATE ON public.tahun_ajaran FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|tanda_tangan_dokumen|trg_audit_tanda_tangan_dokumen_p6|CREATE TRIGGER trg_audit_tanda_tangan_dokumen_p6 AFTER INSERT OR DELETE OR UPDATE ON public.tanda_tangan_dokumen FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+TRIGGERS|tanda_tangan_pengguna|trg_audit_tanda_tangan_pengguna_p6|CREATE TRIGGER trg_audit_tanda_tangan_pengguna_p6 AFTER INSERT OR DELETE OR UPDATE ON public.tanda_tangan_pengguna FOR EACH ROW EXECUTE FUNCTION fn_audit_trail()|fn_audit_trail()
+(69 rows)
+section|relname|pg_get_partkeydef
+(0 rows)
+section|extname|extversion
+EXTENSIONS|plpgsql|1.0
+(1 row)
+PSQL_EXIT_CODE=0

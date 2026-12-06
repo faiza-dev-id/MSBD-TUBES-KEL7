@@ -1,0 +1,7 @@
+﻿COMMAND=psql -X --no-password [maintenance credentials omitted] -c "BEGIN READ ONLY; catalog counts only; ROLLBACK"
+BEGIN
+database|tables_public|views_public|matviews_public|indexes_public|functions_public|procedures_public|triggers_public
+msbd_tubes_kel7|90|19|1|310|268|15|69
+(1 row)
+ROLLBACK
+PSQL_EXIT_CODE=0

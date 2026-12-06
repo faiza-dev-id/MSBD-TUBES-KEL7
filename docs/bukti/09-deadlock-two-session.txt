@@ -1,0 +1,47 @@
+﻿COMMAND=session A: psql -X --no-password [maintenance] -v ON_ERROR_STOP=1 -v session_a=true -f database/sql/demo/deadlock_demo.sql
+COMMAND=session B: same command with -v session_a=false; launched 250 ms apart
+DATABASE=msbd_scratch_rubrikaudit_20260612; advisory locks only; no application rows changed
+
+SESSION_A_STDOUT
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+ pg_sleep 
+----------
+ 
+(1 row)
+
+
+SESSION_A_STDERR
+psql:C:/Backup DATA (D)/Kuliah Semester 3/MSBD/MSBD-TUBES-KEL7/database/sql/demo/deadlock_demo.sql:7: ERROR:  terdeteksi 'deadlock'
+DETAIL:  proses 32644 menunggu ExclusiveLock pada kunci informasi [165242,0,2147483001,1]; diblok oleh proses 31420.
+proses 31420 menunggu ExclusiveLock pada kunci informasi [165242,0,2147483000,1]; diblok oleh proses 32644.
+HINT:  Lihat log server untuk query yang lebih detail.
+
+SESSION_A_EXIT_CODE=3
+
+SESSION_B_STDOUT
+BEGIN
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+ pg_sleep 
+----------
+ 
+(1 row)
+
+ pg_advisory_xact_lock 
+-----------------------
+ 
+(1 row)
+
+COMMIT
+
+SESSION_B_STDERR
+
+SESSION_B_EXIT_CODE=0

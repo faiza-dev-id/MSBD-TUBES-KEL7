@@ -1,0 +1,18 @@
+Catatan iterasi validasi Tahap 6 — 2026-12-08
+
+1. Uji awal pada X MIA 2 / periode 2:
+   - Gagal: trigger PostgreSQL menolak input dengan P0001, "Nilai tidak dapat diubah karena rapor semester telah dikunci".
+   - Penyebab: rapor periode 1 untuk kelas itu sudah berstatus dirilis.
+   - Perbaikan: alur periode 2 menggunakan XII.3 yang belum memiliki rapor final.
+
+2. Uji berikutnya pada XII.3:
+   - Nilai demo dan pembuatan draf berhasil; finalisasi ditolak dengan P0001, "Periode rapor atau tanggal cutoff belum ditetapkan."
+   - Perbaikan: fixture integrasi menetapkan tanggal cutoff sementara, lalu mengembalikan status dan tanggal periode pada bagian finally.
+
+3. Harness penuh pertama:
+   - SQLite: 300 tes lulus, 3.618 assertions, 0 skipped.
+   - PostgreSQL: 18 tes, 16 lulus, 1 gagal, 1 error, 1.137 assertions; exit 1.
+   - Rinciannya: test nilai periode 3 dan test dashboard P8 terdampak perubahan state karena alur penuh periode 2 dijalankan terlalu dini.
+   - Perbaikan: test lifecycle penuh dipindahkan ke file `PostgresZDemoReportLifecycleTest.php` agar berjalan setelah tes PostgreSQL lainnya.
+
+Harness final dijalankan pada scratch baru dan lulus; lihat `49-stage5-stage6-final-harness.txt`.

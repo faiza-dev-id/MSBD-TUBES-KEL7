@@ -1,0 +1,12 @@
+﻿TARGET=msbd_scratch_rubrikaudit_20260612; scratch audit database only; exact name confirmed and prefix msbd_scratch_.
+COMMAND=psql -X -v ON_ERROR_STOP=1 --dbname postgres -c "SELECT datname,pg_size_pretty(pg_database_size(oid)) FROM pg_database WHERE datname='msbd_scratch_rubrikaudit_20260612'"
+              datname              | pg_size_pretty 
+-----------------------------------+----------------
+ msbd_scratch_rubrikaudit_20260612 | 1555 MB
+(1 row)
+
+COMMAND=psql ... -c "DROP DATABASE IF EXISTS msbd_scratch_rubrikaudit_20260612 WITH (FORCE)"
+DROP DATABASE
+COMMAND=psql ... -c "SELECT count(*) FROM pg_database WHERE datname='msbd_scratch_rubrikaudit_20260612'"
+0
+CLEANUP_VERIFIED=yes

@@ -1,0 +1,16 @@
+﻿MAIN_DATABASE_CATALOG_ONLY=yes
+COMMAND=psql main BEGIN READ ONLY; query pg_extension, public routine names/counts; ROLLBACK; no table rows queried.
+BEGIN
+extname|extversion
+btree_gist|1.8
+plpgsql|1.0
+(2 rows)
+metric|count
+btree_gist_signature_matches|211
+(1 row)
+metric|prokind|count
+public_routines|p|15
+public_routines|f|268
+(2 rows)
+ROLLBACK
+PSQL_EXIT_CODE=0

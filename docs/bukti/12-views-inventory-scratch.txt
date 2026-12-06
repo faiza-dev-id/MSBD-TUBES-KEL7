@@ -1,0 +1,501 @@
+﻿DATABASE=msbd_scratch_rubrikaudit_20260612
+COMMAND=psql pg_catalog pg_views + pg_matviews; definitions only, no data rows.
+kind|schemaname|viewname|definition
+VIEW|public|vw_anomali_absensi_harian| SELECT DISTINCT later.id_siswa,
+    s.nama_lengkap,
+    later.tanggal,
+    earlier.jam_ke AS jam_hadir_atau_terlambat,
+    earlier.kode AS status_sebelumnya,
+    later.jam_ke AS jam_status_berikutnya,
+    later.kode AS status_berikutnya,
+    later.id_kelas
+   FROM ((( SELECT da.id_siswa,
+            sa.tanggal,
+            sa.id_kelas,
+            sa.id_semester,
+            j.jam_ke,
+            sh.kode
+           FROM ((((detail_absensi da
+             JOIN sesi_absensi sa ON ((sa.id_sesi = da.id_sesi)))
+             JOIN jadwal_pelajaran j ON ((j.id_jadwal = sa.id_jadwal)))
+             JOIN mata_pelajaran m ON ((m.id_mata_pelajaran = j.id_mata_pelajaran)))
+             JOIN status_kehadiran sh ON ((sh.id_status_hadir = da.id_status_hadir)))
+          WHERE (((m.jenis)::text = 'akademik'::text) AND ((sh.kode)::text = ANY ((ARRAY['S'::character varying, 'I'::character varying, 'A'::character varying])::text[])))) later
+     JOIN ( SELECT da.id_siswa,
+            sa.tanggal,
+            sa.id_kelas,
+            j.jam_ke,
+            sh.kode
+           FROM ((((detail_absensi da
+             JOIN sesi_absensi sa ON ((sa.id_sesi = da.id_sesi)))
+             JOIN jadwal_pelajaran j ON ((j.id_jadwal = sa.id_jadwal)))
+             JOIN mata_pelajaran m ON ((m.id_mata_pelajaran = j.id_mata_pelajaran)))
+             JOIN status_kehadiran sh ON ((sh.id_status_hadir = da.id_status_hadir)))
+          WHERE (((m.jenis)::text = 'akademik'::text) AND ((sh.kode)::text = ANY ((ARRAY['H'::character varying, 'T'::character varying])::text[])))) earlier ON (((earlier.id_siswa = later.id_siswa) AND (earlier.tanggal = later.tanggal) AND (earlier.id_kelas = later.id_kelas) AND (earlier.jam_ke < later.jam_ke))))
+     JOIN siswa s ON ((s.id_siswa = later.id_siswa)))
+  WHERE ((app_user_id() IS NOT NULL) AND ((app_role_aktif() = ANY (ARRAY['pks_kesiswaan'::text, 'pks_kurikulum'::text, 'kepsek'::text])) OR ((app_role_aktif() = 'wali_kelas'::text) AND (EXISTS ( SELECT 1
+           FROM penugasan_wali_kelas pw
+          WHERE ((pw.id_kelas = later.id_kelas) AND (pw.id_semester = later.id_semester) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id())))))) OR ((app_role_aktif() = 'guru_mapel'::text) AND (EXISTS ( SELECT 1
+           FROM jadwal_pelajaran own_j
+          WHERE ((own_j.id_kelas = later.id_kelas) AND (own_j.id_semester = later.id_semester) AND (own_j.id_guru = fn_id_guru_pengguna(app_user_id()))))))));
+VIEW|public|vw_antrean_verifikasi| SELECT id_pendaftaran,
+    status_pendaftaran,
+    diajukan_pada AS tanggal_daftar
+   FROM pendaftaran_ppdb
+  WHERE (lower((status_pendaftaran)::text) = ANY (ARRAY['menunggu'::text, 'diajukan'::text, 'perlu_verifikasi'::text, 'perlu_perbaikan'::text]));
+VIEW|public|vw_dashboard_kepsek| SELECT ( SELECT count(*) AS count
+           FROM siswa) AS total_siswa,
+    ( SELECT count(*) AS count
+           FROM guru) AS total_guru,
+    ( SELECT count(*) AS count
+           FROM kelas) AS total_kelas,
+    ( SELECT count(*) AS count
+           FROM pendaftaran_ppdb) AS total_pendaftar,
+    ( SELECT count(*) AS count
+           FROM rapor
+          WHERE ((rapor.status_rapor)::text = ANY (ARRAY[('final'::character varying)::text, ('disetujui'::character varying)::text, ('siap_cetak'::character varying)::text]))) AS total_rapor_siap_cetak;
+VIEW|public|vw_jadwal_kelas_lengkap| SELECT jp.id_jadwal,
+    k.nama_kelas,
+    mp.nama_mapel,
+    g.nama_guru
+   FROM (((jadwal_pelajaran jp
+     LEFT JOIN kelas k ON ((k.id_kelas = jp.id_kelas)))
+     LEFT JOIN mata_pelajaran mp ON ((mp.id_mata_pelajaran = jp.id_mata_pelajaran)))
+     LEFT JOIN guru g ON ((g.id_guru = jp.id_guru)));
+VIEW|public|vw_kelengkapan_data_kelas| SELECT k.id_kelas,
+    k.nama_kelas,
+    count(DISTINCT kg.id_siswa) AS jumlah_siswa,
+    count(DISTINCT kg.id_siswa) FILTER (WHERE (s.id_siswa IS NOT NULL)) AS siswa_terdata
+   FROM ((kelas k
+     LEFT JOIN keanggotaan_kelas kg ON (((kg.id_kelas = k.id_kelas) AND ((kg.status)::text = 'aktif'::text))))
+     LEFT JOIN siswa s ON ((s.id_siswa = kg.id_siswa)))
+  GROUP BY k.id_kelas, k.nama_kelas;
+VIEW|public|vw_log_audit_ringkas| SELECT nama_tabel,
+    operasi,
+    id_data,
+    username_pengubah,
+    waktu
+   FROM log_audit;
+VIEW|public|vw_nilai_rata_siswa| WITH nilai_berbobot AS (
+         SELECT ns.id_anggota,
+            ns.id_mapel,
+            ns.id_semester,
+            (sum((ns.nilai * kp.bobot_persen)) / NULLIF(sum(kp.bobot_persen), (0)::numeric)) AS nilai_rata_rata
+           FROM (nilai_siswa ns
+             JOIN komponen_penilaian kp ON ((kp.id_komponen = ns.id_komponen)))
+          GROUP BY ns.id_anggota, ns.id_mapel, ns.id_semester
+        )
+ SELECT id_anggota,
+    id_mapel,
+    id_semester,
+    round(nilai_rata_rata, 2) AS nilai_rata_rata
+   FROM nilai_berbobot;
+VIEW|public|vw_nomor_urut_kelas| SELECT kk.id_keanggotaan,
+    kk.id_kelas,
+    kk.id_semester,
+    (row_number() OVER (PARTITION BY kk.id_kelas, kk.id_semester ORDER BY s.nama_lengkap, s.id_siswa))::smallint AS nomor_urut
+   FROM (keanggotaan_kelas kk
+     JOIN siswa s ON ((s.id_siswa = kk.id_siswa)))
+  WHERE ((kk.status)::text = 'aktif'::text);
+VIEW|public|vw_progres_konfirmasi_kelas| SELECT kk.id_kelas,
+    count(DISTINCT kd.id_siswa) AS total_terkonfirmasi
+   FROM (konfirmasi_data kd
+     JOIN keanggotaan_kelas kk ON ((kk.id_siswa = kd.id_siswa)))
+  WHERE (((kd.status)::text = 'dikonfirmasi'::text) AND ((kk.status)::text = 'aktif'::text))
+  GROUP BY kk.id_kelas;
+VIEW|public|vw_progres_nilai| SELECT pm.id_kelas,
+    k.nama_kelas,
+    pm.id_mata_pelajaran,
+    m.nama_mapel,
+    pm.id_guru,
+    g.nama_guru,
+    pp.id_periode_penilaian,
+    pp.label,
+    (count(DISTINCT kk.id_keanggotaan))::integer AS jumlah_siswa,
+    (count(DISTINCT n.id_keanggotaan) FILTER (WHERE ((n.nilai_pengetahuan IS NOT NULL) AND (n.nilai_tugas IS NOT NULL) AND ((NOT m.punya_praktikum) OR (n.nilai_praktikum IS NOT NULL)))))::integer AS terisi,
+        CASE
+            WHEN (count(DISTINCT kk.id_keanggotaan) = 0) THEN (0)::numeric
+            ELSE round((((count(DISTINCT n.id_keanggotaan) FILTER (WHERE ((n.nilai_pengetahuan IS NOT NULL) AND (n.nilai_tugas IS NOT NULL) AND ((NOT m.punya_praktikum) OR (n.nilai_praktikum IS NOT NULL)))))::numeric * (100)::numeric) / (count(DISTINCT kk.id_keanggotaan))::numeric), 2)
+        END AS persen
+   FROM ((((((penugasan_mengajar pm
+     JOIN kelas k ON ((k.id_kelas = pm.id_kelas)))
+     JOIN mata_pelajaran m ON ((m.id_mata_pelajaran = pm.id_mata_pelajaran)))
+     JOIN guru g ON ((g.id_guru = pm.id_guru)))
+     JOIN periode_penilaian pp ON ((pp.id_semester = pm.id_semester)))
+     LEFT JOIN keanggotaan_kelas kk ON (((kk.id_kelas = pm.id_kelas) AND (kk.id_semester = pm.id_semester) AND ((kk.status)::text = 'aktif'::text))))
+     LEFT JOIN penilaian_mapel n ON (((n.id_keanggotaan = kk.id_keanggotaan) AND (n.id_penugasan_mengajar = pm.id_penugasan_mengajar) AND (n.id_periode_penilaian = pp.id_periode_penilaian))))
+  WHERE ((app_user_id() IS NOT NULL) AND (app_role_aktif() = ANY (ARRAY['guru_mapel'::text, 'pks_kurikulum'::text, 'kepsek'::text, 'wali_kelas'::text])) AND ((app_role_aktif() = ANY (ARRAY['pks_kurikulum'::text, 'kepsek'::text])) OR ((app_role_aktif() = 'guru_mapel'::text) AND (pm.id_guru = fn_id_guru_pengguna(app_user_id()))) OR ((app_role_aktif() = 'wali_kelas'::text) AND (EXISTS ( SELECT 1
+           FROM penugasan_wali_kelas pw
+          WHERE ((pw.id_kelas = pm.id_kelas) AND (pw.id_semester = pm.id_semester) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id()))))))))
+  GROUP BY pm.id_kelas, k.nama_kelas, pm.id_mata_pelajaran, m.nama_mapel, pm.id_guru, g.nama_guru, pp.id_periode_penilaian, pp.label;
+VIEW|public|vw_rapor_siap_cetak| SELECT id_rapor,
+    id_anggota,
+    id_semester,
+    rata_rata,
+    status_rapor,
+    tgl_dibuat
+   FROM rapor
+  WHERE ((status_rapor)::text = ANY (ARRAY[('final'::character varying)::text, ('disetujui'::character varying)::text, ('siap_cetak'::character varying)::text]));
+VIEW|public|vw_rekap_absensi_siswa| SELECT da.id_siswa,
+    da.tanggal,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'H'::text)) AS hadir,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'S'::text)) AS sakit,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'I'::text)) AS izin,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'A'::text)) AS alpa,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'T'::text)) AS terlambat
+   FROM (detail_absensi da
+     JOIN status_kehadiran sh ON ((sh.id_status_hadir = da.id_status_hadir)))
+  GROUP BY da.id_siswa, da.tanggal;
+VIEW|public|vw_rekap_kehadiran_siswa| SELECT kk.id_siswa,
+    kk.id_kelas,
+    kk.id_semester,
+    COALESCE(r.sakit, 0) AS sakit,
+    COALESCE(r.izin, 0) AS izin,
+    COALESCE(r.alpa, 0) AS alpa,
+    COALESCE(r.terlambat, 0) AS terlambat
+   FROM ((keanggotaan_kelas kk
+     JOIN semester sm ON ((sm.id_semester = kk.id_semester)))
+     CROSS JOIN LATERAL fn_rekap_kehadiran(kk.id_siswa, sm.tanggal_mulai, COALESCE(sm.tanggal_selesai, CURRENT_DATE)) r(sakit, izin, alpa, terlambat))
+  WHERE (((kk.status)::text = 'aktif'::text) AND (app_user_id() IS NOT NULL) AND ((app_role_aktif() = ANY (ARRAY['pks_kesiswaan'::text, 'pks_kurikulum'::text, 'kepsek'::text])) OR ((app_role_aktif() = 'wali_kelas'::text) AND (EXISTS ( SELECT 1
+           FROM penugasan_wali_kelas pw
+          WHERE ((pw.id_kelas = kk.id_kelas) AND (pw.id_semester = kk.id_semester) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id())))))) OR ((app_role_aktif() = 'guru_mapel'::text) AND (EXISTS ( SELECT 1
+           FROM (jadwal_pelajaran own_j
+             JOIN mata_pelajaran own_m ON ((own_m.id_mata_pelajaran = own_j.id_mata_pelajaran)))
+          WHERE ((own_j.id_kelas = kk.id_kelas) AND (own_j.id_semester = kk.id_semester) AND (own_j.id_guru = fn_id_guru_pengguna(app_user_id())) AND ((own_m.jenis)::text = 'akademik'::text)))))));
+VIEW|public|vw_rekap_nilai_kelas| SELECT s.id_siswa,
+    s.nama_lengkap,
+    avg(n.nilai) AS rata_rata
+   FROM ((siswa s
+     LEFT JOIN keanggotaan_kelas kk ON (((kk.id_siswa = s.id_siswa) AND ((kk.status)::text = 'aktif'::text))))
+     LEFT JOIN nilai_siswa n ON ((n.id_anggota = kk.id_keanggotaan)))
+  GROUP BY s.id_siswa, s.nama_lengkap;
+VIEW|public|vw_ringkasan_sesi_absensi| SELECT sa.id_sesi,
+    sa.id_kelas,
+    k.nama_kelas,
+    sa.id_semester,
+    j.id_mata_pelajaran,
+    m.nama_mapel,
+    j.id_guru,
+    g.nama_guru,
+    sa.tanggal,
+    j.jam_ke,
+    sa.status_sesi,
+    count(da.id_siswa) AS jumlah_siswa,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'H'::text)) AS hadir,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'S'::text)) AS sakit,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'I'::text)) AS izin,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'A'::text)) AS alpa,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'T'::text)) AS terlambat,
+    GREATEST((( SELECT count(*) AS count
+           FROM keanggotaan_kelas kk
+          WHERE ((kk.id_kelas = sa.id_kelas) AND (kk.id_semester = sa.id_semester) AND ((kk.status)::text = 'aktif'::text))) - count(da.id_siswa)), (0)::bigint) AS belum_dicatat
+   FROM ((((((sesi_absensi sa
+     JOIN kelas k ON ((k.id_kelas = sa.id_kelas)))
+     JOIN jadwal_pelajaran j ON ((j.id_jadwal = sa.id_jadwal)))
+     JOIN mata_pelajaran m ON ((m.id_mata_pelajaran = j.id_mata_pelajaran)))
+     JOIN guru g ON ((g.id_guru = j.id_guru)))
+     LEFT JOIN detail_absensi da ON ((da.id_sesi = sa.id_sesi)))
+     LEFT JOIN status_kehadiran sh ON ((sh.id_status_hadir = da.id_status_hadir)))
+  WHERE ((app_user_id() IS NOT NULL) AND ((app_role_aktif() = ANY (ARRAY['pks_kesiswaan'::text, 'pks_kurikulum'::text, 'kepsek'::text])) OR ((app_role_aktif() = 'wali_kelas'::text) AND (EXISTS ( SELECT 1
+           FROM penugasan_wali_kelas pw
+          WHERE ((pw.id_kelas = sa.id_kelas) AND (pw.id_semester = sa.id_semester) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id())))))) OR ((app_role_aktif() = 'guru_mapel'::text) AND (j.id_guru = fn_id_guru_pengguna(app_user_id())))))
+ERROR:  kolom « is_populated » tidak ada
+LINE 1: ...MATERIALIZED_VIEW' AS kind,schemaname,matviewname,is_populat...
+                                                             ^
+  GROUP BY sa.id_sesi, sa.id_kelas, k.nama_kelas, sa.id_semester, j.id_mata_pelajaran, m.nama_mapel, j.id_guru, g.nama_guru, sa.tanggal, j.jam_ke, sa.status_sesi;
+HINT:  Perhaps you meant to reference the column "pg_matviews.ispopulated".
+VIEW|public|vw_riwayat_mutasi| SELECT m.id_mutasi,
+    s.nama_lengkap,
+    m.alasan AS keterangan,
+    m.tgl_pengajuan AS created_at
+   FROM (mutasi_siswa m
+     LEFT JOIN siswa s ON ((s.id_siswa = m.id_siswa)));
+VIEW|public|vw_sesi_belum_diabsen| SELECT j.id_jadwal,
+    j.id_kelas,
+    k.nama_kelas,
+    j.id_semester,
+    j.id_mata_pelajaran,
+    m.nama_mapel,
+    j.id_guru,
+    g.nama_guru,
+    j.hari,
+    j.jam_ke,
+    j.jam_mulai,
+    j.jam_selesai,
+    CURRENT_DATE AS tanggal
+   FROM ((((jadwal_pelajaran j
+     JOIN kelas k ON ((k.id_kelas = j.id_kelas)))
+     JOIN mata_pelajaran m ON ((m.id_mata_pelajaran = j.id_mata_pelajaran)))
+     JOIN guru g ON ((g.id_guru = j.id_guru)))
+     JOIN semester sm ON (((sm.id_semester = j.id_semester) AND sm.is_aktif)))
+  WHERE ((app_user_id() IS NOT NULL) AND ((m.jenis)::text = 'akademik'::text) AND (j.hari = (EXTRACT(isodow FROM CURRENT_DATE))::integer) AND fn_hari_efektif(CURRENT_DATE) AND (j.jam_mulai <= LOCALTIME) AND (NOT (EXISTS ( SELECT 1
+           FROM sesi_absensi sa
+          WHERE ((sa.id_jadwal = j.id_jadwal) AND (sa.tanggal = CURRENT_DATE) AND ((sa.status_sesi)::text = 'selesai'::text))))) AND (((app_role_aktif() = 'guru_mapel'::text) AND (j.id_guru = fn_id_guru_pengguna(app_user_id()))) OR (app_role_aktif() = ANY (ARRAY['pks_kesiswaan'::text, 'pks_kurikulum'::text, 'kepsek'::text])) OR ((app_role_aktif() = 'wali_kelas'::text) AND (EXISTS ( SELECT 1
+           FROM penugasan_wali_kelas pw
+          WHERE ((pw.id_kelas = j.id_kelas) AND (pw.id_semester = j.id_semester) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id()))))))));
+VIEW|public|vw_siswa_belum_konfirmasi| SELECT s.id_siswa,
+    s.nama_lengkap
+   FROM (siswa s
+     LEFT JOIN konfirmasi_data kd ON (((kd.id_siswa = s.id_siswa) AND ((kd.status)::text = 'dikonfirmasi'::text))))
+  WHERE (kd.id_konfirmasi IS NULL);
+VIEW|public|vw_statistik_ppdb| SELECT status_pendaftaran,
+    count(*) AS jumlah
+   FROM pendaftaran_ppdb
+  GROUP BY status_pendaftaran;
+(19 rows)
+PSQL_EXIT_CODE=1
+RETRY: pg_matviews catalog column is ispopulated.
+DATABASE=msbd_scratch_rubrikaudit_20260612
+COMMAND=psql pg_catalog pg_views + pg_matviews; definitions only, no data rows.
+kind|schemaname|viewname|definition
+VIEW|public|vw_anomali_absensi_harian| SELECT DISTINCT later.id_siswa,
+    s.nama_lengkap,
+    later.tanggal,
+    earlier.jam_ke AS jam_hadir_atau_terlambat,
+    earlier.kode AS status_sebelumnya,
+    later.jam_ke AS jam_status_berikutnya,
+    later.kode AS status_berikutnya,
+    later.id_kelas
+   FROM ((( SELECT da.id_siswa,
+            sa.tanggal,
+            sa.id_kelas,
+            sa.id_semester,
+            j.jam_ke,
+            sh.kode
+           FROM ((((detail_absensi da
+             JOIN sesi_absensi sa ON ((sa.id_sesi = da.id_sesi)))
+             JOIN jadwal_pelajaran j ON ((j.id_jadwal = sa.id_jadwal)))
+             JOIN mata_pelajaran m ON ((m.id_mata_pelajaran = j.id_mata_pelajaran)))
+             JOIN status_kehadiran sh ON ((sh.id_status_hadir = da.id_status_hadir)))
+          WHERE (((m.jenis)::text = 'akademik'::text) AND ((sh.kode)::text = ANY ((ARRAY['S'::character varying, 'I'::character varying, 'A'::character varying])::text[])))) later
+     JOIN ( SELECT da.id_siswa,
+            sa.tanggal,
+            sa.id_kelas,
+            j.jam_ke,
+            sh.kode
+           FROM ((((detail_absensi da
+             JOIN sesi_absensi sa ON ((sa.id_sesi = da.id_sesi)))
+             JOIN jadwal_pelajaran j ON ((j.id_jadwal = sa.id_jadwal)))
+             JOIN mata_pelajaran m ON ((m.id_mata_pelajaran = j.id_mata_pelajaran)))
+             JOIN status_kehadiran sh ON ((sh.id_status_hadir = da.id_status_hadir)))
+          WHERE (((m.jenis)::text = 'akademik'::text) AND ((sh.kode)::text = ANY ((ARRAY['H'::character varying, 'T'::character varying])::text[])))) earlier ON (((earlier.id_siswa = later.id_siswa) AND (earlier.tanggal = later.tanggal) AND (earlier.id_kelas = later.id_kelas) AND (earlier.jam_ke < later.jam_ke))))
+     JOIN siswa s ON ((s.id_siswa = later.id_siswa)))
+  WHERE ((app_user_id() IS NOT NULL) AND ((app_role_aktif() = ANY (ARRAY['pks_kesiswaan'::text, 'pks_kurikulum'::text, 'kepsek'::text])) OR ((app_role_aktif() = 'wali_kelas'::text) AND (EXISTS ( SELECT 1
+           FROM penugasan_wali_kelas pw
+          WHERE ((pw.id_kelas = later.id_kelas) AND (pw.id_semester = later.id_semester) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id())))))) OR ((app_role_aktif() = 'guru_mapel'::text) AND (EXISTS ( SELECT 1
+           FROM jadwal_pelajaran own_j
+          WHERE ((own_j.id_kelas = later.id_kelas) AND (own_j.id_semester = later.id_semester) AND (own_j.id_guru = fn_id_guru_pengguna(app_user_id()))))))));
+VIEW|public|vw_antrean_verifikasi| SELECT id_pendaftaran,
+    status_pendaftaran,
+    diajukan_pada AS tanggal_daftar
+   FROM pendaftaran_ppdb
+  WHERE (lower((status_pendaftaran)::text) = ANY (ARRAY['menunggu'::text, 'diajukan'::text, 'perlu_verifikasi'::text, 'perlu_perbaikan'::text]));
+VIEW|public|vw_dashboard_kepsek| SELECT ( SELECT count(*) AS count
+           FROM siswa) AS total_siswa,
+    ( SELECT count(*) AS count
+           FROM guru) AS total_guru,
+    ( SELECT count(*) AS count
+           FROM kelas) AS total_kelas,
+    ( SELECT count(*) AS count
+           FROM pendaftaran_ppdb) AS total_pendaftar,
+    ( SELECT count(*) AS count
+           FROM rapor
+          WHERE ((rapor.status_rapor)::text = ANY (ARRAY[('final'::character varying)::text, ('disetujui'::character varying)::text, ('siap_cetak'::character varying)::text]))) AS total_rapor_siap_cetak;
+VIEW|public|vw_jadwal_kelas_lengkap| SELECT jp.id_jadwal,
+    k.nama_kelas,
+    mp.nama_mapel,
+    g.nama_guru
+   FROM (((jadwal_pelajaran jp
+     LEFT JOIN kelas k ON ((k.id_kelas = jp.id_kelas)))
+     LEFT JOIN mata_pelajaran mp ON ((mp.id_mata_pelajaran = jp.id_mata_pelajaran)))
+     LEFT JOIN guru g ON ((g.id_guru = jp.id_guru)));
+VIEW|public|vw_kelengkapan_data_kelas| SELECT k.id_kelas,
+    k.nama_kelas,
+    count(DISTINCT kg.id_siswa) AS jumlah_siswa,
+    count(DISTINCT kg.id_siswa) FILTER (WHERE (s.id_siswa IS NOT NULL)) AS siswa_terdata
+   FROM ((kelas k
+     LEFT JOIN keanggotaan_kelas kg ON (((kg.id_kelas = k.id_kelas) AND ((kg.status)::text = 'aktif'::text))))
+     LEFT JOIN siswa s ON ((s.id_siswa = kg.id_siswa)))
+  GROUP BY k.id_kelas, k.nama_kelas;
+VIEW|public|vw_log_audit_ringkas| SELECT nama_tabel,
+    operasi,
+    id_data,
+    username_pengubah,
+    waktu
+   FROM log_audit;
+VIEW|public|vw_nilai_rata_siswa| WITH nilai_berbobot AS (
+         SELECT ns.id_anggota,
+            ns.id_mapel,
+            ns.id_semester,
+            (sum((ns.nilai * kp.bobot_persen)) / NULLIF(sum(kp.bobot_persen), (0)::numeric)) AS nilai_rata_rata
+           FROM (nilai_siswa ns
+             JOIN komponen_penilaian kp ON ((kp.id_komponen = ns.id_komponen)))
+          GROUP BY ns.id_anggota, ns.id_mapel, ns.id_semester
+        )
+ SELECT id_anggota,
+    id_mapel,
+    id_semester,
+    round(nilai_rata_rata, 2) AS nilai_rata_rata
+   FROM nilai_berbobot;
+VIEW|public|vw_nomor_urut_kelas| SELECT kk.id_keanggotaan,
+    kk.id_kelas,
+    kk.id_semester,
+    (row_number() OVER (PARTITION BY kk.id_kelas, kk.id_semester ORDER BY s.nama_lengkap, s.id_siswa))::smallint AS nomor_urut
+   FROM (keanggotaan_kelas kk
+     JOIN siswa s ON ((s.id_siswa = kk.id_siswa)))
+  WHERE ((kk.status)::text = 'aktif'::text);
+VIEW|public|vw_progres_konfirmasi_kelas| SELECT kk.id_kelas,
+    count(DISTINCT kd.id_siswa) AS total_terkonfirmasi
+   FROM (konfirmasi_data kd
+     JOIN keanggotaan_kelas kk ON ((kk.id_siswa = kd.id_siswa)))
+  WHERE (((kd.status)::text = 'dikonfirmasi'::text) AND ((kk.status)::text = 'aktif'::text))
+  GROUP BY kk.id_kelas;
+VIEW|public|vw_progres_nilai| SELECT pm.id_kelas,
+    k.nama_kelas,
+    pm.id_mata_pelajaran,
+    m.nama_mapel,
+    pm.id_guru,
+    g.nama_guru,
+    pp.id_periode_penilaian,
+    pp.label,
+    (count(DISTINCT kk.id_keanggotaan))::integer AS jumlah_siswa,
+    (count(DISTINCT n.id_keanggotaan) FILTER (WHERE ((n.nilai_pengetahuan IS NOT NULL) AND (n.nilai_tugas IS NOT NULL) AND ((NOT m.punya_praktikum) OR (n.nilai_praktikum IS NOT NULL)))))::integer AS terisi,
+        CASE
+            WHEN (count(DISTINCT kk.id_keanggotaan) = 0) THEN (0)::numeric
+            ELSE round((((count(DISTINCT n.id_keanggotaan) FILTER (WHERE ((n.nilai_pengetahuan IS NOT NULL) AND (n.nilai_tugas IS NOT NULL) AND ((NOT m.punya_praktikum) OR (n.nilai_praktikum IS NOT NULL)))))::numeric * (100)::numeric) / (count(DISTINCT kk.id_keanggotaan))::numeric), 2)
+        END AS persen
+   FROM ((((((penugasan_mengajar pm
+     JOIN kelas k ON ((k.id_kelas = pm.id_kelas)))
+     JOIN mata_pelajaran m ON ((m.id_mata_pelajaran = pm.id_mata_pelajaran)))
+     JOIN guru g ON ((g.id_guru = pm.id_guru)))
+     JOIN periode_penilaian pp ON ((pp.id_semester = pm.id_semester)))
+     LEFT JOIN keanggotaan_kelas kk ON (((kk.id_kelas = pm.id_kelas) AND (kk.id_semester = pm.id_semester) AND ((kk.status)::text = 'aktif'::text))))
+     LEFT JOIN penilaian_mapel n ON (((n.id_keanggotaan = kk.id_keanggotaan) AND (n.id_penugasan_mengajar = pm.id_penugasan_mengajar) AND (n.id_periode_penilaian = pp.id_periode_penilaian))))
+  WHERE ((app_user_id() IS NOT NULL) AND (app_role_aktif() = ANY (ARRAY['guru_mapel'::text, 'pks_kurikulum'::text, 'kepsek'::text, 'wali_kelas'::text])) AND ((app_role_aktif() = ANY (ARRAY['pks_kurikulum'::text, 'kepsek'::text])) OR ((app_role_aktif() = 'guru_mapel'::text) AND (pm.id_guru = fn_id_guru_pengguna(app_user_id()))) OR ((app_role_aktif() = 'wali_kelas'::text) AND (EXISTS ( SELECT 1
+           FROM penugasan_wali_kelas pw
+          WHERE ((pw.id_kelas = pm.id_kelas) AND (pw.id_semester = pm.id_semester) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id()))))))))
+  GROUP BY pm.id_kelas, k.nama_kelas, pm.id_mata_pelajaran, m.nama_mapel, pm.id_guru, g.nama_guru, pp.id_periode_penilaian, pp.label;
+VIEW|public|vw_rapor_siap_cetak| SELECT id_rapor,
+    id_anggota,
+    id_semester,
+    rata_rata,
+    status_rapor,
+    tgl_dibuat
+   FROM rapor
+  WHERE ((status_rapor)::text = ANY (ARRAY[('final'::character varying)::text, ('disetujui'::character varying)::text, ('siap_cetak'::character varying)::text]));
+VIEW|public|vw_rekap_absensi_siswa| SELECT da.id_siswa,
+    da.tanggal,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'H'::text)) AS hadir,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'S'::text)) AS sakit,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'I'::text)) AS izin,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'A'::text)) AS alpa,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'T'::text)) AS terlambat
+   FROM (detail_absensi da
+     JOIN status_kehadiran sh ON ((sh.id_status_hadir = da.id_status_hadir)))
+  GROUP BY da.id_siswa, da.tanggal;
+VIEW|public|vw_rekap_kehadiran_siswa| SELECT kk.id_siswa,
+    kk.id_kelas,
+    kk.id_semester,
+    COALESCE(r.sakit, 0) AS sakit,
+    COALESCE(r.izin, 0) AS izin,
+    COALESCE(r.alpa, 0) AS alpa,
+    COALESCE(r.terlambat, 0) AS terlambat
+   FROM ((keanggotaan_kelas kk
+     JOIN semester sm ON ((sm.id_semester = kk.id_semester)))
+     CROSS JOIN LATERAL fn_rekap_kehadiran(kk.id_siswa, sm.tanggal_mulai, COALESCE(sm.tanggal_selesai, CURRENT_DATE)) r(sakit, izin, alpa, terlambat))
+  WHERE (((kk.status)::text = 'aktif'::text) AND (app_user_id() IS NOT NULL) AND ((app_role_aktif() = ANY (ARRAY['pks_kesiswaan'::text, 'pks_kurikulum'::text, 'kepsek'::text])) OR ((app_role_aktif() = 'wali_kelas'::text) AND (EXISTS ( SELECT 1
+           FROM penugasan_wali_kelas pw
+          WHERE ((pw.id_kelas = kk.id_kelas) AND (pw.id_semester = kk.id_semester) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id())))))) OR ((app_role_aktif() = 'guru_mapel'::text) AND (EXISTS ( SELECT 1
+           FROM (jadwal_pelajaran own_j
+             JOIN mata_pelajaran own_m ON ((own_m.id_mata_pelajaran = own_j.id_mata_pelajaran)))
+          WHERE ((own_j.id_kelas = kk.id_kelas) AND (own_j.id_semester = kk.id_semester) AND (own_j.id_guru = fn_id_guru_pengguna(app_user_id())) AND ((own_m.jenis)::text = 'akademik'::text)))))));
+VIEW|public|vw_rekap_nilai_kelas| SELECT s.id_siswa,
+    s.nama_lengkap,
+    avg(n.nilai) AS rata_rata
+   FROM ((siswa s
+     LEFT JOIN keanggotaan_kelas kk ON (((kk.id_siswa = s.id_siswa) AND ((kk.status)::text = 'aktif'::text))))
+     LEFT JOIN nilai_siswa n ON ((n.id_anggota = kk.id_keanggotaan)))
+  GROUP BY s.id_siswa, s.nama_lengkap;
+VIEW|public|vw_ringkasan_sesi_absensi| SELECT sa.id_sesi,
+    sa.id_kelas,
+    k.nama_kelas,
+    sa.id_semester,
+    j.id_mata_pelajaran,
+    m.nama_mapel,
+    j.id_guru,
+    g.nama_guru,
+    sa.tanggal,
+    j.jam_ke,
+    sa.status_sesi,
+    count(da.id_siswa) AS jumlah_siswa,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'H'::text)) AS hadir,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'S'::text)) AS sakit,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'I'::text)) AS izin,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'A'::text)) AS alpa,
+    count(*) FILTER (WHERE ((sh.kode)::text = 'T'::text)) AS terlambat,
+    GREATEST((( SELECT count(*) AS count
+           FROM keanggotaan_kelas kk
+          WHERE ((kk.id_kelas = sa.id_kelas) AND (kk.id_semester = sa.id_semester) AND ((kk.status)::text = 'aktif'::text))) - count(da.id_siswa)), (0)::bigint) AS belum_dicatat
+   FROM ((((((sesi_absensi sa
+     JOIN kelas k ON ((k.id_kelas = sa.id_kelas)))
+     JOIN jadwal_pelajaran j ON ((j.id_jadwal = sa.id_jadwal)))
+     JOIN mata_pelajaran m ON ((m.id_mata_pelajaran = j.id_mata_pelajaran)))
+     JOIN guru g ON ((g.id_guru = j.id_guru)))
+     LEFT JOIN detail_absensi da ON ((da.id_sesi = sa.id_sesi)))
+     LEFT JOIN status_kehadiran sh ON ((sh.id_status_hadir = da.id_status_hadir)))
+  WHERE ((app_user_id() IS NOT NULL) AND ((app_role_aktif() = ANY (ARRAY['pks_kesiswaan'::text, 'pks_kurikulum'::text, 'kepsek'::text])) OR ((app_role_aktif() = 'wali_kelas'::text) AND (EXISTS ( SELECT 1
+           FROM penugasan_wali_kelas pw
+          WHERE ((pw.id_kelas = sa.id_kelas) AND (pw.id_semester = sa.id_semester) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id())))))) OR ((app_role_aktif() = 'guru_mapel'::text) AND (j.id_guru = fn_id_guru_pengguna(app_user_id())))))
+  GROUP BY sa.id_sesi, sa.id_kelas, k.nama_kelas, sa.id_semester, j.id_mata_pelajaran, m.nama_mapel, j.id_guru, g.nama_guru, sa.tanggal, j.jam_ke, sa.status_sesi;
+VIEW|public|vw_riwayat_mutasi| SELECT m.id_mutasi,
+    s.nama_lengkap,
+    m.alasan AS keterangan,
+    m.tgl_pengajuan AS created_at
+   FROM (mutasi_siswa m
+     LEFT JOIN siswa s ON ((s.id_siswa = m.id_siswa)));
+VIEW|public|vw_sesi_belum_diabsen| SELECT j.id_jadwal,
+    j.id_kelas,
+    k.nama_kelas,
+    j.id_semester,
+    j.id_mata_pelajaran,
+    m.nama_mapel,
+    j.id_guru,
+    g.nama_guru,
+    j.hari,
+    j.jam_ke,
+    j.jam_mulai,
+    j.jam_selesai,
+    CURRENT_DATE AS tanggal
+   FROM ((((jadwal_pelajaran j
+     JOIN kelas k ON ((k.id_kelas = j.id_kelas)))
+     JOIN mata_pelajaran m ON ((m.id_mata_pelajaran = j.id_mata_pelajaran)))
+     JOIN guru g ON ((g.id_guru = j.id_guru)))
+     JOIN semester sm ON (((sm.id_semester = j.id_semester) AND sm.is_aktif)))
+  WHERE ((app_user_id() IS NOT NULL) AND ((m.jenis)::text = 'akademik'::text) AND (j.hari = (EXTRACT(isodow FROM CURRENT_DATE))::integer) AND fn_hari_efektif(CURRENT_DATE) AND (j.jam_mulai <= LOCALTIME) AND (NOT (EXISTS ( SELECT 1
+           FROM sesi_absensi sa
+          WHERE ((sa.id_jadwal = j.id_jadwal) AND (sa.tanggal = CURRENT_DATE) AND ((sa.status_sesi)::text = 'selesai'::text))))) AND (((app_role_aktif() = 'guru_mapel'::text) AND (j.id_guru = fn_id_guru_pengguna(app_user_id()))) OR (app_role_aktif() = ANY (ARRAY['pks_kesiswaan'::text, 'pks_kurikulum'::text, 'kepsek'::text])) OR ((app_role_aktif() = 'wali_kelas'::text) AND (EXISTS ( SELECT 1
+           FROM penugasan_wali_kelas pw
+          WHERE ((pw.id_kelas = j.id_kelas) AND (pw.id_semester = j.id_semester) AND (pw.id_guru = fn_id_guru_pengguna(app_user_id()))))))));
+VIEW|public|vw_siswa_belum_konfirmasi| SELECT s.id_siswa,
+    s.nama_lengkap
+   FROM (siswa s
+     LEFT JOIN konfirmasi_data kd ON (((kd.id_siswa = s.id_siswa) AND ((kd.status)::text = 'dikonfirmasi'::text))))
+  WHERE (kd.id_konfirmasi IS NULL);
+VIEW|public|vw_statistik_ppdb| SELECT status_pendaftaran,
+    count(*) AS jumlah
+   FROM pendaftaran_ppdb
+  GROUP BY status_pendaftaran;
+(19 rows)
+kind|schemaname|matviewname|ispopulated|definition
+MATERIALIZED_VIEW|public|mv_rekap_kehadiran_harian|t| SELECT d.id_siswa,
+    d.tanggal,
+    r.sakit,
+    r.izin,
+    r.alpa,
+    r.terlambat
+   FROM (( SELECT DISTINCT detail_absensi.id_siswa,
+            detail_absensi.tanggal
+           FROM detail_absensi) d
+     CROSS JOIN LATERAL fn_rekap_kehadiran(d.id_siswa, d.tanggal, d.tanggal) r(sakit, izin, alpa, terlambat));
+(1 row)
+PSQL_EXIT_CODE=0

@@ -1,0 +1,26 @@
+﻿COMMAND=git shortlog -sn HEAD
+[authors / commit counts]
+    29	hannandebug
+     3	DavidMorganNeuron
+     3	faiza-dev-id
+     2	Eka
+
+COMMAND=git log --format=%H; git show --format= --name-only <commit> grouped by unique top-level area per commit
+[commits touching each top-level area; a commit may count in multiple areas]
+resources|26
+app|23
+tests|20
+database|20
+docs|18
+routes|14
+(root)|13
+config|6
+public|2
+.claude|2
+backup|2
+.agents|2
+scripts|2
+lang|1
+bootstrap|1
+dev-tools|1
+storage|1
