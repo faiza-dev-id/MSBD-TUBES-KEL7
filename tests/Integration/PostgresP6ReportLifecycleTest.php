@@ -53,6 +53,18 @@ class PostgresP6ReportLifecycleTest extends TestCase
         $this->assertSame('app_owner', $identity->username);
         $this->assertSame($databaseName, $identity->database_name);
 
+        $ppdb = $connection->table('pendaftaran_ppdb as pp')
+            ->join('siswa as s', 's.nisn', '=', 'pp.nisn')
+            ->join('pengguna as p', 'p.id_pengguna', '=', 's.id_pengguna')
+            ->where('p.username', 'demo_siswa_rapor')
+            ->first(['pp.id_pendaftaran', 'pp.status_pendaftaran']);
+        $this->assertNotNull($ppdb);
+        $this->assertSame('diterima', $ppdb->status_pendaftaran);
+        $maintenance = DB::connection('pgsql_maintenance');
+        $this->assertSame(1, $maintenance->table('ppdb_alamat')->where('id_pendaftaran', $ppdb->id_pendaftaran)->count());
+        $this->assertSame(1, $maintenance->table('ppdb_periodik')->where('id_pendaftaran', $ppdb->id_pendaftaran)->count());
+        $this->assertSame(2, $maintenance->table('ppdb_orang_tua')->where('id_pendaftaran', $ppdb->id_pendaftaran)->count());
+
         $report = $connection->table('rapor as r')
             ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
             ->join('siswa as s', 's.id_siswa', '=', 'kk.id_siswa')
@@ -248,6 +260,15 @@ class PostgresP6ReportLifecycleTest extends TestCase
             $pdfResponse->assertOk()
                 ->assertHeader('Content-Type', 'application/pdf');
             $this->assertStringStartsWith('attachment;', (string) $pdfResponse->headers->get('Content-Disposition'));
+
+            $reportPage = $this->withSession([
+                'id_pengguna' => (int) $report->id_pengguna,
+                'username' => 'demo_siswa_rapor',
+                'role' => 'siswa',
+                'role_aktif' => 'siswa',
+            ])->get(route('siswa.rapor'));
+            $reportPage->assertOk()
+                ->assertSeeText(['Rapor Siswa', 'Kelas X MIA 2', 'Matematika']);
 
             $applicationConnection->beginTransaction();
             $applicationConnection->statement('SET LOCAL ROLE role_admin');

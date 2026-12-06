@@ -45,24 +45,25 @@ class DemoRaporSeeder extends Seeder
             throw new RuntimeException('Seeder rapor demo harus dijalankan melalui koneksi pemilik yang berwenang.');
         }
 
-        $target = $this->resolveTarget();
-        $this->seedPeriods($target);
-        $alreadyFinalized = DB::table('rapor')
-            ->where('id_keanggotaan', $target['id_keanggotaan'])
-            ->where('id_periode_penilaian', $target['id_periode'])
-            ->whereIn('status', ['final', 'diajukan', 'disahkan', 'dirilis'])
-            ->exists();
-
-        if (! $alreadyFinalized) {
-            $this->seedGoldenGrades($target);
-            $this->seedPartialGrades($target);
-            $this->seedSickDay($target);
-        }
-
-        $this->ensureDemoSignatures($target);
-
         $connection = DB::connection();
         try {
+            $target = $this->resolveTarget();
+            $this->seedPeriods($target);
+            $alreadyFinalized = DB::table('rapor')
+                ->where('id_keanggotaan', $target['id_keanggotaan'])
+                ->where('id_periode_penilaian', $target['id_periode'])
+                ->whereIn('status', ['final', 'diajukan', 'disahkan', 'dirilis'])
+                ->exists();
+
+            if (! $alreadyFinalized) {
+                $this->seedGoldenGrades($target);
+                $this->seedPartialGrades($target);
+                $this->seedSickDay($target);
+            }
+
+            $this->closeDemoPeriod($target);
+            $this->ensureDemoSignatures($target);
+
             $reportId = DB::table('rapor')
                 ->where('id_keanggotaan', $target['id_keanggotaan'])
                 ->where('id_periode_penilaian', $target['id_periode'])
@@ -111,9 +112,15 @@ class DemoRaporSeeder extends Seeder
             if ($status !== 'dirilis') {
                 throw new RuntimeException("Status rapor demo tidak dapat diselesaikan: {$status}.");
             }
+
+            if ($target['periode_asli'] !== null) {
+                DB::table('periode_penilaian')
+                    ->where('id_periode_penilaian', $target['id_periode'])
+                    ->update($target['periode_asli']);
+            }
         } finally {
             $connection->select(
-                "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
+                "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false), set_config('app.bypass_periode', 'off', false)"
             );
         }
     }
@@ -158,9 +165,24 @@ class DemoRaporSeeder extends Seeder
         $period = DB::table('periode_penilaian')
             ->where('id_semester', $semester->id_semester)
             ->where('urutan', 1)
-            ->first(['id_periode_penilaian']);
+            ->first([
+                'id_periode_penilaian',
+                'tanggal_mulai_input',
+                'tanggal_akhir_input',
+                'tanggal_cutoff',
+                'tanggal_rapor',
+                'status',
+            ]);
+        $originalPeriod = $period ? [
+            'tanggal_mulai_input' => $period->tanggal_mulai_input,
+            'tanggal_akhir_input' => $period->tanggal_akhir_input,
+            'tanggal_cutoff' => $period->tanggal_cutoff,
+            'tanggal_rapor' => $period->tanggal_rapor,
+            'status' => $period->status,
+        ] : null;
 
         if (! $period) {
+            $this->setContext((int) $users['demo_pks_kurikulum'], 'pks_kurikulum');
             DB::statement('CALL public.sp_buat_periode_standar(?)', [$semester->id_semester]);
             $period = DB::table('periode_penilaian')
                 ->where('id_semester', $semester->id_semester)
@@ -176,6 +198,7 @@ class DemoRaporSeeder extends Seeder
             'id_siswa' => (int) $student->id_siswa,
             'id_keanggotaan' => (int) $student->id_keanggotaan,
             'id_periode' => (int) $period->id_periode_penilaian,
+            'periode_asli' => $originalPeriod,
             'id_wali' => (int) $users['demo_wali_kelas_2'],
             'id_kepsek' => (int) $users['demo_kepsek'],
             'id_tu' => (int) $users['demo_tu'],
@@ -185,11 +208,17 @@ class DemoRaporSeeder extends Seeder
 
     private function seedPeriods(array $target): void
     {
+        $this->setContext($target['id_pks'], 'pks_kurikulum');
         DB::statement('CALL public.sp_buat_periode_standar(?)', [$target['id_semester']]);
         $cutoff = '2026-10-30';
+        $today = (string) DB::selectOne('SELECT CURRENT_DATE AS today')->today;
 
         if ($target['semester_mulai'] > $cutoff) {
             throw new RuntimeException('Tanggal rapor emas berada sebelum semester demo dimulai.');
+        }
+
+        if ($today < $target['semester_mulai']) {
+            throw new RuntimeException('Tanggal saat ini masih sebelum semester demo dimulai.');
         }
 
         DB::table('periode_penilaian')
@@ -197,29 +226,33 @@ class DemoRaporSeeder extends Seeder
             ->where('urutan', 1)
             ->update([
                 'tanggal_mulai_input' => $target['semester_mulai'],
+                'tanggal_akhir_input' => $today,
+                'tanggal_cutoff' => $cutoff,
+                'tanggal_rapor' => $cutoff,
+                'status' => 'dibuka',
+            ]);
+    }
+
+    private function closeDemoPeriod(array $target): void
+    {
+        $cutoff = '2026-10-30';
+
+        DB::table('periode_penilaian')
+            ->where('id_semester', $target['id_semester'])
+            ->where('urutan', 1)
+            ->update([
                 'tanggal_akhir_input' => $cutoff,
                 'tanggal_cutoff' => $cutoff,
                 'tanggal_rapor' => $cutoff,
                 'status' => 'ditutup',
             ]);
-
-        DB::table('periode_penilaian')
-            ->where('id_semester', $target['id_semester'])
-            ->where('urutan', 2)
-            ->update([
-                'tanggal_mulai_input' => '2026-10-31',
-                'tanggal_akhir_input' => $target['semester_selesai'],
-                'status' => 'dibuka',
-            ]);
-
-        DB::table('periode_penilaian')
-            ->where('id_semester', $target['id_semester'])
-            ->whereIn('urutan', [3, 4, 5, 6])
-            ->update(['status' => 'belum_dibuka']);
     }
 
     private function seedGoldenGrades(array $target): void
     {
+        $this->setContext($target['id_pks'], 'pks_kurikulum');
+        DB::select("SELECT set_config('app.bypass_periode', 'on', false)");
+
         foreach (self::NILAI_EMAS as $namaMapel => [$pengetahuan, $tugas, $praktikum]) {
             $assignment = DB::table('penugasan_mengajar as pm')
                 ->join('mata_pelajaran as mp', 'mp.id_mata_pelajaran', '=', 'pm.id_mata_pelajaran')
@@ -248,6 +281,8 @@ class DemoRaporSeeder extends Seeder
             );
         }
 
+        $this->setContext($target['id_wali'], 'wali_kelas');
+        DB::select("SELECT set_config('app.bypass_periode', 'off', false)");
         DB::table('penilaian_kepribadian')->updateOrInsert(
             [
                 'id_keanggotaan' => $target['id_keanggotaan'],
@@ -265,6 +300,8 @@ class DemoRaporSeeder extends Seeder
 
     private function seedPartialGrades(array $target): void
     {
+        $this->setContext($target['id_pks'], 'pks_kurikulum');
+        DB::select("SELECT set_config('app.bypass_periode', 'on', false)");
         $periodId = (int) DB::table('periode_penilaian')
             ->where('id_semester', $target['id_semester'])
             ->where('urutan', 2)
@@ -358,6 +395,7 @@ class DemoRaporSeeder extends Seeder
             $schedules = collect([(object) ['id_jadwal' => $idJadwal, 'id_guru' => $assignment->id_guru]]);
         }
 
+        $this->setContext($target['id_wali'], 'wali_kelas');
         foreach ($schedules as $schedule) {
             DB::table('sesi_absensi')->updateOrInsert(
                 ['id_jadwal' => $schedule->id_jadwal, 'tanggal' => $date->toDateString()],
@@ -391,9 +429,10 @@ class DemoRaporSeeder extends Seeder
     {
         $service = app(TandaTanganService::class);
         foreach ([
-            [$target['id_wali'], 'FIKTIF WALI'],
-            [$target['id_kepsek'], 'FIKTIF KEPSEK'],
-        ] as [$idPengguna, $label]) {
+            [$target['id_wali'], 'FIKTIF WALI', 'wali_kelas'],
+            [$target['id_kepsek'], 'FIKTIF KEPSEK', 'kepsek'],
+        ] as [$idPengguna, $label, $role]) {
+            $this->setContext($idPengguna, $role);
             $active = DB::table('tanda_tangan_pengguna')
                 ->where('id_pengguna', $idPengguna)
                 ->where('is_aktif', true)
@@ -409,20 +448,27 @@ class DemoRaporSeeder extends Seeder
             $service->simpan($idPengguna, 'gambar', $this->demoImage($label, false));
         }
 
-        $sealPath = 'demo/stempel-fiktif.png';
-        if (! Storage::disk('private')->exists($sealPath)) {
-            Storage::disk('private')->put($sealPath, $this->demoImage('FIKTIF', true));
-        }
-
         $configuredSeal = DB::table('pengaturan_sistem')
             ->where('kunci', 'stempel_path')
             ->value('nilai');
         if (! is_string($configuredSeal) || trim($configuredSeal) === '') {
+            $databaseName = DB::connection()
+                ->selectOne('SELECT current_database() AS database_name')
+                ->database_name;
+
+            if (! str_starts_with((string) $databaseName, 'msbd_scratch_')) {
+                return;
+            }
+
+            $sealPath = 'demo/stempel-fiktif.png';
+            if (! Storage::disk('private')->exists($sealPath)) {
+                Storage::disk('private')->put($sealPath, $this->demoImage('FIKTIF', true));
+            }
+
             $maintenance = DB::connection('pgsql_maintenance');
-            $targetDatabase = DB::connection()->selectOne('SELECT current_database() AS database_name')->database_name;
             $maintenanceDatabase = $maintenance->selectOne('SELECT current_database() AS database_name')->database_name;
 
-            if ($maintenanceDatabase !== $targetDatabase) {
+            if ($maintenanceDatabase !== $databaseName) {
                 throw new RuntimeException('Koneksi maintenance harus menunjuk ke database demo yang sama.');
             }
 

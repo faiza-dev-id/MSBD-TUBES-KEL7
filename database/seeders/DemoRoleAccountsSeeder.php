@@ -130,6 +130,37 @@ class DemoRoleAccountsSeeder extends Seeder
         });
     }
 
+    public function seedDemoRaporPpdbProfile(): void
+    {
+        if (! app()->environment('local') || DB::connection()->getDriverName() !== 'pgsql') {
+            throw new RuntimeException('Profil PPDB rapor demo hanya boleh dibuat pada PostgreSQL environment local.');
+        }
+
+        $identity = DB::selectOne('SELECT current_user AS username');
+        if (! in_array($identity->username, ['app_owner', 'postgres'], true)) {
+            throw new RuntimeException('Profil PPDB rapor demo memerlukan koneksi pemilik yang berwenang.');
+        }
+
+        $idPengguna = DB::table('pengguna')
+            ->where('username', 'demo_siswa_rapor')
+            ->value('id_pengguna');
+        $idTu = DB::table('pengguna')
+            ->where('username', 'demo_tu')
+            ->value('id_pengguna');
+
+        if (! $idPengguna || ! $idTu) {
+            throw new RuntimeException('Akun siswa atau Tata Usaha demo belum tersedia.');
+        }
+
+        DB::transaction(function () use ($idPengguna, $idTu): void {
+            DB::select(
+                "SELECT set_config('app.user_id', ?, true), set_config('app.username', 'demo_tu', true), set_config('app.role', 'tu', true)",
+                [(string) $idTu]
+            );
+            $this->ensureDemoPpdbProfile((int) $idPengguna);
+        });
+    }
+
     private function ensureStaffProfile(int $idPengguna, string $name, string $job): void
     {
         $profile = DB::table('staf')->where('id_pengguna', $idPengguna)->first();
@@ -262,8 +293,8 @@ class DemoRoleAccountsSeeder extends Seeder
             'diajukan_pada' => '2026-06-15 09:00:00+07',
             'diperiksa_pada' => '2026-06-16 10:00:00+07',
             'jenis_kelamin' => 'L',
-            'nik' => '9999999999990002',
-            'no_kk' => '9999999999990202',
+            'nik' => '9999999999993002',
+            'no_kk' => '9999999999993302',
             'tempat_lahir' => 'Medan',
             'email' => 'siswa.rapor.demo@example.test',
             'id_agama' => $idAgama,
@@ -344,7 +375,7 @@ class DemoRoleAccountsSeeder extends Seeder
             [
                 'hubungan' => 'ayah',
                 'nama_lengkap' => 'Ayah Demo Rapor',
-                'nik' => '9999999999991002',
+                'nik' => '9999999999993102',
                 'tempat_lahir' => 'Medan',
                 'tanggal_lahir' => '1980-04-15',
                 'pendidikan' => '06',
@@ -357,7 +388,7 @@ class DemoRoleAccountsSeeder extends Seeder
             [
                 'hubungan' => 'ibu',
                 'nama_lengkap' => 'Ibu Demo Rapor',
-                'nik' => '9999999999992002',
+                'nik' => '9999999999993202',
                 'tempat_lahir' => 'Medan',
                 'tanggal_lahir' => '1983-07-20',
                 'pendidikan' => '06',
