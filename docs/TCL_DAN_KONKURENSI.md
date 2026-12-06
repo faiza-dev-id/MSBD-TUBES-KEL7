@@ -4,7 +4,7 @@ Seluruh contoh berikut hanya untuk database scratch (`msbd_scratch_*`). Gunakan 
 
 ## Dua sesi saat input nilai dan finalisasi wali kelas
 
-Siapkan satu rapor draf yang lengkap, tanda tangan wali aktif, satu nilai yang boleh dikoreksi, serta ID guru/wali yang memiliki penugasan untuk kelas tersebut. Jalankan sesi A lebih dahulu; setelah `UPDATE` selesai dan `pg_sleep` mulai, jalankan sesi B.
+Siapkan satu rapor draf yang lengkap, tanda tangan wali aktif, satu nilai yang boleh dikoreksi, serta ID guru/wali yang memiliki penugasan untuk kelas tersebut. Jalankan sesi A lebih dahulu; setelah `UPDATE` selesai dan `pg_sleep` mulai, jalankan sesi B. Trigger sumber rapor mengunci baris rapor terkait sebelum validasi P6; untuk `UPDATE`, ia mengunci relasi lama dan baru dalam urutan ID serta menolak perubahan yang memengaruhi rapor lama yang telah difinalisasi.
 
 ```powershell
 psql -h 127.0.0.1 -p 5432 -U app_owner -d msbd_scratch_test `
@@ -13,7 +13,7 @@ psql -h 127.0.0.1 -p 5432 -U app_owner -d msbd_scratch_test `
   -f database/sql/demo/konkurensi_finalisasi_vs_input.sql
 ```
 
-Jalankan kembali perintah tersebut di jendela kedua dengan `-v session_a=false` dan parameter fixture yang sama. Hasil yang benar: nilai yang lebih dahulu mengunci periode tersimpan sebelum finalisasi, atau finalisasi lebih dahulu menyelesaikan status dan perubahan nilai berikutnya ditolak oleh trigger penguncian. Tidak boleh ada nilai yang berubah setelah rapor berstatus final.
+Jalankan kembali perintah tersebut di jendela kedua dengan `-v session_a=false` dan parameter fixture yang sama. Hasil yang benar: jika input mendapat kunci lebih dahulu, finalisasi menunggu input commit lalu melanjutkan; jika finalisasi mendapat kunci lebih dahulu, input menunggu lalu ditolak trigger setelah rapor final. Tidak boleh ada nilai yang berubah setelah rapor berstatus final.
 
 ## Dua pengesahan rapor
 
@@ -52,4 +52,12 @@ Siapkan batch impor pratinjau yang valid pada scratch, lalu jalankan `database/s
 
 ## Hasil aktual P9
 
-Keluaran dua sesi yang benar-benar dijalankan pada scratch serta jumlah/keunikan nomor dokumen dicatat pada `PROGRESS.md`. Script di atas adalah template; placeholder `...` harus diisi dari fixture scratch yang valid, tidak boleh dari data sekolah riil.
+Semua hasil di bawah berasal dari scratch dan data demo fiktif:
+
+- Sebelum perbaikan, pada `msbd_scratch_p9before` sesi finalisasi selesai dalam 0,07 detik saat transaksi input sedang tidur 5 detik. Kedua transaksi kemudian commit; status rapor menjadi `final`, sementara nilai berubah menjadi `82,00` setelah finalisasi. Ini mereproduksi race yang membolehkan perubahan nilai setelah rapor final.
+- Migration `2026_12_15_000020_lock_report_sources_during_finalization` menambahkan kunci `FOR SHARE` pada rapor sumber di trigger sebelum validasi P6. Pada `msbd_scratch_p9race_20261206`, sesi input memegang kunci lalu tidur 5 detik; finalisasi menunggu 5,03 detik, kemudian kedua sesi menampilkan `COMMIT`. Pemeriksaan akhir menunjukkan status `final`, nilai `84,00`, dan satu salinan tanda tangan wali aktif.
+- Skrip finalisasi/pengesahan yang diuji sebelumnya menghasilkan satu pengesahan berhasil dan satu penolakan karena rapor tidak lagi berstatus diajukan. Hasil akhirnya satu rapor berstatus `disahkan`.
+- Uji penerbitan kartu menghasilkan satu kartu; sesi pesaing ditolak karena kartu sudah antre/aktif.
+- Uji deadlock terkontrol membatalkan satu transaksi dengan deadlock PostgreSQL dan membiarkan transaksi lain commit. Pesan server berbahasa Indonesia mendeteksi deadlock; exit code korban adalah 3 dan transaksi pemenang 0.
+
+Script di atas adalah template; placeholder `...` harus diisi dari fixture scratch yang valid, tidak boleh dari data sekolah riil.

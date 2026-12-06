@@ -342,7 +342,7 @@ class GenerateDatabaseDocumentation extends Command
 
     private function writeDocument(string $path, string $contents): void
     {
-        if (file_put_contents($path, $contents.PHP_EOL, LOCK_EX) === false) {
+        if (file_put_contents($path, rtrim($contents, "\r\n").PHP_EOL, LOCK_EX) === false) {
             throw new RuntimeException('Dokumentasi tidak dapat ditulis: '.$path);
         }
     }

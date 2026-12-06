@@ -31,4 +31,4 @@ Skrip memvalidasi arsip, membuat database baru dengan pemilik `app_owner`, menja
 
 ## Hasil uji P9
 
-Path, ukuran, exit code, hasil pemeriksaan arsip, database target, dan jumlah tabel hasil restore dicatat di `PROGRESS.md`. Uji P9 dilakukan dari dan ke database scratch; backup database utama tidak diubah oleh uji ini.
+Backup custom-format `backup/msbd_msbd_scratch_p9verify_20261206_073833.dump` berukuran 56.429.131 byte lolos `pg_restore --list` dan dipulihkan ke `msbd_scratch_p9before`; dataset sintetis, 90 tabel dasar, dan 97 migration cocok dengan sumber. Backup yang sama juga dipulihkan ke target baru `msbd_scratch_p9upgrade_20261206` (90 tabel dasar). `php artisan migrate --database=pgsql_owner --force` lalu menerapkan migration P9 dan `migrate:status` menunjukkan semua migration `Ran`. Kedua restore serta validasi hanya memakai database scratch; backup database utama tidak diubah.
