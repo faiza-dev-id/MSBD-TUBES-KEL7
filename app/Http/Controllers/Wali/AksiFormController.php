@@ -10,12 +10,14 @@ use App\Http\Requests\Wali\SaveGuardianNoteRequest;
 use App\Http\Requests\Wali\SaveReportRequest;
 use App\Models\Guru;
 use App\Services\PengajuanPerubahanService;
+use App\Services\RaporLifecycleService;
 use App\Services\RaporService;
 use App\Support\MapelNonAkademik;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class AksiFormController extends Controller
 {
@@ -247,97 +249,37 @@ class AksiFormController extends Controller
             ->with('success', 'Rapor siswa berhasil disimpan.');
     }
 
-    public function raporFinalisasi(FinalizeReportsRequest $request)
+    public function raporFinalisasi(FinalizeReportsRequest $request, RaporLifecycleService $lifecycle)
     {
-        if (Schema::hasColumn('rapor', 'id_periode_penilaian')) {
+        if (! Schema::hasColumn('rapor', 'id_periode_penilaian')) {
             return redirect()
                 ->route('wali.rapor.alur')
-                ->with('warning', 'Finalisasi rapor dilakukan melalui alur rapor P6.');
+                ->with('warning', 'Finalisasi rapor memerlukan alur rapor yang baru.');
         }
 
         $data = $request->validated();
 
-        $daftarIdRapor = collect(is_array($data['id_rapor']) ? $data['id_rapor'] : [$data['id_rapor']])
-            ->map(fn ($id) => (int) $id)
-            ->filter(fn ($id) => $id > 0)
-            ->unique()
-            ->values()
-            ->all();
+        $idKelas = (int) $data['id_kelas'];
+        $idPeriode = (int) $data['id_periode'];
 
-        if (! $daftarIdRapor) {
-            return $this->gagal('Pilih rapor yang akan dikunci.');
+        try {
+            $jumlah = $lifecycle->finalize($idKelas, $idPeriode, (int) session('id_pengguna'));
+        } catch (RuntimeException|QueryException $exception) {
+            report($exception);
+            $message = $exception instanceof QueryException
+                ? (string) ($exception->errorInfo[2] ?? $exception->getMessage())
+                : $exception->getMessage();
+            $message = preg_split('/(?:\r?\n|CONTEXT:)/', $message)[0] ?? $message;
+            $message = preg_replace('/^ERROR:\s*/', '', trim($message));
+
+            return back()->withErrors([
+                'rapor' => $message !== '' ? $message : 'Finalisasi rapor gagal. Silakan coba kembali atau hubungi administrator.',
+            ]);
         }
-
-        $idGuru = Guru::where('id_pengguna', session('id_pengguna'))->value('id_guru');
-
-        if (! $idGuru) {
-            return $this->gagal('Akunmu belum terhubung ke data wali kelas. Hubungi Tata Usaha.');
-        }
-
-        $terkunci = 0;
-        $raporService = app(RaporService::class);
-        $idKegiatan = MapelNonAkademik::ids();
-
-        DB::transaction(function () use ($daftarIdRapor, $idGuru, $raporService, $idKegiatan, &$terkunci) {
-            foreach ($daftarIdRapor as $idRapor) {
-                $rapor = DB::table('rapor as r')
-                    ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_anggota')
-                    ->where('r.id_rapor', $idRapor)
-                    ->lock('FOR UPDATE OF r')
-                    ->first([
-                        'r.id_rapor',
-                        'r.id_semester',
-                        'r.status_rapor',
-                        'kk.id_kelas',
-                    ]);
-
-                abort_unless($rapor, 404);
-                abort_unless(
-                    DB::table('penugasan_wali_kelas')
-                        ->where('id_guru', $idGuru)
-                        ->where('id_kelas', $rapor->id_kelas)
-                        ->where('id_semester', $rapor->id_semester)
-                        ->exists(),
-                    403
-                );
-
-                if ($rapor->status_rapor === 'final') {
-                    continue;
-                }
-
-                if ($idKegiatan) {
-                    DB::table('detail_rapor')
-                        ->where('id_rapor', $rapor->id_rapor)
-                        ->whereIn('id_mapel', $idKegiatan)
-                        ->delete();
-
-                    DB::table('rapor')
-                        ->where('id_rapor', $rapor->id_rapor)
-                        ->update(['rata_rata' => $raporService->rataRataRapor((int) $rapor->id_rapor)]);
-                }
-
-                if (! DB::table('detail_rapor')->where('id_rapor', $rapor->id_rapor)->exists()) {
-                    continue;
-                }
-
-                DB::statement(
-                    'CALL public.sp_finalisasi_rapor(?, ?)',
-                    [$rapor->id_rapor, 'final']
-                );
-
-                $terkunci++;
-            }
-        });
-
-        $redirectParams = array_filter([
-            'mapel' => $request->integer('id_mapel') ?: null,
-        ]);
 
         return redirect()
-            ->route('guru.rapor', $redirectParams)
-            ->with('success', $terkunci > 0
-                ? "{$terkunci} rapor berhasil dikunci."
-                : 'Tidak ada rapor yang perlu dikunci.');
+            ->route('wali.rapor.alur', ['id_kelas' => $idKelas, 'id_periode' => $idPeriode])
+            ->with('success', "{$jumlah} rapor berhasil difinalisasi.");
     }
 
     public function persetujuanSimpan(DecideDataChangeRequest $request, PengajuanPerubahanService $pengajuanService)

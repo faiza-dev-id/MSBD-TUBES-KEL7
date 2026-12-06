@@ -84,6 +84,7 @@ function raporWorkflowSession(Pengguna $user, string $roleCode, array $extra = [
 it('lets only TU submit and release final reports while a homeroom teacher stays blocked', function (): void {
     $tu = createRaporLifecycleUser('tu', 'tu-alur-rapor');
     $wali = createRaporLifecycleUser('wali_kelas', 'wali-alur-rapor');
+    $kepsek = createRaporLifecycleUser('kepsek', 'kepsek-alur-rapor');
 
     $service = $this->mock(RaporLifecycleService::class);
     $service->shouldReceive('submit')->once()->with(5, 7, (int) $tu->id_pengguna);
@@ -106,6 +107,18 @@ it('lets only TU submit and release final reports while a homeroom teacher stays
     $this->withSession(raporWorkflowSession($wali, 'wali_kelas'))
         ->post(route('tu.rapor.rilis'), ['id_kelas' => 5, 'id_periode' => 7])
         ->assertNotFound();
+
+    $this->withSession(raporWorkflowSession($wali, 'wali_kelas'))
+        ->post(route('kepsek.rapor.sahkan'), ['id_periode' => 7, 'id_kelas' => [5]])
+        ->assertNotFound();
+
+    $this->withSession(raporWorkflowSession($wali, 'wali_kelas'))
+        ->get(route('tu.rapor.pdf', ['id' => 1]))
+        ->assertNotFound();
+
+    $this->withSession(raporWorkflowSession($kepsek, 'kepsek'))
+        ->get(route('tu.rapor.pdf', ['id' => 1]))
+        ->assertNotFound();
 });
 
 it('blocks finalization when the homeroom teacher has no active signature', function (): void {
@@ -121,6 +134,42 @@ it('blocks finalization when the homeroom teacher has no active signature', func
         ->post(route('wali.rapor.finalisasi'), ['id_kelas' => 5, 'id_periode' => 7])
         ->assertRedirect(route('wali.rapor.alur'))
         ->assertSessionHasErrors(['rapor' => 'Tanda tangan aktif belum tersedia.']);
+});
+
+it('delegates the legacy homeroom finalization route to the report lifecycle service', function (): void {
+    Schema::create('rapor', function (Blueprint $table): void {
+        $table->id('id_rapor');
+        $table->unsignedBigInteger('id_periode_penilaian');
+    });
+
+    $wali = createRaporLifecycleUser('wali_kelas', 'wali-finalisasi-via-service');
+    $service = $this->mock(RaporLifecycleService::class);
+    $service->shouldReceive('finalize')
+        ->once()
+        ->with(5, 7, (int) $wali->id_pengguna)
+        ->andReturn(3);
+
+    $this->withSession(raporWorkflowSession($wali, 'wali_kelas'))
+        ->post(route('guru.rapor.finalisasi'), ['id_kelas' => 5, 'id_periode' => 7])
+        ->assertRedirect(route('wali.rapor.alur', ['id_kelas' => 5, 'id_periode' => 7]))
+        ->assertSessionHas('success', '3 rapor berhasil difinalisasi.');
+});
+
+it('shows detailed completeness errors when lifecycle finalization is rejected', function (): void {
+    $wali = createRaporLifecycleUser('wali_kelas', 'wali-finalisasi-tidak-lengkap');
+    $message = 'Rapor belum lengkap: Siswa Fiktif: Nilai Matematika belum lengkap; Kepribadian belum lengkap';
+
+    $service = $this->mock(RaporLifecycleService::class);
+    $service->shouldReceive('finalize')
+        ->once()
+        ->with(5, 7, (int) $wali->id_pengguna)
+        ->andThrow(new RuntimeException($message));
+
+    $this->from(route('wali.rapor.alur'))
+        ->withSession(raporWorkflowSession($wali, 'wali_kelas'))
+        ->post(route('wali.rapor.finalisasi'), ['id_kelas' => 5, 'id_periode' => 7])
+        ->assertRedirect(route('wali.rapor.alur'))
+        ->assertSessionHasErrors(['rapor' => $message]);
 });
 
 it('allows the principal to approve selected classes without password confirmation', function (): void {

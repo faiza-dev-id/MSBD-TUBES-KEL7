@@ -342,6 +342,216 @@ class PostgresP6ReportLifecycleTest extends TestCase
         }
     }
 
+    public function test_homeroom_finalization_requires_an_active_signature_and_complete_report_data(): void
+    {
+        if (getenv('RUN_LIVE_PGSQL_P6_TEST') !== '1') {
+            $this->markTestSkipped('Set RUN_LIVE_PGSQL_P6_TEST=1 to opt in to the PostgreSQL P6 test.');
+        }
+
+        $databaseName = getenv('LIVE_PGSQL_DATABASE');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new \RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
+        }
+
+        $originalDefault = config('database.default');
+        $originalPgsql = config('database.connections.pgsql');
+        $connections = [
+            'pgsql',
+            'pgsql_login',
+            'pgsql_owner',
+            'pgsql_maintenance',
+            'pgsql_admin',
+            'pgsql_pks_kurikulum',
+            'pgsql_pks_kesiswaan',
+            'pgsql_pks_sarpras',
+            'pgsql_guru_mapel',
+            'pgsql_siswa',
+            'pgsql_tu',
+            'pgsql_kepsek',
+            'pgsql_wali_kelas',
+        ];
+        $connectionConfig = ['database.default' => 'pgsql'];
+        foreach ($connections as $connectionName) {
+            $configKey = 'database.connections.'.$connectionName;
+            if (is_array(config($configKey))) {
+                $connectionConfig[$configKey.'.database'] = $databaseName;
+                DB::purge($connectionName);
+            }
+        }
+        $maintenanceConfig = config('database.connections.pgsql_maintenance');
+        $maintenanceConfig['database'] = $databaseName;
+        $connectionConfig['database.connections.pgsql'] = $maintenanceConfig;
+        config($connectionConfig);
+        DB::setDefaultConnection('pgsql');
+        DB::purge('pgsql');
+
+        $connection = DB::connection('pgsql');
+        $report = $connection->table('rapor as r')
+            ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+            ->join('siswa as s', 's.id_siswa', '=', 'kk.id_siswa')
+            ->join('pengguna as p', 'p.id_pengguna', '=', 's.id_pengguna')
+            ->join('periode_penilaian as pp', 'pp.id_periode_penilaian', '=', 'r.id_periode_penilaian')
+            ->where('p.username', 'demo_siswa_rapor')
+            ->where('pp.urutan', 1)
+            ->first([
+                'r.id_rapor',
+                'r.id_periode_penilaian',
+                'kk.id_kelas',
+                'kk.id_semester',
+            ]);
+        $this->assertNotNull($report);
+
+        $waliId = (int) $connection->table('pengguna')->where('username', 'demo_wali_kelas_2')->value('id_pengguna');
+        $pksId = (int) $connection->table('pengguna')->where('username', 'demo_pks_kurikulum')->value('id_pengguna');
+        $signature = $connection->table('tanda_tangan_pengguna')
+            ->where('id_pengguna', $waliId)
+            ->where('is_aktif', true)
+            ->first(['id_tanda_tangan', 'path_berkas']);
+        $this->assertNotNull($signature);
+        $this->assertTrue(Storage::disk('private')->exists($signature->path_berkas));
+
+        $grade = $connection->table('penilaian_mapel')
+            ->join('penugasan_mengajar as pm', 'pm.id_penugasan_mengajar', '=', 'penilaian_mapel.id_penugasan_mengajar')
+            ->join('mata_pelajaran as mp', 'mp.id_mata_pelajaran', '=', 'pm.id_mata_pelajaran')
+            ->where('id_keanggotaan', $connection->table('rapor')->where('id_rapor', $report->id_rapor)->value('id_keanggotaan'))
+            ->where('id_periode_penilaian', $report->id_periode_penilaian)
+            ->whereNotNull('nilai_tugas')
+            ->first(['id_penilaian', 'nilai_tugas', 'id_penginput', 'mp.nama_mapel']);
+        $this->assertNotNull($grade);
+
+        $existingCopies = Storage::disk('private')->files('ttd/salinan');
+        $connection->beginTransaction();
+        $copyPaths = [];
+
+        try {
+            $connection->statement('SET LOCAL ROLE role_pks_kurikulum');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', ?, true), set_config('app.role', 'pks_kurikulum', true)",
+                [(string) $pksId]
+            );
+            $connection->statement(
+                'CALL public.sp_buka_kembali_rapor(?, ?, ?, ?)',
+                [(int) $report->id_kelas, (int) $report->id_periode_penilaian, 'Fixture uji finalisasi ulang.', $pksId]
+            );
+            $connection->statement('RESET ROLE');
+            $connection->table('periode_penilaian')
+                ->where('id_periode_penilaian', $report->id_periode_penilaian)
+                ->update([
+                    'status' => 'dibuka',
+                    'tanggal_mulai_input' => DB::raw('CURRENT_DATE'),
+                    'tanggal_akhir_input' => DB::raw('CURRENT_DATE'),
+                ]);
+
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', ?, true), set_config('app.role', 'wali_kelas', true)",
+                [(string) $waliId]
+            );
+            $connection->table('tanda_tangan_pengguna')
+                ->where('id_tanda_tangan', $signature->id_tanda_tangan)
+                ->update(['is_aktif' => false, 'dicabut_pada' => now()]);
+
+            $session = [
+                'id_pengguna' => $waliId,
+                'username' => 'demo_wali_kelas_2',
+                'role' => 'wali_kelas',
+                'role_aktif' => 'wali_kelas',
+            ];
+            $workflowUrl = route('wali.rapor.alur', [
+                'id_kelas' => (int) $report->id_kelas,
+                'id_periode' => (int) $report->id_periode_penilaian,
+            ]);
+
+            $this->from($workflowUrl)
+                ->withSession($session)
+                ->post(route('wali.rapor.finalisasi'), [
+                    'id_kelas' => (int) $report->id_kelas,
+                    'id_periode' => (int) $report->id_periode_penilaian,
+                ])
+                ->assertRedirect($workflowUrl)
+                ->assertSessionHasErrors(['rapor' => 'Tanda tangan aktif belum tersedia.']);
+
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', ?, true), set_config('app.role', 'wali_kelas', true)",
+                [(string) $waliId]
+            );
+            $connection->table('tanda_tangan_pengguna')
+                ->where('id_tanda_tangan', $signature->id_tanda_tangan)
+                ->update(['is_aktif' => true, 'dicabut_pada' => null]);
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', ?, true), set_config('app.role', 'guru_mapel', true)",
+                [(string) $grade->id_penginput]
+            );
+            $connection->table('penilaian_mapel')
+                ->where('id_penilaian', $grade->id_penilaian)
+                ->update(['nilai_tugas' => null]);
+
+            $incomplete = $this->from($workflowUrl)
+                ->withSession($session)
+                ->post(route('wali.rapor.finalisasi'), [
+                    'id_kelas' => (int) $report->id_kelas,
+                    'id_periode' => (int) $report->id_periode_penilaian,
+                ]);
+            $incomplete->assertRedirect($workflowUrl)
+                ->assertSessionHasErrors('rapor');
+            $error = (string) session('errors')->first('rapor');
+            $this->assertStringContainsString('Rapor belum lengkap', $error);
+            $this->assertStringContainsString("Nilai {$grade->nama_mapel} belum lengkap", $error);
+
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', ?, true), set_config('app.role', 'guru_mapel', true)",
+                [(string) $grade->id_penginput]
+            );
+            $connection->table('penilaian_mapel')
+                ->where('id_penilaian', $grade->id_penilaian)
+                ->update(['nilai_tugas' => $grade->nilai_tugas]);
+
+            $this->from($workflowUrl)
+                ->withSession($session)
+                ->post(route('wali.rapor.finalisasi'), [
+                    'id_kelas' => (int) $report->id_kelas,
+                    'id_periode' => (int) $report->id_periode_penilaian,
+                ])
+                ->assertRedirect($workflowUrl)
+                ->assertSessionHas('success');
+
+            $finalReports = $connection->table('rapor as r')
+                ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+                ->where('kk.id_kelas', $report->id_kelas)
+                ->where('r.id_periode_penilaian', $report->id_periode_penilaian)
+                ->where('r.status', 'final')
+                ->pluck('r.id_rapor')
+                ->all();
+            $this->assertNotEmpty($finalReports);
+
+            $signatures = $connection->table('tanda_tangan_dokumen')
+                ->where('jenis_dokumen', 'rapor')
+                ->whereIn('id_dokumen', $finalReports)
+                ->where('peran', 'wali_kelas')
+                ->where('id_pengguna', $waliId)
+                ->where('status', 'berlaku')
+                ->get(['id_dokumen', 'path_berkas_salinan']);
+            $this->assertCount(count($finalReports), $signatures);
+            foreach ($signatures as $documentSignature) {
+                $copyPaths[] = $documentSignature->path_berkas_salinan;
+                $this->assertTrue(Storage::disk('private')->exists($documentSignature->path_berkas_salinan));
+            }
+        } finally {
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
+            }
+            $copyPaths = array_unique(array_merge(
+                $copyPaths,
+                array_diff(Storage::disk('private')->files('ttd/salinan'), $existingCopies)
+            ));
+            Storage::disk('private')->delete($copyPaths);
+            config([
+                'database.default' => $originalDefault,
+                'database.connections.pgsql' => $originalPgsql,
+            ]);
+            DB::purge('pgsql');
+        }
+    }
+
     private function gambarCapUji(): string
     {
         $kanvas = imagecreatetruecolor(64, 64);
