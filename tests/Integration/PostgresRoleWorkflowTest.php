@@ -44,6 +44,7 @@ class PostgresRoleWorkflowTest extends TestCase
         $this->assertSame('pgsql', $connection->getDriverName());
         $this->assertSame($maintenanceConfig['username'], $identity->username);
         $this->assertSame($databaseName, $identity->database_name);
+        $this->assertRoleDatabasePrivileges($connection);
 
         $fixture = [];
         $connection->beginTransaction();
@@ -90,7 +91,7 @@ class PostgresRoleWorkflowTest extends TestCase
             throw new RuntimeException('Live workflow test requires an active semester, active student status, and a configured subject group.');
         }
 
-        foreach (['siswa', 'wali_kelas', 'tu', 'kepsek', 'pks_kesiswaan', 'admin'] as $role) {
+        foreach (['siswa', 'wali_kelas', 'tu', 'kepsek', 'pks_kesiswaan', 'pks_kurikulum', 'admin'] as $role) {
             if (! isset($roleIds[$role])) {
                 throw new RuntimeException("Live workflow test requires the {$role} role.");
             }
@@ -136,6 +137,7 @@ class PostgresRoleWorkflowTest extends TestCase
             'wali_kelas' => 'Guru Uji',
             'tu' => 'Petugas Uji',
             'kepsek' => 'Kepala Uji',
+            'pks_kurikulum' => 'PKS Kurikulum Uji',
         ] as $role => $nama) {
             $username = 'it-'.$role.'-'.$suffix;
             $idPengguna = $connection->table('pengguna')->insertGetId([
@@ -144,6 +146,11 @@ class PostgresRoleWorkflowTest extends TestCase
                 'password_hash' => Hash::make($password),
                 'is_aktif' => true,
             ], 'id_pengguna');
+            $connection->table('pengguna_role')->insert([
+                'id_pengguna' => $idPengguna,
+                'id_role' => $roleIds[$role],
+                'sumber' => 'manual',
+            ]);
 
             $usernameByRole[$role] = $username;
             $userIdByRole[$role] = (int) $idPengguna;
@@ -164,6 +171,11 @@ class PostgresRoleWorkflowTest extends TestCase
             'password_hash' => Hash::make($password),
             'is_aktif' => true,
         ], 'id_pengguna');
+        $connection->table('pengguna_role')->insert([
+            'id_pengguna' => $idPenggunaGuruKedua,
+            'id_role' => $roleIds['wali_kelas'],
+            'sumber' => 'manual',
+        ]);
         $userIdByRole['wali_kelas_kedua'] = $idPenggunaGuruKedua;
 
         // Akun PKS Kesiswaan (PKS 2) untuk menguji tahap rekomendasi mutasi
@@ -175,6 +187,11 @@ class PostgresRoleWorkflowTest extends TestCase
             'password_hash' => Hash::make($password),
             'is_aktif' => true,
         ], 'id_pengguna');
+        $connection->table('pengguna_role')->insert([
+            'id_pengguna' => $idPenggunaPks,
+            'id_role' => $roleIds['pks_kesiswaan'],
+            'sumber' => 'manual',
+        ]);
         $userIdByRole['pks_kesiswaan'] = $idPenggunaPks;
         $sessions['pks_kesiswaan'] = [
             'id_pengguna' => $idPenggunaPks,
@@ -192,6 +209,11 @@ class PostgresRoleWorkflowTest extends TestCase
             'password_hash' => Hash::make($password),
             'is_aktif' => true,
         ], 'id_pengguna');
+        $connection->table('pengguna_role')->insert([
+            'id_pengguna' => $idPenggunaAdmin,
+            'id_role' => $roleIds['admin'],
+            'sumber' => 'manual',
+        ]);
         $userIdByRole['admin'] = $idPenggunaAdmin;
         $adminSession = [
             'id_pengguna' => $idPenggunaAdmin,
@@ -452,6 +474,69 @@ class PostgresRoleWorkflowTest extends TestCase
         ];
     }
 
+    private function assertRoleDatabasePrivileges(Connection $connection): void
+    {
+        foreach ([
+            'agama', 'pekerjaan', 'sekolah', 'status_siswa', 'jenis_dokumen',
+            'kelas', 'jadwal_pelajaran', 'komponen_penilaian', 'mata_pelajaran',
+            'penugasan_wali_kelas', 'semester', 'skala_predikat', 'tahun_ajaran', 'guru',
+        ] as $table) {
+            $tableName = 'public.'.$table;
+            $tablePrivileges = $connection->selectOne(
+                "SELECT has_table_privilege('role_tu', ?, 'INSERT') AS can_insert,
+                        has_table_privilege('role_tu', ?, 'UPDATE') AS can_update,
+                        has_table_privilege('role_tu', ?, 'DELETE') AS can_delete",
+                [$tableName, $tableName, $tableName]
+            );
+            $columnPrivileges = $connection->selectOne(
+                "SELECT COALESCE(bool_or(
+                    has_column_privilege('role_tu', ?::regclass, attname, 'INSERT')
+                    OR has_column_privilege('role_tu', ?::regclass, attname, 'UPDATE')
+                ), false) AS can_write_columns
+                FROM pg_attribute WHERE attrelid = ?::regclass AND attnum > 0 AND NOT attisdropped",
+                [$tableName, $tableName, $tableName]
+            );
+
+            $this->assertFalse((bool) $tablePrivileges->can_insert, "role_tu still has INSERT on {$tableName}.");
+            $this->assertFalse((bool) $tablePrivileges->can_update, "role_tu still has UPDATE on {$tableName}.");
+            $this->assertFalse((bool) $tablePrivileges->can_delete, "role_tu still has DELETE on {$tableName}.");
+            $this->assertFalse((bool) $columnPrivileges->can_write_columns, "role_tu still has column write access on {$tableName}.");
+        }
+
+        foreach (['agama', 'pekerjaan', 'sekolah', 'status_siswa', 'jenis_dokumen'] as $table) {
+            $this->assertTrue((bool) $connection->selectOne(
+                "SELECT has_table_privilege('role_admin', ?, 'INSERT') AS allowed",
+                ['public.'.$table]
+            )->allowed, "role_admin cannot create reference data in {$table}.");
+        }
+
+        $this->assertTrue((bool) $connection->selectOne(
+            "SELECT has_table_privilege('role_pks_kurikulum', 'public.kelas', 'INSERT') AS allowed"
+        )->allowed);
+        $this->assertTrue((bool) $connection->selectOne(
+            "SELECT has_column_privilege('role_pks_kurikulum', 'public.keanggotaan_kelas', 'id_siswa', 'INSERT') AS allowed"
+        )->allowed);
+        $this->assertTrue((bool) $connection->selectOne(
+            "SELECT has_column_privilege('role_tu', 'public.keanggotaan_kelas', 'id_siswa', 'INSERT') AS allowed"
+        )->allowed);
+        $academicPrivileges = $connection->selectOne(
+            "SELECT has_table_privilege('role_pks_kurikulum', 'public.kelas', 'SELECT') AS can_read_classes,
+                    has_table_privilege('role_pks_kurikulum', 'public.kelas', 'INSERT') AS can_create_classes,
+                    has_table_privilege('role_pks_kurikulum', 'public.penugasan_wali_kelas', 'DELETE') AS can_remove_homeroom,
+                    has_column_privilege('role_pks_kurikulum', 'public.siswa', 'nis', 'SELECT') AS can_read_student_number,
+                    has_column_privilege('role_admin', 'public.siswa', 'id_agama', 'SELECT') AS can_check_reference_usage,
+                    has_column_privilege('role_pks_kesiswaan', 'public.mata_pelajaran', 'nama_mapel', 'SELECT') AS can_read_subject_for_attendance_correction,
+                    has_column_privilege('role_pks_kesiswaan', 'public.keanggotaan_kelas', 'status', 'SELECT') AS can_read_membership_for_achievements"
+        );
+        $this->assertTrue((bool) $academicPrivileges->can_read_classes);
+        $this->assertTrue((bool) $academicPrivileges->can_create_classes);
+        $this->assertTrue((bool) $academicPrivileges->can_remove_homeroom);
+        $this->assertTrue((bool) $academicPrivileges->can_read_student_number);
+        $this->assertTrue((bool) $academicPrivileges->can_check_reference_usage);
+        $this->assertTrue((bool) $academicPrivileges->can_read_subject_for_attendance_correction);
+        $this->assertTrue((bool) $academicPrivileges->can_read_membership_for_achievements);
+    }
+
     private function assertAllMenuPages(array $fixture): void
     {
         $menuRoutes = [
@@ -465,7 +550,10 @@ class PostgresRoleWorkflowTest extends TestCase
             ],
             'tu' => [
                 'tu.dashboard', 'tu.antrean', 'tu.siswa', 'tu.periode', 'tu.reset',
-                'tu.mutasi', 'admin.referensi', 'tu.kelas', 'tu.kenaikan',
+                'tu.mutasi',
+            ],
+            'pks_kurikulum' => [
+                'kurikulum.dashboard', 'akademik.kelas', 'akademik.kenaikan',
             ],
             'kepsek' => [
                 'kepsek.dashboard', 'kepsek.mutasi',
@@ -531,8 +619,14 @@ class PostgresRoleWorkflowTest extends TestCase
             ->assertOk();
         $this->callAs($fixture['sessions']['tu'], 'GET', 'tu.verifikasi', [$fixture['id_pendaftaran']])
             ->assertOk();
-        $this->callAs($fixture['sessions']['tu'], 'GET', 'tu.kelas.detail', [$fixture['id_kelas']])
+        $this->callAs($fixture['sessions']['pks_kurikulum'], 'GET', 'akademik.kelas.detail', [$fixture['id_kelas']])
             ->assertOk();
+        $this->callAs($fixture['admin_session'], 'GET', 'admin.referensi', ['tab' => 'agama'])
+            ->assertOk();
+        $this->callAs($fixture['sessions']['tu'], 'GET', 'admin.referensi', ['tab' => 'agama'])
+            ->assertNotFound();
+        $this->callAs($fixture['sessions']['tu'], 'GET', 'akademik.kelas')
+            ->assertNotFound();
         $this->callAs($fixture['sessions']['wali_kelas'], 'GET', 'guru.rapor', [
             'kelas' => $fixture['id_kelas'],
             'mapel' => $fixture['id_mapel'],
@@ -684,7 +778,7 @@ class PostgresRoleWorkflowTest extends TestCase
             ->assertSessionHas('success', 'Data siswa berhasil diperbarui.');
 
         $kodeReferensi = 'Agama Uji '.$fixture['suffix'];
-        $this->callAs($tu, 'POST', 'admin.referensi.simpan', ['tab' => 'agama'], [
+        $this->callAs($fixture['admin_session'], 'POST', 'admin.referensi.simpan', ['tab' => 'agama'], [
             'nama_agama' => $kodeReferensi,
             'is_aktif' => '1',
         ])
@@ -693,14 +787,14 @@ class PostgresRoleWorkflowTest extends TestCase
         $this->assertGreaterThan(0, $idAgama);
 
         $namaReferensiDiubah = $kodeReferensi.' Diubah';
-        $this->callAs($tu, 'PUT', 'admin.referensi.ubah', [
+        $this->callAs($fixture['admin_session'], 'PUT', 'admin.referensi.ubah', [
             'tab' => 'agama',
             'id' => $idAgama,
         ], [
             'nama_agama' => $namaReferensiDiubah,
             'is_aktif' => '1',
         ])->assertRedirect(route('admin.referensi', 'agama'));
-        $this->callAs($tu, 'DELETE', 'admin.referensi.hapus', [
+        $this->callAs($fixture['admin_session'], 'DELETE', 'admin.referensi.hapus', [
             'tab' => 'agama',
             'id' => $idAgama,
         ])->assertRedirect(route('admin.referensi', 'agama'));
@@ -734,7 +828,7 @@ class PostgresRoleWorkflowTest extends TestCase
             ->first(['k.id_kelas']);
         $this->assertNotNull($otherClass);
 
-        $this->callAs($tu, 'POST', 'tu.kelas.wali', [], [
+        $this->callAs($fixture['sessions']['pks_kurikulum'], 'POST', 'akademik.kelas.wali', [], [
             'id_kelas' => $otherClass->id_kelas,
             'id_guru' => $fixture['id_guru_kedua'],
             'id_semester' => $fixture['id_semester'],
@@ -747,7 +841,7 @@ class PostgresRoleWorkflowTest extends TestCase
             ->value('id_penugasan_wali_kelas');
         $this->assertGreaterThan(0, $idPenugasan);
 
-        $this->callAs($tu, 'DELETE', 'tu.kelas.wali.cabut', ['id' => $idPenugasan])
+        $this->callAs($fixture['sessions']['pks_kurikulum'], 'DELETE', 'akademik.kelas.wali.cabut', ['id' => $idPenugasan])
             ->assertRedirect();
         $this->assertSame(
             0,
@@ -756,7 +850,7 @@ class PostgresRoleWorkflowTest extends TestCase
                 ->count()
         );
 
-        $this->callAs($tu, 'POST', 'tu.kenaikan.simpan', [], [
+        $this->callAs($fixture['sessions']['pks_kurikulum'], 'POST', 'akademik.kenaikan.simpan', [], [
             'id_tahun_ajaran' => $fixture['source_year_id'],
             'id_siswa' => [$fixture['id_siswa']],
         ])->assertRedirect();
@@ -966,8 +1060,8 @@ class PostgresRoleWorkflowTest extends TestCase
                 'kelas' => $fixture['id_kelas'],
                 'mapel' => $fixture['id_mapel'],
             ],
-            'tu.kelas' => ['semester' => $fixture['id_semester']],
-            'tu.kenaikan' => ['tahun_ajaran' => $fixture['source_year_id']],
+            'akademik.kelas' => ['semester' => $fixture['id_semester']],
+            'akademik.kenaikan' => ['tahun_ajaran' => $fixture['source_year_id']],
             'akademik.konfigurasi' => ['tab' => 'mapel'],
             'akademik.jadwal' => [
                 'semester' => $fixture['id_semester'],

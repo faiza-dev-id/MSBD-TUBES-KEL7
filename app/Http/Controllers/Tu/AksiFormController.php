@@ -145,7 +145,7 @@ class AksiFormController extends Controller
         }
 
         return redirect()
-            ->route('tu.kenaikan', [
+            ->route('akademik.kenaikan', [
                 'tahun_ajaran' => $data['id_tahun_ajaran'],
                 'tingkat' => $data['tingkat'] ?? null,
                 'program' => $data['program'] ?? null,

@@ -27,6 +27,7 @@ class PostgresP8DashboardTest extends TestCase
         config([
             'database.default' => 'pgsql_p8_test',
             'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_login.database' => $databaseName,
             'database.connections.pgsql_owner.database' => $databaseName,
             'database.connections.pgsql_p8_test' => $loginConfig,
         ]);
@@ -79,11 +80,68 @@ class PostgresP8DashboardTest extends TestCase
         }
 
         $featurePages = [
+            ['demo_admin', 'admin', 'admin.pengguna'],
+            ['demo_admin', 'admin', 'admin.staf'],
+            ['demo_admin', 'admin', 'admin.impor-data-master'],
+            ['demo_admin', 'admin', 'admin.reset-sandi'],
+            ['demo_admin', 'admin', 'admin.pengaturan'],
+            ['demo_admin', 'admin', 'admin.referensi'],
+            ['demo_admin', 'admin', 'admin.log'],
+            ['demo_admin', 'admin', 'admin.audit'],
+            ['demo_admin', 'admin', 'pengumuman.index'],
             ['demo_kepsek', 'kepsek', 'kepsek.rapor.alur'],
-            ['demo_tu', 'tu', 'tu.rapor.alur'],
-            ['demo_wali_kelas', 'wali_kelas', 'wali.rapor.alur'],
-            ['demo_guru_mapel', 'guru_mapel', 'guru.nilai'],
+            ['demo_kepsek', 'kepsek', 'kepsek.mutasi'],
+            ['demo_kepsek', 'kepsek', 'legger.index'],
+            ['demo_kepsek', 'kepsek', 'admin.log'],
+            ['demo_kepsek', 'kepsek', 'admin.audit'],
+            ['demo_kepsek', 'kepsek', 'pengumuman.index'],
+            ['demo_pks_kurikulum', 'pks_kurikulum', 'akademik.kelas'],
+            ['demo_pks_kurikulum', 'pks_kurikulum', 'akademik.kenaikan'],
+            ['demo_pks_kurikulum', 'pks_kurikulum', 'akademik.konfigurasi'],
+            ['demo_pks_kurikulum', 'pks_kurikulum', 'akademik.jadwal'],
+            ['demo_pks_kurikulum', 'pks_kurikulum', 'akademik.penilaian.index'],
+            ['demo_pks_kurikulum', 'pks_kurikulum', 'akademik.rapor.alur'],
+            ['demo_pks_kurikulum', 'pks_kurikulum', 'legger.index'],
+            ['demo_pks_kurikulum', 'pks_kurikulum', 'pengumuman.index'],
+            ['demo_pks_kesiswaan', 'pks_kesiswaan', 'absensi.koreksi'],
+            ['demo_pks_kesiswaan', 'pks_kesiswaan', 'kesiswaan.ekstrakurikuler'],
+            ['demo_pks_kesiswaan', 'pks_kesiswaan', 'kesiswaan.prestasi'],
+            ['demo_pks_kesiswaan', 'pks_kesiswaan', 'kesiswaan.mutasi'],
+            ['demo_pks_kesiswaan', 'pks_kesiswaan', 'kesiswaan.kartu'],
+            ['demo_pks_kesiswaan', 'pks_kesiswaan', 'pengumuman.index'],
             ['demo_pks_sarpras', 'pks_sarpras', 'pengumuman.index'],
+            ['demo_tu', 'tu', 'tu.antrean'],
+            ['demo_tu', 'tu', 'tu.siswa'],
+            ['demo_tu', 'tu', 'tu.periode'],
+            ['demo_tu', 'tu', 'tu.rapor.alur'],
+            ['demo_tu', 'tu', 'tu.kartu'],
+            ['demo_tu', 'tu', 'legger.index'],
+            ['demo_tu', 'tu', 'tu.reset'],
+            ['demo_tu', 'tu', 'tu.mutasi'],
+            ['demo_tu', 'tu', 'pengumuman.index'],
+            ['demo_wali_kelas', 'wali_kelas', 'guru.kelas'],
+            ['demo_wali_kelas', 'wali_kelas', 'guru.kelengkapan'],
+            ['demo_wali_kelas', 'wali_kelas', 'guru.pengajuan'],
+            ['demo_wali_kelas', 'wali_kelas', 'guru.catatan'],
+            ['demo_wali_kelas', 'wali_kelas', 'wali.izin-hari-penuh'],
+            ['demo_wali_kelas', 'wali_kelas', 'absensi.koreksi'],
+            ['demo_wali_kelas', 'wali_kelas', 'wali.penilaian-kepribadian'],
+            ['demo_wali_kelas', 'wali_kelas', 'legger.index'],
+            ['demo_wali_kelas', 'wali_kelas', 'guru.rapor'],
+            ['demo_wali_kelas', 'wali_kelas', 'wali.rapor.alur'],
+            ['demo_wali_kelas', 'wali_kelas', 'wali.tanda-tangan'],
+            ['demo_wali_kelas', 'wali_kelas', 'pengumuman.index'],
+            ['demo_guru_mapel', 'guru_mapel', 'guru.absensi'],
+            ['demo_guru_mapel', 'guru_mapel', 'guru.nilai'],
+            ['demo_guru_mapel', 'guru_mapel', 'pengumuman.index'],
+            ['demo_siswa', 'siswa', 'siswa.jadwal'],
+            ['demo_siswa', 'siswa', 'siswa.absensi'],
+            ['demo_siswa', 'siswa', 'siswa.rapor'],
+            ['demo_siswa', 'siswa', 'siswa.profil'],
+            ['demo_siswa', 'siswa', 'siswa.konfirmasi'],
+            ['demo_siswa', 'siswa', 'siswa.pengajuan'],
+            ['demo_siswa', 'siswa', 'siswa.kartu'],
+            ['demo_siswa', 'siswa', 'pengumuman.index'],
         ];
 
         foreach ($featurePages as [$username, $role, $route]) {
@@ -99,14 +157,15 @@ class PostgresP8DashboardTest extends TestCase
                 'role' => $role,
                 'role_aktif' => $role,
             ])->get(route($route));
+            $expectedStatus = $route === 'guru.rapor' ? 302 : 200;
             $this->assertSame(
-                200,
+                $expectedStatus,
                 $response->status(),
                 "Feature route {$route} failed for {$username} ({$role}): "
                     .substr(strip_tags($response->getContent()), 0, 1800)
             );
 
-            if ($route === 'pengumuman.index') {
+            if ($username === 'demo_pks_sarpras' && $route === 'pengumuman.index') {
                 $response->assertSeeText('Sasaran kelas');
             }
         }
@@ -128,6 +187,7 @@ class PostgresP8DashboardTest extends TestCase
         config([
             'database.default' => 'pgsql_p8_test',
             'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_login.database' => $databaseName,
             'database.connections.pgsql_owner.database' => $databaseName,
             'database.connections.pgsql_p8_test' => $loginConfig,
         ]);
@@ -168,6 +228,7 @@ class PostgresP8DashboardTest extends TestCase
         config([
             'database.default' => 'pgsql_p8_test',
             'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_login.database' => $databaseName,
             'database.connections.pgsql_owner.database' => $databaseName,
             'database.connections.pgsql_p8_test' => $loginConfig,
         ]);
@@ -237,6 +298,7 @@ class PostgresP8DashboardTest extends TestCase
         config([
             'database.default' => 'pgsql_p8_test',
             'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_login.database' => $databaseName,
             'database.connections.pgsql_owner.database' => $databaseName,
             'database.connections.pgsql_p8_test' => $loginConfig,
         ]);

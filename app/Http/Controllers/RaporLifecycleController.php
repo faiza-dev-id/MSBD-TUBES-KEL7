@@ -219,25 +219,15 @@ class RaporLifecycleController extends Controller
         return $service->response($idRapor, $request);
     }
 
-    public function verify(string $kode)
+    public function verify(string $kode, RaporLifecycleService $service)
     {
         abort_unless(preg_match('/^[a-f0-9]{32}$/', $kode) === 1, 404);
-        if (DB::getDriverName() === 'pgsql') {
-            $result = DB::selectOne(
-                'SELECT * FROM public.fn_verifikasi_dokumen(?)',
-                [$kode]
-            );
-            $status = $result?->status ?? 'TIDAK DITEMUKAN';
-            $jenisDokumen = $result?->jenis_dokumen ?? null;
-        } else {
-            $result = DB::selectOne('SELECT public.fn_verifikasi_rapor(?) AS status', [$kode]);
-            $status = $result?->status ?? 'TIDAK DITEMUKAN';
-            $jenisDokumen = $result ? 'rapor' : null;
-        }
+
+        $result = $service->verifyDocument($kode);
 
         return view('rapor.verifikasi', [
-            'status' => $status,
-            'jenisDokumen' => $jenisDokumen,
+            'status' => $result['status'],
+            'jenisDokumen' => $result['jenis'],
         ]);
     }
 
@@ -261,8 +251,12 @@ class RaporLifecycleController extends Controller
 
     private function backToWorkflow(Request $request)
     {
+        // Pengesahan Kepala Sekolah mengirim banyak kelas sekaligus, jadi nilai
+        // id_kelas berupa array dan tidak boleh dipakai sebagai filter halaman.
+        $classId = $request->input('id_kelas');
+
         return redirect()->route($this->workflowRoute(), array_filter([
-            'id_kelas' => $request->integer('id_kelas') ?: null,
+            'id_kelas' => is_array($classId) ? null : ($request->integer('id_kelas') ?: null),
             'id_periode' => $request->integer('id_periode') ?: null,
         ]));
     }

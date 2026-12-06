@@ -166,7 +166,7 @@ class ReferensiService
             }
 
             foreach ($def['dipakai'] as [$tabel, $kolom]) {
-                if (DB::table($tabel)->where($kolom, $id)->exists()) {
+                if (DB::table($tabel)->where($kolom, $id)->value($kolom) !== null) {
                     return 'Data masih dipakai di tabel lain ('.$tabel.'). Nonaktifkan atau ubah, jangan dihapus.';
                 }
             }

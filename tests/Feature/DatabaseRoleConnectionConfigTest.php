@@ -29,7 +29,7 @@ it('grants the student role access to PPDB profile lookup columns', function () 
 
     expect($privileges)
         ->toBeString()
-        ->toContain('GRANT SELECT (id_agama, nama_agama, is_aktif) ON TABLE public.agama TO role_siswa;')
+        ->toContain('GRANT SELECT (id_agama, nama_agama, is_aktif) ON TABLE public.agama TO role_siswa, role_tu;')
         ->toContain('GRANT SELECT (id_pekerjaan, nama_pekerjaan) ON TABLE public.pekerjaan TO role_siswa;');
 });
 

@@ -449,11 +449,18 @@ trait AksiFormControllerSupport
 
     private function siswaAktifUntukMutasi(int $idSiswa): object
     {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            // Serialisasi mutasi tanpa memberi role rekomendasi hak UPDATE siswa untuk FOR UPDATE.
+            DB::select(
+                'SELECT pg_advisory_xact_lock(hashtextextended(?, 0))',
+                ['mutasi_siswa:'.$idSiswa]
+            );
+        }
+
         $siswa = DB::table('siswa as s')
             ->join('status_siswa as st', 'st.id_status_siswa', '=', 's.id_status_siswa')
             ->where('s.id_siswa', $idSiswa)
             ->where('st.kode_status', 'aktif')
-            ->lockForUpdate()
             ->first(['s.id_siswa', 's.nama_lengkap', 's.nisn']);
 
         if (! $siswa) {

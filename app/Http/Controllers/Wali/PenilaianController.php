@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Wali;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Wali\CopyPersonalityGradesRequest;
 use App\Http\Requests\Wali\SavePersonalityGradesRequest;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class PenilaianController extends Controller
 {
@@ -146,13 +149,19 @@ class PenilaianController extends Controller
             ];
         }
 
-        DB::transaction(function () use ($rows): void {
-            DB::table('penilaian_kepribadian')->upsert(
-                $rows,
-                ['id_keanggotaan', 'id_periode_penilaian'],
-                ['perilaku', 'kerajinan', 'kerapian', 'kebersihan', 'id_penginput'],
-            );
-        });
+        try {
+            DB::transaction(function () use ($rows): void {
+                DB::table('penilaian_kepribadian')->upsert(
+                    $rows,
+                    ['id_keanggotaan', 'id_periode_penilaian'],
+                    ['perilaku', 'kerajinan', 'kerapian', 'kebersihan', 'id_penginput'],
+                );
+            });
+        } catch (RuntimeException|QueryException $exception) {
+            throw ValidationException::withMessages([
+                'nilai' => $this->pesanKesalahanNilai($exception),
+            ]);
+        }
 
         return redirect()
             ->route('wali.penilaian-kepribadian', [
@@ -178,11 +187,17 @@ class PenilaianController extends Controller
             ->count();
         abort_unless($periods === 2, 404);
 
-        DB::statement('CALL public.sp_salin_kepribadian(?, ?, ?)', [
-            $class->id_kelas,
-            $data['id_periode_sumber'],
-            $data['id_periode_tujuan'],
-        ]);
+        try {
+            DB::statement('CALL public.sp_salin_kepribadian(?, ?, ?)', [
+                $class->id_kelas,
+                $data['id_periode_sumber'],
+                $data['id_periode_tujuan'],
+            ]);
+        } catch (RuntimeException|QueryException $exception) {
+            throw ValidationException::withMessages([
+                'id_periode_tujuan' => $this->pesanKesalahanNilai($exception),
+            ]);
+        }
 
         return redirect()
             ->route('wali.penilaian-kepribadian', [
@@ -211,5 +226,18 @@ class PenilaianController extends Controller
         return $period->status === 'dibuka'
             && (! $period->tanggal_mulai_input || $period->tanggal_mulai_input <= $today)
             && (! $period->tanggal_akhir_input || $period->tanggal_akhir_input >= $today);
+    }
+
+    private function pesanKesalahanNilai(Throwable $exception): string
+    {
+        $message = $exception instanceof QueryException
+            ? (string) ($exception->errorInfo[2] ?? $exception->getMessage())
+            : $exception->getMessage();
+        $message = preg_split('/(?:\r?\n|CONTEXT:)/', $message)[0] ?? $message;
+        $message = preg_replace('/^ERROR:\s*/', '', trim($message));
+
+        return $message !== ''
+            ? $message
+            : 'Penilaian kepribadian tidak dapat disimpan. Silakan periksa periode atau hak akses.';
     }
 }

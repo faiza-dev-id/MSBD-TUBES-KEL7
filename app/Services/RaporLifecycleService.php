@@ -10,9 +10,7 @@ use Throwable;
 
 class RaporLifecycleService
 {
-    public function __construct(private readonly TandaTanganService $tandaTangan)
-    {
-    }
+    public function __construct(private readonly TandaTanganService $tandaTangan) {}
 
     public function generate(int $idKelas, int $idPeriode): void
     {
@@ -139,7 +137,7 @@ class RaporLifecycleService
                         [$idRapor, $hashes[$idRapor], $idPengguna]
                     );
                     DB::select(
-                        "SELECT set_config(?, ?, true)",
+                        'SELECT set_config(?, ?, true)',
                         ['app.rapor_hash_'.$idRapor, $hashes[$idRapor]]
                     );
                 }
@@ -175,6 +173,33 @@ class RaporLifecycleService
                 [$idKelas, $idPeriode, $alasan, $idPengguna]
             );
         });
+    }
+
+    /**
+     * Verifikasi publik dokumen (rapor maupun kartu pelajar) berdasarkan kode.
+     *
+     * @return array{status: string, jenis: string|null}
+     */
+    public function verifyDocument(string $kode): array
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            $result = DB::selectOne(
+                'SELECT * FROM public.fn_verifikasi_dokumen(?)',
+                [$kode]
+            );
+
+            return [
+                'status' => $result?->status ?? 'TIDAK DITEMUKAN',
+                'jenis' => $result?->jenis_dokumen ?? null,
+            ];
+        }
+
+        $result = DB::selectOne('SELECT public.fn_verifikasi_rapor(?) AS status', [$kode]);
+
+        return [
+            'status' => $result?->status ?? 'TIDAK DITEMUKAN',
+            'jenis' => $result ? 'rapor' : null,
+        ];
     }
 
     public function content(int $idRapor): array

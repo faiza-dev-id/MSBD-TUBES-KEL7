@@ -5,8 +5,8 @@ namespace App\Services;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use RuntimeException;
@@ -36,7 +36,7 @@ class LeggerService
                 ->where('pw.id_semester', $period->id_semester)
                 ->where('g.id_pengguna', (int) session('id_pengguna'))
                 ->where('g.is_aktif', true)
-                ->exists();
+                ->value('pw.id_penugasan_wali_kelas') !== null;
             abort_unless($assigned, 404);
         }
 

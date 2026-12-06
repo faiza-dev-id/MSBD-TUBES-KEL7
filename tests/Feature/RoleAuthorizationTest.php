@@ -233,6 +233,50 @@ it('renders a dedicated responsive dashboard for each operational role', functio
     }
 });
 
+it('keeps reference and academic class menus with their owning roles', function (): void {
+    Route::view('/__role_navigation_test', 'layouts.app')->middleware('web');
+
+    $tu = $this->withoutVite()
+        ->withSession(['role_aktif' => 'tu', 'role' => 'tu'])
+        ->get('/__role_navigation_test')
+        ->assertOk()
+        ->assertSeeText('Data Induk Siswa')
+        ->assertDontSeeText('Data Referensi')
+        ->assertDontSeeText('Daftar Kelas & Wali')
+        ->assertDontSeeText('Konfigurasi Akademik')
+        ->assertDontSeeText('Kenaikan Kelas');
+
+    $this->withSession(['role_aktif' => 'admin', 'role' => 'admin'])
+        ->get('/__role_navigation_test')
+        ->assertOk()
+        ->assertSeeText('Data Referensi');
+
+    $this->withSession(['role_aktif' => 'pks_kurikulum', 'role' => 'pks_kurikulum'])
+        ->get('/__role_navigation_test')
+        ->assertOk()
+        ->assertSeeText('Daftar Kelas & Wali')
+        ->assertSeeText('Kenaikan Kelas');
+
+    $tu->assertDontSee(route('admin.referensi'), false);
+});
+
+it('denies TU direct access to reference and academic management routes', function (): void {
+    $user = createRoleAuthorizationUser(['tu'], 'tu-out-of-scope-routes');
+    $session = [
+        'id_pengguna' => $user->id_pengguna,
+        'username' => $user->username,
+        'role' => 'tu',
+        'role_aktif' => 'tu',
+    ];
+
+    $this->withSession($session)
+        ->get(route('admin.referensi'))
+        ->assertNotFound();
+    $this->withSession($session)
+        ->get(route('akademik.kelas'))
+        ->assertNotFound();
+});
+
 it('evaluates every route role and permission middleware against all nine roles', function (): void {
     $roleCodes = array_keys(config('sekolah.role_database'));
     $users = [];
@@ -254,7 +298,7 @@ it('evaluates every route role and permission middleware against all nine roles'
         }
 
         return [$route, $roleChecks, $permissionChecks];
-    })->filter(fn (array $case): bool => $case[1] !== []);
+    })->filter(fn (array $case): bool => $case[1] !== [] || $case[2] !== []);
 
     expect($routeCases)->not->toBeEmpty();
 

@@ -1,0 +1,179 @@
+<?php
+
+use App\Models\Pengguna;
+use App\Services\RaporLifecycleService;
+use Database\Seeders\PermissionSeeder;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+
+beforeEach(function (): void {
+    foreach (['role_hak_akses', 'hak_akses', 'pengguna_role', 'pengguna', 'role'] as $table) {
+        Schema::dropIfExists($table);
+    }
+
+    Schema::create('role', function (Blueprint $table): void {
+        $table->id('id_role');
+        $table->string('nama_role')->unique();
+        $table->text('deskripsi')->nullable();
+    });
+
+    Schema::create('pengguna', function (Blueprint $table): void {
+        $table->id('id_pengguna');
+        $table->unsignedBigInteger('id_role');
+        $table->string('username')->unique();
+        $table->string('password_hash');
+        $table->boolean('is_aktif')->default(true);
+    });
+
+    Schema::create('pengguna_role', function (Blueprint $table): void {
+        $table->unsignedBigInteger('id_pengguna');
+        $table->unsignedBigInteger('id_role');
+        $table->string('sumber');
+        $table->timestamp('dibuat_pada')->nullable();
+        $table->primary(['id_pengguna', 'id_role']);
+    });
+
+    Schema::create('hak_akses', function (Blueprint $table): void {
+        $table->id('id_hak_akses');
+        $table->string('kode')->unique();
+        $table->string('nama');
+        $table->string('modul');
+    });
+
+    Schema::create('role_hak_akses', function (Blueprint $table): void {
+        $table->unsignedBigInteger('id_role');
+        $table->unsignedBigInteger('id_hak_akses');
+        $table->primary(['id_role', 'id_hak_akses']);
+    });
+
+    $this->seed([RoleSeeder::class, PermissionSeeder::class]);
+});
+
+function createRaporLifecycleUser(string $roleCode, string $username, ?string $password = null): Pengguna
+{
+    $roleId = (int) DB::table('role')->where('nama_role', $roleCode)->value('id_role');
+    $userId = (int) DB::table('pengguna')->insertGetId([
+        'id_role' => $roleId,
+        'username' => $username,
+        'password_hash' => Hash::make($password ?? 'Sandi-Uji-123'),
+        'is_aktif' => true,
+    ]);
+
+    DB::table('pengguna_role')->insert([
+        'id_pengguna' => $userId,
+        'id_role' => $roleId,
+        'sumber' => 'manual',
+    ]);
+
+    return Pengguna::with(['role', 'roles'])->findOrFail($userId);
+}
+
+function raporWorkflowSession(Pengguna $user, string $roleCode, array $extra = []): array
+{
+    return $extra + [
+        'id_pengguna' => $user->id_pengguna,
+        'username' => $user->username,
+        'role' => $roleCode,
+        'role_aktif' => $roleCode,
+    ];
+}
+
+it('lets only TU submit and release final reports while a homeroom teacher stays blocked', function (): void {
+    $tu = createRaporLifecycleUser('tu', 'tu-alur-rapor');
+    $wali = createRaporLifecycleUser('wali_kelas', 'wali-alur-rapor');
+
+    $service = $this->mock(RaporLifecycleService::class);
+    $service->shouldReceive('submit')->once()->with(5, 7, (int) $tu->id_pengguna);
+    $service->shouldReceive('release')->once()->with(5, 7, (int) $tu->id_pengguna);
+
+    $this->withSession(raporWorkflowSession($tu, 'tu'))
+        ->post(route('tu.rapor.ajukan'), ['id_kelas' => 5, 'id_periode' => 7])
+        ->assertRedirect(route('tu.rapor.alur', ['id_kelas' => 5, 'id_periode' => 7]))
+        ->assertSessionHas('success', 'Rapor final berhasil diajukan ke Kepala Sekolah.');
+
+    $this->withSession(raporWorkflowSession($tu, 'tu'))
+        ->post(route('tu.rapor.rilis'), ['id_kelas' => 5, 'id_periode' => 7])
+        ->assertRedirect(route('tu.rapor.alur', ['id_kelas' => 5, 'id_periode' => 7]))
+        ->assertSessionHas('success', 'Rapor yang disahkan berhasil dirilis kepada siswa.');
+
+    $this->withSession(raporWorkflowSession($wali, 'wali_kelas'))
+        ->post(route('tu.rapor.ajukan'), ['id_kelas' => 5, 'id_periode' => 7])
+        ->assertNotFound();
+
+    $this->withSession(raporWorkflowSession($wali, 'wali_kelas'))
+        ->post(route('tu.rapor.rilis'), ['id_kelas' => 5, 'id_periode' => 7])
+        ->assertNotFound();
+});
+
+it('blocks finalization when the homeroom teacher has no active signature', function (): void {
+    $wali = createRaporLifecycleUser('wali_kelas', 'wali-tanpa-ttd');
+
+    $service = $this->mock(RaporLifecycleService::class);
+    $service->shouldReceive('finalize')
+        ->once()
+        ->andThrow(new RuntimeException('Tanda tangan aktif belum tersedia.'));
+
+    $this->from(route('wali.rapor.alur'))
+        ->withSession(raporWorkflowSession($wali, 'wali_kelas'))
+        ->post(route('wali.rapor.finalisasi'), ['id_kelas' => 5, 'id_periode' => 7])
+        ->assertRedirect(route('wali.rapor.alur'))
+        ->assertSessionHasErrors(['rapor' => 'Tanda tangan aktif belum tersedia.']);
+});
+
+it('rejects a principal approval with the wrong password and approves every class with the right one', function (): void {
+    $kepsek = createRaporLifecycleUser('kepsek', 'kepsek-alur-rapor', 'Sandi-Benar-123');
+
+    $service = $this->mock(RaporLifecycleService::class);
+    $service->shouldNotReceive('approve');
+
+    $this->from(route('kepsek.rapor.alur'))
+        ->withSession(raporWorkflowSession($kepsek, 'kepsek'))
+        ->post(route('kepsek.rapor.sahkan'), [
+            'id_periode' => 7,
+            'id_kelas' => [5],
+            'password' => 'sandi-yang-salah',
+        ])
+        ->assertRedirect(route('kepsek.rapor.alur'))
+        ->assertSessionHasErrors(['password' => 'Kata sandi tidak sesuai. Tidak ada rapor yang disahkan.']);
+
+    $service->shouldReceive('approve')
+        ->twice()
+        ->withArgs(fn (int $kelas, int $periode, int $pengguna): bool => $periode === 7
+            && $pengguna === (int) $kepsek->id_pengguna
+            && in_array($kelas, [5, 6], true))
+        ->andReturn(1);
+
+    $response = $this->from(route('kepsek.rapor.alur'))
+        ->withSession(raporWorkflowSession($kepsek, 'kepsek'))
+        ->post(route('kepsek.rapor.sahkan'), [
+            'id_periode' => 7,
+            'id_kelas' => [5, 6],
+            'password' => 'Sandi-Benar-123',
+        ]);
+
+    $response->assertRedirect(route('kepsek.rapor.alur', ['id_periode' => 7]));
+
+    $results = session('approval_results');
+    expect($results)->toHaveCount(2)
+        ->and($results[0]['success'])->toBeTrue()
+        ->and($results[1]['success'])->toBeTrue();
+});
+
+it('keeps students out of the lifecycle actions and out of the principal workflow page', function (): void {
+    $siswa = createRaporLifecycleUser('siswa', 'siswa-alur-rapor');
+
+    $this->withSession(raporWorkflowSession($siswa, 'siswa'))
+        ->get(route('kepsek.rapor.alur'))
+        ->assertNotFound();
+
+    $this->withSession(raporWorkflowSession($siswa, 'siswa'))
+        ->post(route('kepsek.rapor.sahkan'), [
+            'id_periode' => 7,
+            'id_kelas' => [5],
+            'password' => 'apa-saja',
+        ])
+        ->assertNotFound();
+});
