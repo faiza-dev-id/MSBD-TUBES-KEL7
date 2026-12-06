@@ -266,12 +266,21 @@ class PostgresP8DashboardTest extends TestCase
             ->table('periode_penilaian')
             ->where('id_semester', $waliAssignment->id_semester)
             ->orderBy('urutan')
-            ->first(['id_periode_penilaian', 'status']);
+            ->first([
+                'id_periode_penilaian',
+                'status',
+                'tanggal_mulai_input',
+                'tanggal_akhir_input',
+            ]);
         $this->assertNotNull($period, 'The demo homeroom class must have an assessment period.');
         DB::connection('pgsql_owner')
             ->table('periode_penilaian')
             ->where('id_periode_penilaian', $period->id_periode_penilaian)
-            ->update(['status' => 'dibuka']);
+            ->update([
+                'status' => 'dibuka',
+                'tanggal_mulai_input' => today()->toDateString(),
+                'tanggal_akhir_input' => today()->toDateString(),
+            ]);
 
         try {
             $generationStartedAt = now()->subSeconds(2)->timestamp;
@@ -309,7 +318,64 @@ class PostgresP8DashboardTest extends TestCase
                 ->assertSeeText('Kelengkapan')
                 ->assertSeeText('siswa lengkap')
                 ->assertSeeText('Guru yang belum melengkapi nilai')
+                ->assertSeeText('Draf terakhir diperbarui')
                 ->assertSeeText('Finalisasi + tanda tangan');
+
+            $teacherAssignment = DB::connection('pgsql_owner')
+                ->table('penugasan_mengajar as pm')
+                ->join('guru as g', 'g.id_guru', '=', 'pm.id_guru')
+                ->join('mata_pelajaran as mp', 'mp.id_mata_pelajaran', '=', 'pm.id_mata_pelajaran')
+                ->where('pm.id_kelas', $waliAssignment->id_kelas)
+                ->where('pm.id_semester', $waliAssignment->id_semester)
+                ->orderBy('pm.id_penugasan_mengajar')
+                ->first([
+                    'pm.id_penugasan_mengajar',
+                    'g.id_pengguna',
+                    'mp.punya_praktikum',
+                ]);
+            $this->assertNotNull($teacherAssignment, 'The homeroom class must have a subject teacher.');
+            $teacher = DB::connection('pgsql_owner')
+                ->table('pengguna')
+                ->where('id_pengguna', $teacherAssignment->id_pengguna)
+                ->first(['username']);
+            $this->assertNotNull($teacher);
+            $activeMemberships = DB::connection('pgsql_owner')
+                ->table('keanggotaan_kelas')
+                ->where('id_kelas', $waliAssignment->id_kelas)
+                ->where('id_semester', $waliAssignment->id_semester)
+                ->where('status', 'aktif')
+                ->pluck('id_keanggotaan');
+            $this->assertNotEmpty($activeMemberships);
+            $grades = $activeMemberships->mapWithKeys(fn ($membershipId): array => [
+                (int) $membershipId => [
+                    'nilai_pengetahuan' => 90,
+                    'nilai_tugas' => 90,
+                    'nilai_praktikum' => $teacherAssignment->punya_praktikum ? 90 : null,
+                ],
+            ])->all();
+            $this->withSession([
+                'id_pengguna' => (int) $teacherAssignment->id_pengguna,
+                'username' => $teacher->username,
+                'role' => 'guru_mapel',
+                'role_aktif' => 'guru_mapel',
+            ])->post(route('guru.nilai.simpan'), [
+                'id_penugasan_mengajar' => (int) $teacherAssignment->id_penugasan_mengajar,
+                'id_periode_penilaian' => (int) $period->id_periode_penilaian,
+                'nilai' => $grades,
+            ])->assertRedirect();
+
+            $updatedWorkflow = $this->withSession([
+                'id_pengguna' => (int) $wali->id_pengguna,
+                'username' => 'demo_wali_kelas',
+                'role' => 'wali_kelas',
+                'role_aktif' => 'wali_kelas',
+            ])->get(route('wali.rapor.alur', [
+                'id_kelas' => $waliAssignment->id_kelas,
+                'id_periode' => $period->id_periode_penilaian,
+            ]));
+            $updatedWorkflow->assertOk()
+                ->assertSeeText('Draf perlu diperbarui')
+                ->assertSeeText('Ada nilai atau kepribadian yang diperbarui setelah draf dibuat.');
 
             $subject = DB::connection('pgsql_owner')
                 ->table('kelas_mapel as cm')
@@ -336,7 +402,11 @@ class PostgresP8DashboardTest extends TestCase
             DB::connection('pgsql_owner')
                 ->table('periode_penilaian')
                 ->where('id_periode_penilaian', $period->id_periode_penilaian)
-                ->update(['status' => $period->status]);
+                ->update([
+                    'status' => $period->status,
+                    'tanggal_mulai_input' => $period->tanggal_mulai_input,
+                    'tanggal_akhir_input' => $period->tanggal_akhir_input,
+                ]);
         }
     }
 
@@ -516,11 +586,20 @@ class PostgresP8DashboardTest extends TestCase
         $testPeriod = $owner->table('periode_penilaian')
             ->where('id_semester', $waliSemester)
             ->orderBy('urutan')
-            ->first(['id_periode_penilaian', 'status']);
+            ->first([
+                'id_periode_penilaian',
+                'status',
+                'tanggal_mulai_input',
+                'tanggal_akhir_input',
+            ]);
         $this->assertNotNull($testPeriod, 'The scratch database must contain a report period.');
         $owner->table('periode_penilaian')
             ->where('id_periode_penilaian', $testPeriod->id_periode_penilaian)
-            ->update(['status' => 'dibuka']);
+            ->update([
+                'status' => 'dibuka',
+                'tanggal_mulai_input' => today()->toDateString(),
+                'tanggal_akhir_input' => today()->toDateString(),
+            ]);
 
         $roleAccounts = [
             'admin' => 'demo_admin',
@@ -563,6 +642,29 @@ class PostgresP8DashboardTest extends TestCase
                     $progressRows = $dashboard['bagian'][0]['baris'];
                     $this->assertCount((int) $expected->jumlah, $progressRows);
                     $this->assertNotEmpty($progressRows, 'The demo homeroom teacher must have assigned subjects.');
+                    $waliClassIds = $owner->table('penugasan_wali_kelas as pw')
+                        ->join('guru as g', 'g.id_guru', '=', 'pw.id_guru')
+                        ->where('g.id_pengguna', $user->id_pengguna)
+                        ->where('pw.id_semester', $waliSemester)
+                        ->pluck('pw.id_kelas');
+                    $configuredSubjects = $owner->table('kelas_mapel as cm')
+                        ->whereIn('cm.id_kelas', $waliClassIds)
+                        ->get(['cm.id_kelas', 'cm.id_mata_pelajaran'])
+                        ->map(fn (object $subject): string => $subject->id_kelas.':'.$subject->id_mata_pelajaran)
+                        ->sort()
+                        ->values()
+                        ->all();
+                    $dashboardSubjects = collect($progressRows)
+                        ->map(function (array $row): string {
+                            parse_str((string) parse_url($row['url'], PHP_URL_QUERY), $query);
+
+                            return $query['id_kelas'].':'.$query['id_mapel'];
+                        })
+                        ->sort()
+                        ->values()
+                        ->all();
+                    $this->assertGreaterThan(8, count($configuredSubjects), 'The demo homeroom fixture must cover more than eight subjects.');
+                    $this->assertSame($configuredSubjects, $dashboardSubjects, 'Every subject assigned to the homeroom class must appear on its dashboard.');
                     foreach ($progressRows as $progressRow) {
                         parse_str((string) parse_url($progressRow['url'], PHP_URL_QUERY), $query);
                         $this->assertArrayHasKey('id_kelas', $query);
@@ -579,7 +681,11 @@ class PostgresP8DashboardTest extends TestCase
             }
             $owner->table('periode_penilaian')
                 ->where('id_periode_penilaian', $testPeriod->id_periode_penilaian)
-                ->update(['status' => $testPeriod->status]);
+                ->update([
+                    'status' => $testPeriod->status,
+                    'tanggal_mulai_input' => $testPeriod->tanggal_mulai_input,
+                    'tanggal_akhir_input' => $testPeriod->tanggal_akhir_input,
+                ]);
         }
     }
 
