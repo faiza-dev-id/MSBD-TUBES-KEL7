@@ -83,6 +83,7 @@ class PostgresP8DashboardTest extends TestCase
             ['demo_tu', 'tu', 'tu.rapor.alur'],
             ['demo_wali_kelas', 'wali_kelas', 'wali.rapor.alur'],
             ['demo_guru_mapel', 'guru_mapel', 'guru.nilai'],
+            ['demo_pks_sarpras', 'pks_sarpras', 'pengumuman.index'],
         ];
 
         foreach ($featurePages as [$username, $role, $route]) {
@@ -104,6 +105,10 @@ class PostgresP8DashboardTest extends TestCase
                 "Feature route {$route} failed for {$username} ({$role}): "
                     .substr(strip_tags($response->getContent()), 0, 1800)
             );
+
+            if ($route === 'pengumuman.index') {
+                $response->assertSeeText('Sasaran kelas');
+            }
         }
     }
 
