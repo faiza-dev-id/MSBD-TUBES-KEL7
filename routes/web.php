@@ -239,8 +239,7 @@ Route::prefix('siswa')
         Route::get('/kehadiran', [SiswaPageController::class, 'absensiSiswa'])
             ->name('absensi');
 
-        Route::get('/rapor/{id?}', [SiswaPageController::class, 'raporSiswa'])
-            ->whereNumber('id')
+        Route::get('/rapor', [SiswaPageController::class, 'raporSiswa'])
             ->name('rapor');
 
         Route::get('/rapor/{id}/pdf', [RaporLifecycleController::class, 'pdf'])
