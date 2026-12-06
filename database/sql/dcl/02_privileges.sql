@@ -700,9 +700,10 @@ GRANT USAGE, SELECT ON SEQUENCE public.pengumuman_sasaran_role_id_sasaran_role_s
     public.pengumuman_sasaran_kelas_id_sasaran_kelas_seq TO role_kepsek, role_pks_sarpras;
 GRANT SELECT, UPDATE ON public.pengumuman TO app_owner;
 GRANT SELECT ON public.pengumuman_sasaran_role, public.pengumuman_sasaran_kelas TO app_owner;
-GRANT INSERT ON public.cetak_dokumen TO role_tu, role_siswa, role_kepsek;
+GRANT INSERT ON public.cetak_dokumen TO
+    role_tu, role_siswa, role_kepsek, role_pks_kurikulum, role_wali_kelas;
 GRANT USAGE, SELECT ON SEQUENCE public.cetak_dokumen_id_cetak_seq TO
-    role_kepsek, role_wali_kelas;
+    role_kepsek, role_pks_kurikulum, role_wali_kelas;
 GRANT SELECT (id_status_siswa, kode_status) ON public.status_siswa TO app_owner;
 GRANT SELECT (id_pengguna, is_aktif) ON public.pengguna TO role_admin;
 GRANT SELECT (migration, batch) ON public.migrations TO role_admin;

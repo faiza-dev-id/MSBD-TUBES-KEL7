@@ -205,6 +205,40 @@ class PostgresP7FeatureTest extends TestCase
             );
             $this->assertNotNull($ledgerRow);
             $this->assertSame((int) $student->id_siswa, (int) $ledgerRow->id_siswa);
+
+            $waliKelas = $owner->table('pengguna')
+                ->where('username', 'demo_wali_kelas_2')
+                ->first(['id_pengguna']);
+            $this->assertNotNull($waliKelas);
+
+            $connection->statement('RESET ROLE');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
+            );
+            $ledgerParameters = [
+                'id_kelas' => (int) $report->id_kelas,
+                'id_periode' => (int) $report->id_periode_penilaian,
+            ];
+            $pdfResponse = $this->withSession([
+                'id_pengguna' => (int) $pksKurikulum->id_pengguna,
+                'username' => 'demo_pks_kurikulum',
+                'role' => 'pks_kurikulum',
+                'role_aktif' => 'pks_kurikulum',
+            ])->get(route('legger.pdf', $ledgerParameters));
+            $pdfResponse->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF', $pdfResponse->getContent());
+
+            $xlsxResponse = $this->withSession([
+                'id_pengguna' => (int) $waliKelas->id_pengguna,
+                'username' => 'demo_wali_kelas_2',
+                'role' => 'wali_kelas',
+                'role_aktif' => 'wali_kelas',
+            ])->get(route('legger.xlsx', $ledgerParameters));
+            $xlsxResponse->assertOk()->assertHeader(
+                'Content-Type',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            );
+            $this->assertStringStartsWith('PK', $xlsxResponse->getContent());
         } finally {
             if ($connection->transactionLevel() > 0) {
                 $connection->rollBack();
