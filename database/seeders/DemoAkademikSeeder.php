@@ -170,6 +170,143 @@ class DemoAkademikSeeder extends Seeder
         });
     }
 
+    public function seedRaporTargetOnly(): void
+    {
+        if (! app()->environment('local') || DB::connection()->getDriverName() !== 'pgsql') {
+            throw new RuntimeException('Penempatan rapor demo hanya boleh dibuat pada PostgreSQL environment local.');
+        }
+
+        $identity = DB::selectOne('SELECT current_user AS username');
+        if (! in_array($identity->username, ['app_owner', 'postgres'], true)) {
+            throw new RuntimeException('Penempatan rapor demo memerlukan koneksi pemilik yang berwenang.');
+        }
+
+        DB::transaction(function (): void {
+            $semester = DB::table('semester as sm')
+                ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
+                ->where('ta.nama_tahun_ajaran', '2026/2027')
+                ->where('sm.nama_semester', 'Ganjil')
+                ->first(['sm.id_semester', 'sm.tanggal_mulai']);
+            $classId = DB::table('kelas as k')
+                ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+                ->where('k.nama_kelas', 'X MIA 2')
+                ->where('ta.nama_tahun_ajaran', '2026/2027')
+                ->value('k.id_kelas');
+            $studentId = DB::table('siswa as s')
+                ->join('pengguna as p', 'p.id_pengguna', '=', 's.id_pengguna')
+                ->where('p.username', 'demo_siswa_rapor')
+                ->value('s.id_siswa');
+            $users = DB::table('pengguna')
+                ->whereIn('username', ['demo_tu', 'demo_pks_kurikulum', 'demo_wali_kelas_2'])
+                ->pluck('id_pengguna', 'username');
+
+            if (! $semester || ! $classId || ! $studentId || $users->count() !== 3) {
+                throw new RuntimeException('Kelas, semester, siswa, atau akun pendukung rapor demo belum tersedia.');
+            }
+
+            $waliAssigned = DB::table('penugasan_wali_kelas as pw')
+                ->join('guru as g', 'g.id_guru', '=', 'pw.id_guru')
+                ->join('pengguna as p', 'p.id_pengguna', '=', 'g.id_pengguna')
+                ->where('pw.id_kelas', $classId)
+                ->where('pw.id_semester', $semester->id_semester)
+                ->where('p.username', 'demo_wali_kelas_2')
+                ->exists();
+
+            if (! $waliAssigned) {
+                throw new RuntimeException('Wali kelas demo yang ditetapkan tidak cocok dengan X MIA 2.');
+            }
+
+            $memberships = DB::table('keanggotaan_kelas')
+                ->where('id_siswa', $studentId)
+                ->where('id_semester', $semester->id_semester)
+                ->where('status', 'aktif')
+                ->get(['id_keanggotaan']);
+
+            if ($memberships->count() > 1) {
+                throw new RuntimeException('Siswa demo memiliki lebih dari satu keanggotaan aktif pada semester target.');
+            }
+
+            $this->setAuditContext((int) $users['demo_tu'], 'demo_tu', 'tu');
+            $membership = $memberships->first();
+
+            if ($membership) {
+                DB::table('keanggotaan_kelas')
+                    ->where('id_keanggotaan', $membership->id_keanggotaan)
+                    ->update([
+                        'id_kelas' => $classId,
+                        'tanggal_mulai' => $semester->tanggal_mulai,
+                        'tanggal_selesai' => null,
+                    ]);
+            } else {
+                DB::table('keanggotaan_kelas')->insert([
+                    'id_siswa' => $studentId,
+                    'id_kelas' => $classId,
+                    'id_semester' => $semester->id_semester,
+                    'status' => 'aktif',
+                    'tanggal_mulai' => $semester->tanggal_mulai,
+                    'tanggal_selesai' => null,
+                ]);
+            }
+
+            $subjects = DB::table('mata_pelajaran')
+                ->whereIn('nama_mapel', self::RAPOR_MAPEL)
+                ->get(['id_mata_pelajaran', 'nama_mapel', 'id_rumpun'])
+                ->keyBy('nama_mapel');
+
+            if ($subjects->count() !== count(self::RAPOR_MAPEL)) {
+                throw new RuntimeException('Master mapel rapor demo belum lengkap.');
+            }
+
+            $teacherIds = $this->demoTeacherIds();
+            $teacherRumpun = DB::table('guru as g')
+                ->join('pengguna as p', 'p.id_pengguna', '=', 'g.id_pengguna')
+                ->whereIn('p.username', array_values(self::GURU_PER_RUMPUN))
+                ->pluck('g.id_rumpun', 'p.username');
+            $this->setAuditContext((int) $users['demo_pks_kurikulum'], 'demo_pks_kurikulum', 'pks_kurikulum');
+
+            foreach (self::RAPOR_MAPEL as $namaMapel) {
+                $subject = $subjects->get($namaMapel);
+                $rumpun = DB::table('rumpun_mapel')
+                    ->where('id_rumpun', $subject->id_rumpun)
+                    ->value('nama');
+                $usernameGuru = self::GURU_PER_RUMPUN[$rumpun] ?? null;
+                $idGuru = $usernameGuru === null ? null : ($teacherIds[$usernameGuru] ?? null);
+
+                if ($idGuru === null || (int) ($teacherRumpun[$usernameGuru] ?? 0) !== (int) $subject->id_rumpun) {
+                    throw new RuntimeException("Guru demo untuk rumpun {$rumpun} belum tersedia atau tidak cocok.");
+                }
+
+                DB::table('kelas_mapel')->insertOrIgnore([
+                    'id_kelas' => $classId,
+                    'id_mata_pelajaran' => $subject->id_mata_pelajaran,
+                ]);
+
+                $assignment = DB::table('penugasan_mengajar')
+                    ->where('id_kelas', $classId)
+                    ->where('id_mata_pelajaran', $subject->id_mata_pelajaran)
+                    ->where('id_semester', $semester->id_semester)
+                    ->first(['id_guru', 'id_rumpun']);
+
+                if ($assignment) {
+                    if ((int) $assignment->id_guru !== $idGuru || (int) $assignment->id_rumpun !== (int) $subject->id_rumpun) {
+                        throw new RuntimeException("Penugasan {$namaMapel} sudah dimiliki guru lain; tidak ditimpa.");
+                    }
+
+                    continue;
+                }
+
+                DB::table('penugasan_mengajar')->insert([
+                    'id_kelas' => $classId,
+                    'id_mata_pelajaran' => $subject->id_mata_pelajaran,
+                    'id_semester' => $semester->id_semester,
+                    'id_guru' => $idGuru,
+                    'id_rumpun' => $subject->id_rumpun,
+                    'jam_per_minggu' => 1,
+                ]);
+            }
+        });
+    }
+
     private function ensureDemoMemberships(
         int $idKelasXii3,
         int $idKelasRapor,
@@ -371,6 +508,14 @@ class DemoAkademikSeeder extends Seeder
         DB::table('penugasan_wali_kelas')->updateOrInsert(
             ['id_kelas' => $idKelas, 'id_semester' => $idSemester],
             ['id_guru' => $idGuru, 'ditugaskan_pada' => now()],
+        );
+    }
+
+    private function setAuditContext(int $idPengguna, string $username, string $role): void
+    {
+        DB::select(
+            "SELECT set_config('app.user_id', ?, true), set_config('app.username', ?, true), set_config('app.role', ?, true)",
+            [(string) $idPengguna, $username, $role]
         );
     }
 
