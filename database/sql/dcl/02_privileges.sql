@@ -530,7 +530,7 @@ GRANT EXECUTE ON PROCEDURE public.sp_buat_periode_standar(bigint) TO role_pks_ku
 
 GRANT SELECT ON public.penilaian_mapel
     TO role_guru_mapel, role_wali_kelas, role_pks_kurikulum, role_kepsek;
-GRANT INSERT (id_keanggotaan, id_penugasan_mengajar, id_periode_penilaian, nilai_pengetahuan, nilai_tugas, nilai_praktikum, id_penginput)
+GRANT INSERT (id_keanggotaan, id_penugasan_mengajar, id_periode_penilaian, nilai_pengetahuan, nilai_tugas, nilai_praktikum, id_penginput, diperbarui_pada)
     ON public.penilaian_mapel TO role_guru_mapel;
 GRANT UPDATE (nilai_pengetahuan, nilai_tugas, nilai_praktikum, id_penginput, diperbarui_pada)
     ON public.penilaian_mapel TO role_guru_mapel;
