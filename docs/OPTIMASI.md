@@ -26,12 +26,16 @@ Gunakan `psql -X -v ON_ERROR_STOP=1`, simpan keluaran `EXPLAIN (ANALYZE, BUFFERS
 
 ## Hasil aktual
 
-Bagian ini diperbarui setelah benchmark sebelum/sesudah dijalankan pada data scratch. Setiap query harus memuat waktu eksekusi, buffer hit/read, dan perubahan node/rencana yang relevan; jangan menyimpulkan peningkatan hanya dari keberadaan indeks.
+Benchmark tiga kali dijalankan sebelum dan sesudah migration indeks pada scratch dengan dataset sintetis identik. Catatan hasil menghindari kesimpulan bahwa setiap indeks pasti mempercepat workload.
 
 | Query | Sebelum: waktu / buffers / node | Sesudah: waktu / buffers / node | Catatan |
 |---|---|---|---|
-| Rekap absensi semester | Menunggu pengukuran | Menunggu pengukuran | |
-| Progres nilai kelas × mapel | Menunggu pengukuran | Menunggu pengukuran | |
-| Kelengkapan/rapor aktif | Menunggu pengukuran | Menunggu pengukuran | |
-| Daftar anomali absensi | Menunggu pengukuran | Menunggu pengukuran | |
+| Rekap absensi semester | Median 15,331 ms; 16.915 hit / 255 read; `Function Scan` | Median 14,769 ms; 16.916 hit / 310 read; `Function Scan` | Rencana tidak berubah; perbedaan waktu kecil dan tidak membuktikan manfaat indeks P9. |
+| Progres nilai kelas × mapel | Median 0,649 ms; 312 hit / 14 read; `Seq Scan` 2.015 baris | Median 0,463 ms; 309 hit / 14 read; `Index Scan` `p9_fk_76689c9cd5f50a0b_idx` | Node scan berubah dari sequential menjadi indeks; waktu median turun sekitar 29%. |
+| Kelengkapan/rapor aktif | Median 0,434 ms; 118 hit; `Bitmap Index Scan` `rapor_status_periode_p6_idx` | Median 0,415 ms; 166 hit; `Index Scan` `p9_fk_471b7f656745a521_idx` | Rencana memakai indeks FK P9; waktu median turun sekitar 4%, bukan peningkatan besar. |
+| Daftar anomali absensi | Median 65,812 ms; 24.709 hit / 625 read | Median 64,564 ms; 24.086 hit / 758 read | Rencana serupa; peningkatan waktu sekitar 2% tidak meyakinkan. |
+
+Waktu adalah median tiga pengukuran `EXPLAIN (ANALYZE, BUFFERS, VERBOSE)` pada dua database scratch berisi dataset identik. Hitungan buffer di tabel adalah total query pada pengukuran pertama; untuk node scan nilai relevan juga dicatat di atas. Query pendukung 1a (agregasi `detail_absensi`) memiliki median 0,883 ms sebelum dan 0,784 ms sesudah, dengan 743 dan 744 buffer hit; kedua rencana memakai indeks absensi P4 yang sudah ada. Karena manfaat indeks baru terbatas pada query progres nilai dan jumlah rapor, tinjau kembali indeks P9 terhadap workload sekolah sebelum menambah indeks serupa.
+
+Pada `msbd_scratch_p9before`, pengukuran katalog setelah seeding menunjukkan ukuran database 1.727 MB dengan 2.880.005 baris `detail_absensi`, 2.002 siswa, 183 kelas, 93 guru, 6.016 `penilaian_mapel`, dan 6.001 rapor. Durasi proses seeding tidak tercatat pada eksekusi awal; angka ukuran dan baris di atas adalah pengukuran langsung, bukan estimasi.
 

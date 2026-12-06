@@ -135,11 +135,11 @@ Pada saat P1 ditutup, P2 belum dimulai. P2 diselesaikan setelah persetujuan peng
 - Keterbatasan sumber data Admin ditampilkan secara eksplisit, bukan sebagai angka perkiraan: antrean reset sandi Admin belum persisten, status penguncian akun hanya ada di cache, dan status backup menampilkan “belum tersedia” jika metadata skrip backup tidak ada.
 - Tidak ada perubahan `.env` aktif atau penulisan ke database utama. `docs/SPEC_ROMBAK_V3.md` tetap menjadi sumber kebenaran dan tidak dimasukkan ke commit P8.
 
-P9 (optimasi, dokumentasi akhir, backup/restore, tes konkurensi, dan regresi) belum dimulai.
+P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 
 ## P9 — Optimasi, dokumentasi akhir, backup/restore, konkurensi, dan serah-terima
 
-**Status: berjalan. Langkah 2 (perbaikan tes integrasi peran PostgreSQL) selesai dan terverifikasi di scratch.**
+**Status: validasi P9 selesai pada database scratch fresh dan upgrade; tidak diterapkan ke database utama.**
 
 ### Langkah 2 — Stabilisasi `PostgresRoleWorkflowTest`
 
@@ -171,3 +171,26 @@ P9 (optimasi, dokumentasi akhir, backup/restore, tes konkurensi, dan regresi) be
   - Integrasi PostgreSQL pada scratch baru: **7/7 lulus, 512 assertions, skipped 0**.
   - Migration tertunda setelah DCL: **0** (`INFO Nothing to migrate.`).
 - Tidak ada operasi ke database utama dan tidak ada `.env` yang diubah.
+
+### Langkah 4 — Optimasi dan data sintetis besar
+
+- `demo:seed-besar --confirm` dijalankan pada clone scratch baru `msbd_scratch_p9seedtime_20261206` dengan koneksi maintenance diarahkan lewat variabel proses; exit 0. Output nyata: 60 kelas, 2.000 siswa, 80 guru, 180 hari efektif; 2.880.000 `detail_absensi`, 86.400 sesi, 6.000 `penilaian_mapel`, dan 6.000 rapor draf; ukuran database 1.759 MB; durasi seeding **145,5 detik**. Trigger tetap aktif.
+- Benchmark EXPLAIN tiga kali sebelum/sesudah indeks pada dataset identik. Median: rekap absensi **15,331 → 14,769 ms** (rencana tetap); progres nilai **0,649 → 0,463 ms** (Seq Scan menjadi Index Scan); jumlah rapor aktif **0,434 → 0,415 ms** (indeks FK P9 dipilih); anomali absensi **65,812 → 64,564 ms** (perubahan kecil, rencana serupa). Query pendukung agregasi absensi memakai indeks P4 yang sudah ada (**0,883 → 0,784 ms**). Rincian buffer/node ada di `docs/OPTIMASI.md`; bukti mentah EXPLAIN disimpan di folder session, bukan repository.
+- Indeks P9 tidak diklaim mempercepat semua query; tinjau ulang terhadap workload aktual sebelum menambah indeks. Tidak ada extension contrib.
+
+### Langkah 5 — Backup, upgrade, konkurensi, dan regresi akhir
+
+- Backup `backup/msbd_msbd_scratch_p9verify_20261206_073833.dump` (56.429.131 byte) lolos `pg_restore --list`. Restore ke `msbd_scratch_p9before` dan `msbd_scratch_p9upgrade_20261206` berhasil; kedua target memiliki 90 tabel dasar dan 97 baris migration sebelum upgrade. Pada target upgrade, migration `2026_12_15_000020_lock_report_sources_during_finalization` berhasil diterapkan; `migrate:status` menunjukkan semua `Ran`, ledger menjadi 98 baris.
+- Tes race input nilai/finalisasi mereproduksi bug sebelum fix: finalisasi selesai 0,07 detik saat transaksi nilai tidur 5 detik, kemudian nilai berubah menjadi 82,00 setelah rapor `final`. Migration 000020 memasang empat trigger `FOR SHARE` sebelum validasi P6; pada uji ulang finalisasi menunggu 5,03 detik, kedua sesi menghasilkan `COMMIT`, dan hasil akhir tetap konsisten (`final`, nilai 84,00, satu snapshot tanda tangan wali aktif). Trigger UPDATE mengunci relasi lama dan baru menurut ID serta menolak perubahan yang memengaruhi rapor lama yang telah final.
+- Fresh scratch baru `msbd_scratch_p9final_20261206` dibangun melalui schema checkpoint + migration lanjutan, seed demo, dan DCL; `migrate:status` bersih. Verifikasi SQL pada fresh dan upgrade menemukan masing-masing 98 migration, empat trigger pengunci, dan satu fungsi pengunci.
+- `scripts/run-all-tests.ps1 -ScratchDatabase msbd_scratch_p9final_20261206`: **exit 0**; SQLite **283/283 lulus, 3.491 assertions, skipped 0** (1 warning tanpa rincian dari runner); integrasi PostgreSQL **7/7 lulus, 512 assertions, skipped 0**.
+- `db:cek-role` pada fresh dan upgrade masing-masing **12/12 koneksi PASS**; seluruh role tidak superuser dan `BYPASSRLS=false`. `php artisan route:list --json`: **232 route**, exit 0.
+- `php artisan db:generate-docs --connection=pgsql_maintenance` menulis `MATRIKS_HAK_AKSES.md`, `ERD_V3.md`, dan `KAMUS_DATA.md` dari fresh scratch: **90 tabel, 694 kolom, 825 constraint, 140 relasi FK**. Seluruh daftar dokumentasi wajib Bagian 12 kini tersedia.
+- Validasi kode/dokumentasi: `php -l` migration lulus; Pint terarah dan `vendor/bin/pint --test` seluruh repository lulus; `git diff --check` lulus. `npm run build` pada validasi P9 sebelumnya sukses dengan peringatan opsional bahwa `fontaine` tidak terpasang.
+- Tidak ada perubahan `.env`, tidak ada operasi tulis pada database utama, dan tidak ada `DROP` pada database selain scratch.
+
+### Catatan keputusan dan batasan P9
+
+- `database/schema/pgsql-schema.sql` tetap menjadi checkpoint Laravel dengan migration 1–28 tercatat. Dump tidak diperbarui menjadi snapshot penuh karena itu akan membuat migration lanjutan—termasuk migration data/backfill—terlewati atau terduplikasi; jalur fresh checkpoint + migration lanjutan telah diverifikasi. Ini mempertahankan keputusan bootstrap P0 yang telah dikonfirmasi pengguna.
+- Hak minimum dari migration P9 018–019 telah disinkronkan ke `database/sql/dcl/02_privileges.sql` pada langkah sebelumnya. Migration 000020 tidak menambah grant untuk role aplikasi: fungsi dimiliki `app_owner`, `SECURITY DEFINER`, dan EXECUTE dicabut dari `PUBLIC`; karena itu tidak ada perubahan DCL tambahan untuk migration ini.
+- P9 hanya divalidasi pada scratch. Jangan menafsirkan hasil ini sebagai penerapan atau persetujuan perubahan pada database utama.
