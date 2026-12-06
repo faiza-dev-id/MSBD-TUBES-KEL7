@@ -371,3 +371,11 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 - Tes integrasi PostgreSQL baru memeriksa nilai kepribadian dan satu catatan sakit pada sumber demo fiktif, lalu memverifikasi PDF draf berhasil dirender. Fixture menggunakan transaksi pada scratch dan di-rollback.
 - Validasi scratch: `.\scripts\run-all-tests.ps1 -ScratchDatabase msbd_scratch_draft_preview_1ce11bc3 -DropDatabase` exit **0**; SQLite **296/296 lulus, 3.605 assertions, 0 skipped** (1 warning runner tanpa rincian); integrasi PostgreSQL **11/11 lulus, 880 assertions, 0 skipped**. Harness menghapus database scratch setelah tes.
 - `php -l` untuk dua berkas PHP, Pint `--test`, dan `git diff --check` lulus. Tidak ada migration, perubahan `.env`, atau penulisan ke database utama.
+
+## Memperbaiki 500 saat pengesahan rapor Kepsek — 2026-12-06
+
+- Penyebabnya adalah pemeriksaan kata sandi membaca `password_hash` melalui koneksi request yang sudah dibatasi sebagai `role_kepsek`; role itu memang tidak memiliki hak baca kolom hash. Pemeriksaan kini memakai koneksi autentikasi `pgsql_login` khusus PostgreSQL dan memastikan akun masih aktif. Hak akses `role_kepsek` tidak diperluas.
+- Tes integrasi PostgreSQL ditambahkan: mengirim sandi salah pada rute pengesahan harus mengembalikan validasi, tidak mengubah jumlah rapor yang disahkan, serta membuktikan Kepsek tetap tidak dapat membaca `password_hash`.
+- Tes terarah `RaporLifecycleWorkflowTest`: **5/5 lulus, 32 assertions**. Validasi sintaks PHP, Pint `--test`, dan `git diff --check` lulus.
+- Verifikasi penuh pada scratch baru `msbd_scratch_principal_approval_a6254279`: seluruh migration fresh dan DCL berhasil; SQLite **296/296 lulus, 3.605 assertions, 0 skipped** (runner mencatat 1 warning tanpa rincian); integrasi PostgreSQL **12/12 lulus, 888 assertions, 0 skipped**; exit **0**. Harness menghapus scratch setelah tes.
+- Tidak ada perubahan migration, `.env`, data akademik, atau database utama.

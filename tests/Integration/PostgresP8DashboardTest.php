@@ -377,6 +377,82 @@ class PostgresP8DashboardTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_principal_can_confirm_approval_password_without_role_password_read_access(): void
+    {
+        if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
+            $this->markTestSkipped('Set RUN_LIVE_PGSQL_P8_TEST=1 to opt in to the PostgreSQL P8 dashboard test.');
+        }
+
+        $databaseName = getenv('LIVE_PGSQL_DATABASE');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
+        }
+
+        $loginConfig = config('database.connections.pgsql_login');
+        $loginConfig['database'] = $databaseName;
+        config([
+            'database.default' => 'pgsql_p8_test',
+            'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_login.database' => $databaseName,
+            'database.connections.pgsql_owner.database' => $databaseName,
+            'database.connections.pgsql_p8_test' => $loginConfig,
+        ]);
+        DB::setDefaultConnection('pgsql_p8_test');
+        foreach (['pgsql', 'pgsql_login', 'pgsql_owner', 'pgsql_p8_test'] as $connectionName) {
+            DB::purge($connectionName);
+        }
+
+        $principal = DB::connection('pgsql_p8_test')
+            ->table('pengguna')
+            ->where('username', 'demo_kepsek')
+            ->first(['id_pengguna']);
+        $this->assertNotNull($principal, 'The scratch database must contain the demo principal.');
+
+        $activePeriod = DB::connection('pgsql_owner')
+            ->table('periode_penilaian as pp')
+            ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
+            ->where('sm.is_aktif', true)
+            ->orderBy('sm.tanggal_mulai', 'desc')
+            ->orderBy('pp.urutan')
+            ->first(['pp.id_periode_penilaian']);
+        $this->assertNotNull($activePeriod, 'The scratch database must contain an active report period.');
+
+        $statusBefore = DB::connection('pgsql_owner')
+            ->table('rapor')
+            ->where('id_periode_penilaian', $activePeriod->id_periode_penilaian)
+            ->where('status', 'disahkan')
+            ->count();
+
+        $response = $this->from(route('kepsek.rapor.alur'))
+            ->withSession([
+                'id_pengguna' => (int) $principal->id_pengguna,
+                'username' => 'demo_kepsek',
+                'role' => 'kepsek',
+                'role_aktif' => 'kepsek',
+            ])->post(route('kepsek.rapor.sahkan'), [
+                'id_periode' => (int) $activePeriod->id_periode_penilaian,
+                'sahkan_semua' => true,
+                'password' => 'sandi-salah-khusus-pengujian',
+            ]);
+
+        $response->assertRedirect(route('kepsek.rapor.alur'))
+            ->assertSessionHasErrors([
+                'password' => 'Kata sandi tidak sesuai. Tidak ada rapor yang disahkan.',
+            ]);
+
+        $statusAfter = DB::connection('pgsql_owner')
+            ->table('rapor')
+            ->where('id_periode_penilaian', $activePeriod->id_periode_penilaian)
+            ->where('status', 'disahkan')
+            ->count();
+        $this->assertSame($statusBefore, $statusAfter);
+
+        $roleCanReadPassword = DB::connection('pgsql_owner')->selectOne(
+            "SELECT CASE WHEN has_column_privilege('role_kepsek', 'public.pengguna', 'password_hash', 'SELECT') THEN 1 ELSE 0 END AS allowed"
+        );
+        $this->assertSame(0, (int) $roleCanReadPassword->allowed);
+    }
+
     public function test_pks_kurikulum_can_open_the_assessment_management_page(): void
     {
         if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {

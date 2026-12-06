@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Pengguna;
 use App\Services\RaporLifecycleService;
 use App\Services\RaporPdfService;
 use Illuminate\Database\QueryException;
@@ -262,8 +261,15 @@ class RaporLifecycleController extends Controller
 
         $data = $request->validate($rules);
 
-        $user = Pengguna::query()->where('id_pengguna', (int) session('id_pengguna'))->first();
-        if (! $user || ! Hash::check($data['password'], (string) $user->password_hash)) {
+        $authenticationConnection = DB::getDriverName() === 'pgsql'
+            ? DB::connection('pgsql_login')
+            : DB::connection();
+        $passwordHash = $authenticationConnection->table('pengguna')
+            ->where('id_pengguna', (int) session('id_pengguna'))
+            ->where('is_aktif', true)
+            ->value('password_hash');
+
+        if (! is_string($passwordHash) || ! Hash::check($data['password'], $passwordHash)) {
             throw ValidationException::withMessages([
                 'password' => 'Kata sandi tidak sesuai. Tidak ada rapor yang disahkan.',
             ]);
