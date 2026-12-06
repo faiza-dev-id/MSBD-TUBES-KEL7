@@ -47,11 +47,20 @@ class LeggerController extends Controller
                 ->get(['k.id_kelas', 'k.nama_kelas'])
             : collect();
         $classId = $request->integer('id_kelas', (int) ($classes->first()->id_kelas ?? 0));
+        $subjectId = $request->integer('id_mapel');
+        $selectedSubject = null;
+        if ($subjectId > 0) {
+            $selectedSubject = DB::table('mata_pelajaran')
+                ->where('id_mata_pelajaran', $subjectId)
+                ->value('nama_mapel');
+            abort_unless(is_string($selectedSubject), 404);
+        }
+
         $data = $classId > 0 && $periodId > 0
-            ? $service->data($classId, $periodId)
+            ? $service->data($classId, $periodId, $selectedSubject)
             : null;
 
-        return view('legger.index', compact('classes', 'periods', 'classId', 'periodId', 'data'));
+        return view('legger.index', compact('classes', 'periods', 'classId', 'periodId', 'data', 'selectedSubject'));
     }
 
     public function pdf(Request $request, LeggerService $service): Response

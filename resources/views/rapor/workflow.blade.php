@@ -86,18 +86,23 @@
             </div>
 
             @if ($role === 'wali_kelas')
-                <form method="POST" action="{{ route($actionRoutes[$role]['generate']) }}">
-                    @csrf
-                    <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
-                    <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
-                    <button class="btn btn-ghost">Buat / perbarui draf</button>
-                </form>
-                <form method="POST" action="{{ route($actionRoutes[$role]['finalize']) }}" data-validasi data-konfirmasi="Finalisasi akan mengunci isi rapor dan membubuhkan tanda tangan wali kelas.">
-                    @csrf
-                    <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
-                    <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
-                    <button class="btn btn-flame">Finalisasi + tanda tangan</button>
-                </form>
+                <div class="flex flex-wrap items-center gap-3">
+                    <form method="POST" action="{{ route($actionRoutes[$role]['generate']) }}">
+                        @csrf
+                        <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
+                        <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                        <button class="btn btn-ghost">Buat / perbarui draf</button>
+                    </form>
+                    @if ($draftNeedsUpdate)
+                        <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900" role="status">Draf perlu diperbarui</span>
+                    @endif
+                    <form method="POST" action="{{ route($actionRoutes[$role]['finalize']) }}" data-validasi data-konfirmasi="Finalisasi akan mengunci isi rapor dan membubuhkan tanda tangan wali kelas.">
+                        @csrf
+                        <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
+                        <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                        <button class="btn btn-flame">Finalisasi + tanda tangan</button>
+                    </form>
+                </div>
             @elseif ($role === 'tu')
                 <form method="POST" action="{{ route($actionRoutes[$role]['submit']) }}">
                     @csrf
@@ -124,6 +129,41 @@
                 </form>
             @endif
         </div>
+
+        @if ($role === 'wali_kelas')
+            <section class="mt-4 grid gap-3 rounded-xl border border-line bg-canvas p-4 sm:grid-cols-2">
+                <div>
+                    <h3 class="font-semibold">{{ $completeStudents }} dari {{ $reports->count() }} siswa lengkap</h3>
+                    <p class="mt-1 text-sm text-mute">
+                        @if ($lastDraftUpdatedAt)
+                            Draf terakhir diperbarui {{ $lastDraftUpdatedAt->locale('id')->translatedFormat('d M Y H:i') }}.
+                        @else
+                            Draf belum dibuat.
+                        @endif
+                    </p>
+                    @if ($draftNeedsUpdate)
+                        <p class="mt-1 text-sm font-semibold text-amber-800">Ada nilai atau kepribadian yang diperbarui setelah draf dibuat.</p>
+                    @endif
+                </div>
+                <div>
+                    <h3 class="font-semibold">Guru yang belum melengkapi nilai</h3>
+                    @if ($teachersPending->isNotEmpty())
+                        <ul class="mt-1 space-y-1 text-sm text-mute">
+                            @foreach ($teachersPending as $teacher)
+                                <li>{{ $teacher->nama_guru }} · {{ $teacher->nama_mapel }} ({{ $teacher->terisi }}/{{ $teacher->jumlah_siswa }} siswa)</li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="mt-1 text-sm text-mute">Tidak ada guru dengan nilai mapel yang kurang.</p>
+                    @endif
+                </div>
+            </section>
+            @if ($completeStudents < $reports->count())
+                <p class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+                    Finalisasi tetap tersedia. Proses akan ditolak sampai semua mapel ({{ $subjectCount }} mapel per siswa) dan empat aspek kepribadian lengkap; rincian tiap siswa ada pada kolom Kelengkapan.
+                </p>
+            @endif
+        @endif
 
         @if ($role === 'kepsek')
             <form method="POST" action="{{ route($actionRoutes[$role]['approve']) }}" class="mt-4 rounded-xl border border-line p-4" data-validasi data-konfirmasi="Kata sandi akan diverifikasi satu kali. Setiap kelas diproses dalam transaksi terpisah.">
@@ -155,6 +195,9 @@
                 <thead>
                     <tr class="border-b border-line text-mute">
                         <th class="py-2 pr-3">Siswa</th>
+                        @if ($role === 'wali_kelas')
+                            <th class="py-2 pr-3">Kelengkapan</th>
+                        @endif
                         <th class="py-2 pr-3">Status</th>
                         <th class="py-2 pr-3">Nomor dokumen</th>
                         <th class="py-2">Dokumen</th>
@@ -164,10 +207,46 @@
                     @forelse ($reports as $report)
                         <tr class="border-b border-line">
                             <td class="py-3 pr-3">{{ $report->nama_siswa_snapshot ?: $report->nama_lengkap }}</td>
-                            <td class="py-3 pr-3">{{ $statusLabels[$report->status] ?? $report->status }}</td>
+                            @if ($role === 'wali_kelas')
+                                <td class="py-3 pr-3">
+                                    @php
+                                        $tone = match ($report->completeness_tone) {
+                                            'green' => 'border-emerald-200 bg-emerald-50 text-emerald-800',
+                                            'yellow' => 'border-amber-200 bg-amber-50 text-amber-900',
+                                            default => 'border-red-200 bg-red-50 text-red-800',
+                                        };
+                                    @endphp
+                                    <details>
+                                        <summary class="w-fit cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold {{ $tone }}">
+                                            {{ $report->subjects_filled }}/{{ $report->subjects_total }} mapel terisi
+                                            · {{ $report->personality_missing ? 'kepribadian kurang' : 'kepribadian lengkap' }}
+                                        </summary>
+                                        <div class="mt-2 min-w-52 rounded-lg border border-line bg-white p-3 text-xs">
+                                            @if ($report->missing_subjects !== [])
+                                                <p class="font-semibold">Mapel yang perlu dilengkapi</p>
+                                                <ul class="mt-1 space-y-1">
+                                                    @foreach ($report->missing_subjects as $subject)
+                                                        <li>
+                                                            {{ $subject['nama'] }} —
+                                                            <a class="text-flame underline" href="{{ route('legger.index', ['id_kelas' => $selectedClass, 'id_periode' => $selectedPeriod, 'id_mapel' => $subject['id']]) }}">buka Legger</a>
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+                                            @endif
+                                            @if ($report->personality_missing)
+                                                <p class="mt-2">Nilai kepribadian belum lengkap.</p>
+                                            @endif
+                                            @if ($report->is_complete)
+                                                <p>Semua komponen rapor sudah lengkap.</p>
+                                            @endif
+                                        </div>
+                                    </details>
+                                </td>
+                            @endif
+                            <td class="py-3 pr-3">{{ $report->status ? ($statusLabels[$report->status] ?? $report->status) : 'Belum dibuat' }}</td>
                             <td class="py-3 pr-3">{{ $report->nomor_dokumen ?: '—' }}</td>
                             <td class="py-3">
-                                @if ($role === 'wali_kelas')
+                                @if ($role === 'wali_kelas' && $report->id_rapor)
                                     <a class="text-flame underline" href="{{ route('wali.rapor.pdf', $report->id_rapor) }}">Pratinjau DRAF PDF</a>
                                 @elseif ($role === 'tu' && in_array($report->status, ['disahkan', 'dirilis'], true))
                                     <a class="text-flame underline" href="{{ route('tu.rapor.pdf', $report->id_rapor) }}">Unduh PDF resmi</a>
@@ -177,7 +256,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td class="py-4 text-mute" colspan="4">Belum ada rapor untuk pilihan ini.</td></tr>
+                        <tr><td class="py-4 text-mute" colspan="{{ $role === 'wali_kelas' ? 5 : 4 }}">Belum ada siswa aktif untuk pilihan ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class LeggerService
 {
-    public function data(int $idKelas, int $idPeriode): array
+    public function data(int $idKelas, int $idPeriode, ?string $namaMapel = null): array
     {
         $role = (string) session('role_aktif', session('role', ''));
         if (! in_array($role, ['kepsek', 'pks_kurikulum', 'tu', 'wali_kelas'], true)) {
@@ -43,6 +43,13 @@ class LeggerService
         $rows = DB::getDriverName() === 'pgsql'
             ? DB::select('SELECT * FROM public.fn_legger_data(?, ?)', [$idKelas, $idPeriode])
             : $this->sqliteRows($idKelas, $idPeriode, (int) $period->id_semester);
+
+        if ($namaMapel !== null) {
+            $rows = array_values(array_filter(
+                $rows,
+                static fn (object $row): bool => $row->nama_mapel === $namaMapel
+            ));
+        }
 
         $students = [];
         $subjects = [];

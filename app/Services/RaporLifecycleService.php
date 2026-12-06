@@ -12,10 +12,14 @@ class RaporLifecycleService
 {
     public function __construct(private readonly TandaTanganService $tandaTangan) {}
 
-    public function generate(int $idKelas, int $idPeriode): void
+    public function generate(int $idKelas, int $idPeriode, int $idPengguna): void
     {
-        DB::transaction(function () use ($idKelas, $idPeriode): void {
+        DB::transaction(function () use ($idKelas, $idPeriode, $idPengguna): void {
             DB::statement('CALL public.sp_generate_rapor(?, ?)', [$idKelas, $idPeriode]);
+            DB::statement(
+                'CALL public.sp_tandai_draf_rapor_diperbarui(?, ?, ?)',
+                [$idKelas, $idPeriode, $idPengguna]
+            );
         });
     }
 

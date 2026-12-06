@@ -268,11 +268,10 @@ class DashboardService
         $periode = $this->periodeInputAktif();
         $progres = $periode
             ? collect(DB::select(
-                'SELECT nama_kelas, nama_mapel, nama_guru, terisi, jumlah_siswa, persen
+                'SELECT id_kelas, id_mata_pelajaran, nama_kelas, nama_mapel, nama_guru, terisi, jumlah_siswa, persen
                  FROM public.fn_dashboard_progres_wali(?)
                  WHERE id_periode_penilaian = ?
-                 ORDER BY persen
-                 LIMIT 8',
+                 ORDER BY persen',
                 [$idPengguna, $periode->id_periode_penilaian]
             ))
             : collect();
@@ -295,6 +294,11 @@ class DashboardService
                     'judul' => $row->nama_kelas.' · '.$row->nama_mapel,
                     'keterangan' => $row->terisi.'/'.$row->jumlah_siswa.' nilai · Guru: '.$row->nama_guru,
                     'badge' => number_format((float) $row->persen, 1).'%',
+                    'url' => route('legger.index', [
+                        'id_kelas' => (int) $row->id_kelas,
+                        'id_periode' => (int) $periode->id_periode_penilaian,
+                        'id_mapel' => (int) $row->id_mata_pelajaran,
+                    ]),
                 ])->all(),
             ]],
             'tautan' => [

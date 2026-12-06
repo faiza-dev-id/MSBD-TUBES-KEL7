@@ -646,7 +646,7 @@ GRANT SELECT (
     ekstrakurikuler_snapshot, prestasi_snapshot, difinalisasi_oleh,
     difinalisasi_pada, diajukan_oleh, diajukan_pada, disahkan_oleh,
     disahkan_pada, dirilis_oleh, dirilis_pada, nomor_dokumen,
-    kode_verifikasi, hash_dokumen, status_rapor
+    kode_verifikasi, hash_dokumen, status_rapor, draf_diperbarui_pada
 ) ON public.rapor TO role_wali_kelas, role_pks_kurikulum, role_tu, role_kepsek, role_siswa;
 GRANT SELECT (
     id_detail_rapor, id_rapor, id_mapel, id_mata_pelajaran,
@@ -667,6 +667,8 @@ REVOKE ALL ON FUNCTION public.fn_path_foto_kartu_siswa(bigint)
 GRANT EXECUTE ON FUNCTION public.fn_path_foto_kartu_siswa(bigint) TO role_siswa, role_tu;
 REVOKE ALL ON FUNCTION public.fn_audit_pengaturan_sistem() FROM PUBLIC;
 GRANT EXECUTE ON PROCEDURE public.sp_generate_rapor(bigint, bigint)
+    TO role_wali_kelas, role_pks_kurikulum;
+GRANT EXECUTE ON PROCEDURE public.sp_tandai_draf_rapor_diperbarui(bigint, bigint, bigint)
     TO role_wali_kelas, role_pks_kurikulum;
 GRANT EXECUTE ON PROCEDURE public.sp_finalisasi_rapor(bigint, bigint, bigint) TO role_wali_kelas;
 GRANT EXECUTE ON PROCEDURE public.sp_ajukan_rapor(bigint, bigint, bigint) TO role_tu;
