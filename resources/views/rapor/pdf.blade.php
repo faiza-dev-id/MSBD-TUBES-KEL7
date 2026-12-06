@@ -40,8 +40,8 @@
         @if ($logoData)
             <img class="logo" src="{{ $logoData }}" alt="">
         @endif
-        <div class="school">SMA Swasta Methodist-2 Medan</div>
-        <div class="muted">Laporan hasil belajar peserta didik</div>
+        <div class="school">{{ $identitasSekolah['nama'] }}</div>
+        <div class="muted">{{ $identitasSekolah['alamat'] }}</div>
         <div style="clear: both"></div>
     </div>
 
@@ -153,6 +153,7 @@
                     </td>
                 @endforeach
                 <td>
+                    <div>{{ $identitasSekolah['kota'] }}{{ $period->tanggal_rapor ? ', '.\Illuminate\Support\Carbon::parse($period->tanggal_rapor)->locale('id')->translatedFormat('d F Y') : '' }}</div>
                     <div>Verifikasi dokumen</div>
                     <img class="qr" src="{{ $qrData }}" alt="">
                     @if ($stampData)

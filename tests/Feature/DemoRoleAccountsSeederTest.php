@@ -18,6 +18,18 @@ beforeEach(function () {
     Schema::dropIfExists('staf');
     Schema::dropIfExists('pengguna');
     Schema::dropIfExists('role');
+    foreach ([
+        'ppdb_orang_tua',
+        'ppdb_periodik',
+        'ppdb_alamat',
+        'pendaftaran_ppdb',
+        'pekerjaan',
+        'agama',
+        'kelas',
+        'tahun_ajaran',
+    ] as $table) {
+        Schema::dropIfExists($table);
+    }
 
     Schema::create('role', function (Blueprint $table) {
         $table->id('id_role');
@@ -76,6 +88,120 @@ beforeEach(function () {
         $table->timestamp('dibuat_pada')->nullable();
         $table->timestamp('diubah_pada')->nullable();
     });
+
+    Schema::create('tahun_ajaran', function (Blueprint $table) {
+        $table->id('id_tahun_ajaran');
+        $table->string('nama_tahun_ajaran');
+    });
+
+    Schema::create('kelas', function (Blueprint $table) {
+        $table->id('id_kelas');
+        $table->unsignedBigInteger('id_tahun_ajaran');
+        $table->string('nama_kelas');
+    });
+
+    Schema::create('agama', function (Blueprint $table) {
+        $table->id('id_agama');
+        $table->string('nama_agama');
+    });
+
+    Schema::create('pekerjaan', function (Blueprint $table) {
+        $table->id('id_pekerjaan');
+        $table->string('nama_pekerjaan');
+    });
+
+    Schema::create('pendaftaran_ppdb', function (Blueprint $table) {
+        $table->id('id_pendaftaran');
+        $table->string('nomor_pendaftaran');
+        $table->string('nama_calon_siswa');
+        $table->string('nisn');
+        $table->date('tanggal_lahir');
+        $table->string('sekolah_asal');
+        $table->text('alamat');
+        $table->string('no_telepon');
+        $table->string('status_pendaftaran');
+        $table->text('catatan_verifikasi')->nullable();
+        $table->unsignedBigInteger('id_pengguna_pemeriksa')->nullable();
+        $table->timestampTz('diajukan_pada')->nullable();
+        $table->timestampTz('diperiksa_pada')->nullable();
+        $table->string('jenis_kelamin');
+        $table->string('nik');
+        $table->string('no_kk');
+        $table->string('tempat_lahir');
+        $table->string('email');
+        $table->unsignedBigInteger('id_agama');
+        $table->string('jenjang_tujuan');
+        $table->string('kelas_tujuan');
+        $table->string('tahun_pelajaran');
+        $table->string('nis');
+        $table->string('nama_ortu_wali');
+        $table->boolean('persetujuan_ortu');
+        $table->boolean('pernyataan');
+        $table->unsignedBigInteger('id_kelas_diterima');
+        $table->string('pendaftaran_untuk');
+        $table->string('no_seri_skhun');
+        $table->string('tahun_skhun');
+        $table->string('no_seri_ijazah');
+        $table->string('tahun_ijazah');
+        $table->string('no_peserta_ujian');
+        $table->string('hobi');
+        $table->string('cita_cita');
+        $table->integer('anak_ke');
+        $table->string('status_keluarga');
+        $table->string('berkebutuhan_khusus');
+        $table->string('tempat_tinggal');
+        $table->string('moda_transportasi');
+        $table->string('penerima_kps');
+        $table->string('no_kps')->nullable();
+        $table->string('kewarganegaraan');
+        $table->string('negara')->nullable();
+        $table->string('layak_pip');
+        $table->string('alasan_pip');
+        $table->integer('langkah_terakhir');
+    });
+
+    Schema::create('ppdb_alamat', function (Blueprint $table) {
+        $table->unsignedBigInteger('id_pendaftaran')->primary();
+        $table->string('jalan');
+        $table->string('rt');
+        $table->string('rw');
+        $table->string('kelurahan');
+        $table->string('kecamatan');
+        $table->string('kota');
+        $table->string('provinsi');
+        $table->string('dusun')->nullable();
+        $table->string('kode_pos');
+        $table->string('telp');
+        $table->string('no_hp');
+    });
+
+    Schema::create('ppdb_periodik', function (Blueprint $table) {
+        $table->unsignedBigInteger('id_pendaftaran')->primary();
+        $table->integer('tinggi_badan');
+        $table->integer('berat_badan');
+        $table->string('gol_darah');
+        $table->string('jarak');
+        $table->decimal('jarak_km', 5, 2);
+        $table->integer('waktu_tempuh_jam');
+        $table->integer('waktu_tempuh_menit');
+        $table->integer('jumlah_saudara');
+    });
+
+    Schema::create('ppdb_orang_tua', function (Blueprint $table) {
+        $table->id('id_ppdb_orang_tua');
+        $table->unsignedBigInteger('id_pendaftaran');
+        $table->string('hubungan');
+        $table->string('nama_lengkap');
+        $table->string('nik');
+        $table->string('tempat_lahir');
+        $table->date('tanggal_lahir');
+        $table->string('pendidikan');
+        $table->unsignedBigInteger('id_pekerjaan')->nullable();
+        $table->string('penghasilan');
+        $table->string('berkebutuhan_khusus');
+        $table->string('no_telepon');
+        $table->text('alamat');
+    });
 });
 
 it('creates idempotent demo accounts and links the student account to its student record', function () {
@@ -88,6 +214,13 @@ it('creates idempotent demo accounts and links the student account to its studen
         ]);
     }
     DB::table('status_siswa')->insert(['id_status_siswa' => 1, 'kode_status' => 'aktif']);
+    DB::table('tahun_ajaran')->insert(['id_tahun_ajaran' => 1, 'nama_tahun_ajaran' => '2026/2027']);
+    DB::table('kelas')->insert(['id_kelas' => 1, 'id_tahun_ajaran' => 1, 'nama_kelas' => 'X MIA 2']);
+    DB::table('agama')->insert(['id_agama' => 1, 'nama_agama' => 'Kristen']);
+    DB::table('pekerjaan')->insert([
+        ['id_pekerjaan' => 1, 'nama_pekerjaan' => 'Karyawan Swasta'],
+        ['id_pekerjaan' => 2, 'nama_pekerjaan' => 'Ibu Rumah Tangga'],
+    ]);
 
     $this->seed(DemoRoleAccountsSeeder::class);
     $this->seed(DemoRoleAccountsSeeder::class);
@@ -107,6 +240,13 @@ it('creates idempotent demo accounts and links the student account to its studen
         'nis' => 'DEMO-0001',
         'nisn' => '9999999999',
     ]);
+    $this->assertDatabaseHas('pendaftaran_ppdb', [
+        'nisn' => '9999999998',
+        'status_pendaftaran' => 'diterima',
+        'kelas_tujuan' => 'X MIA 2',
+        'id_kelas_diterima' => 1,
+    ]);
+    $this->assertDatabaseCount('ppdb_orang_tua', 2);
 
     expect(Hash::check(str_repeat('D', 24), $studentUser->password_hash))->toBeTrue();
 });

@@ -52,7 +52,7 @@ class AppServiceProvider extends ServiceProvider
             try {
                 $nama = $this->app
                     ->make(PengaturanService::class)
-                    ->nilai('nama_sekolah');
+                    ->nilai('sekolah_nama');
 
                 if ($nama) {
                     config(['sekolah.nama' => $nama]);

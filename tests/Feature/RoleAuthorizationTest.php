@@ -7,6 +7,7 @@ use App\Services\DashboardService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,17 @@ beforeEach(function (): void {
             $table->unsignedBigInteger('id_role');
             $table->unsignedBigInteger('id_hak_akses');
             $table->primary(['id_role', 'id_hak_akses']);
+        });
+    }
+
+    if (! Schema::hasTable('pengaturan_sistem')) {
+        Schema::create('pengaturan_sistem', function (Blueprint $table): void {
+            $table->id('id_pengaturan');
+            $table->string('kunci')->unique();
+            $table->text('nilai')->nullable();
+            $table->text('deskripsi')->nullable();
+            $table->unsignedBigInteger('id_pengguna_pengubah')->nullable();
+            $table->timestamp('tgl_diubah')->nullable();
         });
     }
 
@@ -275,6 +287,49 @@ it('denies TU direct access to reference and academic management routes', functi
     $this->withSession($session)
         ->get(route('akademik.kelas'))
         ->assertNotFound();
+});
+
+it('allows only TU to open document identity settings while Admin keeps technical settings', function (): void {
+    foreach (array_keys(config('sekolah.role_database')) as $roleCode) {
+        $user = createRoleAuthorizationUser([$roleCode], 'identitas-'.$roleCode);
+        $session = [
+            'id_pengguna' => $user->id_pengguna,
+            'username' => $user->username,
+            'role' => $roleCode,
+            'role_aktif' => $roleCode,
+        ];
+
+        $response = $this->withSession($session)->get(route('tu.identitas-dokumen'));
+        if ($roleCode === 'tu') {
+            $response->assertOk()->assertSeeText('Pratinjau penempatan pada rapor');
+        } else {
+            $response->assertNotFound();
+        }
+    }
+
+    $admin = createRoleAuthorizationUser(['admin'], 'admin-technical-settings');
+    $this->withSession([
+        'id_pengguna' => $admin->id_pengguna,
+        'username' => $admin->username,
+        'role' => 'admin',
+        'role_aktif' => 'admin',
+    ])->get(route('admin.pengaturan'))
+        ->assertOk()
+        ->assertDontSee('Cap sekolah')
+        ->assertDontSee('Nama sekolah pada dokumen');
+
+    $tu = createRoleAuthorizationUser(['tu'], 'tu-invalid-cap-upload');
+    $this->withSession([
+        'id_pengguna' => $tu->id_pengguna,
+        'username' => $tu->username,
+        'role' => 'tu',
+        'role_aktif' => 'tu',
+    ])->put(route('tu.identitas-dokumen.simpan'), [
+        'sekolah_nama' => 'Nama Fiktif',
+        'sekolah_alamat' => 'Alamat Fiktif',
+        'sekolah_kota_ttd' => 'Medan',
+        'cap' => UploadedFile::fake()->createWithContent('cap.png', 'bukan PNG'),
+    ])->assertSessionHasErrors('cap');
 });
 
 it('evaluates every route role and permission middleware against all nine roles', function (): void {

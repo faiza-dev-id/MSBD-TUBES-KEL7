@@ -218,17 +218,21 @@ GRANT SELECT (id_siswa, id_periode_update, status_pengajuan) ON TABLE public.pen
 GRANT SELECT, UPDATE ON TABLE public.pengajuan_perubahan TO role_siswa;
 GRANT SELECT (id_pengajuan, id_siswa, id_periode_update, status_pengajuan) ON TABLE public.pengajuan_perubahan TO role_tu;
 GRANT SELECT, UPDATE ON TABLE public.pengajuan_perubahan TO role_wali_kelas;
-GRANT SELECT ON TABLE public.pengaturan_sistem TO app_login;
-GRANT SELECT ON TABLE public.pengaturan_sistem TO role_admin;
+REVOKE ALL ON TABLE public.pengaturan_sistem
+    FROM PUBLIC, role_admin, role_tu, role_kepsek, app_login;
+REVOKE ALL (id_pengaturan, kunci, nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
+    ON TABLE public.pengaturan_sistem
+    FROM PUBLIC, role_admin, role_tu, role_kepsek, app_login;
+GRANT SELECT (kunci, nilai) ON TABLE public.pengaturan_sistem TO app_login;
+GRANT SELECT (id_pengaturan, kunci, nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
+    ON TABLE public.pengaturan_sistem TO role_admin, role_tu;
 GRANT INSERT (kunci, nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
-    ON TABLE public.pengaturan_sistem TO role_admin;
+    ON TABLE public.pengaturan_sistem TO role_admin, role_tu;
 GRANT UPDATE (nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
-    ON TABLE public.pengaturan_sistem TO role_admin;
-GRANT USAGE, SELECT ON SEQUENCE public.pengaturan_sistem_id_pengaturan_seq TO role_admin;
-GRANT SELECT ON TABLE public.tahun_ajaran TO role_admin;
-GRANT UPDATE (is_aktif) ON TABLE public.tahun_ajaran TO role_admin;
-GRANT SELECT ON TABLE public.semester TO role_admin;
-GRANT UPDATE (is_aktif) ON TABLE public.semester TO role_admin;
+    ON TABLE public.pengaturan_sistem TO role_admin, role_tu;
+GRANT USAGE, SELECT ON SEQUENCE public.pengaturan_sistem_id_pengaturan_seq TO role_admin, role_tu;
+REVOKE SELECT ON TABLE public.tahun_ajaran, public.semester FROM role_admin;
+REVOKE UPDATE (is_aktif) ON TABLE public.tahun_ajaran, public.semester FROM role_admin;
 GRANT UPDATE (username) ON TABLE public.pengguna TO role_admin;
 GRANT SELECT ON TABLE public.pengguna TO app_login;
 GRANT INSERT (id_role, username, password_hash, is_aktif, dibuat_pada, diubah_pada) ON TABLE public.pengguna TO app_login;
@@ -653,8 +657,10 @@ GRANT EXECUTE ON FUNCTION public.fn_cek_kelengkapan_rapor(bigint, bigint)
     TO role_wali_kelas, role_pks_kurikulum, role_tu, role_kepsek;
 GRANT EXECUTE ON FUNCTION public.fn_konten_kanonik_rapor(bigint)
     TO role_wali_kelas, role_tu, role_kepsek, role_pks_kurikulum, role_siswa;
+REVOKE ALL ON FUNCTION public.fn_path_dokumen(character varying) FROM PUBLIC, role_admin;
 GRANT EXECUTE ON FUNCTION public.fn_path_dokumen(character varying)
-    TO role_wali_kelas, role_tu, role_kepsek, role_pks_kurikulum, role_siswa;
+    TO role_tu, role_siswa, role_wali_kelas, role_kepsek, role_pks_kurikulum, app_owner;
+REVOKE ALL ON FUNCTION public.fn_audit_pengaturan_sistem() FROM PUBLIC;
 GRANT EXECUTE ON PROCEDURE public.sp_generate_rapor(bigint, bigint)
     TO role_wali_kelas, role_pks_kurikulum;
 GRANT EXECUTE ON PROCEDURE public.sp_finalisasi_rapor(bigint, bigint, bigint) TO role_wali_kelas;

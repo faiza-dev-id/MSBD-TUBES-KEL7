@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\TahunAjaran;
 use App\Services\PengaturanService;
 use Illuminate\Http\Request;
 
-/** DFD 1.4 Atur Pengaturan Sistem (Kepala Sekolah). Akses: role:kepsek di routes/web.php. */
+/** Pengaturan teknis aplikasi yang dikelola Admin. */
 class PengaturanController extends Controller
 {
     public function __construct(private PengaturanService $svc) {}
@@ -16,14 +15,12 @@ class PengaturanController extends Controller
     {
         return view('admin.pengaturan', [
             'set' => $this->svc->untukForm(),
-            'tahunAjaran' => TahunAjaran::orderByDesc('tanggal_mulai')->pluck('nama_tahun_ajaran'),
         ]);
     }
 
     public function update(Request $r)
     {
         $d = $r->validate([
-            'nama_sekolah' => 'required|string|max:120',
             'max_login_gagal' => 'required|integer|between:3,10',
             'durasi_kunci' => 'required|integer|between:1,1440',
             'ukuran_berkas_mb' => 'required|integer|between:1,20',
@@ -33,7 +30,11 @@ class PengaturanController extends Controller
                     $fail('Format hanya boleh: '.implode(', ', PengaturanService::FORMAT_BOLEH).'.');
                 }
             }],
-            'tahun_ajaran_aktif' => 'required|exists:tahun_ajaran,nama_tahun_ajaran',
+            'sekolah_nama' => 'prohibited',
+            'sekolah_alamat' => 'prohibited',
+            'sekolah_kota_ttd' => 'prohibited',
+            'logo' => 'prohibited',
+            'cap' => 'prohibited',
         ]);
 
         $this->svc->simpan($d, (int) $r->session()->get('id_pengguna'));

@@ -932,15 +932,44 @@ class PostgresRoleWorkflowTest extends TestCase
 
         $this->runMutationTypeMatrix($connection, $fixture, $principal, $pks);
 
+        $this->callAs($tu, 'GET', 'tu.identitas-dokumen')
+            ->assertOk()
+            ->assertSeeText('Pratinjau penempatan pada rapor');
+        $this->callAs($admin, 'GET', 'tu.identitas-dokumen')->assertNotFound();
+
+        $idNamaDokumen = (int) $connection->table('pengaturan_sistem')
+            ->where('kunci', 'sekolah_nama')
+            ->value('id_pengaturan');
+        $namaDokumenSebelumnya = $connection->table('pengaturan_sistem')
+            ->where('id_pengaturan', $idNamaDokumen)
+            ->value('nilai');
+        $namaDokumenUji = 'Sekolah Uji '.$fixture['suffix'];
+        $this->callAs($tu, 'PUT', 'tu.identitas-dokumen.simpan', [], [
+            'sekolah_nama' => $namaDokumenUji,
+            'sekolah_alamat' => 'Jalan Uji '.$fixture['suffix'],
+            'sekolah_kota_ttd' => 'Medan',
+        ])
+            ->assertRedirect(route('tu.identitas-dokumen'))
+            ->assertSessionHas('success', 'Cap dan identitas dokumen berhasil disimpan.');
+        $this->assertSame(
+            1,
+            $connection->table('log_audit')
+                ->where('nama_tabel', 'pengaturan_sistem')
+                ->where('operasi', 'UPDATE')
+                ->where('id_data', (string) $idNamaDokumen)
+                ->where('id_pengguna_pengubah', $fixture['user_id_by_role']['tu'])
+                ->whereRaw("nilai_baru->>'nilai' = ?", [$namaDokumenUji])
+                ->count()
+        );
+        $connection->table('pengaturan_sistem')
+            ->where('id_pengaturan', $idNamaDokumen)
+            ->update(['nilai' => $namaDokumenSebelumnya]);
+
         $this->callAs($admin, 'PUT', 'admin.pengaturan.simpan', [], [
-            'nama_sekolah' => 'Sekolah Uji '.$fixture['suffix'],
             'max_login_gagal' => 6,
             'durasi_kunci' => 20,
             'ukuran_berkas_mb' => 2,
             'format_berkas' => 'pdf,jpg,png',
-            'tahun_ajaran_aktif' => $connection->table('tahun_ajaran')
-                ->where('id_tahun_ajaran', $fixture['id_tahun_ajaran'])
-                ->value('nama_tahun_ajaran'),
         ])
             ->assertRedirect(route('admin.pengaturan'))
             ->assertSessionHas('success', 'Pengaturan disimpan.');

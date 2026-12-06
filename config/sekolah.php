@@ -5,6 +5,8 @@ return [
     'nama' => 'SMA Methodist 2 Medan',
     'singkat' => 'SMA Methodist 2',
     'kota' => 'Medan',
+    'nama_dokumen' => 'SMA SWASTA METHODIST - 2',
+    'alamat_dokumen' => 'JALAN M. H. THAMRIN NO. 96 MEDAN',
     'sistem' => 'Data Siswa & PPDB',
     'logo' => 'images/logo.png', // PNG transparan, letakkan di public/images/logo.png
     'akreditasi' => 'A',
