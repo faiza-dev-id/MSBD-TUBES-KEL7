@@ -2,14 +2,19 @@
 
 namespace Tests\Integration;
 
+use App\Services\KartuPelajarService;
+use Illuminate\Database\Connection;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 class PostgresP7FeatureTest extends TestCase
 {
     public function test_card_issuance_announcement_rls_and_ledger_work_on_postgresql(): void
     {
+        $this->withoutExceptionHandling();
+
         if (getenv('RUN_LIVE_PGSQL_P7_TEST') !== '1') {
             $this->markTestSkipped('Set RUN_LIVE_PGSQL_P7_TEST=1 to opt in to the PostgreSQL P7 test.');
         }
@@ -24,6 +29,7 @@ class PostgresP7FeatureTest extends TestCase
         config([
             'database.default' => 'pgsql_p7_test',
             'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_login.database' => $databaseName,
             'database.connections.pgsql_owner.database' => $databaseName,
             'database.connections.pgsql_p7_test' => $loginConfig,
         ]);
@@ -51,9 +57,14 @@ class PostgresP7FeatureTest extends TestCase
             ->join('pengguna as p', 'p.id_pengguna', '=', 's.id_pengguna')
             ->where('p.username', 'demo_siswa_rapor')
             ->first(['s.id_siswa', 's.id_pengguna']);
+        $otherStudent = $owner->table('siswa as s')
+            ->join('pengguna as p', 'p.id_pengguna', '=', 's.id_pengguna')
+            ->where('p.username', 'demo_siswa')
+            ->first(['s.id_siswa', 's.id_pengguna']);
         $this->assertNotNull($tu);
         $this->assertNotNull($sarpras);
         $this->assertNotNull($student);
+        $this->assertNotNull($otherStudent);
 
         $report = $owner->table('rapor as r')
             ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
@@ -83,6 +94,33 @@ class PostgresP7FeatureTest extends TestCase
                 'SELECT public.fn_verifikasi_kartu(?) AS status',
                 [$card->kode_verifikasi]
             )->status);
+            $connection->table('kartu_pelajar')
+                ->where('id_kartu', $card->id_kartu)
+                ->update(['status' => 'aktif']);
+
+            $fotoPath = 'tes/kartu-demo.png';
+            $connection->table('dokumen_siswa')->insert([
+                [
+                    'id_siswa' => (int) $student->id_siswa,
+                    'jenis_dokumen' => 'Pas Foto 3x4',
+                    'nama_file_asli' => 'foto-demo.png',
+                    'path_file' => $fotoPath,
+                    'status_verifikasi' => 'valid',
+                    'is_aktif' => true,
+                    'diunggah_pada' => now(),
+                ],
+                [
+                    'id_siswa' => (int) $otherStudent->id_siswa,
+                    'jenis_dokumen' => 'Pas Foto 3x4',
+                    'nama_file_asli' => 'foto-siswa-lain.png',
+                    'path_file' => 'tes/foto-siswa-lain.png',
+                    'status_verifikasi' => 'valid',
+                    'is_aktif' => true,
+                    'diunggah_pada' => now(),
+                ],
+            ]);
+            Storage::fake('private');
+            Storage::disk('private')->put($fotoPath, 'fixture-foto-kartu');
 
             $connection->statement('RESET ROLE');
             $connection->statement('SET LOCAL ROLE role_pks_sarpras');
@@ -123,6 +161,39 @@ class PostgresP7FeatureTest extends TestCase
             $this->assertContains((int) $announcementId, $visibleAnnouncements);
             $this->assertNotContains((int) $targetedId, $visibleAnnouncements);
             $this->assertSame(1, $connection->table('kartu_pelajar')->count());
+            $this->assertFalse((bool) $connection->selectOne(
+                "SELECT has_column_privilege(current_user, 'public.dokumen_siswa', 'path_file', 'SELECT') AS dapat_baca"
+            )->dapat_baca);
+            $this->assertSame($fotoPath, $connection->selectOne(
+                'SELECT public.fn_path_foto_kartu_siswa(?) AS path',
+                [(int) $student->id_siswa]
+            )->path);
+            $this->assertNull($connection->selectOne(
+                'SELECT public.fn_path_foto_kartu_siswa(?) AS path',
+                [(int) $otherStudent->id_siswa]
+            )->path);
+            $digitalCard = app(KartuPelajarService::class)
+                ->digitalMilikSiswa((int) $student->id_pengguna);
+            $this->assertSame((int) $card->id_kartu, $digitalCard['id']);
+            $this->assertStringStartsWith('data:', $digitalCard['foto']);
+
+            $connection->statement('RESET ROLE');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
+            );
+            $page = $this->withSession([
+                'id_pengguna' => (int) $student->id_pengguna,
+                'username' => 'demo_siswa_rapor',
+                'role' => 'siswa',
+                'role_aktif' => 'siswa',
+            ])->get(route('siswa.kartu'));
+            $this->assertSame(
+                200,
+                $page->status(),
+                'Halaman kartu digital gagal: '.substr(strip_tags($page->getContent()), 0, 1800)
+            );
+            $page->assertSeeText(['Kartu Pelajar Digital', 'Nomor kartu']);
+            $page->assertSee('Foto siswa', false);
 
             $connection->statement('RESET ROLE');
             $pksKurikulum = $owner->table('pengguna')->where('username', 'demo_pks_kurikulum')->first(['id_pengguna']);
@@ -141,7 +212,7 @@ class PostgresP7FeatureTest extends TestCase
         }
     }
 
-    private function setContext(\Illuminate\Database\Connection $connection, int $idPengguna, string $role): void
+    private function setContext(Connection $connection, int $idPengguna, string $role): void
     {
         $connection->selectOne(
             "SELECT set_config('app.user_id', ?, true), set_config('app.role', ?, true)",
