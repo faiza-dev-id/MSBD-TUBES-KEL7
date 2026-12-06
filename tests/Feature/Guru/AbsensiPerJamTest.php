@@ -251,7 +251,8 @@ it('records all students and copies the first session to the contiguous same-sub
     ]))
         ->assertOk()
         ->assertSee('Absensi per Jam')
-        ->assertSee('Siswa Fiktif');
+        ->assertSee('Siswa Fiktif')
+        ->assertSee('value="H" selected', false);
 
     $this->withSession([
         'id_pengguna' => 2,

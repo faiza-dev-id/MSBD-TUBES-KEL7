@@ -256,6 +256,7 @@ Tes wajib: **tes matriks otomatis** — untuk setiap route bermiddleware role, u
 
 ### 4.4 Kepribadian, ekskul, prestasi
 - **`penilaian_kepribadian`** `(id, id_keanggotaan, id_periode_penilaian, perilaku, kerajinan, kerapian, kebersihan char(1) CHECK IN ('A','B','C','D'), id_penginput, UNIQUE (id_keanggotaan, id_periode_penilaian))`. Skala huruf **belum dikonfirmasi** (asumsi A–D). Fitur **`sp_salin_kepribadian(id_kelas, dari_periode, ke_periode)`** agar wali kelas tidak mengisi ulang enam kali; wali kelas hanya mengubah pengecualian.
+- Pada form input wali kelas, atribut kepribadian yang belum memiliki nilai ditampilkan dengan pilihan awal **A**; nilai tersimpan dan input lama setelah validasi gagal tetap dipertahankan.
 - **`ekstrakurikuler`** `(id_ekskul, nama UNIQUE, is_aktif)` dikelola PKS 2.
 - **`nilai_ekskul`** `(id, id_siswa, id_ekskul, id_semester, nilai char(1) CHECK IN ('A','B','C','D'), keterangan text NULL, id_penginput, id_impor_batch NULL, UNIQUE (id_siswa, id_ekskul, id_semester))`. Keanggotaan ekskul **implisit** dari baris nilai (tanpa tabel keanggotaan terpisah). Tampil di rapor `lengkap` (UAS).
 - **`prestasi_siswa`** `(id, id_siswa, id_semester, jenis_kegiatan, keterangan, id_pencatat)` dikelola PK 2; tampil di rapor `lengkap`.
