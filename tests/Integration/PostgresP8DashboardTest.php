@@ -172,6 +172,57 @@ class PostgresP8DashboardTest extends TestCase
             }
         }
 
+        $principal = DB::connection('pgsql_p8_test')
+            ->table('pengguna')
+            ->where('username', 'demo_kepsek')
+            ->first(['id_pengguna']);
+        $this->assertNotNull($principal);
+        $activeSemester = DB::connection('pgsql_owner')
+            ->table('semester')
+            ->where('is_aktif', true)
+            ->orderByDesc('tanggal_mulai')
+            ->first(['id_semester', 'id_tahun_ajaran']);
+        $this->assertNotNull($activeSemester, 'The scratch database must have an active semester.');
+        $activeYear = DB::connection('pgsql_owner')
+            ->table('tahun_ajaran')
+            ->where('id_tahun_ajaran', $activeSemester->id_tahun_ajaran)
+            ->first(['nama_tahun_ajaran']);
+        $this->assertNotNull($activeYear);
+        $activePeriod = DB::connection('pgsql_owner')
+            ->table('periode_penilaian')
+            ->where('id_semester', $activeSemester->id_semester)
+            ->orderBy('urutan')
+            ->first(['id_periode_penilaian']);
+        $this->assertNotNull($activePeriod, 'The active semester must have a report period.');
+        $activeClass = DB::connection('pgsql_owner')
+            ->table('kelas')
+            ->where('id_tahun_ajaran', $activeSemester->id_tahun_ajaran)
+            ->where('nama_kelas', 'X MIA 1')
+            ->first(['id_kelas']);
+        $this->assertNotNull($activeClass, 'The demo X MIA 1 class must exist in the active school year.');
+
+        $principalWorkflow = $this->withSession([
+            'id_pengguna' => (int) $principal->id_pengguna,
+            'username' => 'demo_kepsek',
+            'role' => 'kepsek',
+            'role_aktif' => 'kepsek',
+        ])->get(route('kepsek.rapor.alur', [
+            'id_kelas' => $activeClass->id_kelas,
+            'id_periode' => $activePeriod->id_periode_penilaian,
+        ]));
+        $principalWorkflow->assertOk()
+            ->assertSeeText('X MIA 1 — '.$activeYear->nama_tahun_ajaran);
+
+        $otherYearClass = DB::connection('pgsql_owner')
+            ->table('kelas as k')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+            ->where('k.nama_kelas', 'X MIA 1')
+            ->where('k.id_tahun_ajaran', '<>', $activeSemester->id_tahun_ajaran)
+            ->first(['ta.nama_tahun_ajaran']);
+        if ($otherYearClass) {
+            $principalWorkflow->assertDontSeeText('X MIA 1 — '.$otherYearClass->nama_tahun_ajaran);
+        }
+
         $wali = DB::connection('pgsql_p8_test')
             ->table('pengguna')
             ->where('username', 'demo_wali_kelas')
