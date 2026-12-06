@@ -123,6 +123,7 @@ GRANT SELECT (id_rapor, id_mapel, nilai_akhir) ON TABLE public.detail_rapor TO r
 GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public.dokumen_siswa TO app_login;
 GRANT SELECT (id_siswa, id_pendaftaran, jenis_dokumen, nama_file_asli, status_verifikasi, catatan, diunggah_pada) ON TABLE public.dokumen_siswa TO role_siswa;
 GRANT SELECT ON TABLE public.dokumen_siswa TO role_tu;
+GRANT SELECT (id_siswa, jenis_dokumen, is_aktif, diunggah_pada, path_file) ON TABLE public.dokumen_siswa TO app_owner;
 GRANT INSERT (id_siswa, jenis_dokumen, nama_file_asli, path_file, status_verifikasi, catatan, is_aktif, diunggah_pada) ON TABLE public.dokumen_siswa TO role_tu;
 GRANT UPDATE (catatan, id_siswa, is_aktif, status_verifikasi) ON TABLE public.dokumen_siswa TO role_tu;
 GRANT SELECT (id_pengguna, nama_guru) ON TABLE public.guru TO app_login;
@@ -660,6 +661,10 @@ GRANT EXECUTE ON FUNCTION public.fn_konten_kanonik_rapor(bigint)
 REVOKE ALL ON FUNCTION public.fn_path_dokumen(character varying) FROM PUBLIC, role_admin;
 GRANT EXECUTE ON FUNCTION public.fn_path_dokumen(character varying)
     TO role_tu, role_siswa, role_wali_kelas, role_kepsek, role_pks_kurikulum, app_owner;
+REVOKE ALL ON FUNCTION public.fn_path_foto_kartu_siswa(bigint)
+    FROM PUBLIC, role_admin, role_pks_kurikulum, role_pks_kesiswaan,
+         role_pks_sarpras, role_guru_mapel, role_kepsek, role_wali_kelas;
+GRANT EXECUTE ON FUNCTION public.fn_path_foto_kartu_siswa(bigint) TO role_siswa, role_tu;
 REVOKE ALL ON FUNCTION public.fn_audit_pengaturan_sistem() FROM PUBLIC;
 GRANT EXECUTE ON PROCEDURE public.sp_generate_rapor(bigint, bigint)
     TO role_wali_kelas, role_pks_kurikulum;

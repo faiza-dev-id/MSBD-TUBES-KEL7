@@ -89,7 +89,7 @@ class KartuPelajarService
      */
     private function cards(array $idKartu): array
     {
-        $rows = DB::table('kartu_pelajar as kp')
+        $rowsQuery = DB::table('kartu_pelajar as kp')
             ->join('siswa as s', 's.id_siswa', '=', 'kp.id_siswa')
             ->whereIn('kp.id_kartu', $idKartu)
             ->select([
@@ -115,8 +115,12 @@ class KartuPelajarService
                     ->limit(1)
                     ->select('k.nama_kelas'),
                 'nama_kelas'
-            )
-            ->selectSub(
+            );
+
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            $rowsQuery->selectRaw('public.fn_path_foto_kartu_siswa(kp.id_siswa) AS path_foto');
+        } else {
+            $rowsQuery->selectSub(
                 DB::table('dokumen_siswa')
                     ->whereColumn('id_siswa', 'kp.id_siswa')
                     ->where('jenis_dokumen', 'Pas Foto 3x4')
@@ -125,9 +129,10 @@ class KartuPelajarService
                     ->limit(1)
                     ->select('path_file'),
                 'path_foto'
-            )
-            ->orderBy('s.nama_lengkap')
-            ->get();
+            );
+        }
+
+        $rows = $rowsQuery->orderBy('s.nama_lengkap')->get();
 
         if ($rows->count() !== count(array_unique($idKartu))) {
             abort(404);
