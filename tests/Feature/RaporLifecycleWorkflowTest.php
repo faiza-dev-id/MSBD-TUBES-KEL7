@@ -123,22 +123,10 @@ it('blocks finalization when the homeroom teacher has no active signature', func
         ->assertSessionHasErrors(['rapor' => 'Tanda tangan aktif belum tersedia.']);
 });
 
-it('rejects a principal approval with the wrong password and approves every class with the right one', function (): void {
+it('allows the principal to approve selected classes without password confirmation', function (): void {
     $kepsek = createRaporLifecycleUser('kepsek', 'kepsek-alur-rapor', 'Sandi-Benar-123');
 
     $service = $this->mock(RaporLifecycleService::class);
-    $service->shouldNotReceive('approve');
-
-    $this->from(route('kepsek.rapor.alur'))
-        ->withSession(raporWorkflowSession($kepsek, 'kepsek'))
-        ->post(route('kepsek.rapor.sahkan'), [
-            'id_periode' => 7,
-            'id_kelas' => [5],
-            'password' => 'sandi-yang-salah',
-        ])
-        ->assertRedirect(route('kepsek.rapor.alur'))
-        ->assertSessionHasErrors(['password' => 'Kata sandi tidak sesuai. Tidak ada rapor yang disahkan.']);
-
     $service->shouldReceive('approve')
         ->twice()
         ->withArgs(fn (int $kelas, int $periode, int $pengguna): bool => $periode === 7
@@ -151,7 +139,6 @@ it('rejects a principal approval with the wrong password and approves every clas
         ->post(route('kepsek.rapor.sahkan'), [
             'id_periode' => 7,
             'id_kelas' => [5, 6],
-            'password' => 'Sandi-Benar-123',
         ]);
 
     $response->assertRedirect(route('kepsek.rapor.alur', ['id_periode' => 7]));
@@ -162,7 +149,7 @@ it('rejects a principal approval with the wrong password and approves every clas
         ->and($results[1]['success'])->toBeTrue();
 });
 
-it('lets the principal approve all classes awaiting approval for the selected period', function (): void {
+it('lets the principal approve all classes awaiting approval without password confirmation', function (): void {
     Schema::create('keanggotaan_kelas', function (Blueprint $table): void {
         $table->id('id_keanggotaan');
         $table->unsignedBigInteger('id_kelas');
@@ -226,7 +213,6 @@ it('lets the principal approve all classes awaiting approval for the selected pe
         ->post(route('kepsek.rapor.sahkan'), [
             'id_periode' => 7,
             'sahkan_semua' => 1,
-            'password' => 'Sandi-Benar-123',
         ]);
 
     $response->assertRedirect(route('kepsek.rapor.alur', ['id_periode' => 7]));

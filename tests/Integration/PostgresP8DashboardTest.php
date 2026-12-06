@@ -229,7 +229,10 @@ class PostgresP8DashboardTest extends TestCase
         $principalWorkflow->assertOk()
             ->assertSeeText('Rapor menunggu pengesahan')
             ->assertSeeText("{$pendingApprovalClassCount} kelas menunggu")
-            ->assertSeeText('X MIA 1 — '.$activeYear->nama_tahun_ajaran);
+            ->assertSeeText('X MIA 1 — '.$activeYear->nama_tahun_ajaran)
+            ->assertDontSeeText('Konfirmasi kata sandi')
+            ->assertDontSee('password-pengesahan')
+            ->assertDontSee('Lanjutkan pengesahan?');
         if ($pendingApprovalClassCount === 0) {
             $principalWorkflow->assertSeeText('Tidak ada kelas yang menunggu pengesahan untuk periode ini.');
         } else {
@@ -377,7 +380,7 @@ class PostgresP8DashboardTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_principal_can_confirm_approval_password_without_role_password_read_access(): void
+    public function test_principal_approval_does_not_require_password_or_password_hash_access(): void
     {
         if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
             $this->markTestSkipped('Set RUN_LIVE_PGSQL_P8_TEST=1 to opt in to the PostgreSQL P8 dashboard test.');
@@ -408,21 +411,6 @@ class PostgresP8DashboardTest extends TestCase
             ->first(['id_pengguna']);
         $this->assertNotNull($principal, 'The scratch database must contain the demo principal.');
 
-        $activePeriod = DB::connection('pgsql_owner')
-            ->table('periode_penilaian as pp')
-            ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
-            ->where('sm.is_aktif', true)
-            ->orderBy('sm.tanggal_mulai', 'desc')
-            ->orderBy('pp.urutan')
-            ->first(['pp.id_periode_penilaian']);
-        $this->assertNotNull($activePeriod, 'The scratch database must contain an active report period.');
-
-        $statusBefore = DB::connection('pgsql_owner')
-            ->table('rapor')
-            ->where('id_periode_penilaian', $activePeriod->id_periode_penilaian)
-            ->where('status', 'disahkan')
-            ->count();
-
         $response = $this->from(route('kepsek.rapor.alur'))
             ->withSession([
                 'id_pengguna' => (int) $principal->id_pengguna,
@@ -430,22 +418,15 @@ class PostgresP8DashboardTest extends TestCase
                 'role' => 'kepsek',
                 'role_aktif' => 'kepsek',
             ])->post(route('kepsek.rapor.sahkan'), [
-                'id_periode' => (int) $activePeriod->id_periode_penilaian,
+                'id_periode' => 2147483647,
                 'sahkan_semua' => true,
-                'password' => 'sandi-salah-khusus-pengujian',
             ]);
 
-        $response->assertRedirect(route('kepsek.rapor.alur'))
+        $response->assertRedirect(route('kepsek.rapor.alur', ['id_periode' => 2147483647]))
             ->assertSessionHasErrors([
-                'password' => 'Kata sandi tidak sesuai. Tidak ada rapor yang disahkan.',
-            ]);
-
-        $statusAfter = DB::connection('pgsql_owner')
-            ->table('rapor')
-            ->where('id_periode_penilaian', $activePeriod->id_periode_penilaian)
-            ->where('status', 'disahkan')
-            ->count();
-        $this->assertSame($statusBefore, $statusAfter);
+                'rapor' => 'Tidak ada kelas dengan rapor yang menunggu pengesahan pada periode ini.',
+            ])
+            ->assertSessionDoesntHaveErrors('password');
 
         $roleCanReadPassword = DB::connection('pgsql_owner')->selectOne(
             "SELECT CASE WHEN has_column_privilege('role_kepsek', 'public.pengguna', 'password_hash', 'SELECT') THEN 1 ELSE 0 END AS allowed"
