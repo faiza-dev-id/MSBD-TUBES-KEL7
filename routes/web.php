@@ -566,27 +566,6 @@ Route::prefix('tu')
         Route::post('/periode/{id}/tutup', [TuAksiFormController::class, 'periodeTutup'])
             ->whereNumber('id')->name('periode.tutup');
 
-        Route::get('/kelas', [KelasController::class, 'index'])
-            ->name('kelas');
-
-        Route::post('/kelas/wali', [KelasController::class, 'tetapkan'])
-            ->name('kelas.wali');
-
-        Route::delete('/kelas/wali/{id}', [KelasController::class, 'cabut'])
-            ->whereNumber('id')->name('kelas.wali.cabut');
-
-        Route::get('/kelas/{id}', [KelasController::class, 'detail'])
-            ->whereNumber('id')->name('kelas.detail');
-
-        Route::get('/kelas/{id}/unduh', [KelasController::class, 'unduh'])
-            ->whereNumber('id')->name('kelas.unduh');
-
-        Route::get('/kenaikan', [TuPageController::class, 'kenaikan'])
-            ->name('kenaikan');
-
-        Route::post('/kenaikan', [TuAksiFormController::class, 'kenaikanSimpan'])
-            ->name('kenaikan.simpan');
-
         Route::get('/reset-sandi', [ResetSandiController::class, 'index'])
             ->middleware('permission:akun.reset_sandi_siswa')
             ->name('reset');
@@ -629,14 +608,13 @@ Route::prefix('tu')
     });
 
 // =====================================================
-// DATA MASTER
+// ADMINISTRASI DATA REFERENSI
 // =====================================================
 
-Route::prefix('tu/master')
+Route::prefix('admin/master')
     ->name('admin.')
-    ->middleware('role:tu')
+    ->middleware(['role:admin', 'permission:referensi.kelola'])
     ->group(function () {
-        // 2.5 Data referensi
         Route::get('/referensi/{tab?}', [ReferensiController::class, 'index'])
             ->name('referensi');
         Route::post('/referensi/{tab}', [ReferensiController::class, 'store'])
@@ -655,6 +633,31 @@ Route::prefix('akademik')
     ->name('akademik.')
     ->middleware('role:pks_kurikulum')
     ->group(function () {
+        Route::get('/kelas', [KelasController::class, 'index'])
+            ->middleware('permission:akademik.master.kelola')
+            ->name('kelas');
+        Route::post('/kelas/wali', [KelasController::class, 'tetapkan'])
+            ->middleware(['permission:akademik.master.kelola', 'permission:penugasan.kelola'])
+            ->name('kelas.wali');
+        Route::delete('/kelas/wali/{id}', [KelasController::class, 'cabut'])
+            ->whereNumber('id')
+            ->middleware(['permission:akademik.master.kelola', 'permission:penugasan.kelola'])
+            ->name('kelas.wali.cabut');
+        Route::get('/kelas/{id}', [KelasController::class, 'detail'])
+            ->whereNumber('id')
+            ->middleware('permission:akademik.master.kelola')
+            ->name('kelas.detail');
+        Route::get('/kelas/{id}/unduh', [KelasController::class, 'unduh'])
+            ->whereNumber('id')
+            ->middleware('permission:akademik.master.kelola')
+            ->name('kelas.unduh');
+        Route::get('/kenaikan', [TuPageController::class, 'kenaikan'])
+            ->middleware('permission:kenaikan_kelas.proses')
+            ->name('kenaikan');
+        Route::post('/kenaikan', [TuAksiFormController::class, 'kenaikanSimpan'])
+            ->middleware('permission:kenaikan_kelas.proses')
+            ->name('kenaikan.simpan');
+
         Route::get('/rapor/alur', [RaporLifecycleController::class, 'index'])
             ->name('rapor.alur');
         Route::post('/rapor/buka-kembali', [RaporLifecycleController::class, 'reopen'])

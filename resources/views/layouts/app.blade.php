@@ -2,7 +2,7 @@
     $role = session('role_aktif', session('role'));
     // Menu "Ganti Sandi" hanya untuk role di config/sekolah.php ('role_ganti_sandi')
     $akun = in_array($role, config('sekolah.role_ganti_sandi_sendiri', []), true) ? ['Akun', [['Ganti Sandi', 'akun.sandi']]] : null;
-    $kelasMenu = ['Kelas', [['Daftar Kelas & Wali', 'tu.kelas'], ['Kenaikan Kelas', 'tu.kenaikan']]];
+    $kelasMenu = ['Kelas', [['Daftar Kelas & Wali', 'akademik.kelas'], ['Kenaikan Kelas', 'akademik.kenaikan']]];
     $akademikMenu = ['Akademik', [['Konfigurasi Akademik', 'akademik.konfigurasi'], ['Jadwal Pelajaran', 'akademik.jadwal'], ['Periode & Nilai', 'akademik.penilaian.index']]];
     $roleDashboardMenu = ['Utama', [['Dashboard', 'role.dashboard']]];
     $pengumumanMenu = ['Informasi', [['Pengumuman', 'pengumuman.index']]];
@@ -14,8 +14,7 @@
             ['Utama', [['Meja TU', 'tu.dashboard']]],
             ['PPDB', [['Antrean Verifikasi', 'tu.antrean']]],
             ['Data Siswa', [['Data Induk Siswa', 'tu.siswa'], ['Periode Update', 'tu.periode'], ['Proses Rapor', 'tu.rapor.alur'], ['Kartu Pelajar', 'tu.kartu'], ['Legger', 'legger.index'], ['Reset Sandi Akun', 'tu.reset'], ['Mutasi Siswa', 'tu.mutasi']]],
-            ['Data Master', [['Data Referensi', 'admin.referensi']]],
-            $kelasMenu, $akademikMenu, $pengumumanMenu, $akun,
+            $pengumumanMenu, $akun,
         ],
         'kepsek' => [
             ['Utama', [['Ringkasan', 'kepsek.dashboard'], ['Pengesahan Rapor', 'kepsek.rapor.alur'], ['Persetujuan Mutasi', 'kepsek.mutasi'], ['Legger', 'legger.index']]],
@@ -24,12 +23,12 @@
         ],
         'admin' => [
             ['Utama', [['Dashboard', 'admin.dashboard']]],
-            ['Pengguna & Keamanan', [['Daftar Pengguna', 'admin.pengguna'], ['Staf', 'admin.staf'], ['Impor Data Guru/Siswa', 'admin.impor-data-master'], ['Reset Sandi Akun', 'admin.reset-sandi'], ['Pengaturan Sistem', 'admin.pengaturan'], ['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit']]],
+            ['Pengguna & Keamanan', [['Daftar Pengguna', 'admin.pengguna'], ['Staf', 'admin.staf'], ['Impor Data Guru/Siswa', 'admin.impor-data-master'], ['Reset Sandi Akun', 'admin.reset-sandi'], ['Pengaturan Sistem', 'admin.pengaturan'], ['Data Referensi', 'admin.referensi'], ['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit']]],
             $pengumumanMenu,
         ],
         'guru_mapel' => [['Guru Mapel', [['Dashboard', 'guru.dashboard'], ['Absensi per Jam', 'guru.absensi'], ['Input Nilai', 'guru.nilai']]], $pengumumanMenu, $akun],
         'pks_kesiswaan' => [['Kesiswaan', [['Dashboard', 'kesiswaan.dashboard'], ['Koreksi Absensi', 'absensi.koreksi'], ['Ekstrakurikuler', 'kesiswaan.ekstrakurikuler'], ['Prestasi Siswa', 'kesiswaan.prestasi'], ['Rekomendasi Mutasi', 'kesiswaan.mutasi'], ['Kartu Pelajar', 'kesiswaan.kartu']]], $pengumumanMenu, $akun],
-        'pks_kurikulum' => [['Utama', [['Dashboard', 'kurikulum.dashboard']]], $akademikMenu, ['Rapor', [['Buka Kembali Rapor', 'akademik.rapor.alur'], ['Legger', 'legger.index']]], $pengumumanMenu, $akun],
+        'pks_kurikulum' => [['Utama', [['Dashboard', 'kurikulum.dashboard']]], $kelasMenu, $akademikMenu, ['Rapor', [['Buka Kembali Rapor', 'akademik.rapor.alur'], ['Legger', 'legger.index']]], $pengumumanMenu, $akun],
         'pks_sarpras' => [['Utama', [['Dashboard', 'sarpras.dashboard']]], $pengumumanMenu],
         default  => [],
     };
@@ -49,7 +48,7 @@
         'legger.index' => 'chart', 'pengumuman.index' => 'bell',
         'tu.dashboard' => 'home', 'tu.antrean' => 'clipboard', 'tu.siswa' => 'folder', 'tu.periode' => 'clock', 'tu.rapor.alur' => 'book', 'tu.kartu' => 'idcard', 'tu.reset' => 'key',
         'tu.mutasi' => 'trend', 'kepsek.mutasi' => 'trend',
-        'tu.kelas' => 'cap', 'tu.kenaikan' => 'trend',
+        'akademik.kelas' => 'cap', 'akademik.kenaikan' => 'trend',
         'akademik.konfigurasi' => 'sliders', 'akademik.jadwal' => 'grid', 'akademik.penilaian.index' => 'chart',
         'kepsek.dashboard' => 'chart', 'kepsek.rapor.alur' => 'book', 'akademik.rapor.alur' => 'book',
         'admin.dashboard' => 'home', 'kurikulum.dashboard' => 'home', 'kesiswaan.dashboard' => 'home', 'sarpras.dashboard' => 'home', 'wali.dashboard' => 'home', 'guru.dashboard' => 'home',

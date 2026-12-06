@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Guru;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Guru\SaveSubjectGradesRequest;
 use App\Http\Requests\Guru\SubmitGradeCorrectionRequest;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class PenilaianController extends Controller
 {
@@ -218,13 +221,19 @@ class PenilaianController extends Controller
             ];
         }
 
-        DB::transaction(function () use ($rows): void {
-            DB::table('penilaian_mapel')->upsert(
-                $rows,
-                ['id_keanggotaan', 'id_penugasan_mengajar', 'id_periode_penilaian'],
-                ['nilai_pengetahuan', 'nilai_tugas', 'nilai_praktikum', 'id_penginput', 'diperbarui_pada'],
-            );
-        });
+        try {
+            DB::transaction(function () use ($rows): void {
+                DB::table('penilaian_mapel')->upsert(
+                    $rows,
+                    ['id_keanggotaan', 'id_penugasan_mengajar', 'id_periode_penilaian'],
+                    ['nilai_pengetahuan', 'nilai_tugas', 'nilai_praktikum', 'id_penginput', 'diperbarui_pada'],
+                );
+            });
+        } catch (RuntimeException|QueryException $exception) {
+            throw ValidationException::withMessages([
+                'nilai' => $this->pesanKesalahanNilai($exception),
+            ]);
+        }
 
         return redirect()
             ->route('guru.nilai', [
@@ -294,13 +303,19 @@ class PenilaianController extends Controller
             'nilai_praktikum' => $this->jsonNumber($data['nilai_praktikum']),
         ];
 
-        DB::table('koreksi_nilai')->insert([
-            'id_penilaian' => $grade->id_penilaian,
-            'nilai_lama' => json_encode($nilaiLama, JSON_THROW_ON_ERROR),
-            'nilai_baru' => json_encode($nilaiBaru, JSON_THROW_ON_ERROR),
-            'alasan' => trim($data['alasan']),
-            'id_pengaju' => $userId,
-        ]);
+        try {
+            DB::table('koreksi_nilai')->insert([
+                'id_penilaian' => $grade->id_penilaian,
+                'nilai_lama' => json_encode($nilaiLama, JSON_THROW_ON_ERROR),
+                'nilai_baru' => json_encode($nilaiBaru, JSON_THROW_ON_ERROR),
+                'alasan' => trim($data['alasan']),
+                'id_pengaju' => $userId,
+            ]);
+        } catch (RuntimeException|QueryException $exception) {
+            throw ValidationException::withMessages([
+                'id_penilaian' => $this->pesanKesalahanNilai($exception),
+            ]);
+        }
 
         return redirect()
             ->route('guru.nilai', [
@@ -328,5 +343,18 @@ class PenilaianController extends Controller
         $number = (float) $value;
 
         return floor($number) === $number ? (int) $number : $number;
+    }
+
+    private function pesanKesalahanNilai(Throwable $exception): string
+    {
+        $message = $exception instanceof QueryException
+            ? (string) ($exception->errorInfo[2] ?? $exception->getMessage())
+            : $exception->getMessage();
+        $message = preg_split('/(?:\r?\n|CONTEXT:)/', $message)[0] ?? $message;
+        $message = preg_replace('/^ERROR:\s*/', '', trim($message));
+
+        return $message !== ''
+            ? $message
+            : 'Nilai tidak dapat disimpan. Silakan periksa periode, hak akses, atau status rapor.';
     }
 }

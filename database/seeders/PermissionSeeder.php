@@ -16,6 +16,7 @@ class PermissionSeeder extends Seeder
         'hak_akses.kelola' => ['nama' => 'Mengelola hak akses', 'roles' => ['admin']],
         'pengaturan.kelola' => ['nama' => 'Mengelola identitas sekolah dan pengaturan', 'roles' => ['admin']],
         'impor.data_master' => ['nama' => 'Mengimpor data guru dan siswa', 'roles' => ['admin']],
+        'referensi.kelola' => ['nama' => 'Mengelola data referensi', 'roles' => ['admin']],
         'audit.lihat' => ['nama' => 'Melihat jejak audit', 'roles' => ['admin', 'kepsek']],
         'log_login.lihat' => ['nama' => 'Melihat log login', 'roles' => ['admin', 'kepsek']],
         'ppdb.verifikasi' => ['nama' => 'Memverifikasi pendaftaran PPDB', 'roles' => ['tu']],
