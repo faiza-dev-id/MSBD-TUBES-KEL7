@@ -9,8 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
@@ -250,7 +248,6 @@ class RaporLifecycleController extends Controller
     {
         $rules = [
             'id_periode' => ['required', 'integer', 'min:1'],
-            'password' => ['required', 'string', 'max:255'],
             'sahkan_semua' => ['sometimes', 'boolean'],
         ];
 
@@ -260,20 +257,6 @@ class RaporLifecycleController extends Controller
         }
 
         $data = $request->validate($rules);
-
-        $authenticationConnection = DB::getDriverName() === 'pgsql'
-            ? DB::connection('pgsql_login')
-            : DB::connection();
-        $passwordHash = $authenticationConnection->table('pengguna')
-            ->where('id_pengguna', (int) session('id_pengguna'))
-            ->where('is_aktif', true)
-            ->value('password_hash');
-
-        if (! is_string($passwordHash) || ! Hash::check($data['password'], $passwordHash)) {
-            throw ValidationException::withMessages([
-                'password' => 'Kata sandi tidak sesuai. Tidak ada rapor yang disahkan.',
-            ]);
-        }
 
         $classIds = $request->boolean('sahkan_semua')
             ? $this->kelasDenganRaporDiajukan((int) $data['id_periode'])->pluck('id_kelas')->all()

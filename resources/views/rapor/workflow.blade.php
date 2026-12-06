@@ -96,7 +96,7 @@
                 Tidak ada kelas yang menunggu pengesahan untuk periode ini.
             </p>
         @else
-            <form method="POST" action="{{ route('kepsek.rapor.sahkan') }}" class="mt-4" data-pengesahan-kepsek data-validasi data-konfirmasi="Kata sandi akan diverifikasi satu kali. Setiap kelas diajukan akan diproses dalam transaksi terpisah.">
+            <form method="POST" action="{{ route('kepsek.rapor.sahkan') }}" class="mt-4" data-pengesahan-kepsek data-validasi>
                 @csrf
                 <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
 
@@ -128,11 +128,6 @@
                 </div>
 
                 <div class="mt-4 flex flex-wrap items-end gap-3">
-                    <div>
-                        <label class="label" for="password-pengesahan">Konfirmasi kata sandi</label>
-                        <input class="input" id="password-pengesahan" name="password" type="password" autocomplete="current-password" required>
-                        @error('password') <p class="err mt-1 text-sm" role="alert">{{ $message }}</p> @enderror
-                    </div>
                     <div class="flex flex-wrap gap-2">
                         <button class="btn btn-ghost">Sahkan kelas terpilih</button>
                         <button class="btn btn-flame" name="sahkan_semua" value="1">Sahkan semua kelas diajukan</button>

@@ -359,7 +359,7 @@ draf --(Wali Kelas: Finalisasi + ttd wali)--> final
 ```
 - **Guru mapel** mengisi `penilaian_mapel` saat periode `dibuka`. **Wali kelas** melengkapi kepribadian, catatan, (ekskul pada UAS), lalu Finalisasi. Wali kelas **tidak** mengajukan ke kepsek dan **tidak** mencetak rapor resmi; ia hanya bisa **pratinjau PDF berwatermark "DRAF"**.
 - **TU** mengajukan (per kelas atau banyak kelas sekaligus), dan setelah disahkan mencetak serta merilis ke siswa.
-- **Kepsek** mengesahkan **banyak kelas sekaligus** untuk satu periode (centang kelas, satu kali konfirmasi kata sandi). Tiap kelas diproses dalam transaksinya sendiri; hasil per kelas ditampilkan (sebagian boleh gagal tanpa membatalkan yang lain).
+- **Kepsek** mengesahkan **banyak kelas sekaligus** untuk satu periode tanpa konfirmasi kata sandi (centang kelas). Tiap kelas diproses dalam transaksinya sendiri; hasil per kelas ditampilkan (sebagian boleh gagal tanpa membatalkan yang lain).
 - **PK 1** membuka/menutup periode, memantau progres, menyetujui koreksi, dan boleh `buka_kembali` rapor (pengesahan dan tanda tangan gugur otomatis).
 - Setiap rapor selalu dapat dicetak sebagai **pratinjau berwatermark DRAF** sebelum `disahkan`; **resmi (tanpa watermark, dengan kedua tanda tangan + cap)** hanya bila `status ≥ disahkan` dan hanya oleh TU. Setiap cetak resmi masuk `cetak_dokumen`.
 - Siswa hanya melihat/mengunduh rapor berstatus `dirilis`.
@@ -373,7 +373,7 @@ Halaman **"Tanda Tangan Saya"** untuk `kepsek` dan `wali_kelas` (hak `ttd.kelola
 
 Pembubuhan:
 - **Wali kelas:** saat menekan **Finalisasi** (konfirmasi kata sandi). Bila belum punya tanda tangan aktif → finalisasi diblokir dengan pesan yang mengarahkan ke halaman Tanda Tangan Saya. Tertempel di posisi "Wali Kelas," beserta nama wali kelas.
-- **Kepsek:** saat **Sahkan** (konfirmasi kata sandi, `throttle:5,1`). Tertempel di posisi "Kepala Sekolah," beserta nama kepsek (**Drs. Kusno**).
+- **Kepsek:** saat **Sahkan** tanpa konfirmasi kata sandi (`throttle:5,1`). Tertempel di posisi "Kepala Sekolah," beserta nama kepsek (**Drs. Kusno**).
 - Setiap pembubuhan menyalin gambar ke `tanda_tangan_dokumen.path_berkas_salinan` (tak berubah), menyimpan `hash_dokumen` = SHA-256 dari JSON kanonik isi rapor (identitas, periode, baris nilai, kepribadian, kehadiran, catatan), dan masuk audit.
 - **Orang Tua/Wali:** hanya garis kosong untuk tanda tangan basah. **Cap sekolah** (`stempel_path`, diunggah Tata Usaha) ditempel otomatis menimpa sebagian area tanda tangan kepsek, hanya pada rapor resmi.
 - Tata Usaha mengelola **cap, logo, nama sekolah, alamat sekolah, dan kota tanda tangan** melalui menu **Cap dan Identitas Dokumen** dengan hak `pengaturan.kelola`. Unggahan PNG/JPG divalidasi menggunakan `SafeUploadFile`, dibatasi maksimal 2 MB dan 1600 × 1000 piksel, lalu dinormalisasi menjadi PNG transparan. Pratinjau memperlihatkan posisi cap tanpa mengirim isi cap ke browser.
@@ -514,7 +514,7 @@ Tahun ajaran 2026/2027, semester Ganjil aktif; 6 periode via `sp_buat_periode_st
 **Feature (SQLite, `tests/Feature`):**
 - Tes matriks akses otomatis (3.4): setiap route × setiap role.
 - Multi-role: pengalih role, pemilihan role otomatis berdasarkan halaman, 404 untuk role yang tak dimiliki.
-- Alur rapor end-to-end di level aplikasi: input nilai → finalisasi (diblokir bila tak lengkap / tanpa ttd wali) → ajukan (TU) → sahkan (Kepsek, kata sandi salah ditolak) → cetak → rilis; wali kelas **tidak** bisa ajukan/cetak resmi; siswa tidak melihat rapor sebelum `dirilis`.
+- Alur rapor end-to-end di level aplikasi: input nilai → finalisasi (diblokir bila tak lengkap / tanpa ttd wali) → ajukan (TU) → sahkan (Kepsek tanpa konfirmasi kata sandi) → cetak → rilis; wali kelas **tidak** bisa ajukan/cetak resmi; siswa tidak melihat rapor sebelum `dirilis`.
 - Tanda tangan: unggah valid/invalid (MIME, ukuran, bukan gambar), kanvas (base64 PNG), hanya satu aktif, file privat tidak bisa diakses publik dan oleh role lain.
 - Impor: skenario di Bagian 8. Absensi per jam: izin/prefill, blok jam, batas edit, status T.
 - PDF smoke: rapor ringkas/lengkap, jadwal, kartu, legger → respons 200, `application/pdf`, isi diawali `%PDF`, ukuran > 0, watermark DRAF vs resmi.
