@@ -73,8 +73,8 @@ class DemoAkademikSeeder extends Seeder
 
             $semester = (int) $semesterRow->id_semester;
             $kelas = [
-                'XII.3' => $this->ensureClass('XII MIA 3', 'XII', (int) $tahun, 'XII.3'),
-                'XII.7' => $this->ensureClass('XII MIA 7', 'XII', (int) $tahun, 'XII.7'),
+                'XII.3' => $this->ensureClass('XII MIA 3', 'XII', (int) $tahun),
+                'XII.7' => $this->ensureClass('XII MIA 7', 'XII', (int) $tahun),
                 'X.1' => $this->ensureClass('X.1', 'X', (int) $tahun),
             ];
             $demoStudents = $this->ensureDemoMemberships(
@@ -457,8 +457,7 @@ class DemoAkademikSeeder extends Seeder
     private function ensureClass(
         string $nama,
         string $tingkat,
-        int $idTahunAjaran,
-        ?string $namaCetak = null
+        int $idTahunAjaran
     ): int {
         $idTingkat = DB::table('tingkat')->where('nama_tingkat', $tingkat)->value('id_tingkat');
 
@@ -479,7 +478,6 @@ class DemoAkademikSeeder extends Seeder
                 'id_jurusan' => $idJurusan,
                 'nomor_paralel' => isset($bagian[3]) ? (int) $bagian[3] : null,
                 'nama_kelas' => $nama,
-                'nama_cetak' => $namaCetak ?? $nama,
                 'id_tahun_ajaran' => $idTahunAjaran,
                 'kapasitas' => 32,
                 'is_aktif' => true,

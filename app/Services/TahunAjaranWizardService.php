@@ -102,7 +102,6 @@ class TahunAjaranWizardService
 
                         $idKelas = DB::table('kelas')->insertGetId([
                             'nama_kelas' => $namaKelas,
-                            'nama_cetak' => $namaKelas,
                             'id_tahun_ajaran' => $idTahun,
                             'id_tingkat' => $idTingkat,
                             'id_jurusan' => $idJurusan,

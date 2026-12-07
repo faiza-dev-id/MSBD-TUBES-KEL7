@@ -497,8 +497,8 @@ class PostgresRoleWorkflowTest extends TestCase
                 WHERE attrelid = ?::regclass
                   AND attnum > 0
                   AND NOT attisdropped
-                  AND NOT (? = 'public.kelas' AND attname = 'nama_cetak')",
-                [$tableName, $tableName, $tableName, $tableName]
+                  ",
+                [$tableName, $tableName, $tableName]
             );
 
             $this->assertFalse((bool) $tablePrivileges->can_insert, "role_tu still has INSERT on {$tableName}.");
@@ -507,12 +507,15 @@ class PostgresRoleWorkflowTest extends TestCase
             $this->assertFalse((bool) $columnPrivileges->can_write_columns, "role_tu still has column write access on {$tableName}.");
         }
 
-        $this->assertTrue((bool) $connection->selectOne(
-            "SELECT has_column_privilege('role_tu', 'public.kelas', 'nama_cetak', 'UPDATE') AS allowed"
-        )->allowed, 'role_tu cannot update the class print label.');
         $this->assertFalse((bool) $connection->selectOne(
-            "SELECT has_column_privilege('role_tu', 'public.kelas', 'nama_cetak', 'INSERT') AS allowed"
-        )->allowed, 'role_tu can insert class print labels.');
+            "SELECT EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'kelas' AND column_name = 'nama_cetak'
+            ) AS exists"
+        )->exists, 'The removed class print-label column still exists.');
+        $this->assertFalse((bool) $connection->selectOne(
+            "SELECT EXISTS (SELECT 1 FROM public.hak_akses WHERE kode = 'kelas.nama_cetak.kelola') AS exists"
+        )->exists, 'The removed class print-label permission still exists.');
 
         foreach (['agama', 'pekerjaan', 'sekolah', 'status_siswa', 'jenis_dokumen'] as $table) {
             $this->assertTrue((bool) $connection->selectOne(

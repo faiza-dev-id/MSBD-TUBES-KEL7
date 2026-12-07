@@ -94,7 +94,6 @@
                     <tr class="border-b border-line last:border-0 align-middle"
                         data-id="{{ $k->id_kelas }}"
                         data-nama="{{ $k->nama_kelas }}"
-                        data-nama-cetak="{{ $k->nama_cetak }}"
                         data-tahun="{{ $k->id_tahun_ajaran }}"
                         data-tingkat="{{ $k->id_tingkat }}"
                         data-jurusan="{{ $k->id_jurusan }}"
@@ -103,9 +102,6 @@
                         data-guru="{{ $k->id_guru }}">
                         <td class="py-3 pr-3">
                             <div class="font-semibold text-ink">{{ $k->nama_kelas }}</div>
-                            @if ($k->nama_cetak !== $k->nama_kelas)
-                                <div class="text-xs text-mute">Nama cetak: {{ $k->nama_cetak }}</div>
-                            @endif
                             @if ($k->nama_tingkat || $k->nama_jurusan)
                                 <div class="text-xs text-mute">
                                     {{ $k->nama_tingkat ? 'Tingkat '.$k->nama_tingkat : '' }}{{ $k->nama_tingkat && $k->nama_jurusan ? ' · ' : '' }}{{ $k->nama_jurusan }}
@@ -217,10 +213,6 @@
                 <input class="input" id="nomorParalelModal" name="nomor_paralel" type="number" min="1" max="32767" value="{{ old('nomor_paralel') }}">
                 <p class="mt-1 text-xs text-mute">Kosongkan hanya untuk kelas lama yang belum dapat dipetakan.</p>
             </div>
-            <div>
-                <label for="namaCetakModal" class="label">Nama cetak</label>
-                <input class="input" id="namaCetakModal" name="nama_cetak" value="{{ old('nama_cetak') }}" maxlength="80" placeholder="Otomatis sama dengan nama kelas">
-            </div>
         </div>
         <div class="grid sm:grid-cols-2 gap-3">
             <div>
@@ -273,7 +265,6 @@
     var sub = document.getElementById('subKelasModal');
     var id = document.getElementById('idKelasModal');
     var nama = document.getElementById('namaKelasModal');
-    var namaCetak = document.getElementById('namaCetakModal');
     var nomorParalel = document.getElementById('nomorParalelModal');
     var tahun = document.getElementById('tahunKelasModal');
     var tingkat = document.getElementById('tingkatKelasModal');
@@ -315,7 +306,6 @@
         var tr = tombol.closest('tr');
         id.value = String(tr.dataset.id || '');
         nama.value = tr.dataset.nama || '';
-        namaCetak.value = tr.dataset.namaCetak || tr.dataset.nama || '';
         nomorParalel.value = tr.dataset.nomor || '';
         pilihOpsi(tahun, tr.dataset.tahun || '{{ $sem->id_tahun_ajaran }}');
         pilihOpsi(tingkat, tr.dataset.tingkat);

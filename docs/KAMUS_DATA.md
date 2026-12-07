@@ -595,7 +595,6 @@
 | `id_tingkat` | `bigint` | Ya | — | — |
 | `nama_kelas` | `character varying(80)` | Tidak | — | — |
 | `nomor_paralel` | `smallint` | Ya | — | Nomor paralel terstruktur; diisi untuk nama kelas kanonis. |
-| `nama_cetak` | `character varying(80)` | Tidak | — | Label kelas untuk dokumen; trigger mengisi nama kanonis bila tidak diberikan. |
 | `kapasitas` | `integer` | Ya | — | — |
 | `is_aktif` | `boolean` | Tidak | `true` | — |
 | `id_tahun_ajaran` | `bigint` | Ya | — | — |

@@ -4,7 +4,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('maps known legacy class aliases and leaves unknown class names unparsed', function () {
+it('keeps structured class identity while removing the dedicated print-label column', function () {
     Schema::create('tingkat', function (Blueprint $table): void {
         $table->id('id_tingkat');
         $table->string('nama_tingkat');
@@ -48,10 +48,15 @@ it('maps known legacy class aliases and leaves unknown class names unparsed', fu
     $kelasX1 = DB::table('kelas')->where('nama_kelas', 'X.1')->first();
 
     expect($kelasXii3->nomor_paralel)->toBe(3)
-        ->and($kelasXii3->nama_cetak)->toBe('XII.3')
         ->and($kelasXii7->nomor_paralel)->toBe(7)
-        ->and($kelasXii7->nama_cetak)->toBe('XII.7')
         ->and($kelasX1->nomor_paralel)->toBeNull()
-        ->and($kelasX1->id_jurusan)->toBeNull()
-        ->and($kelasX1->nama_cetak)->toBe('X.1');
+        ->and($kelasX1->id_jurusan)->toBeNull();
+
+    $removePrintLabel = require database_path('migrations/2026_12_22_000014_remove_class_print_label.php');
+    $removePrintLabel->up();
+
+    expect(Schema::hasColumn('kelas', 'nama_cetak'))->toBeFalse()
+        ->and(DB::table('kelas')->where('id_kelas', $kelasXii3->id_kelas)->value('nama_kelas'))->toBe('XII MIA 3')
+        ->and(DB::table('kelas')->where('id_kelas', $kelasXii7->id_kelas)->value('nama_kelas'))->toBe('XII MIA 7')
+        ->and(DB::table('kelas')->where('id_kelas', $kelasX1->id_kelas)->value('nama_kelas'))->toBe('X.1');
 });

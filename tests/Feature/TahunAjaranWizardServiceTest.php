@@ -61,7 +61,6 @@ class TahunAjaranWizardServiceTest extends TestCase
             $table->unsignedBigInteger('id_tingkat');
             $table->unsignedBigInteger('id_jurusan');
             $table->string('nama_kelas');
-            $table->string('nama_cetak');
             $table->string('tingkat');
             $table->string('jurusan');
             $table->integer('nomor_paralel');

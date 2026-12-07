@@ -189,9 +189,6 @@ class KelasController extends Controller
                 ]);
             }
         }
-        if ($r->has('nama_cetak')) {
-            $r->merge(['nama_cetak' => trim((string) $r->input('nama_cetak')) ?: null]);
-        }
         $id = $r->input('id_kelas') ? (int) $r->input('id_kelas') : null;
 
         $d = $r->validate([
@@ -214,7 +211,6 @@ class KelasController extends Controller
                         ->where('id_jurusan', $r->input('id_jurusan')))
                     ->ignore($id, 'id_kelas'),
             ],
-            'nama_cetak' => 'nullable|string|max:80',
             'kapasitas' => 'nullable|integer|min:1|max:100',
             'id_guru' => 'nullable|integer|exists:guru,id_guru',
             'id_semester' => 'nullable|integer|exists:semester,id_semester',
@@ -258,16 +254,8 @@ class KelasController extends Controller
                 }
 
                 $pindahTahun = (int) $kelas->id_tahun_ajaran !== (int) $d['id_tahun_ajaran'];
-                $namaCetak = array_key_exists('nama_cetak', $d)
-                    ? ($d['nama_cetak'] ?: $nama)
-                    : ($kelas->nama_cetak ?: $nama);
-                if ($kelas->nama_cetak === $kelas->nama_kelas && $namaCetak === $kelas->nama_cetak) {
-                    $namaCetak = $nama;
-                }
-
                 DB::table('kelas')->where('id_kelas', $id)->update([
                     'nama_kelas' => $nama,
-                    'nama_cetak' => $namaCetak,
                     'id_tahun_ajaran' => (int) $d['id_tahun_ajaran'],
                     'id_tingkat' => (int) $d['id_tingkat'],
                     'id_jurusan' => (int) $d['id_jurusan'],
@@ -286,12 +274,10 @@ class KelasController extends Controller
                         'id_tingkat' => $kelas->id_tingkat,
                         'id_jurusan' => $kelas->id_jurusan,
                         'nomor_paralel' => $kelas->nomor_paralel,
-                        'nama_cetak' => $kelas->nama_cetak,
                         'kapasitas' => $kelas->kapasitas,
                     ],
                     [
                         'nama_kelas' => $nama,
-                        'nama_cetak' => $namaCetak,
                         'id_tahun_ajaran' => (int) $d['id_tahun_ajaran'],
                         'id_tingkat' => (int) $d['id_tingkat'],
                         'id_jurusan' => (int) $d['id_jurusan'],
@@ -448,7 +434,7 @@ class KelasController extends Controller
             KelasOperasional::batasi($query, 'k');
         }
 
-        return $query->selectRaw("k.id_kelas, k.nama_kelas, k.nama_cetak, k.nomor_paralel, k.kapasitas, k.id_tahun_ajaran, k.id_tingkat, k.id_jurusan,
+        return $query->selectRaw("k.id_kelas, k.nama_kelas, k.nomor_paralel, k.kapasitas, k.id_tahun_ajaran, k.id_tingkat, k.id_jurusan,
                 ta.nama_tahun_ajaran, t.nama_tingkat, t.urutan as urutan_tingkat, j.nama_jurusan, j.kode_jurusan,
                 pw.id_penugasan_wali_kelas, g.id_guru, g.nama_guru, r.nama_role as role_wali,
                 (select count(*) from keanggotaan_kelas kk where kk.id_kelas = k.id_kelas and kk.id_semester = ? and kk.status = 'aktif') as jumlah",

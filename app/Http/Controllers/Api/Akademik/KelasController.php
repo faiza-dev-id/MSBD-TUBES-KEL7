@@ -79,7 +79,6 @@ class KelasController extends Controller
                     ->where('id_jurusan', $r->input('id_jurusan'))
                     ->ignore($k?->id_kelas, 'id_kelas'),
             ],
-            'nama_cetak' => 'nullable|string|max:80',
             'kapasitas' => 'nullable|integer|min:1|max:100',
             'is_aktif' => 'sometimes|boolean',
         ]);
@@ -94,9 +93,6 @@ class KelasController extends Controller
             .strtoupper((string) $kodeJurusan).' '.(int) $data['nomor_paralel'];
 
         $data['nama_kelas'] = $namaKelas;
-        $data['nama_cetak'] = filled($data['nama_cetak'] ?? null)
-            ? trim((string) $data['nama_cetak'])
-            : $namaKelas;
 
         return $data;
     }

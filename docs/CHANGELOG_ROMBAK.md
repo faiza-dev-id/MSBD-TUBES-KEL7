@@ -19,4 +19,5 @@ Ringkasan ini mengikuti fase pada `SPEC_ROMBAK_V3.md`. Rincian perubahan, valida
 | B7 | Pratinjau dan eksekusi kenaikan kelas idempoten dengan pembuatan kelas tujuan otomatis dalam transaksi. |
 | B8 | Target tahun ajaran PPDB terkonfigurasi; fallback ke tahun aktif dicegah. |
 | B9 | Wizard PKS 1 untuk membuat tahun ajaran, dua semester, periode standar, dan kelas paralel. |
+| B5 (penyederhanaan) | Menghapus label cetak khusus kelas; daftar, kartu, jadwal, dan rapor memakai nama kelas kanonis. |
 

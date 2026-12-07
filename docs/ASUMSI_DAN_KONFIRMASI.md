@@ -27,7 +27,7 @@
 ## Konfirmasi P3
 
 - Pengguna mengonfirmasi bahwa jadwal legacy 40 slot di `msbd_scratch_upgrade` adalah fixture/template fiktif dan boleh dibangun ulang di scratch sesuai Lampiran A.
-- Fixture 40 slot tersebut tersimpan pada kelas legacy `X MIA 1`, bukan `XII MIA 3`; karena urutan mapel/hari/jam cocok dengan Lampiran A, seeder demo memindahkannya ke kelas demo `XII.3`. Perubahan ini hanya untuk fixture lokal yang sudah dikonfirmasi fiktif.
+- Fixture 40 slot tersebut tersimpan pada kelas legacy `X MIA 1`, bukan `XII MIA 3`; karena urutan mapel/hari/jam cocok dengan Lampiran A, seeder demo memindahkannya ke kelas demo `XII MIA 3`. Perubahan ini hanya untuk fixture lokal yang sudah dikonfirmasi fiktif.
 - Pengguna juga mengonfirmasi bahwa seluruh 15 record guru legacy di scratch adalah fixture fiktif dan boleh dibangun ulang di scratch. Konfirmasi ini hanya menjadi dasar pekerjaan/validasi scratch; database utama belum diubah.
 - Alias mapel dan rumpun untuk data demo mengikuti daftar eksplisit Bagian 4.1 dan role/akun demo Bagian 10.1. Data tersebut adalah pemetaan demo fiktif, bukan klaim mengenai penugasan guru sekolah yang nyata.
 
@@ -70,8 +70,8 @@
 - Rentang semester Ganjil/Genap diasumsikan 1 Juli–31 Desember dan 1 Januari–30 Juni: 2026/2027 (2026-07-01–2026-12-31; 2027-01-01–2027-06-30) dan 2027/2028 (2027-07-01–2027-12-31; 2028-01-01–2028-06-30). Sekolah perlu mengonfirmasi tanggal akademik resmi sebelum penerapan ke database utama.
 - Tahun ajaran 2026/2027 tetap aktif dan hanya Ganjil 2026/2027 aktif per 2026-12-07; semester lainnya belum aktif. Tanggal dan status ini mengikuti persetujuan Tahap B, bukan verifikasi kalender resmi sekolah.
 - Penyalinan penugasan dan jadwal hanya tersedia antarsemester dalam tahun ajaran yang sama; penyalinan lintas tahun ditahan agar pemetaan kelas tidak salah sebelum proses kenaikan kelas. Mohon konfirmasi apakah kebijakan ini sesuai.
-- Untuk meniru dokumen sumber pada demo, identitas kanonis ditetapkan `XII MIA 3` dengan `nama_cetak` `XII.3`, dan `XII MIA 7` dengan `nama_cetak` `XII.7`. Ini mengikuti arahan B5 dan perlu dikonfirmasi sekolah; arahan tersebut menggantikan penempatan fixture rapor lama di X MIA 2/Fase E yang tercatat pada riwayat P6.
-- Backfill B5 hanya memetakan nama kanonis `[X|XI|XII] [MIA|IIS] [nomor]` serta alias eksplisit `XII.3`/`XII.7`. Nama demo `X.1` tidak cocok pola dan sengaja tidak diberi jurusan/nomor paralel; tidak ada inferensi untuk nama yang tak terpetakan.
+- Dokumen dan kartu kini memakai `nama_kelas` kanonis secara langsung. Sekolah tetap perlu mengonfirmasi apakah nama kanonis seperti `XII MIA 7` sesuai dengan format cetak resmi; sistem tidak lagi menyimpan alias nama kelas khusus untuk dokumen.
+- Migration historis B5 hanya memetakan nama kanonis `[X|XI|XII] [MIA|IIS] [nomor]` serta alias lama `XII.3`/`XII.7`. Nama demo `X.1` tidak cocok pola dan sengaja tidak diberi jurusan/nomor paralel; tidak ada inferensi untuk nama yang tak terpetakan. Kode aktif dan data demo kini memakai nama kelas kanonis.
 
 ## Konfirmasi B5b — kelas operasional
 

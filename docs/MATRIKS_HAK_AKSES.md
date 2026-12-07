@@ -117,7 +117,6 @@ Matriks ini merekam permission yang diberikan pada database. Pembatasan route da
 | jadwal | `jadwal.lihat_semua` | Melihat seluruh jadwal |
 | kartu | `kartu.cetak` | Mencetak kartu pelajar |
 | kelas | `kelas.penempatan_siswa` | Menempatkan siswa ke kelas |
-| kelas | `kelas.nama_cetak.kelola` | Mengelola nama cetak kelas |
 | legger | `legger.lihat` | Melihat legger |
 | mutasi | `mutasi.ajukan` | Mengajukan mutasi siswa |
 | mutasi | `mutasi.lihat` | Melihat mutasi siswa |

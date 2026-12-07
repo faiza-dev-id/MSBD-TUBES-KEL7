@@ -619,7 +619,6 @@ class AksiFormControllerTest extends TestCase
             $table->unsignedBigInteger('id_tahun_ajaran')->nullable();
             $table->string('nama_kelas');
             $table->unsignedSmallInteger('nomor_paralel')->nullable();
-            $table->string('nama_cetak', 80)->nullable();
             $table->unsignedInteger('kapasitas')->nullable();
             $table->boolean('is_aktif')->default(true);
             $table->unsignedBigInteger('id_jurusan')->nullable();

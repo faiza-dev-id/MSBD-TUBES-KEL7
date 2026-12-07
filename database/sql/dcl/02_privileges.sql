@@ -20,7 +20,7 @@ REVOKE ALL (catatan, diunggah_pada, id_pendaftaran, id_siswa, is_aktif, jenis_do
 REVOKE ALL (id_guru, id_pengguna, is_aktif, nama_guru, nip, no_telepon) ON TABLE public.guru FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (hari, id_guru, id_kelas, id_mata_pelajaran, id_semester, jam_mulai, jam_selesai, ruang) ON TABLE public.jadwal_pelajaran FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (id_kelas, id_semester, id_siswa, status, tanggal_mulai, tanggal_selesai) ON TABLE public.keanggotaan_kelas FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
-REVOKE ALL (id_jurusan, id_tahun_ajaran, id_tingkat, is_aktif, kapasitas, nama_kelas, nama_cetak, nomor_paralel) ON TABLE public.kelas FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
+REVOKE ALL (id_jurusan, id_tahun_ajaran, id_tingkat, is_aktif, kapasitas, nama_kelas, nomor_paralel) ON TABLE public.kelas FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (bobot_persen, id_komponen, nama_komponen) ON TABLE public.komponen_penilaian FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (catatan, dikonfirmasi_pada, id_konfirmasi, id_periode_update, id_siswa, status) ON TABLE public.konfirmasi_data FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (id_provinsi, nama_kota) ON TABLE public.kota FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
@@ -155,7 +155,6 @@ REVOKE INSERT, UPDATE, DELETE ON TABLE public.kelas FROM role_tu;
 REVOKE INSERT (id_tahun_ajaran, id_tingkat, id_jurusan, nama_kelas, kapasitas, is_aktif),
        UPDATE (id_tahun_ajaran, id_tingkat, id_jurusan, nama_kelas, kapasitas)
     ON TABLE public.kelas FROM role_tu;
-GRANT UPDATE (nama_cetak) ON TABLE public.kelas TO role_tu;
 GRANT SELECT ON TABLE public.kelas TO role_wali_kelas;
 GRANT SELECT (id_komponen, nama_komponen, bobot_persen) ON TABLE public.komponen_penilaian TO role_tu;
 GRANT SELECT (id_komponen, nama_komponen, bobot_persen) ON TABLE public.komponen_penilaian TO role_wali_kelas;
@@ -518,7 +517,7 @@ GRANT SELECT (id_pengguna, id_role, is_aktif) ON public.pengguna
     TO role_pks_kurikulum;
 GRANT SELECT (id_mata_pelajaran, nama_mapel, punya_praktikum)
     ON public.mata_pelajaran TO role_pks_kurikulum;
-GRANT SELECT (id_kelas, nama_kelas, nama_cetak, nomor_paralel) ON public.kelas TO role_pks_kurikulum;
+GRANT SELECT (id_kelas, nama_kelas, nomor_paralel) ON public.kelas TO role_pks_kurikulum;
 GRANT SELECT (id_guru, id_pengguna, nama_guru, is_aktif) ON public.guru
     TO role_pks_kurikulum;
 GRANT SELECT (id_keanggotaan, id_kelas, id_semester, id_siswa, status)
