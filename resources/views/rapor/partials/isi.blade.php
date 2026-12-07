@@ -9,6 +9,7 @@
         ? '-'
         : rtrim(rtrim(number_format((float) $value, 2, ',', '.'), '0'), ',');
     $identitas = $content['identitas'] ?? [];
+    $templatLengkap = ($period->templat ?? 'ringkas') === 'lengkap';
 @endphp
 
 <div class="report-content text-sm">
@@ -112,6 +113,21 @@
         <div class="report-page-break"></div>
     @endif
 
+    @if ($templatLengkap && ! empty($content['sikap']))
+        <section class="report-section mt-5">
+            <h2 class="report-section-title mb-2 font-bold">A. SIKAP</h2>
+            <div class="grid gap-3 md:grid-cols-2">
+                @foreach (['spiritual' => 'Sikap Spiritual', 'sosial' => 'Sikap Sosial'] as $kind => $label)
+                    @php($attitude = $content['sikap'][$kind] ?? [])
+                    <div class="rounded-lg border border-line p-3">
+                        <h3 class="font-semibold">{{ $label }} · {{ $attitude['predikat'] ?? '-' }}</h3>
+                        <p class="mt-2 whitespace-pre-line">{{ $attitude['deskripsi'] ?? 'Belum diisi.' }}</p>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <div class="report-summary-grid mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <section class="report-summary">
             <h2 class="report-section-title mb-2 font-bold">KEPRIBADIAN</h2>
@@ -140,7 +156,7 @@
         </section>
     </div>
 
-    @if (! empty($content['ekstrakurikuler']))
+    @if ($templatLengkap && ! empty($content['ekstrakurikuler']))
         <section class="report-section mt-5">
             <h2 class="report-section-title mb-2 font-bold">EKSTRAKURIKULER</h2>
             <table class="report-table w-full border-collapse">
@@ -158,7 +174,7 @@
         </section>
     @endif
 
-    @if (! empty($content['prestasi']))
+    @if ($templatLengkap && ! empty($content['prestasi']))
         <section class="report-section mt-5">
             <h2 class="report-section-title mb-2 font-bold">PRESTASI</h2>
             <table class="report-table w-full border-collapse">

@@ -53,6 +53,29 @@ class PostgresP6ReportLifecycleTest extends TestCase
         $this->assertSame('app_owner', $identity->username);
         $this->assertSame($databaseName, $identity->database_name);
 
+        $completePeriods = $connection->table('periode_penilaian')
+            ->whereIn('jenis', ['uts', 'uas'])
+            ->get(['jenis', 'templat']);
+        $this->assertNotEmpty($completePeriods);
+        $this->assertSame(
+            0,
+            $completePeriods->where('templat', '!=', 'lengkap')->count(),
+            'UTS and UAS periods must use the complete report template.'
+        );
+
+        $finalizationDefinition = $connection->selectOne(
+            'SELECT pg_get_functiondef(?::regprocedure) AS definition',
+            ['public.sp_finalisasi_rapor(bigint,bigint,bigint)']
+        )->definition;
+        $this->assertStringContainsString(
+            'predikat_sikap_spiritual_snapshot = pk.predikat_sikap_spiritual',
+            $finalizationDefinition
+        );
+        $this->assertStringContainsString(
+            'deskripsi_sikap_sosial_snapshot = pk.deskripsi_sikap_sosial',
+            $finalizationDefinition
+        );
+
         $ppdb = $connection->table('pendaftaran_ppdb as pp')
             ->join('siswa as s', 's.nisn', '=', 'pp.nisn')
             ->join('pengguna as p', 'p.id_pengguna', '=', 's.id_pengguna')

@@ -30,6 +30,7 @@ Halaman siswa hanya-baca. Unduh/cetak PDF tidak tersedia bagi siswa; catatan hal
 4. Pastikan status rapor sudah **Disahkan** atau **Dirilis**.
 5. Gunakan aksi PDF resmi pada baris rapor. PDF resmi hanya tersedia untuk Tata Usaha dan dicatat pada `cetak_dokumen`.
 6. Setelah PDF berhasil dibuka/diunduh, periksa bahwa dokumen resmi memuat tanda tangan wali/Kepsek dan cap yang dirender server.
+7. Untuk UTS atau UAS, periksa PDF terdiri dari empat lembar lengkap; Penilaian Sumatif tetap satu lembar.
 
 Jangan membuka path berkas cap atau tanda tangan secara langsung. Berkas disimpan privat dan bukan URL publik.
 

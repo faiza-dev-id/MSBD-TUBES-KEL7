@@ -274,6 +274,76 @@ class RaporLifecycleService
         return $content;
     }
 
+    public function presentationContent(int $idRapor): array
+    {
+        $content = $this->content($idRapor);
+        $existingAttitudes = $content['sikap'] ?? [];
+        $spiritual = $existingAttitudes['spiritual'] ?? [];
+        $social = $existingAttitudes['sosial'] ?? [];
+        $spiritualPredicate = $spiritual['predikat'] ?? null;
+        $spiritualDescription = $spiritual['deskripsi'] ?? null;
+        $socialPredicate = $social['predikat'] ?? null;
+        $socialDescription = $social['deskripsi'] ?? null;
+
+        if ($spiritualPredicate !== null && $spiritualDescription !== null
+            && $socialPredicate !== null && $socialDescription !== null) {
+            return $content;
+        }
+
+        if (session('role_aktif', session('role')) !== 'siswa') {
+            $report = DB::table('rapor')
+                ->where('id_rapor', $idRapor)
+                ->first([
+                    'id_keanggotaan',
+                    'id_periode_penilaian',
+                    'status',
+                    'predikat_sikap_spiritual_snapshot',
+                    'deskripsi_sikap_spiritual_snapshot',
+                    'predikat_sikap_sosial_snapshot',
+                    'deskripsi_sikap_sosial_snapshot',
+                ]);
+
+            if (! $report) {
+                throw new RuntimeException('Rapor tidak ditemukan.');
+            }
+
+            $spiritualPredicate ??= $report->predikat_sikap_spiritual_snapshot;
+            $spiritualDescription ??= $report->deskripsi_sikap_spiritual_snapshot;
+            $socialPredicate ??= $report->predikat_sikap_sosial_snapshot;
+            $socialDescription ??= $report->deskripsi_sikap_sosial_snapshot;
+
+            if ($report->status === 'draf') {
+                $assessment = DB::table('penilaian_kepribadian')
+                    ->where('id_keanggotaan', $report->id_keanggotaan)
+                    ->where('id_periode_penilaian', $report->id_periode_penilaian)
+                    ->first([
+                        'predikat_sikap_spiritual',
+                        'deskripsi_sikap_spiritual',
+                        'predikat_sikap_sosial',
+                        'deskripsi_sikap_sosial',
+                    ]);
+                $spiritualPredicate ??= $assessment?->predikat_sikap_spiritual;
+                $spiritualDescription ??= $assessment?->deskripsi_sikap_spiritual;
+                $socialPredicate ??= $assessment?->predikat_sikap_sosial;
+                $socialDescription ??= $assessment?->deskripsi_sikap_sosial;
+            }
+        }
+
+        $legacyPersonality = $content['kepribadian'] ?? [];
+        $content['sikap'] = [
+            'spiritual' => [
+                'predikat' => $spiritualPredicate ?? ($legacyPersonality['perilaku'] ?? null),
+                'deskripsi' => $spiritualDescription,
+            ],
+            'sosial' => [
+                'predikat' => $socialPredicate ?? ($legacyPersonality['kerajinan'] ?? null),
+                'deskripsi' => $socialDescription,
+            ],
+        ];
+
+        return $content;
+    }
+
     public function contentHash(int $idRapor): string
     {
         $content = $this->content($idRapor);

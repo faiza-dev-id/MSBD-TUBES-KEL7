@@ -157,7 +157,7 @@ class TahunAjaranWizardService
         $periode = [
             ['Harian 1', 'harian', 1, 1, 'ringkas'],
             ['Harian 2', 'harian', 1, 2, 'ringkas'],
-            ['UTS', 'uts', 1, 3, 'ringkas'],
+            ['UTS', 'uts', 1, 3, 'lengkap'],
             ['Harian 1', 'harian', 2, 4, 'ringkas'],
             ['Harian 2', 'harian', 2, 5, 'ringkas'],
             ['UAS', 'uas', 2, 6, 'lengkap'],

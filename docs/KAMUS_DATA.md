@@ -1242,6 +1242,10 @@ Catatan: kunci `ppdb.tahun_ajaran_target` menyimpan ID tahun ajaran tujuan PPDB.
 | `kerajinan` | `character(1)` | Ya | — | — |
 | `kerapian` | `character(1)` | Ya | — | — |
 | `kebersihan` | `character(1)` | Ya | — | — |
+| `predikat_sikap_spiritual` | `character(1)` | Ya | — | Predikat sikap spiritual untuk periode lengkap. |
+| `deskripsi_sikap_spiritual` | `text` | Ya | — | Uraian sikap spiritual untuk periode lengkap. |
+| `predikat_sikap_sosial` | `character(1)` | Ya | — | Predikat sikap sosial untuk periode lengkap. |
+| `deskripsi_sikap_sosial` | `text` | Ya | — | Uraian sikap sosial untuk periode lengkap. |
 | `id_penginput` | `bigint` | Tidak | — | — |
 
 **Constraint:**
@@ -1257,6 +1261,9 @@ Catatan: kunci `ppdb.tahun_ajaran_target` menyimpan ID tahun ajaran tujuan PPDB.
 - `penilaian_kepribadian_kerapian_check` (c): `CHECK ((kerapian = ANY (ARRAY['A'::bpchar, 'B'::bpchar, 'C'::bpchar, 'D'::bpchar])))`
 - `penilaian_kepribadian_kunci_uq` (u): `UNIQUE (id_keanggotaan, id_periode_penilaian)`
 - `penilaian_kepribadian_perilaku_check` (c): `CHECK ((perilaku = ANY (ARRAY['A'::bpchar, 'B'::bpchar, 'C'::bpchar, 'D'::bpchar])))`
+- `penilaian_kepribadian_sikap_spiritual_ck` (c): Predikat sikap spiritual harus A, B, C, atau D bila diisi.
+- `penilaian_kepribadian_sikap_sosial_ck` (c): Predikat sikap sosial harus A, B, C, atau D bila diisi.
+- `penilaian_kepribadian_sikap_deskripsi_ck` (c): Deskripsi sikap spiritual/sosial harus kosong atau berisi teks nonkosong.
 - `penilaian_kepribadian_pkey` (p): `PRIMARY KEY (id_penilaian_kepribadian)`
 
 ## `penilaian_mapel`
@@ -1615,6 +1622,10 @@ Catatan: kunci `ppdb.tahun_ajaran_target` menyimpan ID tahun ajaran tujuan PPDB.
 | `kerajinan_snapshot` | `character(1)` | Ya | — | — |
 | `kerapian_snapshot` | `character(1)` | Ya | — | — |
 | `kebersihan_snapshot` | `character(1)` | Ya | — | — |
+| `predikat_sikap_spiritual_snapshot` | `character(1)` | Ya | — | Salinan predikat sikap spiritual saat finalisasi rapor. |
+| `deskripsi_sikap_spiritual_snapshot` | `text` | Ya | — | Salinan uraian sikap spiritual saat finalisasi rapor. |
+| `predikat_sikap_sosial_snapshot` | `character(1)` | Ya | — | Salinan predikat sikap sosial saat finalisasi rapor. |
+| `deskripsi_sikap_sosial_snapshot` | `text` | Ya | — | Salinan uraian sikap sosial saat finalisasi rapor. |
 | `ekstrakurikuler_snapshot` | `jsonb` | Tidak | `'[]'::jsonb` | — |
 | `prestasi_snapshot` | `jsonb` | Tidak | `'[]'::jsonb` | — |
 | `difinalisasi_oleh` | `bigint` | Ya | — | — |
@@ -1651,6 +1662,8 @@ Catatan: kunci `ppdb.tahun_ajaran_target` menyimpan ID tahun ajaran tujuan PPDB.
 - `rapor_peringkat_check` (c): `CHECK (((peringkat IS NULL) OR (peringkat > 0)))`
 - `rapor_pkey` (p): `PRIMARY KEY (id_rapor)`
 - `rapor_prestasi_snapshot_not_null` (n): `NOT NULL prestasi_snapshot`
+- `rapor_sikap_spiritual_snapshot_ck` (c): Predikat snapshot spiritual harus A, B, C, atau D bila diisi.
+- `rapor_sikap_sosial_snapshot_ck` (c): Predikat snapshot sosial harus A, B, C, atau D bila diisi.
 - `rapor_status_not_null` (n): `NOT NULL status`
 - `rapor_status_p6_ck` (c): `CHECK (((status)::text = ANY ((ARRAY['draf'::character varying, 'final'::character varying, 'diajukan'::character varying, 'disahkan'::character varying, 'dirilis'::character varying])::text[])))`
 - `rapor_status_rapor_not_null` (n): `NOT NULL status_rapor`

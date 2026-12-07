@@ -423,7 +423,9 @@ class PageController extends Controller
         }
 
         $content = $selectedPeriod
-            ? $raporLifecycle->content($selectedPeriod->id_rapor)
+            ? ($selectedPeriod->templat === 'lengkap'
+                ? $raporLifecycle->presentationContent($selectedPeriod->id_rapor)
+                : $raporLifecycle->content($selectedPeriod->id_rapor))
             : null;
 
         return view('siswa.rapor', compact(

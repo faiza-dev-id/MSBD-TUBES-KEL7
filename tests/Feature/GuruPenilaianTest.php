@@ -569,6 +569,53 @@ class GuruPenilaianTest extends TestCase
         ]);
     }
 
+    public function test_homeroom_teacher_can_save_attitude_details_only_for_complete_template_periods(): void
+    {
+        [$session, $classId, $periodId, $membershipId] = $this->createHomeroomFixture();
+        DB::table('periode_penilaian')->where('id_periode_penilaian', $periodId)->update([
+            'jenis' => 'uts',
+            'label' => 'UTS',
+            'templat' => 'lengkap',
+        ]);
+
+        $this->withSession($session)
+            ->get(route('wali.penilaian-kepribadian', [
+                'id_kelas' => $classId,
+                'id_periode_penilaian' => $periodId,
+            ]))
+            ->assertOk()
+            ->assertSee('Predikat Sikap Spiritual')
+            ->assertSee('Deskripsi Sikap Sosial');
+
+        $this->withSession($session)
+            ->post(route('wali.penilaian-kepribadian.simpan'), [
+                'id_kelas' => $classId,
+                'id_periode_penilaian' => $periodId,
+                'nilai' => [
+                    $membershipId => [
+                        'perilaku' => 'A',
+                        'kerajinan' => 'A',
+                        'kerapian' => 'A',
+                        'kebersihan' => 'A',
+                        'predikat_sikap_spiritual' => 'A',
+                        'deskripsi_sikap_spiritual' => 'Menunjukkan sikap spiritual yang baik.',
+                        'predikat_sikap_sosial' => 'B',
+                        'deskripsi_sikap_sosial' => 'Bertanggung jawab dan peduli.',
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('penilaian_kepribadian', [
+            'id_keanggotaan' => $membershipId,
+            'id_periode_penilaian' => $periodId,
+            'predikat_sikap_spiritual' => 'A',
+            'deskripsi_sikap_spiritual' => 'Menunjukkan sikap spiritual yang baik.',
+            'predikat_sikap_sosial' => 'B',
+            'deskripsi_sikap_sosial' => 'Bertanggung jawab dan peduli.',
+        ]);
+    }
+
     private function createSchema(): void
     {
         Schema::create('role', function (Blueprint $table): void {
@@ -654,6 +701,7 @@ class GuruPenilaianTest extends TestCase
             $table->string('jenis');
             $table->string('label');
             $table->string('judul_rapor');
+            $table->string('templat')->default('ringkas');
             $table->string('status');
             $table->date('tanggal_mulai_input')->nullable();
             $table->date('tanggal_akhir_input')->nullable();
@@ -743,6 +791,10 @@ class GuruPenilaianTest extends TestCase
             $table->string('kerajinan')->nullable();
             $table->string('kerapian')->nullable();
             $table->string('kebersihan')->nullable();
+            $table->string('predikat_sikap_spiritual', 1)->nullable();
+            $table->text('deskripsi_sikap_spiritual')->nullable();
+            $table->string('predikat_sikap_sosial', 1)->nullable();
+            $table->text('deskripsi_sikap_sosial')->nullable();
             $table->unsignedBigInteger('id_penginput');
             $table->unique(['id_keanggotaan', 'id_periode_penilaian']);
         });
