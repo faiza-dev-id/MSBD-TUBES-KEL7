@@ -14,6 +14,31 @@ use RuntimeException;
 
 class PostgresSemesterDateGuardTest extends TestCase
 {
+    public function test_login_role_can_render_the_academic_clock(): void
+    {
+        if (getenv('RUN_LIVE_PGSQL_YEARFLOW_TEST') !== '1') {
+            $this->markTestSkipped('Set RUN_LIVE_PGSQL_YEARFLOW_TEST=1 to opt in to the live PostgreSQL year-flow test.');
+        }
+
+        $databaseName = getenv('LIVE_PGSQL_DATABASE');
+
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
+        }
+
+        $loginConfig = config('database.connections.pgsql_login');
+        $loginConfig['database'] = $databaseName;
+        config(['database.connections.pgsql_login' => $loginConfig]);
+        DB::purge('pgsql_login');
+
+        $login = DB::connection('pgsql_login');
+        $identity = $login->selectOne('SELECT current_user AS username, current_database() AS database_name');
+
+        $this->assertSame($databaseName, $identity->database_name);
+        $this->assertSame('app_login', $identity->username);
+        $this->assertNotNull($login->selectOne('SELECT public.fn_semester_aktif() AS id_semester'));
+    }
+
     public function test_database_enforces_one_active_year_and_semester(): void
     {
         if (getenv('RUN_LIVE_PGSQL_YEARFLOW_TEST') !== '1') {
