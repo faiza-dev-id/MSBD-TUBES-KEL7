@@ -673,3 +673,10 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 - Banner sukses duplikat di alur rapor, nilai Guru, impor nilai, konfigurasi penilaian, dan penilaian kepribadian dihapus. Ringkasan validasi global/halaman yang tumpang tindih dihapus; pesan validasi aktual dikirim ke toast dan pesan per kolom tetap tampil dekat input. PPDB mempertahankan tautan Cek Status yang bersifat tindakan, bukan salinan pesan.
 - Toast validasi sisi klien, termasuk formulir PPDB bertahap, dipindahkan ke toast kanan atas. Tidak ada perubahan query, alur bisnis, database, atau `.env`.
 - Tes regresi notifikasi dan alur rapor: **10/10 lulus, 57 assertions**. Suite penuh: **338/338 lulus, 3.929 assertions**. `php artisan view:cache` berhasil dan cache dibersihkan. `npm run build` berhasil (324 modul); peringatan opsional `fontaine` belum terpasang. `git diff --check` bersih.
+
+### Perbaikan 500 penilaian kepribadian Wali Kelas
+
+- Log aplikasi menunjukkan `SQLSTATE[42703]`: halaman membaca `penilaian_kepribadian.predikat_sikap_spiritual`, tetapi empat kolom sikap untuk template lengkap belum ada di database utama. Migration `2026_12_23_000001_add_complete_report_sections` berstatus `Pending`.
+- Backup database utama dibuat dan divalidasi sebagai custom-format: [backup/msbd_msbd_tubes_kel7_20261208_005056.dump](../backup/msbd_msbd_tubes_kel7_20261208_005056.dump), **982.594 byte**.
+- Hanya migration tersebut yang diterapkan melalui koneksi `pgsql_maintenance` dengan `--path`; status berubah menjadi `Ran`, keempat kolom terverifikasi tersedia, dan privilege `SELECT` role `role_wali_kelas` pada kolom baru bernilai `true`. Migration pending lain tidak dijalankan.
+- Tes fitur Wali/Guru terkait: **17/17 lulus, 91 assertions**. Tidak ada perubahan `.env`; migrasi bersifat aditif dan tidak menghapus data.
