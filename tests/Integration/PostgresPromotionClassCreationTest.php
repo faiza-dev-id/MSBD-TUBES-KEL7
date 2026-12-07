@@ -91,7 +91,6 @@ class PostgresPromotionClassCreationTest extends TestCase
                 'id_jurusan' => $jurusan->id_jurusan,
                 'nomor_paralel' => $nomorParalel,
                 'nama_kelas' => $namaKelas,
-                'nama_cetak' => $namaKelas,
                 'kapasitas' => 32,
                 'is_aktif' => true,
             ], 'id_kelas');
@@ -101,7 +100,6 @@ class PostgresPromotionClassCreationTest extends TestCase
                 'id_jurusan' => $jurusan->id_jurusan,
                 'nomor_paralel' => $nomorParalel,
                 'nama_kelas' => "XII MIA {$nomorParalel}",
-                'nama_cetak' => "XII MIA {$nomorParalel}",
                 'kapasitas' => 32,
                 'is_aktif' => true,
             ], 'id_kelas');

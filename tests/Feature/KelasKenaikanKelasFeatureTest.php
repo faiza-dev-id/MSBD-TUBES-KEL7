@@ -97,7 +97,6 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             $table->unsignedBigInteger('id_tingkat')->nullable();
             $table->unsignedBigInteger('id_jurusan')->nullable();
             $table->unsignedSmallInteger('nomor_paralel')->nullable();
-            $table->string('nama_cetak', 80)->nullable();
             $table->integer('kapasitas')->nullable();
             $table->boolean('is_aktif')->default(true);
             $table->foreign('id_tahun_ajaran')->references('id_tahun_ajaran')->on('tahun_ajaran')->nullOnDelete();

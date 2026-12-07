@@ -94,7 +94,6 @@ class DemoDataSeeder extends Seeder
                         [
                             'nama_kelas' => $namaKelas,
                             'nomor_paralel' => $nomorKelas,
-                            'nama_cetak' => $namaKelas,
                             'id_tingkat' => $tingkat[$namaTingkat] ?? null,
                             'id_jurusan' => $jurusan[$kodeJurusan] ?? null,
                             'kapasitas' => 32,

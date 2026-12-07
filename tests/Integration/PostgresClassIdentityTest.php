@@ -9,7 +9,7 @@ use RuntimeException;
 
 class PostgresClassIdentityTest extends TestCase
 {
-    public function test_structured_class_identity_and_print_names_are_enforced(): void
+    public function test_structured_class_identity_remains_enforced_without_a_print_label_column(): void
     {
         if (getenv('RUN_LIVE_PGSQL_YEARFLOW_TEST') !== '1') {
             $this->markTestSkipped('Set RUN_LIVE_PGSQL_YEARFLOW_TEST=1 to opt in to the live PostgreSQL year-flow test.');
@@ -33,18 +33,22 @@ class PostgresClassIdentityTest extends TestCase
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
             ->where('ta.nama_tahun_ajaran', '2026/2027')
             ->where('k.nama_kelas', 'XII MIA 3')
-            ->first(['k.nomor_paralel', 'k.nama_cetak']);
+            ->first(['k.nomor_paralel']);
         $kelasXii7 = $owner->table('kelas as k')
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
             ->where('ta.nama_tahun_ajaran', '2026/2027')
             ->where('k.nama_kelas', 'XII MIA 7')
-            ->first(['k.nomor_paralel', 'k.nama_cetak']);
+            ->first(['k.nomor_paralel']);
         $this->assertNotNull($kelasXii3);
         $this->assertNotNull($kelasXii7);
         $this->assertSame(3, (int) $kelasXii3->nomor_paralel);
         $this->assertSame(7, (int) $kelasXii7->nomor_paralel);
-        $this->assertContains($kelasXii3->nama_cetak, ['XII.3', 'XII MIA 3']);
-        $this->assertContains($kelasXii7->nama_cetak, ['XII.7', 'XII MIA 7']);
+        $this->assertFalse((bool) $owner->selectOne(
+            "SELECT EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'kelas' AND column_name = 'nama_cetak'
+            ) AS exists"
+        )->exists);
         $this->assertSame(
             0,
             $owner->table('kelas')->where('nama_kelas', 'X.1')->whereNotNull('nomor_paralel')->count(),
@@ -64,7 +68,6 @@ class PostgresClassIdentityTest extends TestCase
                 'id_jurusan' => $jurusan,
                 'nomor_paralel' => 98,
                 'nama_kelas' => 'X MIA 98',
-                'nama_cetak' => null,
                 'kapasitas' => 32,
                 'is_aktif' => true,
             ]);
@@ -72,17 +75,15 @@ class PostgresClassIdentityTest extends TestCase
             $kelas = $owner->table('kelas')
                 ->where('id_tahun_ajaran', $tahun)
                 ->where('nomor_paralel', 98)
-                ->first(['id_kelas', 'nama_kelas', 'nama_cetak']);
+                ->first(['id_kelas', 'nama_kelas']);
             $this->assertSame('X MIA 98', $kelas->nama_kelas);
-            $this->assertSame('X MIA 98', $kelas->nama_cetak);
 
             $owner->table('kelas')
                 ->where('id_kelas', $kelas->id_kelas)
-                ->update(['nama_kelas' => 'X MIA 97', 'nomor_paralel' => 97, 'nama_cetak' => 'Uji Cetak']);
+                ->update(['nama_kelas' => 'X MIA 97', 'nomor_paralel' => 97]);
             $renamed = $owner->table('kelas')->where('id_kelas', $kelas->id_kelas)
-                ->first(['nama_kelas', 'nama_cetak']);
+                ->first(['nama_kelas']);
             $this->assertSame('X MIA 97', $renamed->nama_kelas);
-            $this->assertSame('Uji Cetak', $renamed->nama_cetak);
 
             try {
                 $owner->table('kelas')->insert([
@@ -91,7 +92,6 @@ class PostgresClassIdentityTest extends TestCase
                     'id_jurusan' => $jurusan,
                     'nomor_paralel' => 97,
                     'nama_kelas' => 'X MIA 97',
-                    'nama_cetak' => null,
                     'kapasitas' => 32,
                     'is_aktif' => true,
                 ]);
@@ -108,7 +108,7 @@ class PostgresClassIdentityTest extends TestCase
         }
     }
 
-    public function test_tu_role_can_change_a_print_label_without_editing_class_identity(): void
+    public function test_print_label_permission_is_removed_from_the_permission_catalog(): void
     {
         if (getenv('RUN_LIVE_PGSQL_YEARFLOW_TEST') !== '1') {
             $this->markTestSkipped('Set RUN_LIVE_PGSQL_YEARFLOW_TEST=1 to opt in to the live PostgreSQL year-flow test.');
@@ -120,35 +120,23 @@ class PostgresClassIdentityTest extends TestCase
             throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
         }
 
-        config(['database.connections.pgsql_tu.database' => $databaseName]);
-        DB::purge('pgsql_tu');
-        $tu = DB::connection('pgsql_tu');
-        $identity = $tu->selectOne('SELECT current_user AS username, current_database() AS database_name');
+        config(['database.connections.pgsql_owner.database' => $databaseName]);
+        DB::purge('pgsql_owner');
+        $owner = DB::connection('pgsql_owner');
+        $identity = $owner->selectOne('SELECT current_user AS username, current_database() AS database_name');
 
         $this->assertSame($databaseName, $identity->database_name);
-        $this->assertSame('role_tu', $identity->username);
+        $this->assertSame('app_owner', $identity->username);
+        $this->assertFalse((bool) $owner->selectOne(
+            "SELECT EXISTS (SELECT 1 FROM public.hak_akses WHERE kode = 'kelas.nama_cetak.kelola') AS exists"
+        )->exists);
+        $this->assertFalse((bool) $owner->selectOne(
+            "SELECT EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'kelas' AND column_name = 'nama_cetak'
+            ) AS exists"
+        )->exists);
 
-        $tu->beginTransaction();
-
-        try {
-            $tu->table('kelas')
-                ->where('nama_kelas', 'XII MIA 7')
-                ->update(['nama_cetak' => 'Label Uji TU']);
-
-            $this->assertSame(
-                'Label Uji TU',
-                $tu->table('kelas')->where('nama_kelas', 'XII MIA 7')->value('nama_cetak'),
-            );
-            $this->assertSame(
-                'XII MIA 7',
-                $tu->table('kelas')->where('nama_cetak', 'Label Uji TU')->value('nama_kelas'),
-            );
-        } finally {
-            if ($tu->transactionLevel() > 0) {
-                $tu->rollBack();
-            }
-
-            DB::purge('pgsql_tu');
-        }
+        DB::purge('pgsql_owner');
     }
 }

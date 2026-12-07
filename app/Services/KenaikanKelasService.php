@@ -538,7 +538,6 @@ class KenaikanKelasService
         $idKelas = DB::table('kelas')->insertGetId([
             'nama_kelas' => $identitas['nama'],
             'nomor_paralel' => $identitas['nomor_paralel'],
-            'nama_cetak' => $identitas['nama'],
             'id_tahun_ajaran' => $idTahunTujuan,
             'id_tingkat' => $identitas['id_tingkat'],
             'id_jurusan' => $identitas['id_jurusan'],
@@ -549,7 +548,6 @@ class KenaikanKelasService
         AuditCatat::tulis('kelas', 'INSERT', $idKelas, null, [
             'nama_kelas' => $identitas['nama'],
             'nomor_paralel' => $identitas['nomor_paralel'],
-            'nama_cetak' => $identitas['nama'],
             'id_tahun_ajaran' => $idTahunTujuan,
             'id_tingkat' => $identitas['id_tingkat'],
             'id_jurusan' => $identitas['id_jurusan'],

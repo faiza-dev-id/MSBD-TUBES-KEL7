@@ -185,7 +185,7 @@ class PostgresZDemoReportLifecycleTest extends TestCase
                 'semester' => $period->id_semester,
                 'periode' => $period->id_periode_penilaian,
             ]))->assertOk()
-                ->assertSeeText(['XII.3', 'KEPRIBADIAN', 'KETIDAKHADIRAN']);
+                ->assertSeeText(['XII MIA 3', 'KEPRIBADIAN', 'KETIDAKHADIRAN']);
         } finally {
             $maintenance->table('periode_penilaian')
                 ->where('id_periode_penilaian', $period->id_periode_penilaian)

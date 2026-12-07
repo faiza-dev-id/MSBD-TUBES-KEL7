@@ -349,7 +349,7 @@ class PostgresP6ReportLifecycleTest extends TestCase
                     'LAPORAN HASIL BELAJAR',
                     '2026/2027',
                     'Ganjil',
-                    'XII.7',
+                    'XII MIA 7',
                     'Matematika',
                     'PRAKTIKUM',
                     'KEPRIBADIAN',

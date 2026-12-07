@@ -431,7 +431,6 @@ erDiagram
         bigint id_tahun_ajaran
         bigint id_jurusan
         smallint nomor_paralel
-        varchar nama_cetak
     }
     kelas_mapel {
         bigint id_kelas

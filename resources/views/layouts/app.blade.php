@@ -14,7 +14,7 @@
             ['Utama', [['Meja TU', 'tu.dashboard']]],
             ['PPDB', [['Antrean Verifikasi', 'tu.antrean'], ['Tahun Ajaran Target', 'tu.ppdb-target']]],
             ['Data Siswa', [['Data Induk Siswa', 'tu.siswa'], ['Periode Update', 'tu.periode'], ['Proses Rapor', 'tu.rapor.alur'], ['Kartu Pelajar', 'tu.kartu'], ['Legger', 'legger.index'], ['Reset Sandi Akun', 'tu.reset'], ['Mutasi Siswa', 'tu.mutasi']]],
-            ['Pengaturan', [['Nama Cetak Kelas', 'tu.kelas-nama-cetak'], ['Cap dan Identitas Dokumen', 'tu.identitas-dokumen']]],
+            ['Pengaturan', [['Cap dan Identitas Dokumen', 'tu.identitas-dokumen']]],
             $pengumumanMenu, $akun,
         ],
         'kepsek' => [

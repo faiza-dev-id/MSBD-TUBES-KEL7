@@ -34,7 +34,6 @@ use App\Http\Controllers\Tu\AksiFormController as TuAksiFormController;
 use App\Http\Controllers\Tu\IdentitasDokumenController;
 use App\Http\Controllers\Tu\KelasController;
 use App\Http\Controllers\Tu\KonfigurasiController;
-use App\Http\Controllers\Tu\NamaCetakKelasController;
 use App\Http\Controllers\Tu\PageController as TuPageController;
 use App\Http\Controllers\Tu\ReferensiController;
 use App\Http\Controllers\Tu\ResetSandiController;
@@ -511,14 +510,6 @@ Route::prefix('tu')
         Route::put('/ppdb/target', [TargetPpdbController::class, 'simpan'])
             ->middleware('permission:ppdb.target.kelola')
             ->name('ppdb-target.simpan');
-
-        Route::get('/kelas-nama-cetak', [NamaCetakKelasController::class, 'index'])
-            ->middleware('permission:kelas.nama_cetak.kelola')
-            ->name('kelas-nama-cetak');
-        Route::put('/kelas-nama-cetak/{id}', [NamaCetakKelasController::class, 'update'])
-            ->whereNumber('id')
-            ->middleware('permission:kelas.nama_cetak.kelola')
-            ->name('kelas-nama-cetak.simpan');
 
         Route::get('/identitas-dokumen', [IdentitasDokumenController::class, 'index'])
             ->middleware('permission:pengaturan.kelola')

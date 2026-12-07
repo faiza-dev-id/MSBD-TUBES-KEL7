@@ -38,7 +38,6 @@ class PermissionSeeder extends Seeder
         'akademik.master.kelola' => ['nama' => 'Mengelola master akademik', 'roles' => ['pks_kurikulum']],
         'penugasan.kelola' => ['nama' => 'Mengelola penugasan mengajar dan wali kelas', 'roles' => ['pks_kurikulum']],
         'kelas.penempatan_siswa' => ['nama' => 'Menempatkan siswa ke kelas', 'roles' => ['pks_kurikulum', 'tu']],
-        'kelas.nama_cetak.kelola' => ['nama' => 'Mengelola nama cetak kelas', 'roles' => ['tu']],
         'kenaikan_kelas.proses' => ['nama' => 'Memproses kenaikan kelas', 'roles' => ['pks_kurikulum']],
         'jadwal.kelola' => ['nama' => 'Mengelola jadwal pelajaran', 'roles' => ['pks_kurikulum']],
         'jadwal.lihat_semua' => ['nama' => 'Melihat seluruh jadwal', 'roles' => ['kepsek', 'pks_kurikulum', 'pks_kesiswaan', 'pks_sarpras', 'tu']],

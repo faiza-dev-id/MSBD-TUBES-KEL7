@@ -61,7 +61,6 @@ beforeEach(function (): void {
         $table->unsignedBigInteger('id_tingkat');
         $table->unsignedBigInteger('id_jurusan');
         $table->string('nama_kelas');
-        $table->string('nama_cetak');
         $table->unsignedSmallInteger('nomor_paralel');
         $table->unsignedInteger('kapasitas')->nullable();
         $table->boolean('is_aktif');
@@ -132,12 +131,12 @@ beforeEach(function (): void {
         'is_aktif' => true,
     ]);
     DB::table('kelas')->insert([
-        ['id_kelas' => 1, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nama_kelas' => 'X MIA 1', 'nama_cetak' => 'X MIA 1', 'nomor_paralel' => 1, 'is_aktif' => true],
-        ['id_kelas' => 2, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nama_kelas' => 'X MIA 2', 'nama_cetak' => 'X MIA 2', 'nomor_paralel' => 2, 'is_aktif' => true],
-        ['id_kelas' => 3, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nama_kelas' => 'X MIA 3', 'nama_cetak' => 'X MIA 3', 'nomor_paralel' => 3, 'is_aktif' => true],
-        ['id_kelas' => 4, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nama_kelas' => 'X MIA 4', 'nama_cetak' => 'X MIA 4', 'nomor_paralel' => 4, 'is_aktif' => true],
-        ['id_kelas' => 5, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nama_kelas' => 'X MIA 5', 'nama_cetak' => 'X MIA 5', 'nomor_paralel' => 5, 'is_aktif' => true],
-        ['id_kelas' => 6, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nama_kelas' => 'X MIA 6', 'nama_cetak' => 'X MIA 6', 'nomor_paralel' => 6, 'is_aktif' => true],
+        ['id_kelas' => 1, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nama_kelas' => 'X MIA 1', 'nomor_paralel' => 1, 'is_aktif' => true],
+        ['id_kelas' => 2, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nama_kelas' => 'X MIA 2', 'nomor_paralel' => 2, 'is_aktif' => true],
+        ['id_kelas' => 3, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nama_kelas' => 'X MIA 3', 'nomor_paralel' => 3, 'is_aktif' => true],
+        ['id_kelas' => 4, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nama_kelas' => 'X MIA 4', 'nomor_paralel' => 4, 'is_aktif' => true],
+        ['id_kelas' => 5, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nama_kelas' => 'X MIA 5', 'nomor_paralel' => 5, 'is_aktif' => true],
+        ['id_kelas' => 6, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nama_kelas' => 'X MIA 6', 'nomor_paralel' => 6, 'is_aktif' => true],
     ]);
     DB::table('keanggotaan_kelas')->insert(['id_kelas' => 1, 'id_semester' => 1, 'id_siswa' => 1, 'status' => 'aktif']);
     DB::table('kelas_mapel')->insert(['id_kelas' => 2]);
