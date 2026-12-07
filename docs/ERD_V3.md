@@ -474,6 +474,7 @@ erDiagram
     }
     tahun_ajaran {
         bigint id_tahun_ajaran PK
+        boolean dibuat_via_wizard
     }
     tingkat {
         bigint id_tingkat PK

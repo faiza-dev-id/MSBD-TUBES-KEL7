@@ -1112,6 +1112,8 @@
 | `deskripsi` | `text` | Ya | — | — |
 | `tgl_diubah` | `timestamp with time zone` | Tidak | `CURRENT_TIMESTAMP` | — |
 
+Catatan: kunci `ppdb.tahun_ajaran_target` menyimpan ID tahun ajaran tujuan PPDB. Nilainya tidak boleh fallback ke tahun aktif; tanpa nilai valid, PpdbService mengembalikan kelas tujuan kosong.
+
 **Constraint:**
 - `pengaturan_sistem_id_pengaturan_not_null` (n): `NOT NULL id_pengaturan`
 - `pengaturan_sistem_id_pengguna_pengubah_fkey` (f): `FOREIGN KEY (id_pengguna_pengubah) REFERENCES pengguna(id_pengguna) ON DELETE SET NULL`
@@ -2009,6 +2011,7 @@
 | `tanggal_mulai` | `date` | Tidak | — | — |
 | `tanggal_selesai` | `date` | Tidak | — | — |
 | `is_aktif` | `boolean` | Tidak | `false` | — |
+| `dibuat_via_wizard` | `boolean` | Tidak | `false` | Penanda tahun ajaran dibuat lewat wizard PKS 1. |
 
 **Constraint:**
 - `ex_tahun_ajaran_tidak_tumpang_tindih` (x): `EXCLUDE USING gist (daterange(tanggal_mulai, tanggal_selesai, '[]'::text) WITH &&)`

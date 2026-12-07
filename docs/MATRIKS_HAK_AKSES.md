@@ -84,6 +84,7 @@ Matriks ini merekam permission yang diberikan pada database. Pembatasan route da
 | pengumuman | `pengumuman.lihat` | Melihat pengumuman |
 | penugasan | `penugasan.kelola` | Mengelola penugasan mengajar dan wali kelas |
 | periode_penilaian | `periode_penilaian.kelola` | Mengelola periode penilaian |
+| ppdb | `ppdb.target.kelola` | Mengatur tahun ajaran target PPDB |
 | rapor | `rapor.buka_kembali` | Membuka kembali rapor |
 | rapor | `rapor.pratinjau` | Melihat pratinjau rapor |
 | siswa | `siswa.lihat_semua` | Melihat semua data siswa |
@@ -124,6 +125,7 @@ Matriks ini merekam permission yang diberikan pada database. Pembatasan route da
 | pengajuan_perubahan | `pengajuan_perubahan.setujui` | Menyetujui pengajuan perubahan data |
 | pengumuman | `pengumuman.lihat` | Melihat pengumuman |
 | pengaturan | `pengaturan.kelola` | Mengelola cap, logo, dan identitas dokumen sekolah |
+| ppdb | `ppdb.target.kelola` | Mengatur tahun ajaran target PPDB |
 | ppdb | `ppdb.statistik` | Melihat statistik PPDB |
 | ppdb | `ppdb.verifikasi` | Memverifikasi pendaftaran PPDB |
 | rapor | `rapor.ajukan` | Mengajukan rapor |

@@ -15,4 +15,8 @@ Ringkasan ini mengikuti fase pada `SPEC_ROMBAK_V3.md`. Rincian perubahan, valida
 | P8 | Dashboard role dan navigasi/responsivitas. |
 | P9 | Optimasi berbasis EXPLAIN, dataset sintetis, pengujian konkurensi, backup/restore, dokumentasi skema dan regresi penuh (bukti akhir berada pada `PROGRESS.md`). |
 | B5 | Identitas kelas terstruktur, label cetak untuk dokumen, serta fixture demo XII MIA 3/XII MIA 7 yang selaras dengan Lampiran A/B (validasi scratch dicatat di `PROGRESS.md`). |
+| B6 | Cleanup tahun ajaran masa depan pada scratch melalui dry-run/rollback dan migration aditif. |
+| B7 | Pratinjau dan eksekusi kenaikan kelas idempoten dengan pembuatan kelas tujuan otomatis dalam transaksi. |
+| B8 | Target tahun ajaran PPDB terkonfigurasi; fallback ke tahun aktif dicegah. |
+| B9 | Wizard PKS 1 untuk membuat tahun ajaran, dua semester, periode standar, dan kelas paralel. |
 
