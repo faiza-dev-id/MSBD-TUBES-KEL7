@@ -216,6 +216,10 @@ class PostgresP8DashboardTest extends TestCase
                 if ($username === 'demo_pks_sarpras' && $route === 'pengumuman.index') {
                     $response->assertSeeText('Sasaran kelas');
                 }
+                if (in_array($route, ['akademik.ppdb-target', 'tu.ppdb-target'], true)) {
+                    $response->assertSeeText('Tahun ajaran tujuan')
+                        ->assertSee('name="id_tahun_ajaran"', false);
+                }
                 if ($username === 'demo_kepsek' && $route === 'kepsek.tanda-tangan.index') {
                     $response->assertSeeText('Tanda Tangan Saya');
                 }
