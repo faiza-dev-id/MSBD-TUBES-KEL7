@@ -13,6 +13,11 @@
     $waliGanda = $kelas->filter(fn ($k) => $k->id_guru !== null)->groupBy('nama_guru')->filter(fn ($g) => $g->count() > 1);
 @endphp
 <form method="GET" class="card mb-4 flex flex-wrap items-end gap-3" data-auto-filter>
+    <div><label class="label" for="arsip">Tahun ajaran</label>
+        <select class="input" id="arsip" name="arsip">
+            <option value="0" @selected(!$arsip)>Berjalan</option>
+            <option value="1" @selected($arsip)>Arsip</option>
+        </select></div>
     <div><label class="label" for="semester">Semester</label>
         <select class="input" id="semester" name="semester">
             @foreach ($semesters as $s)
@@ -33,7 +38,7 @@
                 <option value="{{ $kodeJurusan }}" @selected($filterJurusan === $kodeJurusan)>{{ $kodeJurusan }}</option>
             @endforeach
         </select></div>
-    <a href="{{ route('akademik.kelas', ['semester' => $sem->id_semester]) }}" class="btn btn-ghost">Reset filter</a>
+    <a href="{{ route('akademik.kelas', ['semester' => $sem->id_semester, 'arsip' => $arsip ? 1 : 0]) }}" class="btn btn-ghost">Reset filter</a>
 </form>
 
 {{-- @if ($tanpaWali->isNotEmpty())
@@ -58,6 +63,7 @@
                 <form method="POST" action="{{ route('akademik.kelas.wali') }}" onsubmit="return confirm('Buat 120 kelas standar (X–XII, MIA & IIS, nomor 1–20) untuk tahun ajaran {{ e($sem->nama_tahun_ajaran) }}? Kelas yang namanya sudah ada akan dilewati.')">
                     @csrf
                     <input type="hidden" name="aksi" value="buat">
+                    <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
                     <input type="hidden" name="id_tahun_ajaran" value="{{ $sem->id_tahun_ajaran }}">
                     <input type="hidden" name="id_semester" value="{{ $sem->id_semester }}">
                     <button type="submit" class="btn btn-ghost !py-1.5" title="Buat 120 kelas standar secara otomatis">
@@ -108,7 +114,7 @@
                         <td class="py-3 pr-3 text-mute">{{ $k->jumlah }}{{ $k->kapasitas ? ' / '.$k->kapasitas : '' }}</td>
                         <td class="py-3">
                             <div class="flex items-center justify-end gap-1">
-                                <a href="{{ route('akademik.kelas.detail', ['id' => $k->id_kelas, 'semester' => $sem->id_semester]) }}" class="p-2 rounded-lg text-flame hover:bg-tint" title="Daftar siswa">
+                                <a href="{{ route('akademik.kelas.detail', ['id' => $k->id_kelas, 'semester' => $sem->id_semester, 'arsip' => $arsip ? 1 : 0]) }}" class="p-2 rounded-lg text-flame hover:bg-tint" title="Daftar siswa">
                                     <x-icon name="users" size="w-4 h-4" />
                                 </a>
                                 @if ($k->id_penugasan_wali_kelas)
@@ -140,6 +146,7 @@
     <form class="card space-y-4" method="POST" action="{{ route('akademik.kelas.wali') }}">
         @csrf
         <h2 class="sec-title">Tetapkan wali kelas</h2>
+        <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
         <input type="hidden" name="id_semester" value="{{ $sem->id_semester }}">
         <p class="text-xs text-mute">Berlaku untuk semester {{ $sem->nama_semester }} {{ $sem->nama_tahun_ajaran }}. Jika kelas sudah punya wali, wali lama diganti.</p>
         <div><label class="label" for="id_kelas">Kelas</label>
@@ -161,6 +168,7 @@
         <input type="hidden" name="aksi" value="kelas">
         <input type="hidden" name="id_kelas" id="idKelasModal" value="{{ old('id_kelas') }}">
         <input type="hidden" name="id_semester" value="{{ old('id_semester', $sem->id_semester) }}">
+        <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
         <div class="flex items-start justify-between gap-3">
             <div>
                 <h3 class="text-lg font-bold text-navy" id="judulKelasModal">Ubah kelas</h3>

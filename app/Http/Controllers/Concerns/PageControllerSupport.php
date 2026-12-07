@@ -6,6 +6,7 @@ use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\Role;
 use App\Models\Siswa;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -802,20 +803,15 @@ trait PageControllerSupport
 
     private function daftarKelasRingkas(): array
     {
-        $semester = DB::table('semester')
-            ->where('is_aktif', true)
-            ->orderByDesc('tanggal_mulai')
-            ->orderByDesc('id_semester')
-            ->first(['id_tahun_ajaran']);
-
-        $rows = DB::table('kelas')
-            ->where('is_aktif', true)
-            ->when($semester?->id_tahun_ajaran, fn ($query) => $query->where(function ($kelasQuery) use ($semester) {
-                $kelasQuery->whereNull('id_tahun_ajaran')
-                    ->orWhere('id_tahun_ajaran', $semester->id_tahun_ajaran);
-            }))
-            ->orderBy('nama_kelas')
-            ->get(['id_kelas', 'nama_kelas']);
+        $rows = TahunAjaranStatus::batasiQuery(
+            DB::table('kelas as k')
+                ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+                ->where('k.is_aktif', true),
+            'ta',
+            TahunAjaranStatus::BERJALAN,
+        )
+            ->orderBy('k.nama_kelas')
+            ->get(['k.id_kelas', 'k.nama_kelas']);
 
         return $rows->map(fn ($k) => [
             'id' => $k->id_kelas,
@@ -835,24 +831,14 @@ trait PageControllerSupport
             ->first(['id_guru']);
     }
 
-    /** Semester aktif; bila belum ada, semester terbaru dipakai untuk tampilan. */
+    /** Semester aktif yang tanggalnya mencakup hari ini. */
     private function semesterAktif(): ?object
     {
-        $idSemesterAktif = DB::getDriverName() === 'pgsql'
-            ? DB::selectOne('SELECT public.fn_semester_aktif() AS id_semester')?->id_semester
-            : DB::table('semester')
-                ->where('is_aktif', true)
-                ->orderByDesc('tanggal_mulai')
-                ->orderByDesc('id_semester')
-                ->value('id_semester');
+        $idSemesterAktif = TahunAjaranStatus::semesterAktifId();
 
-        return ($idSemesterAktif
-            ? DB::table('semester')->where('id_semester', $idSemesterAktif)->first()
-            : null)
-            ?? DB::table('semester')
-                ->orderByDesc('tanggal_mulai')
-                ->orderByDesc('id_semester')
-                ->first();
+        return $idSemesterAktif === null
+            ? null
+            : DB::table('semester')->where('id_semester', $idSemesterAktif)->first();
     }
 
     /** Kelas yang diwalikan guru pada semester tertentu. */

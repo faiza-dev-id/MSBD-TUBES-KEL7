@@ -12,6 +12,7 @@ use App\Models\Pengguna;
 use App\Models\Role;
 use App\Models\Staf;
 use App\Services\PengumumanService;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -83,7 +84,7 @@ class PageController extends Controller
 
         $filterKelas = $this->rekapKelengkapanKelas($request, $periode, 'kelas_kepsek_page', 'kelas');
 
-        $semesterAktifId = DB::table('semester')->where('is_aktif', true)->value('id_semester');
+        $semesterAktifId = TahunAjaranStatus::semesterAktifId();
         $siswaPerKelas = $semesterAktifId
             ? DB::table('keanggotaan_kelas as kk')
                 ->join('kelas as k', 'k.id_kelas', '=', 'kk.id_kelas')

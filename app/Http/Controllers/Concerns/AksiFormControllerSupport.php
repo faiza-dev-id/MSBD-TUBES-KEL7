@@ -7,6 +7,7 @@ use App\Models\Siswa;
 use App\Services\PengaturanService;
 use App\Services\RaporService;
 use App\Support\MapelNonAkademik;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -782,11 +783,11 @@ trait AksiFormControllerSupport
 
     private function semesterAktif(): ?object
     {
-        return DB::table('semester')
-            ->where('is_aktif', true)
-            ->orderByDesc('tanggal_mulai')
-            ->first()
-            ?? DB::table('semester')->orderByDesc('tanggal_mulai')->first();
+        $idSemesterAktif = TahunAjaranStatus::semesterAktifId();
+
+        return $idSemesterAktif === null
+            ? null
+            : DB::table('semester')->where('id_semester', $idSemesterAktif)->first();
     }
 
     private function periodeAktif(): ?object

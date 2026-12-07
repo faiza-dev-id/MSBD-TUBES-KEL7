@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Kurikulum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Kurikulum\DecideGradeCorrectionRequest;
 use App\Http\Requests\Kurikulum\UpdateAssessmentPeriodRequest;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -14,9 +15,10 @@ class PenilaianController extends Controller
 {
     public function index(): Response
     {
-        $semester = DB::table('semester')
-            ->where('is_aktif', true)
-            ->first(['id_semester', 'nama_semester']);
+        $semesterId = TahunAjaranStatus::semesterAktifId();
+        $semester = $semesterId
+            ? DB::table('semester')->where('id_semester', $semesterId)->first(['id_semester', 'nama_semester'])
+            : null;
 
         if (! $semester) {
             return response()->view('kurikulum.penilaian', [
@@ -77,7 +79,7 @@ class PenilaianController extends Controller
 
     public function createStandardPeriods(): RedirectResponse
     {
-        $semesterId = DB::table('semester')->where('is_aktif', true)->value('id_semester');
+        $semesterId = TahunAjaranStatus::semesterAktifId();
         abort_unless($semesterId, 404);
 
         DB::statement('CALL public.sp_buat_periode_standar(?)', [$semesterId]);
@@ -93,7 +95,7 @@ class PenilaianController extends Controller
             ->first(['id_periode_penilaian', 'id_semester']);
         abort_unless($period, 404);
 
-        if (! DB::table('semester')->where('id_semester', $period->id_semester)->where('is_aktif', true)->exists()) {
+        if (TahunAjaranStatus::semesterAktifId() !== (int) $period->id_semester) {
             throw ValidationException::withMessages([
                 'id_periode_penilaian' => 'Periode hanya dapat diubah pada semester aktif.',
             ]);

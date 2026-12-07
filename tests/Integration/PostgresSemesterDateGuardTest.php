@@ -4,6 +4,7 @@ namespace Tests\Integration;
 
 use App\Models\Semester;
 use App\Services\MasterAkademikService;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\TestCase;
@@ -155,6 +156,8 @@ class PostgresSemesterDateGuardTest extends TestCase
             $this->assertFalse((bool) DB::table('semester')->where('id_semester', $ganjil->id_semester)->value('is_aktif'));
             $this->assertTrue((bool) DB::table('semester')->where('id_semester', $genap->id_semester)->value('is_aktif'));
             $this->assertSame((int) $genap->id_semester, (int) DB::selectOne('SELECT public.fn_semester_aktif() AS id_semester')->id_semester);
+            $login->statement('SET LOCAL ROLE role_pks_kurikulum');
+            $this->assertSame((int) $genap->id_semester, TahunAjaranStatus::semesterAktifId($login));
             $login->rollBack();
 
             $owner->table('semester')
@@ -206,6 +209,7 @@ class PostgresSemesterDateGuardTest extends TestCase
         try {
             $connection->statement('SET LOCAL ROLE role_pks_kurikulum');
             $this->assertNull($connection->selectOne('SELECT public.fn_semester_aktif() AS id_semester')->id_semester);
+            $this->assertNull(TahunAjaranStatus::semesterAktifId($connection));
         } finally {
             if ($connection->transactionLevel() > 0) {
                 $connection->rollBack();

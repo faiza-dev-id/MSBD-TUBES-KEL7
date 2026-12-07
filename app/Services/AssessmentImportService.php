@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -381,7 +382,7 @@ class AssessmentImportService
         }
 
         $class = $this->extracurricularClass($semesterId, $classId, $userId, $role);
-        abort_unless(DB::table('semester')->where('id_semester', $semesterId)->where('is_aktif', true)->exists(), 404);
+        abort_unless(TahunAjaranStatus::semesterAktifId() === $semesterId, 404);
         $allStudents = $this->semesterMemberships($semesterId);
         $classStudents = $class
             ? $this->studentIdentityMaps($allStudents->where('id_kelas', $class->id_kelas))
@@ -820,7 +821,7 @@ class AssessmentImportService
             ->where('g.id_pengguna', $userId)
             ->where('g.is_aktif', true)
             ->where('pw.id_kelas', $classId)
-            ->where('sm.is_aktif', true)
+            ->where('sm.id_semester', TahunAjaranStatus::semesterAktifId())
             ->first(['pw.id_kelas', 'pw.id_semester']);
     }
 

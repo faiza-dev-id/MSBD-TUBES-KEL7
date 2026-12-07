@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\PageControllerSupport;
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
 use App\Services\SalinSemesterService;
+use App\Support\TahunAjaranStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,8 +22,8 @@ class PageController extends Controller
             'semester_asal' => ['nullable', 'integer', 'exists:semester,id_semester'],
         ]);
         $semesterList = $service->daftarSemester();
-        $semesterAktif = $semesterList->firstWhere('is_aktif', true);
-        $semesterAsalId = (int) ($data['semester_asal'] ?? $semesterAktif?->id_semester ?? $semesterList->first()?->id_semester ?? 0);
+        $semesterAktifId = TahunAjaranStatus::semesterAktifId();
+        $semesterAsalId = (int) ($data['semester_asal'] ?? $semesterAktifId ?? 0);
 
         return view('akademik.salin-semester', [
             'semesterList' => $semesterList,
@@ -34,11 +35,19 @@ class PageController extends Controller
     public function jadwal(Request $request)
     {
         $semesterAktif = $this->semesterAktif();
+        $arsip = $request->boolean('arsip');
 
-        $semesterList = DB::table('semester as s')
+        $semesterQuery = DB::table('semester as s')
             ->join('tahun_ajaran as t', 't.id_tahun_ajaran', '=', 's.id_tahun_ajaran')
             ->orderByDesc('t.tanggal_mulai')
-            ->orderByDesc('s.tanggal_mulai')
+            ->orderByDesc('s.tanggal_mulai');
+        TahunAjaranStatus::batasiQuery(
+            $semesterQuery,
+            't',
+            $arsip ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+        );
+
+        $semesterList = $semesterQuery
             ->get(['s.id_semester', 's.nama_semester', 's.id_tahun_ajaran', 't.nama_tahun_ajaran'])
             ->map(fn ($s) => [
                 'id' => (int) $s->id_semester,
@@ -220,6 +229,7 @@ class PageController extends Controller
             'ruang' => $ruang,
             'semester' => $semesterList,
             'semesterTerpilih' => $semesterTerpilih,
+            'arsip' => $arsip,
             'kelasTerpilih' => $kelasTerpilih,
             'jadwalTersimpan' => $jadwalTersimpan,
             'daftarHari' => $daftarHari,

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Wali;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Wali\CopyPersonalityGradesRequest;
 use App\Http\Requests\Wali\SavePersonalityGradesRequest;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,11 +25,12 @@ class PenilaianController extends Controller
             ->value('id_guru');
         abort_unless($guruId, 404);
 
+        $semesterAktifId = TahunAjaranStatus::semesterAktifId();
         $classes = DB::table('penugasan_wali_kelas as pw')
             ->join('semester as sm', 'sm.id_semester', '=', 'pw.id_semester')
             ->join('kelas as k', 'k.id_kelas', '=', 'pw.id_kelas')
             ->where('pw.id_guru', $guruId)
-            ->where('sm.is_aktif', true)
+            ->where('sm.id_semester', $semesterAktifId)
             ->orderBy('k.nama_kelas')
             ->get(['pw.id_kelas', 'pw.id_semester', 'k.nama_kelas']);
 
@@ -215,7 +217,7 @@ class PenilaianController extends Controller
             ->where('g.id_pengguna', $userId)
             ->where('g.is_aktif', true)
             ->where('pw.id_kelas', $classId)
-            ->where('sm.is_aktif', true)
+            ->where('sm.id_semester', TahunAjaranStatus::semesterAktifId())
             ->first(['pw.id_kelas', 'pw.id_semester']);
     }
 

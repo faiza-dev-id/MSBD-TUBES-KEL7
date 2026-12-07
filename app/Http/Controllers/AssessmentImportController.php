@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ApplyAssessmentImportRequest;
 use App\Http\Requests\AssessmentImportRequest;
 use App\Services\AssessmentImportService;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +49,7 @@ class AssessmentImportController extends Controller
     {
         $role = (string) $request->attributes->get('role_aktif');
         $semesterId = (int) ($request->query('id_semester')
-            ?: DB::table('semester')->where('is_aktif', true)->value('id_semester'));
+            ?: TahunAjaranStatus::semesterAktifId());
 
         return $this->csvResponse(
             $imports->extracurricularTemplate(
@@ -68,7 +69,7 @@ class AssessmentImportController extends Controller
         $data = $request->validated();
         $role = (string) $request->attributes->get('role_aktif');
         $semesterId = (int) ($data['id_semester']
-            ?? DB::table('semester')->where('is_aktif', true)->value('id_semester'));
+            ?? TahunAjaranStatus::semesterAktifId());
 
         $batchId = $imports->previewExtracurricular(
             $data['file'],

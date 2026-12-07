@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Guru;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Guru\SaveHourlyAttendanceRequest;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -20,7 +21,7 @@ class AbsensiController extends Controller
             'id_jadwal' => ['nullable', 'integer', 'min:1'],
         ]);
         $tanggal = $filters['tanggal'] ?? now()->toDateString();
-        $semesterId = DB::table('semester')->where('is_aktif', true)->value('id_semester');
+        $semesterId = TahunAjaranStatus::semesterAktifId();
         $guruId = DB::table('guru')
             ->where('id_pengguna', $request->user()->id_pengguna)
             ->where('is_aktif', true)

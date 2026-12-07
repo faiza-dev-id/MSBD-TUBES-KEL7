@@ -67,6 +67,8 @@ beforeEach(function () {
     DB::table('tahun_ajaran')->insert([
         'id_tahun_ajaran' => 1,
         'nama_tahun_ajaran' => '2026/2027',
+        'tanggal_mulai' => '2026-07-01',
+        'tanggal_selesai' => '2027-06-30',
         'is_aktif' => true,
     ]);
     DB::table('semester')->insert([
@@ -74,6 +76,7 @@ beforeEach(function () {
         'id_tahun_ajaran' => 1,
         'nama_semester' => 'Ganjil',
         'tanggal_mulai' => '2026-07-01',
+        'tanggal_selesai' => '2026-12-31',
         'is_aktif' => true,
     ]);
     DB::table('kelas')->insert([
@@ -459,6 +462,8 @@ function buatSkemaMutasiWorkflow(): void
     Schema::create('tahun_ajaran', function (Blueprint $table) {
         $table->id('id_tahun_ajaran');
         $table->string('nama_tahun_ajaran');
+        $table->date('tanggal_mulai');
+        $table->date('tanggal_selesai');
         $table->boolean('is_aktif')->default(false);
     });
 
@@ -467,6 +472,7 @@ function buatSkemaMutasiWorkflow(): void
         $table->unsignedBigInteger('id_tahun_ajaran');
         $table->string('nama_semester');
         $table->date('tanggal_mulai');
+        $table->date('tanggal_selesai');
         $table->boolean('is_aktif')->default(false);
     });
 

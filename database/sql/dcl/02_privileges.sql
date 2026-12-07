@@ -404,6 +404,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
     TO role_pks_kurikulum;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.ruang TO role_pks_sarpras;
 GRANT SELECT (id_kelas, nama_kelas, is_aktif) ON public.kelas TO role_pks_sarpras;
+GRANT SELECT (id_tahun_ajaran) ON public.kelas TO role_pks_sarpras;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.jadwal_pelajaran TO role_pks_kurikulum;
 GRANT SELECT ON public.jadwal_pelajaran, public.kelas_mapel, public.penugasan_mengajar,
     public.slot_waktu, public.ruang, public.kalender_akademik
@@ -730,6 +731,8 @@ GRANT SELECT (id_semester, nama_semester, id_tahun_ajaran, is_aktif, tanggal_mul
 GRANT SELECT (nama_semester, id_tahun_ajaran) ON public.semester TO role_pks_sarpras;
 GRANT SELECT (id_tahun_ajaran, nama_tahun_ajaran)
     ON public.tahun_ajaran TO role_admin, role_pks_kesiswaan, role_pks_sarpras, role_guru_mapel;
+GRANT SELECT (tanggal_mulai, tanggal_selesai)
+    ON public.tahun_ajaran TO role_pks_sarpras;
 GRANT SELECT (id_status_siswa) ON public.siswa TO role_kepsek;
 GRANT SELECT ON public.vw_statistik_ppdb TO role_tu;
 GRANT EXECUTE ON FUNCTION public.fn_persen_kehadiran(bigint) TO role_siswa;

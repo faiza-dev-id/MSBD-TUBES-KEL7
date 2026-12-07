@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\LeggerService;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
@@ -12,21 +13,28 @@ class LeggerController extends Controller
     public function index(Request $request, LeggerService $service)
     {
         $role = (string) session('role_aktif', session('role', ''));
-        $periods = DB::table('periode_penilaian as pp')
+        $arsip = $request->boolean('arsip');
+        $periodQuery = DB::table('periode_penilaian as pp')
             ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
             ->orderByDesc('sm.tanggal_mulai')
-            ->orderBy('pp.urutan')
-            ->get([
-                'pp.id_periode_penilaian',
-                'pp.judul_rapor',
-                'pp.id_semester',
-                'sm.nama_semester',
-                'ta.nama_tahun_ajaran',
-            ]);
+            ->orderBy('pp.urutan');
+        TahunAjaranStatus::batasiQuery(
+            $periodQuery,
+            'ta',
+            $arsip ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+        );
+        $periods = $periodQuery->get([
+            'pp.id_periode_penilaian',
+            'pp.judul_rapor',
+            'pp.id_semester',
+            'sm.nama_semester',
+            'ta.nama_tahun_ajaran',
+        ]);
 
-        $periodId = $request->integer('id_periode', (int) ($periods->first()->id_periode_penilaian ?? 0));
+        $periodId = $request->integer('id_periode') ?: (int) ($periods->first()->id_periode_penilaian ?? 0);
         $period = $periods->firstWhere('id_periode_penilaian', $periodId);
+        $periodId = (int) ($period->id_periode_penilaian ?? 0);
         $classes = $period
             ? DB::table('kelas as k')
                 ->join('keanggotaan_kelas as kk', 'kk.id_kelas', '=', 'k.id_kelas')
@@ -67,6 +75,7 @@ class LeggerController extends Controller
             'availableSubjects',
             'subjectId',
             'selectedSubject',
+            'arsip',
         ));
     }
 

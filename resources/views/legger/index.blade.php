@@ -3,7 +3,14 @@
 @section('heading', 'Legger Penilaian')
 @section('sub', 'Lihat nilai pengetahuan, tugas, dan praktikum per siswa dan mata pelajaran; legger tidak menghitung rata-rata atau peringkat.')
 @section('content')
-<form method="GET" action="{{ route('legger.index') }}" class="card mb-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4 lg:items-end">
+<form method="GET" action="{{ route('legger.index') }}" class="card mb-5 grid gap-4 md:grid-cols-2 lg:grid-cols-5 lg:items-end">
+    <div>
+        <label class="label" for="arsip">Tahun ajaran</label>
+        <select class="input" id="arsip" name="arsip">
+            <option value="0" @selected(!$arsip)>Berjalan</option>
+            <option value="1" @selected($arsip)>Arsip</option>
+        </select>
+    </div>
     @if ($role === 'wali_kelas')
         <input type="hidden" name="id_kelas" value="{{ $classId }}">
     @else
@@ -46,7 +53,7 @@
             <h2 class="font-serif text-xl font-bold">{{ $data['kelas'] }}</h2>
             <p class="text-sm text-mute">{{ $data['periode'] }} · {{ $data['semester'] }} {{ $data['tahun_ajaran'] }}</p>
             @if ($selectedSubject)
-                <p class="mt-1 text-sm text-mute">Difilter pada {{ $selectedSubject }} · <a class="text-flame underline" href="{{ route('legger.index', ['id_kelas' => $classId, 'id_periode' => $periodId]) }}">Tampilkan semua mapel</a></p>
+                <p class="mt-1 text-sm text-mute">Difilter pada {{ $selectedSubject }} · <a class="text-flame underline" href="{{ route('legger.index', ['id_kelas' => $classId, 'id_periode' => $periodId, 'arsip' => $arsip ? 1 : null]) }}">Tampilkan semua mapel</a></p>
             @endif
         </div>
         <div class="flex flex-wrap gap-2">
