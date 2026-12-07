@@ -40,8 +40,8 @@ class DemoDataSeeder extends Seeder
             ['id_tahun_ajaran' => $this->idTahunAjaran, 'nama_semester' => 'Ganjil'],
             [
                 'nama_semester' => 'Ganjil',
-                'tanggal_mulai' => '2026-07-13',
-                'tanggal_selesai' => '2026-12-18',
+                'tanggal_mulai' => '2026-07-01',
+                'tanggal_selesai' => '2026-12-31',
                 'is_aktif' => true,
             ]
         );
@@ -49,12 +49,20 @@ class DemoDataSeeder extends Seeder
             ['id_tahun_ajaran' => $this->idTahunAjaran, 'nama_semester' => 'Genap'],
             [
                 'nama_semester' => 'Genap',
-                'tanggal_mulai' => '2027-01-05',
-                'tanggal_selesai' => '2027-06-18',
+                'tanggal_mulai' => '2027-01-01',
+                'tanggal_selesai' => '2027-06-30',
                 'is_aktif' => false,
             ]
         );
 
+        if (DB::getDriverName() === 'pgsql') {
+            $idSemesterGenap = DB::table('semester')
+                ->where('id_tahun_ajaran', $this->idTahunAjaran)
+                ->where('nama_semester', 'Genap')
+                ->value('id_semester');
+
+            DB::statement('CALL public.sp_buat_periode_standar(?)', [$idSemesterGenap]);
+        }
     }
 
     private function periodeUpdate(): void
@@ -96,5 +104,4 @@ class DemoDataSeeder extends Seeder
             }
         }
     }
-
 }

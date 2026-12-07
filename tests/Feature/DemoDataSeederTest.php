@@ -73,9 +73,17 @@ it('seeds the requested 2026/2027 academic-year and annual update dates', functi
     $this->assertDatabaseHas('semester', [
         'id_tahun_ajaran' => $yearId,
         'nama_semester' => 'Ganjil',
-        'tanggal_mulai' => '2026-07-13',
-        'tanggal_selesai' => '2026-12-18',
+        'tanggal_mulai' => '2026-07-01',
+        'tanggal_selesai' => '2026-12-31',
         'is_aktif' => true,
+    ]);
+
+    $this->assertDatabaseHas('semester', [
+        'id_tahun_ajaran' => $yearId,
+        'nama_semester' => 'Genap',
+        'tanggal_mulai' => '2027-01-01',
+        'tanggal_selesai' => '2027-06-30',
+        'is_aktif' => false,
     ]);
 
     $this->assertDatabaseHas('periode_update', [

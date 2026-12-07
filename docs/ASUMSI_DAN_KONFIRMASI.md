@@ -58,3 +58,8 @@
 - **Alamat pada kartu:** sisi belakang PDF mengambil alamat dari `config('sekolah.alamat')` dan memakai placeholder bila konfigurasi belum tersedia. Alamat resmi harus dikonfirmasi sebelum penerbitan kartu nyata.
 - **Kartu digital:** implementasi hanya menampilkan kartu digital setelah kartu fisik berstatus aktif; kartu aktif tidak dapat dicetak ulang tanpa melalui antrean persetujuan. Konfirmasi sekolah diperlukan bila kebijakan penerbitan/ketersediaan digital berbeda.
 - Semua akun, data kartu, dan pengumuman yang dibuat untuk validasi bersifat demo/fiktif. Database utama tidak disentuh pada P7; `.env` aktif tidak berubah.
+
+## Konfirmasi Tahap B
+
+- Rentang semester Ganjil/Genap diasumsikan 1 Juli–31 Desember dan 1 Januari–30 Juni: 2026/2027 (2026-07-01–2026-12-31; 2027-01-01–2027-06-30) dan 2027/2028 (2027-07-01–2027-12-31; 2028-01-01–2028-06-30). Sekolah perlu mengonfirmasi tanggal akademik resmi sebelum penerapan ke database utama.
+- Tahun ajaran 2026/2027 tetap aktif dan hanya Ganjil 2026/2027 aktif per 2026-12-07; semester lainnya belum aktif. Tanggal dan status ini mengikuti persetujuan Tahap B, bukan verifikasi kalender resmi sekolah.
