@@ -27,15 +27,11 @@
     <p id="stepLabel" class="mt-2 text-sm font-semibold text-navy"></p>
 </div>
 
-@if ($errors->any())
-    <div class="mb-4 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-bad" role="alert">
-        <p>{{ $errors->first() }}</p>
-        @if ($errors->first('nisn') === \App\Services\PpdbService::PESAN_IDENTITAS_TIDAK_DAPAT_DIPROSES)
-            <a href="{{ route('ppdb.status') }}" class="inline-block mt-2 font-semibold underline">Buka Cek Status dan perbaiki pengajuan yang sama</a>
-        @endif
-    </div>
+@if ($errors->first('nisn') === \App\Services\PpdbService::PESAN_IDENTITAS_TIDAK_DAPAT_DIPROSES)
+    <p class="mb-4 text-sm">
+        <a href="{{ route('ppdb.status') }}" class="font-semibold text-flame underline">Buka Cek Status dan perbaiki pengajuan yang sama</a>
+    </p>
 @endif
-<div id="ringkas" class="hidden mb-4 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-bad" role="alert"></div>
 
 <form class="space-y-4" method="POST" action="{{ route('ppdb.store') }}" enctype="multipart/form-data" id="ppdb" novalidate>
     @csrf
@@ -635,7 +631,6 @@
     var prev = document.getElementById('prev'), next = document.getElementById('next');
     var modePerbaikan = @json($modePerbaikan);
     var judul = ['Data diri', 'Orang tua', 'Data periodik & berkas', modePerbaikan ? 'Periksa & kirim ulang' : 'Periksa & kirim'];
-    var ringkas = document.getElementById('ringkas');
     var ATURAN = '[data-wajib],[data-digit],[data-hp],input[type=file]';
 
     // ---------- Validasi isian ----------
@@ -705,12 +700,14 @@
     function validasiStep(n) {
         var salah = periksa(n);
         if (salah.length) {
-            ringkas.textContent = 'Masih ada ' + salah.length + ' isian yang belum lengkap atau belum sesuai. Periksa kolom yang bertanda merah.';
-            ringkas.classList.remove('hidden');
+            window.dispatchEvent(new CustomEvent('toast', {
+                detail: {
+                    type: 'warning',
+                    message: 'Masih ada ' + salah.length + ' isian yang belum lengkap atau belum sesuai. Periksa kolom yang bertanda merah.',
+                },
+            }));
             salah[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
             if (salah[0].type !== 'file' && salah[0].focus) salah[0].focus({ preventScroll: true });
-        } else {
-            ringkas.classList.add('hidden');
         }
         return salah.length === 0;
     }
@@ -739,7 +736,7 @@
         next.textContent = n === steps.length - 1 ? (modePerbaikan ? 'Kirim ulang berkas' : 'Kirim pendaftaran') : 'Lanjut';
         window.scrollTo(0, 0);
     }
-    prev.onclick = function () { if (cur > 0) { ringkas.classList.add('hidden'); show(cur - 1); } };
+    prev.onclick = function () { if (cur > 0) show(cur - 1); };
     next.onclick = function () {
         if (!validasiStep(cur)) return;
         if (cur < steps.length - 1) { show(cur + 1); return; }

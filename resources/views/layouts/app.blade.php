@@ -195,7 +195,6 @@
                 <h1 class="text-2xl sm:text-3xl font-bold leading-tight">@yield('heading')</h1>
                 @hasSection('sub') <p class="text-mute mt-1.5 max-w-2xl">@yield('sub')</p> @endif
             </div>
-            <x-pesan />
             @yield('content')
         </div>
     </main>

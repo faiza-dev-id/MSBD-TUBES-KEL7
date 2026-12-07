@@ -3,20 +3,6 @@
 @section('heading', 'Kepribadian Siswa')
 @section('sub', 'Isi penilaian per periode untuk siswa di kelas perwalian.')
 @section('content')
-@if (session('success'))
-    <div class="mb-4 rounded-lg bg-leaf/10 p-3 text-sm text-leaf">{{ session('success') }}</div>
-@endif
-
-@if ($errors->any())
-    <div class="mb-4 rounded-lg bg-bad/10 p-3 text-sm text-bad">
-        <ul class="list-inside list-disc">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
 @if (! $class)
     <div class="card"><p class="text-sm text-mute">Belum ada kelas perwalian pada semester aktif.</p></div>
 @elseif (! $period)
