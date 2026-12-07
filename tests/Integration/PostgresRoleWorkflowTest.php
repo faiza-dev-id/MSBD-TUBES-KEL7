@@ -535,6 +535,9 @@ class PostgresRoleWorkflowTest extends TestCase
                     has_table_privilege('role_pks_kurikulum', 'public.kelas', 'INSERT') AS can_create_classes,
                     has_table_privilege('role_pks_kurikulum', 'public.penugasan_wali_kelas', 'DELETE') AS can_remove_homeroom,
                     has_column_privilege('role_pks_kurikulum', 'public.siswa', 'nis', 'SELECT') AS can_read_student_number,
+                    has_column_privilege('role_pks_kurikulum', 'public.siswa', 'id_status_siswa', 'SELECT') AS can_read_student_status,
+                    has_column_privilege('role_pks_kurikulum', 'public.siswa', 'id_status_siswa', 'UPDATE') AS can_update_student_status,
+                    has_column_privilege('role_pks_kurikulum', 'public.status_siswa', 'kode_status', 'SELECT') AS can_read_status_code,
                     has_column_privilege('role_admin', 'public.siswa', 'id_agama', 'SELECT') AS can_check_reference_usage,
                     has_column_privilege('role_pks_kesiswaan', 'public.mata_pelajaran', 'nama_mapel', 'SELECT') AS can_read_subject_for_attendance_correction,
                     has_column_privilege('role_pks_kesiswaan', 'public.keanggotaan_kelas', 'status', 'SELECT') AS can_read_membership_for_achievements"
@@ -543,6 +546,9 @@ class PostgresRoleWorkflowTest extends TestCase
         $this->assertTrue((bool) $academicPrivileges->can_create_classes);
         $this->assertTrue((bool) $academicPrivileges->can_remove_homeroom);
         $this->assertTrue((bool) $academicPrivileges->can_read_student_number);
+        $this->assertTrue((bool) $academicPrivileges->can_read_student_status);
+        $this->assertTrue((bool) $academicPrivileges->can_update_student_status);
+        $this->assertTrue((bool) $academicPrivileges->can_read_status_code);
         $this->assertTrue((bool) $academicPrivileges->can_check_reference_usage);
         $this->assertTrue((bool) $academicPrivileges->can_read_subject_for_attendance_correction);
         $this->assertTrue((bool) $academicPrivileges->can_read_membership_for_achievements);
