@@ -16,7 +16,7 @@
     @endif
 </x-hero>
 
-<div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+<div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <x-stat :angka="$statistik['menunggu']" label="Menunggu diperiksa" ikon="clock" warna="sun" motion />
     <x-stat :angka="$statistik['perlu_perbaikan']" label="Perlu diperbaiki" ikon="edit" warna="coral" motion />
     <x-stat :angka="$statistik['disahkan']" label="Disahkan" ikon="check" warna="leaf" motion />
