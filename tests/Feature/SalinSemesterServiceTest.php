@@ -57,7 +57,6 @@ beforeEach(function (): void {
         $table->unsignedSmallInteger('hari');
         $table->time('jam_mulai');
         $table->time('jam_selesai');
-        $table->unsignedBigInteger('id_ruang')->nullable();
         $table->string('ruang')->nullable();
     });
 
@@ -99,7 +98,6 @@ beforeEach(function (): void {
         'hari' => 1,
         'jam_mulai' => '07:30:00',
         'jam_selesai' => '08:15:00',
-        'id_ruang' => 81,
         'ruang' => 'Ruang Uji',
     ]);
 });

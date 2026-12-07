@@ -235,12 +235,12 @@ Tes wajib: **tes matriks otomatis** — untuk setiap route bermiddleware role, u
   - `UNIQUE (id_kelas, id_mata_pelajaran, id_semester)`.
 - **`penugasan_wali_kelas`** (sudah ada; pastikan): `UNIQUE (id_kelas, id_semester)` dan `UNIQUE (id_guru, id_semester)` (satu wali per kelas, satu guru hanya satu kelas perwalian per semester).
 - **`slot_waktu`** `(urutan, jenis, jam_ke, mulai, selesai, label)` — seed Bagian 2.1.
-- **`ruang`** `(id_ruang, kode UNIQUE, nama, jenis CHECK IN ('kelas','lab','aula','lainnya'), kapasitas, kondisi CHECK IN ('baik','rusak_ringan','rusak_berat'), is_aktif)`. Migrasikan nilai teks `jadwal_pelajaran.ruang` yang ada menjadi baris `ruang` + FK.
+- **`ruang`** `(id_ruang, kode UNIQUE, nama, jenis CHECK IN ('kelas','lab','aula','lainnya'), kapasitas, kondisi CHECK IN ('baik','perlu_perhatian','perbaikan'), keterangan_kondisi, is_aktif)`. Nilai kondisi lama dipetakan `rusak_ringan` → `perlu_perhatian` dan `rusak_berat` → `perbaikan`.
+- **`kelas`** (ubah): tambah `id_ruang` FK nullable ke `ruang` dengan `ON DELETE SET NULL`; satu ruang hanya dapat ditetapkan pada satu kelas aktif pada tahun ajaran yang sama.
 - **`kalender_akademik`** `(tanggal PK, jenis CHECK IN ('efektif','libur','ujian'), keterangan)`; fungsi `fn_hari_efektif(date)` = Senin–Jumat kecuali tercatat `libur`.
-- **`jadwal_pelajaran`** (ubah): tambah `id_penugasan_mengajar` (NULL untuk kegiatan), `jam_ke smallint CHECK BETWEEN 1 AND 8`, `id_ruang` FK NULL; `hari` 1..5 (Senin..Jumat). **Satu baris = satu jam pelajaran** (blok 2 jam = 2 baris). Unique parsial:
+- **`jadwal_pelajaran`** (ubah): tambah `id_penugasan_mengajar` (NULL untuk kegiatan), `jam_ke smallint CHECK BETWEEN 1 AND 8`; `hari` 1..5 (Senin..Jumat). Ruang ditentukan pada kelas dan dibaca melalui relasi kelas; tidak ada pemilihan ruang per slot. **Satu baris = satu jam pelajaran** (blok 2 jam = 2 baris). Unique:
   - `UNIQUE (id_semester, id_kelas, hari, jam_ke)`
   - `UNIQUE (id_semester, id_guru, hari, jam_ke) WHERE id_guru IS NOT NULL`
-  - `UNIQUE (id_semester, id_ruang, hari, jam_ke) WHERE id_ruang IS NOT NULL`
   Hapus aturan lama "guru kosong → otomatis wali kelas". Trigger `trg_jadwal_validasi`: mapel `akademik` ⇒ wajib `id_penugasan_mengajar` yang cocok (kelas, mapel, semester sama) dan `id_guru` diisi dari penugasan; mapel `kegiatan` ⇒ `id_penugasan_mengajar` NULL dan `id_guru` NULL.
 
 ### 4.2 Absensi per jam
@@ -429,8 +429,8 @@ Tanda: **[ADA]** sudah ada, pakai ulang dan sesuaikan seperlunya; **[UBAH]** ada
 - **Fitur:** pemantauan absensi per kelas/siswa/mapel **[BARU]**; koreksi absensi **[BARU]**; **master ekskul**, **prestasi siswa**, dan **impor nilai ekskul seluruh sekolah** **[BARU]**; persetujuan cetak ulang kartu **[BARU]**; rekomendasi mutasi sebelum ke Kepsek **[BARU]**; statistik PPDB.
 
 ### 7.5 PKS 3 — Sarpras dan Humas (`/sarpras`)
-- **Dashboard:** daftar ruang dan kondisinya, keterpakaian ruang per hari (dari jadwal), pengumuman aktif.
-- **Fitur:** master ruang (menggantikan teks `ruang` di jadwal) **[BARU]**; pengumuman dengan sasaran (semua, per role, per kelas) dan masa tayang **[BARU]**.
+- **Dashboard:** daftar ruang dan kondisinya, ruang yang sedang dipakai pada hari/jam saat ini melalui relasi kelas-jadwal, ruang yang perlu perhatian/perbaikan beserta kelas dan catatannya, pengumuman aktif.
+- **Fitur:** pengelolaan ruang dan kondisi serta penetapan ruang pada kelas secara inline di dashboard yang sudah ada; pengumuman dengan sasaran (semua, per role, per kelas) dan masa tayang **[BARU]**.
 
 ### 7.6 Tata Usaha (`/tu`)
 - **Dashboard:** antrean verifikasi PPDB, pengajuan perubahan menunggu, dokumen belum lengkap, **antrean cetak kartu**, **rapor siap diajukan/dicetak/dirilis**, mutasi aktif, progres periode pembaruan data **[ADA, diperluas]**.
@@ -530,7 +530,7 @@ Tahun ajaran 2026/2027, semester Ganjil aktif; 6 periode via `sp_buat_periode_st
 - Semua tes lama yang masih relevan **tetap hijau** (perbarui yang berubah karena rombak; jangan menghapus tes untuk meloloskan build, dan jelaskan setiap perubahan tes di `PROGRESS.md`).
 
 **Integrasi PostgreSQL (`tests/Integration`, DB `msbd_scratch_test`):**
-- Constraint: guru tidak bisa ditugaskan di luar rumpunnya; jadwal bentrok (kelas/guru/ruang) ditolak; kegiatan tanpa guru; satu wali per kelas.
+- Constraint: guru tidak bisa ditugaskan di luar rumpunnya; jadwal bentrok (kelas/guru) ditolak; satu ruang hanya untuk satu kelas aktif per tahun ajaran; kegiatan tanpa guru; satu wali per kelas.
 - `fn_deskripsi_capaian` terhadap **kasus emas Lampiran B**; `fn_rekap_kehadiran` (hari penuh vs sebagian, T pada sesi pertama, prioritas S>I>A).
 - Trigger periode/kunci rapor; `sp_finalisasi_rapor`, `sp_sahkan_rapor`, `sp_buka_kembali_rapor`; `sp_terapkan_impor` (rollback penuh bila gagal).
 - **RLS** (5.5) untuk tiap tabel dan role; verifikasi role DB tidak punya `BYPASSRLS`.

@@ -942,17 +942,20 @@ class PostgresP8DashboardTest extends TestCase
                     );
                     $this->assertSame(
                         $connection->table('ruang')
-                            ->whereIn('kondisi', ['rusak_ringan', 'rusak_berat'])
+                            ->whereIn('kondisi', ['perlu_perhatian', 'perbaikan'])
                             ->count(),
                         $statistics->get('Ruang perlu perhatian')['nilai']
                     );
-                    $expectedRoomSlotsToday = $connection->table('jadwal_pelajaran')
-                        ->join('kelas', 'kelas.id_kelas', '=', 'jadwal_pelajaran.id_kelas')
-                        ->join('ruang', 'ruang.id_ruang', '=', 'jadwal_pelajaran.id_ruang')
-                        ->leftJoin('slot_waktu', 'slot_waktu.jam_ke', '=', 'jadwal_pelajaran.jam_ke')
-                        ->where('jadwal_pelajaran.id_semester', $semesterId)
-                        ->where('jadwal_pelajaran.hari', now()->dayOfWeekIso)
-                        ->whereNotNull('jadwal_pelajaran.id_ruang')
+                    $now = now();
+                    $expectedRoomSlotsToday = $connection->table('jadwal_pelajaran as j')
+                        ->join('kelas', 'kelas.id_kelas', '=', 'j.id_kelas')
+                        ->join('ruang', 'ruang.id_ruang', '=', 'kelas.id_ruang')
+                        ->where('j.id_semester', $semesterId)
+                        ->where('j.hari', $now->dayOfWeekIso)
+                        ->where('kelas.is_aktif', true)
+                        ->where('ruang.is_aktif', true)
+                        ->whereTime('j.jam_mulai', '<=', $now->format('H:i:s'))
+                        ->whereTime('j.jam_selesai', '>', $now->format('H:i:s'))
                         ->count();
                     $this->assertSame(
                         $expectedRoomSlotsToday,

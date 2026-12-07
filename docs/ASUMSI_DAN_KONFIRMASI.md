@@ -86,3 +86,9 @@
 - Bila nilai predikat belum ada pada snapshot rapor, PDF menghitung fallback relatif terhadap KKTP: A mulai KKTP+18, B mulai KKTP+9, C mulai KKTP, dan D di bawah KKTP. Ini mengikuti batas deskripsi capaian 93/84/75 saat KKTP=75; sekolah perlu mengonfirmasi bahwa rumus ini adalah skala predikat resmi.
 - Pada rapor lama tanpa data sikap baru, fallback predikat mengambil `perilaku` sebagai spiritual dan `kerajinan` sebagai sosial, lalu memberi deskripsi generik berdasarkan predikat. Keterkaitan field lama dan redaksi generik ini belum dikonfirmasi sekolah; rapor UTS/UAS baru tetap meminta predikat serta deskripsi sikap eksplisit sebelum finalisasi.
 - Tata letak empat lembar UTS/UAS mengikuti empat foto fisik yang diberikan pengguna. Penilaian Sumatif 1–4 tetap memakai PDF ringkas satu lembar.
+
+## Konfirmasi penempatan ruang kelas
+
+- Migration memindahkan penempatan ruang dari jadwal ke kelas hanya jika setiap kelas memakai paling banyak satu ruang dan tidak ada ruang yang dipakai dua kelas aktif pada tahun ajaran sama. Migration berhenti dengan pesan jelas jika data lama tidak memenuhi syarat; tidak memilih ruang secara spekulatif.
+- Tidak ada nama/kode/kapasitas ruang sekolah yang di-seed atau diasumsikan. PKS Sarpras memasukkan master ruang melalui dashboard yang sudah ada.
+- Untuk kelas aktif yang belum memiliki tahun ajaran, indeks unik juga memperlakukan kelas-kelas tersebut sebagai satu kelompok agar satu ruang tidak terpasang ganda pada data yang belum lengkap. Mohon konfirmasi apakah kelas tanpa tahun ajaran perlu diperbolehkan memiliki penempatan ruang.

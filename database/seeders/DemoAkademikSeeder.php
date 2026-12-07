@@ -564,7 +564,6 @@ class DemoAkademikSeeder extends Seeder
                     'hari' => $hari,
                     'jam_mulai' => $slot->mulai,
                     'jam_selesai' => $slot->selesai,
-                    'id_ruang' => null,
                     'ruang' => null,
                 ];
                 $existing = DB::table('jadwal_pelajaran')
