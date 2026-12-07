@@ -89,6 +89,10 @@ class PenilaianController extends Controller
                 'pk.kerajinan',
                 'pk.kerapian',
                 'pk.kebersihan',
+                'pk.predikat_sikap_spiritual',
+                'pk.deskripsi_sikap_spiritual',
+                'pk.predikat_sikap_sosial',
+                'pk.deskripsi_sikap_sosial',
             ]);
 
         return response()->view('wali.penilaian-kepribadian', [
@@ -138,9 +142,10 @@ class PenilaianController extends Controller
             ]);
         }
 
+        $completeTemplate = $period->templat === 'lengkap';
         $rows = [];
         foreach ($data['nilai'] as $membershipId => $scores) {
-            $rows[] = [
+            $row = [
                 'id_keanggotaan' => (int) $membershipId,
                 'id_periode_penilaian' => (int) $period->id_periode_penilaian,
                 'perilaku' => $scores['perilaku'] ?? null,
@@ -149,14 +154,43 @@ class PenilaianController extends Controller
                 'kebersihan' => $scores['kebersihan'] ?? null,
                 'id_penginput' => $userId,
             ];
+
+            if ($completeTemplate) {
+                foreach ([
+                    'predikat_sikap_spiritual',
+                    'deskripsi_sikap_spiritual',
+                    'predikat_sikap_sosial',
+                    'deskripsi_sikap_sosial',
+                ] as $field) {
+                    if (! isset($scores[$field]) || trim((string) $scores[$field]) === '') {
+                        throw ValidationException::withMessages([
+                            'nilai.'.$membershipId.'.'.$field => 'Predikat dan deskripsi sikap spiritual serta sosial wajib diisi untuk UTS/UAS.',
+                        ]);
+                    }
+
+                    $row[$field] = trim((string) $scores[$field]);
+                }
+            }
+
+            $rows[] = $row;
         }
 
         try {
-            DB::transaction(function () use ($rows): void {
+            DB::transaction(function () use ($rows, $completeTemplate): void {
+                $updateColumns = ['perilaku', 'kerajinan', 'kerapian', 'kebersihan', 'id_penginput'];
+                if ($completeTemplate) {
+                    $updateColumns = array_merge($updateColumns, [
+                        'predikat_sikap_spiritual',
+                        'deskripsi_sikap_spiritual',
+                        'predikat_sikap_sosial',
+                        'deskripsi_sikap_sosial',
+                    ]);
+                }
+
                 DB::table('penilaian_kepribadian')->upsert(
                     $rows,
                     ['id_keanggotaan', 'id_periode_penilaian'],
-                    ['perilaku', 'kerajinan', 'kerapian', 'kebersihan', 'id_penginput'],
+                    $updateColumns,
                 );
             });
         } catch (RuntimeException|QueryException $exception) {

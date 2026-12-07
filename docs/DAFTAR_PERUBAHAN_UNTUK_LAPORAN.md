@@ -33,6 +33,7 @@ ERD saat ini menggambarkan 90 entitas; kamus data memuat 90 tabel dan 694 baris 
 - **Absensi:** satu detail per siswa per sesi/jam, rekap harian dan periode, status H/S/I/A/T, izin hari penuh, koreksi dan pembatasan waktu/role.
 - **Penilaian:** periode, penugasan mengajar, nilai mapel dan praktikum, koreksi yang disetujui, kepribadian, ekstrakurikuler, prestasi, impor/pratinjau dan audit batch.
 - **Rapor:** status draf → final → diajukan → disahkan → dirilis, data snapshot/hash, kunci nilai sumber setelah final, tanda tangan privat wali/Kepsek, PDF, QR/verifikasi publik, riwayat cetak.
+- **Template rapor:** Penilaian Sumatif 1–4 tetap memakai PDF ringkas satu lembar; UTS/UAS memakai layout lengkap empat lembar dengan sikap, pengetahuan, keterampilan, ekstrakurikuler, prestasi, kehadiran, catatan, dan tanda tangan. Predikat fallback berbasis KKTP dan pemetaan A–D perlu dikonfirmasi sekolah.
 - **Fitur lain:** kartu siswa dan antrean cetak ulang, legger, pengumuman, mutasi/kenaikan kelas, dashboard dan notifikasi.
 - **Temuan yang harus ditulis apa adanya:** kolom legacy `rapor.rata_rata` dan `rapor.peringkat` serta view terkait masih ada di schema fresh, sementara spec menghendaki penghapusan; hasil akhir harus menunggu fase perbaikan/verifikasi berikutnya.
 

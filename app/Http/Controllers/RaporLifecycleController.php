@@ -33,6 +33,8 @@ class RaporLifecycleController extends Controller
         $periods = $periodQuery->get([
             'pp.id_periode_penilaian',
             'pp.judul_rapor',
+            'pp.templat',
+            'pp.jenis',
             'pp.status',
             'pp.id_semester',
             'sm.nama_semester',
@@ -118,7 +120,14 @@ class RaporLifecycleController extends Controller
                     ->get(['mp.id_mata_pelajaran', 'mp.nama_mapel', 'mp.punya_praktikum']);
                 $subjectCount = $subjectRows->count();
 
-                $missingByStudent = $this->missingReportItems($classId, $periodId, (int) $selectedPeriod->id_semester, $reports, $subjectRows);
+                $missingByStudent = $this->missingReportItems(
+                    $classId,
+                    $periodId,
+                    (int) $selectedPeriod->id_semester,
+                    $reports,
+                    $subjectRows,
+                    $selectedPeriod
+                );
 
                 foreach ($reports as $report) {
                     $missingItems = $missingByStudent[(int) $report->id_siswa] ?? [];
@@ -406,8 +415,14 @@ class RaporLifecycleController extends Controller
         };
     }
 
-    private function missingReportItems(int $classId, int $periodId, int $semesterId, $reports, $subjectRows): array
-    {
+    private function missingReportItems(
+        int $classId,
+        int $periodId,
+        int $semesterId,
+        $reports,
+        $subjectRows,
+        object $period
+    ): array {
         if (DB::getDriverName() === 'pgsql') {
             $missing = DB::select(
                 'SELECT id_siswa, item_kurang
@@ -457,6 +472,10 @@ class RaporLifecycleController extends Controller
                 'kerajinan',
                 'kerapian',
                 'kebersihan',
+                'predikat_sikap_spiritual',
+                'deskripsi_sikap_spiritual',
+                'predikat_sikap_sosial',
+                'deskripsi_sikap_sosial',
             ])
             ->keyBy('id_keanggotaan');
 
@@ -484,6 +503,15 @@ class RaporLifecycleController extends Controller
                 || $personality->kerapian === null
                 || $personality->kebersihan === null) {
                 $items[] = 'Kepribadian belum lengkap';
+            }
+
+            if ($period->templat === 'lengkap'
+                && (! $personality
+                   || $personality->predikat_sikap_spiritual === null
+                   || $personality->deskripsi_sikap_spiritual === null
+                   || $personality->predikat_sikap_sosial === null
+                   || $personality->deskripsi_sikap_sosial === null)) {
+                $items[] = 'Sikap spiritual dan sosial belum lengkap';
             }
 
             if ($items !== []) {

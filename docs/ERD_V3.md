@@ -269,6 +269,10 @@ erDiagram
         bigint id_keanggotaan
         bigint id_periode_penilaian
         bigint id_wali_kelas_snapshot
+        char predikat_sikap_spiritual_snapshot
+        text deskripsi_sikap_spiritual_snapshot
+        char predikat_sikap_sosial_snapshot
+        text deskripsi_sikap_sosial_snapshot
     }
     tanda_tangan_dokumen {
         bigint id_dokumen
@@ -347,6 +351,10 @@ erDiagram
         bigint id_keanggotaan
         bigint id_periode_penilaian
         bigint id_penginput
+        char predikat_sikap_spiritual
+        text deskripsi_sikap_spiritual
+        char predikat_sikap_sosial
+        text deskripsi_sikap_sosial
     }
     penilaian_mapel {
         bigint id_penilaian

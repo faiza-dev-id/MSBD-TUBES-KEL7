@@ -575,8 +575,21 @@ GRANT INSERT (id_keanggotaan, id_periode_penilaian, perilaku, kerajinan, kerapia
     ON public.penilaian_kepribadian TO role_wali_kelas;
 GRANT UPDATE (perilaku, kerajinan, kerapian, kebersihan, id_penginput)
     ON public.penilaian_kepribadian TO role_wali_kelas;
+GRANT INSERT (
+    predikat_sikap_spiritual, deskripsi_sikap_spiritual,
+    predikat_sikap_sosial, deskripsi_sikap_sosial
+) ON public.penilaian_kepribadian TO role_wali_kelas;
+GRANT UPDATE (
+    predikat_sikap_spiritual, deskripsi_sikap_spiritual,
+    predikat_sikap_sosial, deskripsi_sikap_sosial
+) ON public.penilaian_kepribadian TO role_wali_kelas;
 GRANT USAGE, SELECT ON SEQUENCE public.penilaian_kepribadian_id_penilaian_kepribadian_seq TO role_wali_kelas;
 GRANT EXECUTE ON PROCEDURE public.sp_salin_kepribadian(bigint, bigint, bigint) TO role_wali_kelas;
+
+GRANT SELECT (
+    predikat_sikap_spiritual_snapshot, deskripsi_sikap_spiritual_snapshot,
+    predikat_sikap_sosial_snapshot, deskripsi_sikap_sosial_snapshot
+) ON public.rapor TO role_wali_kelas, role_tu, role_kepsek, role_pks_kurikulum, role_siswa;
 
 GRANT SELECT ON public.ekstrakurikuler
     TO role_pks_kesiswaan, role_kepsek, role_pks_kurikulum, role_wali_kelas;

@@ -41,7 +41,28 @@ class RaporPdfService
 
         $official = $role === 'tu' && in_array($report->status, ['disahkan', 'dirilis'], true);
 
-        $content = $this->raporLifecycle->content($idRapor);
+        $period = DB::table('periode_penilaian as pp')
+            ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
+            ->where('pp.id_periode_penilaian', $report->id_periode_penilaian)
+            ->first([
+                'pp.judul_rapor',
+                'pp.jenis',
+                'pp.tanggal_rapor',
+                'pp.templat',
+                'sm.nama_semester',
+                'ta.nama_tahun_ajaran',
+            ]);
+
+        if (! $period) {
+            throw new RuntimeException('Periode rapor tidak ditemukan.');
+        }
+
+        $completeTemplate = $period->templat === 'lengkap'
+            || in_array(strtolower((string) $period->jenis), ['uts', 'uas'], true);
+        $content = $completeTemplate
+            ? $this->raporLifecycle->presentationContent($idRapor)
+            : $this->raporLifecycle->content($idRapor);
         $signatures = [];
         $qrData = null;
         $stampData = null;
@@ -59,23 +80,7 @@ class RaporPdfService
             $qrData = 'data:image/png;base64,'.base64_encode($qr->getString());
         }
 
-        $period = DB::table('periode_penilaian as pp')
-            ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
-            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
-            ->where('pp.id_periode_penilaian', $report->id_periode_penilaian)
-            ->first([
-                'pp.judul_rapor',
-                'pp.tanggal_rapor',
-                'pp.templat',
-                'sm.nama_semester',
-                'ta.nama_tahun_ajaran',
-            ]);
-
-        if (! $period) {
-            throw new RuntimeException('Periode rapor tidak ditemukan.');
-        }
-
-        $pdf = Pdf::loadView('rapor.pdf', [
+        $pdf = Pdf::loadView($completeTemplate ? 'rapor.pdf-lengkap' : 'rapor.pdf', [
             'content' => $content,
             'period' => $period,
             'report' => $report,

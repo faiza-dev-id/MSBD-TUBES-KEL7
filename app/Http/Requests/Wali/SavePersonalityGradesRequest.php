@@ -22,6 +22,10 @@ class SavePersonalityGradesRequest extends FormRequest
             'nilai.*.kerajinan' => ['nullable', 'in:A,B,C,D'],
             'nilai.*.kerapian' => ['nullable', 'in:A,B,C,D'],
             'nilai.*.kebersihan' => ['nullable', 'in:A,B,C,D'],
+            'nilai.*.predikat_sikap_spiritual' => ['nullable', 'in:A,B,C,D'],
+            'nilai.*.deskripsi_sikap_spiritual' => ['nullable', 'string', 'max:1000'],
+            'nilai.*.predikat_sikap_sosial' => ['nullable', 'in:A,B,C,D'],
+            'nilai.*.deskripsi_sikap_sosial' => ['nullable', 'string', 'max:1000'],
         ];
     }
 }

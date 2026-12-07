@@ -47,7 +47,7 @@
     <div class="mb-5 grid gap-4 lg:grid-cols-2">
         <section class="card">
             <h2 class="sec-title">Impor Kepribadian</h2>
-            <p class="mb-3 text-sm text-mute">Unduh templat berisi siswa kelas ini, isi empat nilai A–D, lalu pratinjau sebelum menerapkan.</p>
+            <p class="mb-3 text-sm text-mute">Unduh templat berisi siswa kelas ini, isi empat nilai A–D, lalu pratinjau sebelum menerapkan. Sikap spiritual dan sosial diisi langsung di tabel khusus UTS/UAS.</p>
             <a class="btn btn-secondary mb-4" href="{{ route('wali.penilaian-impor.kepribadian.template', ['id_kelas' => $class->id_kelas, 'id_periode_penilaian' => $period->id_periode_penilaian]) }}">Unduh Templat</a>
             <form method="POST" action="{{ route('wali.penilaian-impor.kepribadian.upload') }}" enctype="multipart/form-data" class="space-y-3">
                 @csrf
@@ -106,13 +106,19 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[880px] text-left text-sm">
+            <table class="w-full {{ $period->templat === 'lengkap' ? 'min-w-[1800px]' : 'min-w-[880px]' }} text-left text-sm">
                 <thead>
                     <tr class="border-b border-line text-mute">
                         <th class="py-2 pr-3">Siswa</th>
                         @foreach (['perilaku' => 'Perilaku', 'kerajinan' => 'Kerajinan', 'kerapian' => 'Kerapian', 'kebersihan' => 'Kebersihan'] as $field => $label)
                             <th class="py-2 pr-3">{{ $label }}</th>
                         @endforeach
+                        @if ($period->templat === 'lengkap')
+                            <th class="py-2 pr-3">Predikat Sikap Spiritual</th>
+                            <th class="py-2 pr-3">Deskripsi Sikap Spiritual</th>
+                            <th class="py-2 pr-3">Predikat Sikap Sosial</th>
+                            <th class="py-2 pr-3">Deskripsi Sikap Sosial</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -132,9 +138,25 @@
                                     </select>
                                 </td>
                             @endforeach
+                            @if ($period->templat === 'lengkap')
+                                @foreach (['predikat_sikap_spiritual', 'deskripsi_sikap_spiritual', 'predikat_sikap_sosial', 'deskripsi_sikap_sosial'] as $field)
+                                    <td class="py-3 pr-3">
+                                        @if (str_starts_with($field, 'predikat_'))
+                                            <select class="input w-24" name="nilai[{{ $student->id_keanggotaan }}][{{ $field }}]" required @disabled(! $periodOpen)>
+                                                <option value="">Pilih</option>
+                                                @foreach (['A', 'B', 'C', 'D'] as $grade)
+                                                    <option value="{{ $grade }}" @selected(old('nilai.'.$student->id_keanggotaan.'.'.$field, $student->{$field}) === $grade)>{{ $grade }}</option>
+                                                @endforeach
+                                            </select>
+                                        @else
+                                            <textarea class="input min-w-72" rows="2" maxlength="1000" name="nilai[{{ $student->id_keanggotaan }}][{{ $field }}]" required @disabled(! $periodOpen)>{{ old('nilai.'.$student->id_keanggotaan.'.'.$field, $student->{$field}) }}</textarea>
+                                        @endif
+                                    </td>
+                                @endforeach
+                            @endif
                         </tr>
                     @empty
-                        <tr><td class="py-5 text-center text-mute" colspan="5">Belum ada siswa aktif untuk kelas ini.</td></tr>
+                        <tr><td class="py-5 text-center text-mute" colspan="{{ $period->templat === 'lengkap' ? 9 : 5 }}">Belum ada siswa aktif untuk kelas ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>

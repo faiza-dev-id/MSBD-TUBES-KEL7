@@ -11,6 +11,7 @@ Ringkasan ini mengikuti fase pada `SPEC_ROMBAK_V3.md`. Rincian perubahan, valida
 | P4 | Absensi per jam, koreksi, audit, rekap dan tampilan terkait. |
 | P5 | Periode penilaian, nilai mapel, kepribadian, ekstrakurikuler, koreksi, serta impor pratinjau/terapan. |
 | P6 | Siklus rapor, tanda tangan, snapshot/hash, PDF, verifikasi dan pencatatan cetak. |
+| P6 (layout lengkap) | Memisahkan PDF ringkas Penilaian Sumatif dari layout empat lembar UTS/UAS; menyimpan predikat/deskripsi sikap pada penilaian dan snapshot rapor. |
 | P7 | Kartu pelajar, legger, pengumuman dan rekomendasi mutasi. |
 | P8 | Dashboard role dan navigasi/responsivitas. |
 | P9 | Optimasi berbasis EXPLAIN, dataset sintetis, pengujian konkurensi, backup/restore, dokumentasi skema dan regresi penuh (bukti akhir berada pada `PROGRESS.md`). |

@@ -49,6 +49,8 @@ beforeEach(function (): void {
         $table->id('id_periode_penilaian');
         $table->unsignedBigInteger('id_semester');
         $table->string('judul_rapor');
+        $table->string('templat')->default('ringkas');
+        $table->string('jenis')->default('harian');
         $table->string('status')->default('draf');
         $table->unsignedInteger('urutan')->default(1);
     });
