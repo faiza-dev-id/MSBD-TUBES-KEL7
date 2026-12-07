@@ -97,63 +97,136 @@ class RaporLifecycleService
 
     public function approve(int $idKelas, int $idPeriode, int $idPengguna): int
     {
+        $result = $this->approveBatch([$idKelas], $idPeriode, $idPengguna)[0];
+
+        if (! $result['success']) {
+            if ($result['exception'] instanceof Throwable) {
+                throw $result['exception'];
+            }
+
+            throw new RuntimeException('Pengesahan rapor gagal tanpa rincian kesalahan.');
+        }
+
+        return $result['count'];
+    }
+
+    /**
+     * @return list<array{class_id: int, success: bool, count: int, exception: Throwable|null}>
+     */
+    public function approveBatch(array $classIds, int $idPeriode, int $idPengguna): array
+    {
+        $classIds = array_values(array_unique(array_map(static function ($classId): int {
+            $validatedId = filter_var($classId, FILTER_VALIDATE_INT);
+
+            if ($validatedId === false || $validatedId < 1) {
+                throw new \InvalidArgumentException('ID kelas untuk pengesahan harus berupa bilangan positif.');
+            }
+
+            return $validatedId;
+        }, $classIds)));
+
+        if ($classIds === []) {
+            throw new RuntimeException('Tidak ada kelas dengan rapor yang dapat disahkan.');
+        }
+
+        $connection = DB::connection();
+
+        if ($connection->getDriverName() !== 'pgsql') {
+            throw new RuntimeException('Pengesahan batch rapor memerlukan koneksi PostgreSQL.');
+        }
+
+        if ($connection->transactionLevel() !== 0) {
+            throw new RuntimeException('Pengesahan batch tidak dapat dimulai di dalam transaksi yang sudah berjalan.');
+        }
+
         $paths = [];
+        $transactionOpen = false;
 
         try {
-            return DB::transaction(function () use ($idKelas, $idPeriode, $idPengguna, &$paths): int {
-                $signature = $this->activeSignature($idPengguna);
-                $principalName = DB::table('staf')
-                    ->where('id_pengguna', $idPengguna)
-                    ->where('is_aktif', true)
-                    ->value('nama_staf');
+            $connection->unprepared('BEGIN');
+            $transactionOpen = true;
+            $connection->unprepared('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
 
-                if (! is_string($principalName) || trim($principalName) === '') {
-                    throw new RuntimeException('Nama Kepala Sekolah aktif tidak ditemukan.');
-                }
+            $context = $connection->selectOne(<<<'SQL'
+                SELECT current_setting('app.user_id', true) AS user_id,
+                       current_setting('app.username', true) AS username,
+                       current_setting('app.role', true) AS active_role
+                SQL);
 
-                $reportIds = DB::table('rapor as r')
-                    ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
-                    ->where('kk.id_kelas', $idKelas)
-                    ->where('r.id_periode_penilaian', $idPeriode)
-                    ->where('r.status', 'diajukan')
-                    ->orderBy('r.id_rapor')
-                    ->pluck('r.id_rapor')
-                    ->map(static fn ($id): int => (int) $id)
-                    ->all();
+            if (
+                (string) ($context->user_id ?? '') !== (string) $idPengguna
+                || ! is_string($context->username ?? null)
+                || ($context->active_role ?? null) !== 'kepsek'
+            ) {
+                throw new RuntimeException('Konteks pengguna Kepala Sekolah tidak aktif pada koneksi PostgreSQL.');
+            }
 
-                if ($reportIds === []) {
-                    throw new RuntimeException('Tidak ada rapor yang diajukan untuk disahkan.');
-                }
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', ?, true),
+                        set_config('app.username', ?, true),
+                        set_config('app.role', ?, true)",
+                [(string) $context->user_id, $context->username, $context->active_role]
+            );
 
-                $hashes = [];
-                foreach ($reportIds as $idRapor) {
-                    $paths[] = $this->addDocumentSignature(
-                        $idRapor,
+            $signature = $this->activeSignature($idPengguna);
+            $principalName = DB::table('staf')
+                ->where('id_pengguna', $idPengguna)
+                ->where('is_aktif', true)
+                ->value('nama_staf');
+
+            if (! is_string($principalName) || trim($principalName) === '') {
+                throw new RuntimeException('Nama Kepala Sekolah aktif tidak ditemukan.');
+            }
+
+            $results = [];
+            foreach ($classIds as $idKelas) {
+                $savepoint = "sp_kelas_{$idKelas}";
+                $connection->unprepared("SAVEPOINT {$savepoint}");
+                $pathCount = count($paths);
+
+                try {
+                    $count = $this->approveClass(
+                        $idKelas,
+                        $idPeriode,
                         $idPengguna,
-                        'kepsek',
                         $principalName,
-                        'Kepala Sekolah',
-                        $signature->path_berkas
+                        $signature->path_berkas,
+                        $paths
                     );
-                    $hashes[$idRapor] = $this->contentHash($idRapor);
-                    DB::statement(
-                        'CALL public.sp_simpan_hash_rapor(?, ?, ?)',
-                        [$idRapor, $hashes[$idRapor], $idPengguna]
-                    );
-                    DB::select(
-                        'SELECT set_config(?, ?, true)',
-                        ['app.rapor_hash_'.$idRapor, $hashes[$idRapor]]
-                    );
+                    $connection->unprepared("RELEASE SAVEPOINT {$savepoint}");
+                    $results[] = [
+                        'class_id' => $idKelas,
+                        'success' => true,
+                        'count' => $count,
+                        'exception' => null,
+                    ];
+                } catch (Throwable $exception) {
+                    $connection->unprepared("ROLLBACK TO SAVEPOINT {$savepoint}");
+                    $connection->unprepared("RELEASE SAVEPOINT {$savepoint}");
+                    $this->removeUncommittedCopies(array_slice($paths, $pathCount));
+                    $paths = array_slice($paths, 0, $pathCount);
+                    $results[] = [
+                        'class_id' => $idKelas,
+                        'success' => false,
+                        'count' => 0,
+                        'exception' => $exception,
+                    ];
                 }
+            }
 
-                DB::statement(
-                    'CALL public.sp_sahkan_rapor(?, ?, ?)',
-                    [$idKelas, $idPeriode, $idPengguna]
-                );
+            $connection->unprepared('COMMIT');
+            $transactionOpen = false;
 
-                return count($reportIds);
-            });
+            return $results;
         } catch (Throwable $exception) {
+            if ($transactionOpen) {
+                try {
+                    $connection->unprepared('ROLLBACK');
+                } catch (Throwable $rollbackException) {
+                    report($rollbackException);
+                }
+            }
+
             $this->removeUncommittedCopies($paths);
             throw $exception;
         }
@@ -397,6 +470,56 @@ class RaporLifecycleService
         }
 
         return $copyPath;
+    }
+
+    private function approveClass(
+        int $idKelas,
+        int $idPeriode,
+        int $idPengguna,
+        string $principalName,
+        string $signaturePath,
+        array &$paths
+    ): int {
+        $reportIds = DB::table('rapor as r')
+            ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+            ->where('kk.id_kelas', $idKelas)
+            ->where('r.id_periode_penilaian', $idPeriode)
+            ->where('r.status', 'diajukan')
+            ->orderBy('r.id_rapor')
+            ->pluck('r.id_rapor')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        if ($reportIds === []) {
+            throw new RuntimeException('Tidak ada rapor yang diajukan untuk disahkan.');
+        }
+
+        foreach ($reportIds as $idRapor) {
+            $paths[] = $this->addDocumentSignature(
+                $idRapor,
+                $idPengguna,
+                'kepsek',
+                $principalName,
+                'Kepala Sekolah',
+                $signaturePath
+            );
+            $hash = $this->contentHash($idRapor);
+            DB::statement(
+                'CALL public.sp_simpan_hash_rapor(?, ?, ?)',
+                [$idRapor, $hash, $idPengguna]
+            );
+            DB::select(
+                'SELECT set_config(?, ?, true)',
+                ['app.rapor_hash_'.$idRapor, $hash]
+            );
+        }
+
+        DB::statement(
+            'CALL public.sp_sahkan_rapor(?, ?, ?)',
+            [$idKelas, $idPeriode, $idPengguna]
+        );
+
+        return count($reportIds);
     }
 
     private function canonicalJson(array $value): string

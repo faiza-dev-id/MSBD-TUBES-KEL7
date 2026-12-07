@@ -288,27 +288,41 @@ class RaporLifecycleController extends Controller
             ]);
         }
 
-        $results = [];
-        foreach ($classIds as $classId) {
-            try {
-                $count = $service->approve(
-                    (int) $classId,
-                    (int) $data['id_periode'],
-                    (int) session('id_pengguna')
-                );
-                $results[] = [
-                    'class_id' => (int) $classId,
-                    'success' => true,
-                    'message' => "{$count} rapor disahkan.",
-                ];
-            } catch (Throwable $exception) {
-                report($exception);
-                $results[] = [
+        try {
+            $batchResults = $service->approveBatch(
+                array_map('intval', $classIds),
+                (int) $data['id_periode'],
+                (int) session('id_pengguna')
+            );
+        } catch (Throwable $exception) {
+            report($exception);
+            $batchResults = array_map(
+                static fn ($classId): array => [
                     'class_id' => (int) $classId,
                     'success' => false,
-                    'message' => $this->exceptionMessage($exception),
-                ];
+                    'count' => 0,
+                    'exception' => $exception,
+                ],
+                $classIds
+            );
+        }
+
+        $results = [];
+        foreach ($batchResults as $batchResult) {
+            $exception = $batchResult['exception'] ?? null;
+            if ($exception instanceof Throwable) {
+                report($exception);
             }
+
+            $results[] = [
+                'class_id' => $batchResult['class_id'],
+                'success' => $batchResult['success'],
+                'message' => $batchResult['success']
+                    ? "{$batchResult['count']} rapor disahkan."
+                    : ($exception instanceof Throwable
+                        ? $this->exceptionMessage($exception)
+                        : 'Pengesahan kelas gagal.'),
+            ];
         }
 
         return $this->backToWorkflow($request)->with('approval_results', $results);

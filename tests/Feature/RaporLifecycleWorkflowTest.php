@@ -176,12 +176,13 @@ it('allows the principal to approve selected classes without password confirmati
     $kepsek = createRaporLifecycleUser('kepsek', 'kepsek-alur-rapor', 'Sandi-Benar-123');
 
     $service = $this->mock(RaporLifecycleService::class);
-    $service->shouldReceive('approve')
-        ->twice()
-        ->withArgs(fn (int $kelas, int $periode, int $pengguna): bool => $periode === 7
-            && $pengguna === (int) $kepsek->id_pengguna
-            && in_array($kelas, [5, 6], true))
-        ->andReturn(1);
+    $service->shouldReceive('approveBatch')
+        ->once()
+        ->with([5, 6], 7, (int) $kepsek->id_pengguna)
+        ->andReturn([
+            ['class_id' => 5, 'success' => true, 'count' => 1, 'exception' => null],
+            ['class_id' => 6, 'success' => true, 'count' => 1, 'exception' => null],
+        ]);
 
     $response = $this->from(route('kepsek.rapor.alur'))
         ->withSession(raporWorkflowSession($kepsek, 'kepsek'))
@@ -196,6 +197,35 @@ it('allows the principal to approve selected classes without password confirmati
     expect($results)->toHaveCount(2)
         ->and($results[0]['success'])->toBeTrue()
         ->and($results[1]['success'])->toBeTrue();
+});
+
+it('preserves independent success and failure results for a mixed approval batch', function (): void {
+    $kepsek = createRaporLifecycleUser('kepsek', 'kepsek-batch-campuran', 'Sandi-Benar-123');
+    $failure = new RuntimeException('Tanda tangan kelas belum lengkap.');
+
+    $service = $this->mock(RaporLifecycleService::class);
+    $service->shouldReceive('approveBatch')
+        ->once()
+        ->with([5, 6], 7, (int) $kepsek->id_pengguna)
+        ->andReturn([
+            ['class_id' => 5, 'success' => true, 'count' => 2, 'exception' => null],
+            ['class_id' => 6, 'success' => false, 'count' => 0, 'exception' => $failure],
+        ]);
+
+    $this->from(route('kepsek.rapor.alur'))
+        ->withSession(raporWorkflowSession($kepsek, 'kepsek'))
+        ->post(route('kepsek.rapor.sahkan'), [
+            'id_periode' => 7,
+            'id_kelas' => [5, 6],
+        ])
+        ->assertRedirect(route('kepsek.rapor.alur', ['id_periode' => 7]));
+
+    $results = session('approval_results');
+    expect($results)->toHaveCount(2)
+        ->and($results[0]['success'])->toBeTrue()
+        ->and($results[0]['message'])->toBe('2 rapor disahkan.')
+        ->and($results[1]['success'])->toBeFalse()
+        ->and($results[1]['message'])->toBe('Tanda tangan kelas belum lengkap.');
 });
 
 it('lets the principal approve all classes awaiting approval without password confirmation', function (): void {
@@ -250,12 +280,13 @@ it('lets the principal approve all classes awaiting approval without password co
 
     $kepsek = createRaporLifecycleUser('kepsek', 'kepsek-sahkan-semua', 'Sandi-Benar-123');
     $service = $this->mock(RaporLifecycleService::class);
-    $service->shouldReceive('approve')
-        ->twice()
-        ->withArgs(fn (int $kelas, int $periode, int $pengguna): bool => in_array($kelas, [5, 6], true)
-            && $periode === 7
-            && $pengguna === (int) $kepsek->id_pengguna)
-        ->andReturn(1);
+    $service->shouldReceive('approveBatch')
+        ->once()
+        ->with([5, 6], 7, (int) $kepsek->id_pengguna)
+        ->andReturn([
+            ['class_id' => 5, 'success' => true, 'count' => 1, 'exception' => null],
+            ['class_id' => 6, 'success' => true, 'count' => 1, 'exception' => null],
+        ]);
 
     $response = $this->from(route('kepsek.rapor.alur'))
         ->withSession(raporWorkflowSession($kepsek, 'kepsek'))
