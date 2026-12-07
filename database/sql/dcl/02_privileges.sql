@@ -243,6 +243,13 @@ GRANT SELECT ON TABLE public.pengguna TO app_login;
 GRANT INSERT (id_role, username, password_hash, is_aktif, dibuat_pada, diubah_pada) ON TABLE public.pengguna TO app_login;
 GRANT UPDATE (password_hash, diubah_pada, terakhir_login, is_aktif) ON TABLE public.pengguna TO app_login;
 GRANT SELECT ON TABLE public.pengguna TO app_owner;
+GRANT SELECT (id_pengguna, id_role, username, is_aktif, terakhir_login, dibuat_pada, diubah_pada)
+    ON TABLE public.pengguna TO role_admin;
+GRANT SELECT (id_pengguna, nama_lengkap) ON TABLE public.siswa TO role_admin;
+GRANT SELECT ON TABLE public.staf, public.guru TO role_admin;
+GRANT SELECT ON TABLE public.log_audit TO role_admin;
+GRANT SELECT ON TABLE public.sesi_absensi, public.detail_absensi
+    TO role_pks_kurikulum, role_pks_kesiswaan, role_kepsek;
 GRANT SELECT (id_pengguna, id_role, username, is_aktif, terakhir_login, dibuat_pada, diubah_pada) ON TABLE public.pengguna TO role_kepsek;
 GRANT INSERT (id_role, username, password_hash, is_aktif, dibuat_pada, diubah_pada) ON TABLE public.pengguna TO role_kepsek;
 GRANT UPDATE (password_hash, diubah_pada) ON TABLE public.pengguna TO role_kepsek;
