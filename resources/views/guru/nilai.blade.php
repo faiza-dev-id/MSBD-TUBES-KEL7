@@ -55,10 +55,15 @@
             @csrf
             <input type="hidden" name="id_penugasan_mengajar" value="{{ $assignment->id_penugasan_mengajar }}">
             <input type="hidden" name="id_periode_penilaian" value="{{ $period->id_periode_penilaian }}">
-            <label class="text-sm">
-                <span class="mb-1 block text-mute">File (maks. 2 MB, 5.000 baris)</span>
-                <input class="input max-w-sm" type="file" name="file" accept=".csv,.xlsx" required @disabled(! $periodeDibuka)>
-            </label>
+            <x-file-dropzone
+                label="File nilai CSV atau XLSX"
+                hint="Maksimal 2 MB, 5.000 baris."
+                name="file"
+                accept=".csv,.xlsx"
+                required
+                :disabled="! $periodeDibuka"
+                data-nama="File nilai"
+            />
             <button class="btn btn-primary" type="submit" @disabled(! $periodeDibuka)>Pratinjau Impor</button>
         </form>
     </div>

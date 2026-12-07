@@ -642,3 +642,13 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 - Skrip DML pada scratch tersebut selesai dengan exit 0: operasi guru, wali, TU, dan siswa berjalan, dan assertion SQL RLS menunjukkan rapor yang terlihat hanya milik siswa. Skrip TCL juga selesai dengan exit 0: skenario partial/full rollback terverifikasi; CALL prosedur batch berjalan, tetapi fixture tidak memiliki rapor berstatus diajukan sehingga kedua kelas melaporkan rollback, bukan pengesahan sukses.
 - Iterasi validasi DML menemukan bahwa FK `nilai_siswa.id_komponen` memerlukan hak pemeriksaan referensi bagi pemilik trigger `app_owner`; grant tabel yang lebih luas kepada `role_wali_kelas` tidak ditambahkan. Grant terbatas kepada `app_owner` menyelesaikan insert wali pada uji scratch.
 - PHP lint untuk service, controller, migration, dan tes; Laravel Pint `--test` untuk berkas PHP terkait; serta `git diff --check` semuanya lulus. Validasi ini mencakup database fresh; jalur upgrade dari backup belum dijalankan untuk perubahan ini. Database utama dan `.env` tidak diubah.
+
+## Penyatuan tampilan unggah berkas
+
+**Status: selesai dan tervalidasi.**
+
+- Semua input unggah pada view kini memakai komponen reusable `x-file-dropzone`; satu-satunya markup `<input type="file">` tersisa berada di dalam komponen dan memakai `sr-only`. Tampilan memakai border putus-putus biru, ikon unggah, prompt pilih/seret, nama dan ukuran file saat dipilih, serta aksi Ganti file.
+- Listener global di `resources/js/app.js` memakai event delegation agar input hasil render dinamis/modal ikut berfungsi. Drag-and-drop mengisi `input.files` melalui `DataTransfer` dan memicu event `change`, sehingga listener form/Alpine yang ada tetap berjalan. Atribut backend, validasi, dan `data-*` diteruskan ke input.
+- Pola PPDB, impor CSV/XLSX, tanda tangan, identitas sekolah, pengajuan, dokumen siswa, dan mutasi diseragamkan. Listener tampilan lama yang mengganti teks kontrol unggah mutasi dilepas agar tidak menimpa nama/ukuran file komponen.
+- Tes komponen baru: **1/1 lulus, 14 assertions**; suite penuh Laravel: **335/335 lulus, 3.893 assertions**. `php artisan view:cache` berhasil dan hasil cache dibersihkan. `npm run build` berhasil; hanya ada peringatan opsional bahwa paket `fontaine` tidak terpasang.
+- Pencarian akhir pada seluruh `resources/views/**/*.blade.php` menemukan satu markup `type="file"`—markup internal komponen reusable. `git diff --check` bersih. Tidak ada perubahan database atau `.env`.

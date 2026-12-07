@@ -29,10 +29,9 @@
         <form method="POST" action="{{ route('kesiswaan.ekstrakurikuler-impor.upload') }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3">
             @csrf
             <input type="hidden" name="id_semester" value="{{ $semester->id_semester }}">
-            <label class="min-w-64 flex-1 text-sm">
-                <span class="mb-1 block text-mute">File CSV atau XLSX (maksimal 2 MB, 5.000 baris)</span>
-                <input class="input" type="file" name="file" accept=".csv,.xlsx" required>
-            </label>
+            <div class="min-w-64 flex-1">
+                <x-file-dropzone label="File CSV atau XLSX" hint="Maksimal 2 MB, 5.000 baris." name="file" accept=".csv,.xlsx" required data-nama="File CSV atau XLSX" />
+            </div>
             <button class="btn btn-primary" type="submit">Pratinjau Impor Nilai</button>
         </form>
     @else

@@ -266,19 +266,6 @@
         var jenis = form.querySelector('[data-mutasi-type]');
         if (!jenis) return;
 
-        form.querySelectorAll('input[type="file"]').forEach(function (field) {
-            var label = field.closest('label');
-            var namaFile = label.querySelector('.nama-file');
-            var tombolFile = label.querySelector('[data-file-button]');
-
-            field.addEventListener('change', function () {
-                var file = field.files && field.files[0];
-                if (tombolFile) tombolFile.textContent = file ? file.name : 'Pilih file';
-                if (tombolFile) tombolFile.title = file ? file.name : '';
-                if (namaFile) namaFile.classList.toggle('hidden', Boolean(file));
-            });
-        });
-
         function sinkronkan() {
             var masuk = jenis.value === 'pindah_masuk';
             var pindahKeluar = jenis.value === 'pindah_keluar';

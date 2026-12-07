@@ -566,14 +566,16 @@
                         $wajibUpload = !$berkasAda || ($modePerbaikan && ($daftarBerkas[$d]->status_verifikasi ?? null) === 'perlu_perbaikan');
                     @endphp
                     <div>
-                        <label class="flex items-center justify-between gap-3 border-2 border-dashed border-line rounded-xl p-3.5 text-sm cursor-pointer hover:border-flame">
-                            <span class="min-w-0">
-                                <span class="block font-medium">{{ $d }} @if ($wajibUpload)<span class="text-bad">*</span>@endif</span>
-                                <span class="nama-file block text-xs text-mute truncate">{{ $berkasAda ? $daftarBerkas[$d]->nama_file_asli : 'Belum ada file' }}</span>
-                            </span>
-                            <span class="btn btn-ghost !py-1.5 shrink-0">Pilih file</span>
-                            <input type="file" class="hidden" name="berkas_{{ $loop->index }}" accept=".pdf,.jpg,.jpeg,.png" @if ($wajibUpload) data-wajib @endif data-nama="{{ $d }}">
-                        </label>
+                        <x-file-dropzone
+                            :label="$d"
+                            :required-label="$wajibUpload"
+                            :existing-name="$berkasAda ? $daftarBerkas[$d]->nama_file_asli : null"
+                            hint="PDF, JPG, atau PNG. Maksimal {{ $maksBerkasMb ?? 2 }} MB per berkas."
+                            name="berkas_{{ $loop->index }}"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            :data-wajib="$wajibUpload ? '1' : null"
+                            :data-nama="$d"
+                        />
                         @if (in_array($loop->index, [1, 2]))
                             <div class="mt-2">
                                 <label class="label" for="nomor_dokumen_{{ $loop->index }}">{{ $loop->index === 1 ? 'Nomor akta kelahiran' : 'Nomor ijazah / SKL' }}</label>

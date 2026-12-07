@@ -69,8 +69,7 @@
             @csrf
             <input type="hidden" name="metode" value="unggah">
             <div class="min-w-60 flex-1">
-                <label class="label" for="signature-upload">Berkas tanda tangan</label>
-                <input class="input" type="file" id="signature-upload" name="berkas" accept="image/png,image/jpeg" required>
+                <x-file-dropzone id="signature-upload" label="Berkas tanda tangan" hint="PNG atau JPG/JPEG, maksimal 2 MB dan 1200 × 600 piksel." name="berkas" accept="image/png,image/jpeg" required data-nama="Berkas tanda tangan" />
                 @error('berkas') <p class="err mt-1 text-sm" role="alert">{{ $message }}</p> @enderror
             </div>
             <button class="btn btn-flame">Simpan berkas</button>
