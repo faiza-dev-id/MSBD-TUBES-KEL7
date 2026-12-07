@@ -586,3 +586,10 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 - Backup baru database utama dibuat dan tervalidasi sebagai custom-format dump `backup/msbd_msbd_tubes_kel7_20261207_202634.dump` (**1.014.242 byte**). Tidak ada perubahan `.env` atau database utama.
 - Fresh scratch `msbd_scratch_b8b9fresh_recheck_20261207` lulus migration/seeder/DCL/`Nothing to migrate`; SQLite **326/326, 3.840 assertions, 0 skipped** dan PostgreSQL **25/25, 1.267 assertions, 0 skipped**.
 - Backup upgrade pra-B6 dipulihkan ke scratch `msbd_scratch_b8b9upgrade_20261207`; migration B6–B9 tercatat berjalan dan empat migration baru selesai. Jalur integrasi penuh pada clone upgrade menghasilkan 18/25 lulus dengan lima kegagalan fixture demo dari snapshot backup; kegagalan tersebut bukan hasil migration B8/B9 dan seluruh migrasi serta DB upgrade status berhasil. Database scratch upgrade tetap dipertahankan untuk diagnosis; database utama tidak disentuh.
+
+### Perbaikan HTTP 500 — jam akademik publik
+
+- Log HTTP 500 menunjukkan `SQLSTATE[42501]` saat koneksi `app_login` memanggil `public.fn_semester_aktif()` dari `AcademicContextService` pada komponen `academic-clock`. DCL sebelumnya mencabut EXECUTE dari `app_login`, lalu hanya memberi izin kepada role aplikasi setelah login.
+- Migration aditif `2026_12_22_000008_grant_login_active_semester_helper.php` memberi `EXECUTE` hanya pada fungsi semester aktif untuk `app_login`; DCL fresh diselaraskan. Tes integrasi baru menjalankan fungsi tersebut langsung dengan identitas login pada PostgreSQL.
+- Validasi fresh `msbd_scratch_500loginfix_20261207`: migration, seeder, DCL, dan `Nothing to migrate` berhasil; SQLite **327/327 lulus, 3.842 assertions, 0 skipped**; integrasi PostgreSQL **26/26 lulus, 1.270 assertions, 0 skipped**. Tes kontrak privilege **11/11 lulus, 85 assertions**; Pint lulus.
+- Database utama **belum** menerima migration/grant karena instruksi sebelumnya melarang menyentuh database utama tanpa persetujuan. HTTP 500 pada instance lokal akan tetap ada sampai migration baru diterapkan ke database tersebut.

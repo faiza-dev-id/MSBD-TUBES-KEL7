@@ -743,6 +743,7 @@ GRANT SELECT ON TABLE public.hak_akses, public.role_hak_akses
 GRANT EXECUTE ON FUNCTION public.fn_semester_aktif() TO
     role_admin, role_kepsek, role_pks_kurikulum, role_pks_kesiswaan,
     role_pks_sarpras, role_tu, role_wali_kelas, role_guru_mapel, role_siswa;
+GRANT EXECUTE ON FUNCTION public.fn_semester_aktif() TO app_login;
 GRANT SELECT (id_semester, is_aktif, tanggal_mulai, tanggal_selesai) ON TABLE public.semester TO
     role_admin, role_kepsek, role_pks_kurikulum, role_pks_kesiswaan,
     role_pks_sarpras, role_tu, role_wali_kelas, role_guru_mapel, role_siswa;

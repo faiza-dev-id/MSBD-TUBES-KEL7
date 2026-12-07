@@ -44,6 +44,14 @@ it('grants every application role access to the active semester helper', functio
         ))->toBe(1);
 });
 
+it('grants the unauthenticated login role access to the academic header semester helper', function () {
+    $privileges = file_get_contents(base_path('database/sql/dcl/02_privileges.sql'));
+
+    expect($privileges)
+        ->toBeString()
+        ->toContain('GRANT EXECUTE ON FUNCTION public.fn_semester_aktif() TO app_login;');
+});
+
 it('grants every application role usage on the public schema', function () {
     $privileges = file_get_contents(base_path('database/sql/dcl/02_privileges.sql'));
 
