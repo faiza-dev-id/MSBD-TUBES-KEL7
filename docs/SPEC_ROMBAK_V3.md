@@ -68,7 +68,7 @@
 | Ekskul | Nilai diimpor dari file Excel/CSV (mentor → Wali Kelas atau PKS 2), bukan input manual. |
 | Nomor kelas di rapor | Dihitung dinamis (urut alfabet nama), disalin permanen saat rapor difinalisasi. |
 | Keamanan DB | `SET ROLE` per request (sudah ada) diperluas ke 9 role + **Row-Level Security** sebagai lapisan kedua. |
-| Tambahan | Kartu pelajar (PDF + digital), jadwal PDF bertanda tangan, legger, log cetak, verifikasi keaslian dokumen via QR, impor massal. |
+| Tambahan | Kartu pelajar (PDF + digital), jadwal PDF tanpa tanda tangan/cap, legger, log cetak, verifikasi keaslian dokumen via QR, impor massal. |
 
 ---
 
@@ -92,7 +92,7 @@
 
 - Banyak mapel berupa **blok 2 jam berturut-turut**. Ada **kegiatan tanpa guru mapel**: *Upacara* (Senin jam 1) dan *Kebaktian*.
 - Ada **Matematika Wajib (W)** dan **Matematika Peminatan/Tingkat Lanjut (P)**, serta *Writing* (rumpun Bahasa Inggris).
-- Tata letak cetak: kop (logo + nama sekolah + alamat), judul **JADWAL PELAJARAN**, **TAHUN AJARAN 2026/2027**, baris `Wali Kelas : …` kiri dan `Kelas : XII MIA 3` kanan, tabel (kolom = jam ke-1..8 dengan rentang waktu; baris = hari), di bawah kanan: `Medan, <tanggal>` + `Kepala Sekolah,` + tanda tangan + cap.
+- Tata letak cetak: kop (logo + nama sekolah + alamat), judul **JADWAL PELAJARAN**, **TAHUN AJARAN 2026/2027**, baris `Wali Kelas : …` kiri dan `Kelas : XII MIA 3` kanan, serta tabel (kolom = jam ke-1..8 dengan rentang waktu; baris = hari). PDF jadwal tidak memakai blok tanda tangan atau cap.
 
 ### 2.2 Rapor ringkas 1 lembar (Penilaian Sumatif 1–4)
 Urutan elemen dari atas:
@@ -275,7 +275,7 @@ Tes wajib: **tes matriks otomatis** — untuk setiap route bermiddleware role, u
 
 ### 4.6 Tanda tangan, pengesahan, kartu, cetak
 - **`tanda_tangan_pengguna`** `(id_tanda_tangan, id_pengguna, metode CHECK IN ('gambar','unggah'), path_berkas, mime, ukuran, sha256, is_aktif, dibuat_pada, dicabut_pada)`; **unique parsial** satu aktif per pengguna: `UNIQUE (id_pengguna) WHERE is_aktif`. Berkas di disk **privat** (`storage/app/private/ttd/`), nama acak, tanpa URL publik.
-- **`tanda_tangan_dokumen`** `(id, jenis_dokumen CHECK IN ('rapor','jadwal','kartu_pelajar'), id_dokumen, peran CHECK IN ('wali_kelas','kepsek'), id_pengguna, nama_snapshot, jabatan_snapshot, path_berkas_salinan, ditandatangani_pada, hash_dokumen, status CHECK IN ('berlaku','dibatalkan'), alasan_batal, dibatalkan_pada, dibatalkan_oleh)`; unique parsial `(jenis_dokumen, id_dokumen, peran) WHERE status = 'berlaku'`. `path_berkas_salinan` adalah **salinan tak berubah** gambar tanda tangan saat dibubuhkan (mengganti tanda tangan di kemudian hari tidak mengubah dokumen lama, dan TU/Wali tidak perlu akses langsung ke `tanda_tangan_pengguna`).
+- **`tanda_tangan_dokumen`** `(id, jenis_dokumen CHECK IN ('rapor','kartu_pelajar'), id_dokumen, peran CHECK IN ('wali_kelas','kepsek'), id_pengguna, nama_snapshot, jabatan_snapshot, path_berkas_salinan, ditandatangani_pada, hash_dokumen, status CHECK IN ('berlaku','dibatalkan'), alasan_batal, dibatalkan_pada, dibatalkan_oleh)`; unique parsial `(jenis_dokumen, id_dokumen, peran) WHERE status = 'berlaku'`. `path_berkas_salinan` adalah **salinan tak berubah** gambar tanda tangan saat dibubuhkan (mengganti tanda tangan di kemudian hari tidak mengubah dokumen lama, dan TU/Wali tidak perlu akses langsung ke `tanda_tangan_pengguna`).
 - **`kartu_pelajar`** `(id_kartu, id_siswa, nomor_kartu UNIQUE, tahun_terbit, berlaku_sampai, status CHECK IN ('antrean','tercetak','aktif','hilang','dicabut'), kode_verifikasi UNIQUE, jumlah_cetak, alasan_cetak_ulang, id_penyetuju_cetak_ulang, dicetak_oleh/pada)`. Foto dari `dokumen_siswa` dengan `jenis_dokumen = 'Pas Foto 3x4'` dan `is_aktif`; bila tak ada → placeholder + peringatan di antrean TU.
 - **`cetak_dokumen`** `(id_cetak, jenis_dokumen, id_dokumen, id_pencetak, role_saat_cetak, dicetak_pada, jumlah_lembar, ip, hash_dokumen)` — log **setiap** unduhan/cetak dokumen resmi (rapor, kartu, jadwal, legger).
 - **`urutan_dokumen`** `(jenis, tahun, terakhir)` untuk penomoran dokumen (`RPR/2026/00001`) dengan `UPDATE ... RETURNING` (kunci baris) — aman dari konkurensi.
@@ -316,7 +316,7 @@ Tes wajib: **tes matriks otomatis** — untuk setiap route bermiddleware role, u
 | `sp_buka_kembali_rapor(id_kelas, id_periode, alasan, id_pengguna)` | PK 1: kembali ke `draf`, tanda tangan `berlaku → dibatalkan`, nomor dokumen dibatalkan, audit. |
 | `sp_terapkan_koreksi_nilai(id_koreksi, id_pemutus)` | Menerapkan koreksi yang disetujui dalam satu transaksi (set GUC `app.bypass_periode='on'` hanya di dalam prosedur ini), lalu membuka kembali rapor terkait bila perlu. |
 | `sp_salin_kepribadian(...)`, `sp_terapkan_impor(id_impor_batch)` | Lihat 4.4 dan Bagian 8. |
-| `sp_sahkan_jadwal(id_semester, id_pengguna)`, `sp_terbitkan_kartu(id_siswa, id_pengguna)` | Pengesahan jadwal semester; penerbitan kartu (nomor via `urutan_dokumen`). |
+| `sp_terbitkan_kartu(id_siswa, id_pengguna)` | Penerbitan kartu (nomor via `urutan_dokumen`). |
 | `sp_sinkron_role_penugasan()` | Bagian 3.2. |
 | `sp_setujui_pengajuan` | **Pertahankan** yang sudah ada. |
 
@@ -386,7 +386,7 @@ Pembubuhan:
 - Tata Usaha mengelola **cap, logo, nama sekolah, alamat sekolah, dan kota tanda tangan** melalui menu **Cap dan Identitas Dokumen** dengan hak `pengaturan.kelola`. Unggahan PNG/JPG divalidasi menggunakan `SafeUploadFile`, dibatasi maksimal 2 MB dan 1600 × 1000 piksel, lalu dinormalisasi menjadi PNG transparan. Pratinjau memperlihatkan posisi cap tanpa mengirim isi cap ke browser.
 - Berkas cap disimpan di disk privat, tidak memiliki URL publik/endpoint unduh, dan hanya dibaca server saat merender PDF resmi. Penggantian cap mengirim notifikasi kepada Kepala Sekolah dan perubahan konfigurasi tercatat di audit.
 - Admin hanya memiliki `pengaturan.teknis.kelola` untuk pengaturan teknis aplikasi; Admin tidak dapat mengubah identitas dokumen, membaca path cap, atau membaca berkas cap. Kepala Sekolah, Wali, Guru, dan Siswa tidak dapat membuka menu pengelolaan identitas.
-- Tanda tangan yang sama dipakai untuk **jadwal** (`sp_sahkan_jadwal`, peran kepsek) dan **kartu pelajar** (opsional, kepsek).
+- Tanda tangan digital hanya digunakan untuk rapor dan, bila diaktifkan, kartu pelajar. Jadwal pelajaran tidak memiliki alur pengesahan atau tanda tangan digital. Pengaturan cap sekolah tetap tersedia untuk dokumen rapor.
 
 ### 6.3 Verifikasi keaslian
 - QR kecil di rapor resmi dan kartu → `GET /verifikasi/{kode}` (publik, `throttle`). Halaman menampilkan: jenis dokumen, nama sekolah, **inisial** nama siswa, kelas, periode, tanggal pengesahan, dan status **VALID / DIBATALKAN / TIDAK DITEMUKAN**, dengan membandingkan hash tersimpan terhadap hash yang dihitung ulang. **Tidak menampilkan nilai.**
@@ -395,7 +395,7 @@ Pembubuhan:
 ### 6.4 Templat PDF
 - `resources/views/rapor/pdf.blade.php` adalah PDF ringkas satu lembar A4 portrait khusus Penilaian Sumatif 1–4 dan tidak diubah oleh pemisahan ini. `resources/views/rapor/pdf-lengkap.blade.php` adalah PDF empat lembar A4 portrait untuk UTS/UAS; masing-masing lembar mengulang logo dan identitas, memakai bingkai ganda dan watermark, dan mengikuti struktur Bagian 2.3. Perutean memakai `periode_penilaian.templat`; UTS/UAS juga diperlakukan lengkap untuk data periode lama yang masih bertanda ringkas.
 - Judul periode dari `periode_penilaian.judul_rapor`; `Semester` dari semester aktif (1 = Ganjil, 2 = Genap); tanggal `Medan, <tanggal_rapor>` format Indonesia (`30 Oktober 2026`).
-- `jadwal-kelas.blade.php` (kop, `Wali Kelas`, `Kelas`, grid jam 1–8 × Senin–Jumat dengan rentang waktu, kegiatan *UPACARA*/*Kebaktian* ditampilkan, blok `Medan, <tanggal>` + `Kepala Sekolah,` + tanda tangan + cap bila jadwal sudah disahkan, selain itu watermark DRAF).
+- `jadwal-kelas.blade.php` (kop, `Wali Kelas`, `Kelas`, grid jam 1–8 × Senin–Jumat dengan rentang waktu, kegiatan *UPACARA*/*Kebaktian* ditampilkan; tanpa blok tanda tangan/cap dan memakai watermark DRAF).
 - `kartu-pelajar.blade.php` (CR80 85,6×54 mm: logo, nama sekolah, foto 3×4, nama, NIS/NISN, kelas, berlaku s.d., QR; sisi belakang tata tertib/alamat; cetak massal 8 kartu per A4).
 - `legger-kelas` (PDF dan XLSX): siswa × mapel (pengetahuan, tugas) **tanpa rata-rata/peringkat**.
 
@@ -422,7 +422,7 @@ Tanda: **[ADA]** sudah ada, pakai ulang dan sesuaikan seperlunya; **[UBAH]** ada
 
 ### 7.3 PKS 1 — Kurikulum (`/kurikulum`)
 - **Dashboard:** semester dan periode aktif + hitung mundur penutupan input; **matriks progres kelas × mapel** (persen terisi, tautan ke guru yang belum input); rapor per status; permintaan koreksi menunggu; peringatan jadwal (kelas tanpa guru, jam kosong); beban mengajar guru (jam/minggu); guru yang belum mengisi absensi hari ini.
-- **Fitur:** master akademik (tahun ajaran, semester, tingkat, jurusan, rumpun, mapel, kelas, `kelas_mapel`, kalender akademik) **[UBAH]** pindahan dari TU; **penugasan mengajar** **[BARU]**; penugasan wali kelas **[ADA]**; **editor jadwal grid** (blok 2 jam, kegiatan tanpa guru, ruang, guru wajib, deteksi bentrok) + cetak PDF **[UBAH]**; **periode penilaian** (buat 6 periode standar, atur tanggal, buka/tutup, judul rapor) **[BARU]**; skala deskripsi capaian dan KKTP per mapel **[UBAH]**; **koreksi nilai** (setujui/tolak) **[BARU]**; `buka_kembali` rapor **[BARU]**; kenaikan kelas **[ADA]**; legger **[BARU]**.
+- **Fitur:** master akademik (tahun ajaran, semester, tingkat, jurusan, rumpun, mapel, kelas, `kelas_mapel`, kalender akademik) **[UBAH]** pindahan dari TU; **penugasan mengajar** **[BARU]**; penugasan wali kelas **[ADA]**; **editor jadwal grid** (blok 2 jam, kegiatan tanpa guru, ruang mengikuti penempatan kelas, guru wajib, deteksi bentrok) + cetak PDF tanpa tanda tangan/cap **[UBAH]**; **periode penilaian** (buat 6 periode standar, atur tanggal, buka/tutup, judul rapor) **[BARU]**; skala deskripsi capaian dan KKTP per mapel **[UBAH]**; **koreksi nilai** (setujui/tolak) **[BARU]**; `buka_kembali` rapor **[BARU]**; kenaikan kelas **[ADA]**; legger **[BARU]**.
 
 ### 7.4 PKS 2 — Kesiswaan (`/kesiswaan`)
 - **Dashboard:** kehadiran dan siswa dengan alpa/terlambat melewati ambang (ambang di pengaturan), **anomali absensi harian**, kelengkapan data per kelas **[ADA]** (`vw_kelengkapan_data_kelas`), status kartu pelajar (antrean, hampir kedaluwarsa, cetak ulang menunggu), mutasi diproses.

@@ -79,6 +79,11 @@
             <h2 class="sec-title">Pengelolaan ruang dan penempatan kelas</h2>
             <p class="mb-4 text-sm text-mute">Tetapkan ruang pada kelas aktif dan catat kondisi ruang. Satu ruang hanya dapat digunakan satu kelas aktif pada tahun ajaran yang sama.</p>
 
+            @if (!($dashboard['pengelolaan_sarpras']['skema_penempatan_ruang_tersedia'] ?? true))
+                <p class="rounded-lg border border-warn/30 bg-warn/5 p-3 text-sm text-warn">
+                    Pengelolaan ruang sementara tidak tersedia sampai pembaruan skema database diterapkan.
+                </p>
+            @else
             <form method="POST" action="{{ route('sarpras.ruang.store') }}" class="mb-6 grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2 lg:grid-cols-5">
                 @csrf
                 <label class="text-xs font-medium text-mute">
@@ -198,6 +203,7 @@
                     </tbody>
                 </table>
             </div>
+            @endif
         </section>
     @endisset
 @endsection

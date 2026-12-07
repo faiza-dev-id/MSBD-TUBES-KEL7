@@ -83,7 +83,7 @@ it('grants every application role read access to shared role catalogs', function
             ])
         )
         ->toContain('GRANT SELECT ON TABLE public.log_login TO role_admin, role_kepsek;')
-        ->toContain('GRANT SELECT (id_kelas, nama_kelas, is_aktif) ON public.kelas TO role_pks_sarpras;')
+        ->toContain('GRANT SELECT (id_kelas, nama_kelas, is_aktif, id_ruang) ON public.kelas TO role_pks_sarpras;')
         ->toContain('GRANT SELECT, UPDATE ON public.kartu_pelajar TO role_tu, role_pks_kesiswaan;')
         ->toContain('GRANT SELECT, UPDATE ON public.kartu_cetak_ulang TO role_pks_kesiswaan;')
         ->toContain('GRANT SELECT, INSERT, UPDATE, DELETE ON public.ruang TO role_pks_sarpras;')

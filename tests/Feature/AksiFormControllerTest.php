@@ -429,6 +429,59 @@ class AksiFormControllerTest extends TestCase
         $this->assertStringStartsWith('%PDF', $response->getContent());
     }
 
+    public function test_jadwal_dan_pdf_tetap_memuat_slot_saat_migrasi_penempatan_ruang_belum_diterapkan(): void
+    {
+        Schema::table('kelas', function (Blueprint $table): void {
+            $table->dropColumn('id_ruang');
+        });
+
+        $pdfHtml = view('akademik.pdf.jadwal-kelas', [
+            'kelas' => 'X Uji 1',
+            'wali' => 'Guru Uji',
+            'semester' => 'Ganjil',
+            'tahunAjaran' => '2026/2027',
+            'logo' => null,
+            'hari' => \App\Http\Controllers\PageController::daftarHariJadwal(),
+            'slot' => \App\Http\Controllers\PageController::daftarSlotJadwal(),
+            'matriks' => [],
+            'draft' => true,
+        ])->render();
+        $this->assertStringNotContainsString('Cap sekolah', $pdfHtml);
+        $this->assertStringNotContainsString('Kepala Sekolah', $pdfHtml);
+
+        $pdfKosong = $this->withSession($this->sesiPksKurikulum())
+            ->get(route('akademik.jadwal.pdf', ['semester' => 1, 'kelas' => 1]))
+            ->assertOk()
+            ->getContent();
+
+        $idMapel = DB::table('mata_pelajaran')->where('nama_mapel', 'Biologi')->value('id_mata_pelajaran');
+        $idPenugasan = DB::table('penugasan_mengajar')
+            ->where('id_mata_pelajaran', $idMapel)
+            ->value('id_penugasan_mengajar');
+        DB::table('jadwal_pelajaran')->insert([
+            'id_kelas' => 1,
+            'id_semester' => 1,
+            'id_mata_pelajaran' => $idMapel,
+            'id_penugasan_mengajar' => $idPenugasan,
+            'id_guru' => 1,
+            'hari' => 1,
+            'jam_ke' => 1,
+            'jam_mulai' => '07:00',
+            'jam_selesai' => '07:40',
+        ]);
+
+        $halaman = $this->withSession($this->sesiPksKurikulum())
+            ->get(route('akademik.jadwal', ['semester' => 1, 'kelas' => 1]))
+            ->assertOk();
+        $this->assertSame('Biologi', $halaman->viewData('jadwalTersimpan')[0]['nama_mapel']);
+
+        $pdfBerisiJadwal = $this->withSession($this->sesiPksKurikulum())
+            ->get(route('akademik.jadwal.pdf', ['semester' => 1, 'kelas' => 1]))
+            ->assertOk()
+            ->getContent();
+        $this->assertGreaterThan(strlen($pdfKosong), strlen($pdfBerisiJadwal));
+    }
+
     public function test_list_kelas_diurutkan_secara_natural_1_sampai_20(): void
     {
         DB::table('kelas')->insert([

@@ -100,7 +100,7 @@ Ringkas dalam maksimal 25 baris (lulus/gagal/skipped nyata, berkas yang dibuat, 
 
 ### TAHAP 8 — Batch B (SIAPKAN dan UJI di scratch; JANGAN terapkan ke database utama)
 - **B1 Hardening:** tambahkan `pg_temp` di akhir `search_path` semua function `SECURITY DEFINER` (51 dari 53 belum punya); pertimbangkan `REVOKE TEMPORARY ON DATABASE ... FROM PUBLIC`; untuk tiap function definer yang tidak memeriksa `app_user_id()`/role, tambahkan pemeriksaan atau tulis justifikasinya di `docs/KEAMANAN.md` (RLS melindungi akses langsung; function terkontrol memeriksa sendiri). Jangan menyalakan `FORCE RLS`.
-- **B2 Pengesahan jadwal:** `sp_sahkan_jadwal` dan alur pengesahan jadwal oleh Kepsek (tanda tangan pada PDF jadwal) sesuai SPEC 5.2 dan 6.2, lengkap dengan tes.
+- **B2 Pengesahan jadwal:** dibatalkan berdasarkan keputusan pengguna terbaru. PDF jadwal tanpa tanda tangan/cap; dukungan jenis dokumen jadwal pada tabel tanda tangan dihapus lewat migration.
 - **B3 Penamaan dan pembersihan:** lima function bernama `sp_*` diganti `fn_*` (atau dijadikan procedure bila cocok) dengan semua pemanggil diperbarui; buang overload `sp_finalisasi_rapor(bigint, varchar)` setelah Tahap 1 terbukti; tentukan nasib `fn_predikat_nilai` dan `fn_rata_nilai_siswa` berdasarkan pemanggilnya.
 - **B4 Ekstensi:** rencana `DROP EXTENSION btree_gist` (cek dependensi, laporkan, jangan dijalankan).
 - Jalankan semua migration di scratch fresh dan scratch upgrade, jalankan seluruh tes (skipped = 0), lalu BERHENTI dan tampilkan migration, dampaknya, dan rencana rollback. Tunggu "terapkan Batch B" dari pengguna.

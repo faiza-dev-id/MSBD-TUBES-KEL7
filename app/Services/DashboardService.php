@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use App\Support\DatabaseSchema;
 use RuntimeException;
 
 class DashboardService
@@ -267,19 +268,31 @@ class DashboardService
 
     private function dashboardSarpras(): array
     {
+        $kelasMemilikiRuang = DatabaseSchema::hasColumn('kelas', 'id_ruang');
+        $ruangMemilikiKeterangan = DatabaseSchema::hasColumn('ruang', 'keterangan_kondisi');
+        $kolomKeterangan = $ruangMemilikiKeterangan
+            ? 'keterangan_kondisi'
+            : DB::raw('NULL AS keterangan_kondisi');
+        $kolomKondisi = DB::raw("
+            CASE kondisi
+                WHEN 'rusak_ringan' THEN 'perlu_perhatian'
+                WHEN 'rusak_berat' THEN 'perbaikan'
+                ELSE kondisi
+            END AS kondisi
+        ");
         $ruang = DB::table('ruang')
             ->where('is_aktif', true)
             ->orderBy('nama')
-            ->get(['id_ruang', 'nama', 'kode', 'jenis', 'kondisi', 'kapasitas']);
+            ->get(['id_ruang', 'nama', 'kode', 'jenis', 'kapasitas', $kolomKondisi]);
 
         $ruangPerhatian = DB::table('ruang')
-            ->whereIn('kondisi', ['perlu_perhatian', 'perbaikan'])
+            ->whereIn('kondisi', ['perlu_perhatian', 'perbaikan', 'rusak_ringan', 'rusak_berat'])
             ->orderBy('nama')
-            ->get(['id_ruang', 'nama', 'kode', 'jenis', 'kondisi', 'keterangan_kondisi', 'is_aktif']);
+            ->get(['id_ruang', 'nama', 'kode', 'jenis', $kolomKondisi, $kolomKeterangan, 'is_aktif']);
 
         $idSemesterAktif = DB::selectOne('SELECT public.fn_semester_aktif() AS id_semester')->id_semester;
         $sekarang = Carbon::now();
-        $jadwalHariIni = $idSemesterAktif
+        $jadwalHariIni = $idSemesterAktif && $kelasMemilikiRuang
             ? DB::table('jadwal_pelajaran as j')
                 ->join('kelas', 'kelas.id_kelas', '=', 'j.id_kelas')
                 ->join('ruang', 'ruang.id_ruang', '=', 'kelas.id_ruang')
@@ -298,24 +311,30 @@ class DashboardService
                     'j.jam_ke',
                 ])
             : collect();
-        $kelasPerRuang = DB::table('kelas')
+        $kelasPerRuang = $kelasMemilikiRuang
+            ? DB::table('kelas')
             ->where('is_aktif', true)
             ->whereNotNull('id_ruang')
             ->get(['id_ruang', 'nama_kelas'])
-            ->groupBy('id_ruang');
+            ->groupBy('id_ruang')
+            : collect();
         $ruangUntukPilihan = DB::table('ruang')
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get(['id_ruang', 'nama', 'kode']);
+        $kelasSelect = ['k.id_kelas', 'k.nama_kelas', 'ta.nama_tahun_ajaran'];
+        $kelasSelect[] = $kelasMemilikiRuang
+            ? 'k.id_ruang'
+            : DB::raw('NULL AS id_ruang');
         $daftarKelasAktif = DB::table('kelas as k')
             ->leftJoin('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
             ->where('k.is_aktif', true)
             ->orderBy('ta.nama_tahun_ajaran')
             ->orderBy('k.nama_kelas')
-            ->get(['k.id_kelas', 'k.nama_kelas', 'k.id_ruang', 'ta.nama_tahun_ajaran']);
+            ->get($kelasSelect);
         $daftarRuang = DB::table('ruang')
             ->orderBy('nama')
-            ->get(['id_ruang', 'nama', 'kode', 'jenis', 'kapasitas', 'kondisi', 'keterangan_kondisi', 'is_aktif']);
+            ->get(['id_ruang', 'nama', 'kode', 'jenis', 'kapasitas', $kolomKondisi, $kolomKeterangan, 'is_aktif']);
 
         return [
             'judul' => 'Dashboard PKS Sarpras dan Humas',
@@ -361,6 +380,7 @@ class DashboardService
                 'ruang' => $daftarRuang,
                 'ruang_pilihan' => $ruangUntukPilihan,
                 'kelas' => $daftarKelasAktif,
+                'skema_penempatan_ruang_tersedia' => $kelasMemilikiRuang && $ruangMemilikiKeterangan,
             ],
         ];
     }
