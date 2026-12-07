@@ -656,6 +656,10 @@ Route::prefix('akademik')
         Route::post('/semester/salin', [KurikulumAksiFormController::class, 'salinSemester'])
             ->middleware(['permission:akademik.master.kelola', 'permission:penugasan.kelola'])
             ->name('semester.salin.proses');
+        Route::post('/semester/{id}/aktifkan', [KurikulumAksiFormController::class, 'aktifkanSemester'])
+            ->whereNumber('id')
+            ->middleware(['permission:akademik.master.kelola', 'permission:penugasan.kelola'])
+            ->name('semester.aktifkan');
         Route::get('/kelas/{id}', [KelasController::class, 'detail'])
             ->whereNumber('id')
             ->middleware('permission:akademik.master.kelola')

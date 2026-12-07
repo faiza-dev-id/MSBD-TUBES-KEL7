@@ -19,6 +19,7 @@ class DashboardService
      *     statistik:list<array{label:string,nilai:string|int,keterangan:string,ikon:string,warna:string}>,
      *     bagian:list<array{judul:string,baris:list<array{judul:string,keterangan:string,badge?:string}>}>,
      *     tautan:list<array{judul:string,keterangan:string,rute:string}>,
+     *     peringatan_semester?:array{pesan:string,id_semester:int|null,label:string|null}|null,
      *     pengumuman:Collection
      * }
      */
@@ -109,6 +110,54 @@ class DashboardService
         ];
     }
 
+    /**
+     * @return array{pesan: string, id_semester: int|null, label: string|null}|null
+     */
+    private function peringatanSemester(): ?array
+    {
+        $hariIni = today()->toDateString();
+        $aktif = DB::table('semester as s')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 's.id_tahun_ajaran')
+            ->where('s.is_aktif', true)
+            ->first([
+                's.nama_semester',
+                's.tanggal_mulai',
+                's.tanggal_selesai',
+                'ta.nama_tahun_ajaran',
+                'ta.is_aktif as tahun_ajaran_aktif',
+            ]);
+
+        if ($aktif !== null
+            && (bool) $aktif->tahun_ajaran_aktif
+            && $aktif->tanggal_mulai <= $hariIni
+            && $aktif->tanggal_selesai >= $hariIni) {
+            return null;
+        }
+
+        $berikutnya = DB::table('semester as s')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 's.id_tahun_ajaran')
+            ->where('ta.is_aktif', true)
+            ->where('s.is_aktif', false)
+            ->whereDate('s.tanggal_mulai', '<=', $hariIni)
+            ->whereDate('s.tanggal_selesai', '>=', $hariIni)
+            ->orderBy('s.tanggal_mulai')
+            ->orderBy('s.id_semester')
+            ->first(['s.id_semester', 's.nama_semester', 'ta.nama_tahun_ajaran']);
+
+        $hariTampilan = Carbon::parse($hariIni)->locale('id')->translatedFormat('d M Y');
+        $keteranganAktif = $aktif === null
+            ? 'Belum ada semester yang ditandai aktif.'
+            : "Semester aktif {$aktif->nama_semester} {$aktif->nama_tahun_ajaran} tidak mencakup tanggal hari ini.";
+
+        return [
+            'pesan' => $keteranganAktif." Hari ini: {$hariTampilan}.",
+            'id_semester' => $berikutnya === null ? null : (int) $berikutnya->id_semester,
+            'label' => $berikutnya === null
+                ? null
+                : $berikutnya->nama_semester.' '.$berikutnya->nama_tahun_ajaran,
+        ];
+    }
+
     private function dashboardKurikulum(): array
     {
         $periode = DB::table('periode_penilaian')
@@ -166,6 +215,7 @@ class DashboardService
                     ])->all(),
                 ],
             ],
+            'peringatan_semester' => $this->peringatanSemester(),
             'tautan' => [
                 $this->tautan('Periode & nilai', 'akademik.penilaian.index', 'Atur periode dan pantau pengisian.'),
                 $this->tautan('Jadwal pelajaran', 'akademik.jadwal', 'Tinjau jadwal semester.'),
