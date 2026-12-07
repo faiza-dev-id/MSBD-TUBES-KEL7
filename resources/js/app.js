@@ -8,6 +8,42 @@ import './dropdown';
 import './validasi';
 import './auto-filter';
 
+const ANNOUNCEMENT_FORM = '[data-announcement-target-form]';
+const ANNOUNCEMENT_ALL_TARGETS = '[data-announcement-all-targets]';
+const ANNOUNCEMENT_AUDIENCE_TARGET = '[data-announcement-role-target], [data-announcement-class-target]';
+
+function setAnnouncementAudience(form, selected) {
+    form.querySelectorAll(ANNOUNCEMENT_AUDIENCE_TARGET).forEach((input) => {
+        input.checked = selected;
+    });
+}
+
+document.querySelectorAll(ANNOUNCEMENT_FORM).forEach((form) => {
+    const allTargets = form.querySelector(ANNOUNCEMENT_ALL_TARGETS);
+    if (allTargets?.checked) setAnnouncementAudience(form, true);
+});
+
+document.addEventListener('change', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+
+    const form = input.closest(ANNOUNCEMENT_FORM);
+    if (!form) return;
+
+    const allTargets = form.querySelector(ANNOUNCEMENT_ALL_TARGETS);
+    if (!allTargets) return;
+
+    if (input === allTargets) {
+        setAnnouncementAudience(form, allTargets.checked);
+        return;
+    }
+
+    if (input.matches(ANNOUNCEMENT_AUDIENCE_TARGET)) {
+        const audienceTargets = Array.from(form.querySelectorAll(ANNOUNCEMENT_AUDIENCE_TARGET));
+        allTargets.checked = audienceTargets.length > 0 && audienceTargets.every((target) => target.checked);
+    }
+});
+
 window.Alpine = Alpine;
 Alpine.start();
 
