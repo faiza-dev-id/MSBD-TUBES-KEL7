@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tu;
 
 use App\Http\Controllers\Controller;
+use App\Support\KelasOperasional;
 use App\Support\TahunAjaranStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,8 +25,9 @@ class NamaCetakKelasController extends Controller
         );
         $kelas = DB::table('kelas as k')
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
-            ->whereIn('k.id_tahun_ajaran', $tahunAjaran)
-            ->orderBy('ta.nama_tahun_ajaran')
+            ->whereIn('k.id_tahun_ajaran', $tahunAjaran);
+        KelasOperasional::batasi($kelas, 'k');
+        $kelas = $kelas->orderBy('ta.nama_tahun_ajaran')
             ->orderBy('k.nama_kelas')
             ->get([
                 'k.id_kelas',
@@ -52,11 +54,11 @@ class NamaCetakKelasController extends Controller
         );
 
         $disimpan = DB::transaction(function () use ($id, $data, $tahunAjaran): bool {
-            $kelas = DB::table('kelas as k')
+            $kelasQuery = DB::table('kelas as k')
                 ->where('k.id_kelas', $id)
-                ->whereIn('k.id_tahun_ajaran', $tahunAjaran)
-                ->lockForUpdate()
-                ->first(['k.id_kelas', 'k.nama_kelas']);
+                ->whereIn('k.id_tahun_ajaran', $tahunAjaran);
+            KelasOperasional::batasi($kelasQuery, 'k');
+            $kelas = $kelasQuery->lockForUpdate()->first(['k.id_kelas', 'k.nama_kelas']);
 
             if (! $kelas) {
                 return false;

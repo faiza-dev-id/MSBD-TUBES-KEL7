@@ -31,6 +31,10 @@ class TuNamaCetakKelasControllerTest extends TestCase
             $table->string('nama_kelas');
             $table->string('nama_cetak');
         });
+        Schema::create('keanggotaan_kelas', function (Blueprint $table): void {
+            $table->id('id_keanggotaan');
+            $table->unsignedBigInteger('id_kelas');
+        });
 
         DB::table('tahun_ajaran')->insert([
             ['id_tahun_ajaran' => 1, 'nama_tahun_ajaran' => '2025/2026', 'tanggal_mulai' => '2025-07-01', 'tanggal_selesai' => '2026-06-30'],
@@ -41,6 +45,10 @@ class TuNamaCetakKelasControllerTest extends TestCase
             ['id_kelas' => 1, 'id_tahun_ajaran' => 1, 'nama_kelas' => 'XII MIA 7', 'nama_cetak' => 'XII.7'],
             ['id_kelas' => 2, 'id_tahun_ajaran' => 2, 'nama_kelas' => 'XII MIA 7', 'nama_cetak' => 'XII.7'],
             ['id_kelas' => 3, 'id_tahun_ajaran' => 3, 'nama_kelas' => 'XII MIA 7', 'nama_cetak' => 'XII.7'],
+        ]);
+        DB::table('keanggotaan_kelas')->insert([
+            ['id_kelas' => 1],
+            ['id_kelas' => 2],
         ]);
     }
 

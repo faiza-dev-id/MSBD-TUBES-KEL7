@@ -410,6 +410,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.ruang TO role_pks_sarpras;
 GRANT SELECT (id_kelas, nama_kelas, is_aktif) ON public.kelas TO role_pks_sarpras;
 GRANT SELECT (id_tahun_ajaran) ON public.kelas TO role_pks_sarpras;
+GRANT SELECT (id_kelas) ON public.keanggotaan_kelas, public.penugasan_wali_kelas TO role_pks_sarpras;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.jadwal_pelajaran TO role_pks_kurikulum;
 GRANT SELECT ON public.jadwal_pelajaran, public.kelas_mapel, public.penugasan_mengajar,
     public.slot_waktu, public.ruang, public.kalender_akademik

@@ -38,6 +38,11 @@
                 <option value="{{ $kodeJurusan }}" @selected($filterJurusan === $kodeJurusan)>{{ $kodeJurusan }}</option>
             @endforeach
         </select></div>
+    <div><label class="label" for="semuaKelas">Tampilan kelas</label>
+        <select class="input" id="semuaKelas" name="semua_kelas">
+            <option value="0" @selected(!$semuaKelas)>Kelas beranggota atau berpenugasan</option>
+            <option value="1" @selected($semuaKelas)>Semua kelas</option>
+        </select></div>
     <a href="{{ route('akademik.kelas', ['semester' => $sem->id_semester, 'arsip' => $arsip ? 1 : 0]) }}" class="btn btn-ghost">Reset filter</a>
 </form>
 

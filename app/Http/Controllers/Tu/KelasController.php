@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Siswa;
 use App\Services\KelasMassalService;
 use App\Support\AuditCatat;
+use App\Support\KelasOperasional;
 use App\Support\TahunAjaranStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
@@ -31,10 +32,12 @@ class KelasController extends Controller
         $filters = $r->validate([
             'tingkat' => ['nullable', Rule::in(['X', 'XI', 'XII'])],
             'jurusan' => ['nullable', Rule::in(['MIA', 'IIS'])],
+            'semua_kelas' => ['sometimes', 'boolean'],
         ]);
         $filterTingkat = $filters['tingkat'] ?? null;
         $filterJurusan = $filters['jurusan'] ?? null;
-        $kelas = $sem ? $this->daftarKelas($sem, $filterTingkat, $filterJurusan) : collect();
+        $semuaKelas = $r->boolean('semua_kelas');
+        $kelas = $sem ? $this->daftarKelas($sem, $filterTingkat, $filterJurusan, $semuaKelas) : collect();
         $guru = DB::table('guru as g')
             ->join('pengguna as p', 'p.id_pengguna', '=', 'g.id_pengguna')
             ->join('pengguna_role as pr', 'pr.id_pengguna', '=', 'p.id_pengguna')
@@ -58,7 +61,7 @@ class KelasController extends Controller
         $jurusan = DB::table('jurusan')->where('is_aktif', true)->orderBy('kode_jurusan')->get(['id_jurusan', 'kode_jurusan', 'nama_jurusan']);
 
         return view('tu.kelas', compact(
-            'semesters', 'sem', 'kelas', 'guru', 'tahunAjaran', 'tingkat', 'jurusan', 'filterTingkat', 'filterJurusan', 'arsip'
+            'semesters', 'sem', 'kelas', 'guru', 'tahunAjaran', 'tingkat', 'jurusan', 'filterTingkat', 'filterJurusan', 'arsip', 'semuaKelas'
         ));
     }
 
@@ -427,9 +430,9 @@ class KelasController extends Controller
             ?? $semesters->first();
     }
 
-    private function daftarKelas($sem, ?string $filterTingkat = null, ?string $filterJurusan = null)
+    private function daftarKelas($sem, ?string $filterTingkat = null, ?string $filterJurusan = null, bool $semuaKelas = false)
     {
-        return DB::table('kelas as k')
+        $query = DB::table('kelas as k')
             ->leftJoin('tingkat as t', 't.id_tingkat', '=', 'k.id_tingkat')
             ->leftJoin('jurusan as j', 'j.id_jurusan', '=', 'k.id_jurusan')
             ->leftJoin('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
@@ -440,12 +443,16 @@ class KelasController extends Controller
             ->where('k.is_aktif', true)
             ->where(fn ($q) => $q->where('k.id_tahun_ajaran', $sem->id_tahun_ajaran)->orWhereNull('k.id_tahun_ajaran'))
             ->when($filterTingkat, fn ($q, $tingkat) => $q->where('t.nama_tingkat', $tingkat))
-            ->when($filterJurusan, fn ($q, $jurusan) => $q->where('j.kode_jurusan', $jurusan))
-            ->selectRaw("k.id_kelas, k.nama_kelas, k.nama_cetak, k.nomor_paralel, k.kapasitas, k.id_tahun_ajaran, k.id_tingkat, k.id_jurusan,
+            ->when($filterJurusan, fn ($q, $jurusan) => $q->where('j.kode_jurusan', $jurusan));
+        if (! $semuaKelas) {
+            KelasOperasional::batasi($query, 'k');
+        }
+
+        return $query->selectRaw("k.id_kelas, k.nama_kelas, k.nama_cetak, k.nomor_paralel, k.kapasitas, k.id_tahun_ajaran, k.id_tingkat, k.id_jurusan,
                 ta.nama_tahun_ajaran, t.nama_tingkat, t.urutan as urutan_tingkat, j.nama_jurusan, j.kode_jurusan,
                 pw.id_penugasan_wali_kelas, g.id_guru, g.nama_guru, r.nama_role as role_wali,
                 (select count(*) from keanggotaan_kelas kk where kk.id_kelas = k.id_kelas and kk.id_semester = ? and kk.status = 'aktif') as jumlah",
-                [$sem->id_semester])
+            [$sem->id_semester])
             ->leftJoin('pengguna as p', 'p.id_pengguna', '=', 'g.id_pengguna')
             ->leftJoin('role as r', 'r.id_role', '=', 'p.id_role')
             ->get()

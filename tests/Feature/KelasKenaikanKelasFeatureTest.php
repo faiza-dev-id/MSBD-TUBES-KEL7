@@ -33,6 +33,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
         Schema::dropIfExists('penugasan_wali_kelas');
         Schema::dropIfExists('log_audit');
         Schema::dropIfExists('keanggotaan_kelas');
+        Schema::dropIfExists('kelas_mapel');
         Schema::dropIfExists('kelas');
         Schema::dropIfExists('semester');
         Schema::dropIfExists('tahun_ajaran');
@@ -325,6 +326,13 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             ['id_kelas' => 5, 'nama_kelas' => 'XI MIA 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 2, 'id_jurusan' => 1, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
             ['id_kelas' => 6, 'nama_kelas' => 'XI IIS 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 2, 'id_jurusan' => 2, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
         ]);
+        Schema::create('kelas_mapel', function (Blueprint $table): void {
+            $table->unsignedBigInteger('id_kelas');
+        });
+        DB::table('kelas_mapel')->insert(array_map(
+            static fn (int $idKelas): array => ['id_kelas' => $idKelas],
+            [1, 2, 3, 4, 5, 6],
+        ));
 
         $controller = new KelasController;
         $kelasUntukFilter = fn (array $filters) => $controller->index(Request::create(

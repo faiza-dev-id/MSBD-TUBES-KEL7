@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Akademik;
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
 use App\Services\MasterAkademikService;
+use App\Support\KelasOperasional;
 use App\Support\TahunAjaranStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,6 +38,7 @@ class KelasController extends Controller
             ->when(isset($filters['id_tahun_ajaran']), fn ($q) => $q->where('id_tahun_ajaran', (int) $filters['id_tahun_ajaran']))
             ->when(isset($filters['id_tingkat']), fn ($q) => $q->where('id_tingkat', (int) $filters['id_tingkat']))
             ->orderBy('id_tingkat')->orderBy('nama_kelas');
+        KelasOperasional::batasi($q, 'kelas');
 
         return response()->json($q->paginate(20));
     }

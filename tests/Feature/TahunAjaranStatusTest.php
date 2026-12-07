@@ -63,6 +63,7 @@ beforeEach(function (): void {
         ['id_kelas' => 1, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'nama_kelas' => 'X MIA 1'],
         ['id_kelas' => 2, 'id_tahun_ajaran' => 2, 'id_tingkat' => 1, 'nama_kelas' => 'X MIA 1'],
         ['id_kelas' => 3, 'id_tahun_ajaran' => 3, 'id_tingkat' => 1, 'nama_kelas' => 'X MIA 1'],
+        ['id_kelas' => 4, 'id_tahun_ajaran' => 2, 'id_tingkat' => 1, 'nama_kelas' => 'X MIA 2'],
     ]);
     DB::table('semester')->insert([
         ['id_semester' => 1, 'id_tahun_ajaran' => 2, 'nama_semester' => 'Ganjil', 'tanggal_mulai' => '2026-07-01', 'tanggal_selesai' => '2026-12-31', 'is_aktif' => true],

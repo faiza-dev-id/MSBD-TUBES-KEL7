@@ -44,6 +44,12 @@ class PostgresP8DashboardTest extends TestCase
                 .'AS allowed'
         );
         $this->assertSame(1, (int) $waliCalendarRead->allowed);
+        $sarprasClassLookup = DB::connection('pgsql_owner')->selectOne(
+            "SELECT (has_column_privilege('role_pks_sarpras', 'public.keanggotaan_kelas', 'id_kelas', 'SELECT') "
+                ."AND has_column_privilege('role_pks_sarpras', 'public.penugasan_wali_kelas', 'id_kelas', 'SELECT'))::int "
+                .'AS allowed'
+        );
+        $this->assertSame(1, (int) $sarprasClassLookup->allowed);
 
         $accounts = [
             'demo_admin' => ['admin', 'admin.dashboard'],
@@ -259,7 +265,7 @@ class PostgresP8DashboardTest extends TestCase
         $principalWorkflow->assertOk()
             ->assertSeeText('Rapor menunggu pengesahan')
             ->assertSeeText("{$pendingApprovalClassCount} kelas menunggu")
-            ->assertSeeText('X MIA 1 — '.$activeYear->nama_tahun_ajaran)
+            ->assertDontSeeText('X MIA 1 — '.$activeYear->nama_tahun_ajaran)
             ->assertDontSeeText('Konfirmasi kata sandi')
             ->assertDontSee('password-pengesahan')
             ->assertDontSee('Lanjutkan pengesahan?');

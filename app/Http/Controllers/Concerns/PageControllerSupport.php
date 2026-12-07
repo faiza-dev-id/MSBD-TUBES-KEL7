@@ -6,6 +6,7 @@ use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\Role;
 use App\Models\Siswa;
+use App\Support\KelasOperasional;
 use App\Support\TahunAjaranStatus;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -565,10 +566,15 @@ trait PageControllerSupport
                 ->keyBy('id_kelas');
         }
 
+        $kelasQuery = Kelas::query()
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'kelas.id_tahun_ajaran')
+            ->where('kelas.is_aktif', true);
+        KelasOperasional::batasi($kelasQuery, 'kelas');
+        $kelasQuery
+            ->whereDate('ta.tanggal_mulai', '<=', today()->toDateString())
+            ->whereDate('ta.tanggal_selesai', '>=', today()->toDateString());
         $semuaKelas = Kelas::urutAlami(
-            Kelas::query()
-                ->where('is_aktif', true)
-                ->get(['id_kelas', 'nama_kelas'])
+            $kelasQuery->get(['kelas.id_kelas', 'kelas.nama_kelas'])
         );
 
         $opsiTingkat = ['X', 'XI', 'XII'];
@@ -803,10 +809,12 @@ trait PageControllerSupport
 
     private function daftarKelasRingkas(): array
     {
+        $query = DB::table('kelas as k')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+            ->where('k.is_aktif', true);
+        KelasOperasional::batasi($query, 'k');
         $rows = TahunAjaranStatus::batasiQuery(
-            DB::table('kelas as k')
-                ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
-                ->where('k.is_aktif', true),
+            $query,
             'ta',
             TahunAjaranStatus::BERJALAN,
         )
