@@ -7,82 +7,112 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 beforeEach(function (): void {
-    foreach (['kelas', 'ruang'] as $table) {
+    foreach (['kelas', 'tahun_ajaran'] as $table) {
         Schema::dropIfExists($table);
     }
 
-    Schema::create('ruang', function (Blueprint $table): void {
-        $table->id('id_ruang');
-        $table->string('kode', 40)->unique();
-        $table->string('nama', 120);
-        $table->string('jenis', 20)->default('kelas');
-        $table->unsignedInteger('kapasitas')->nullable();
-        $table->string('kondisi', 20)->default('baik');
-        $table->text('keterangan_kondisi')->nullable();
-        $table->boolean('is_aktif')->default(true);
+    Schema::create('tahun_ajaran', function (Blueprint $table): void {
+        $table->id('id_tahun_ajaran');
+        $table->string('nama_tahun_ajaran');
+        $table->date('tanggal_mulai');
+        $table->date('tanggal_selesai');
     });
 
     Schema::create('kelas', function (Blueprint $table): void {
         $table->id('id_kelas');
         $table->string('nama_kelas');
-        $table->unsignedBigInteger('id_tahun_ajaran')->nullable();
-        $table->unsignedBigInteger('id_ruang')->nullable();
+        $table->unsignedBigInteger('id_tahun_ajaran');
         $table->boolean('is_aktif')->default(true);
+        $table->unsignedInteger('kapasitas')->nullable()->default(36);
+        $table->string('kondisi_ruang', 30)->default('baik');
+        $table->text('keterangan_kondisi')->nullable();
     });
+
+    DB::table('tahun_ajaran')->insert([
+        'id_tahun_ajaran' => 1,
+        'nama_tahun_ajaran' => '2026/2027',
+        'tanggal_mulai' => today()->subMonth()->toDateString(),
+        'tanggal_selesai' => today()->addMonth()->toDateString(),
+    ]);
+
+    DB::table('kelas')->insert([
+        'id_kelas' => 1,
+        'nama_kelas' => 'X Uji 1',
+        'id_tahun_ajaran' => 1,
+        'is_aktif' => true,
+        'kapasitas' => 36,
+        'kondisi_ruang' => 'baik',
+    ]);
 
     $this->withoutMiddleware([EnsureRole::class, CheckPermission::class]);
 });
 
-it('allows Sarpras to create a room and record its condition', function (): void {
-    $this->post(route('sarpras.ruang.store'), [
-        'kode' => 'LAB-01',
-        'nama' => 'Laboratorium Uji',
-        'jenis' => 'lab',
-        'kapasitas' => 28,
-    ])->assertRedirect(route('sarpras.dashboard'));
+it('allows Sarpras to save class capacity and facility condition', function (): void {
+    $this->put(route('sarpras.kelas.kondisi.update', 1), [
+        'kapasitas' => 40,
+        'kondisi_ruang' => 'kerusakan',
+        'keterangan_kondisi' => 'AC tidak menyala.',
+    ])
+        ->assertRedirect(route('sarpras.dashboard'))
+        ->assertSessionHas('success', 'Kondisi dan kapasitas kelas berhasil disimpan.');
 
-    $roomId = DB::table('ruang')->value('id_ruang');
-
-    $this->assertDatabaseHas('ruang', [
-        'id_ruang' => $roomId,
-        'kondisi' => 'baik',
-        'is_aktif' => true,
-    ]);
-
-    $this->put(route('sarpras.ruang.update', $roomId), [
-        'kondisi' => 'perlu_perhatian',
-        'keterangan_kondisi' => 'Lampu perlu diperiksa.',
-        'is_aktif' => '1',
-    ])->assertRedirect(route('sarpras.dashboard'));
-
-    $this->assertDatabaseHas('ruang', [
-        'id_ruang' => $roomId,
-        'kondisi' => 'perlu_perhatian',
-        'keterangan_kondisi' => 'Lampu perlu diperiksa.',
-        'is_aktif' => true,
+    $this->assertDatabaseHas('kelas', [
+        'id_kelas' => 1,
+        'kapasitas' => 40,
+        'kondisi_ruang' => 'kerusakan',
+        'keterangan_kondisi' => 'AC tidak menyala.',
     ]);
 });
 
-it('prevents assigning one room to two active classes in the same year', function (): void {
-    DB::table('ruang')->insert([
-        'id_ruang' => 1,
-        'kode' => 'R-01',
-        'nama' => 'Ruang Uji',
-        'jenis' => 'kelas',
-        'is_aktif' => true,
-    ]);
-    DB::table('kelas')->insert([
-        ['id_kelas' => 1, 'nama_kelas' => 'X Uji 1', 'id_tahun_ajaran' => 2027, 'is_aktif' => true],
-        ['id_kelas' => 2, 'nama_kelas' => 'X Uji 2', 'id_tahun_ajaran' => 2027, 'is_aktif' => true],
-    ]);
-
-    $this->put(route('sarpras.kelas.ruang.update', 1), ['id_ruang' => 1])
-        ->assertRedirect(route('sarpras.dashboard'));
+it('requires a condition note when the class needs attention', function (): void {
     $this->from(route('sarpras.dashboard'))
-        ->put(route('sarpras.kelas.ruang.update', 2), ['id_ruang' => 1])
+        ->put(route('sarpras.kelas.kondisi.update', 1), [
+            'kapasitas' => 40,
+            'kondisi_ruang' => 'perbaikan',
+            'keterangan_kondisi' => '',
+        ])
         ->assertRedirect(route('sarpras.dashboard'))
-        ->assertSessionHasErrors('id_ruang');
+        ->assertSessionHasErrors('keterangan_kondisi');
 
-    $this->assertDatabaseHas('kelas', ['id_kelas' => 1, 'id_ruang' => 1]);
-    $this->assertDatabaseHas('kelas', ['id_kelas' => 2, 'id_ruang' => null]);
+    $this->assertDatabaseHas('kelas', [
+        'id_kelas' => 1,
+        'kapasitas' => 36,
+        'kondisi_ruang' => 'baik',
+        'keterangan_kondisi' => null,
+    ]);
+});
+
+it('accepts an empty condition note for a class in good condition', function (): void {
+    $this->put(route('sarpras.kelas.kondisi.update', 1), [
+        'kapasitas' => 36,
+        'kondisi_ruang' => 'baik',
+        'keterangan_kondisi' => '',
+    ])->assertRedirect(route('sarpras.dashboard'));
+
+    $this->assertDatabaseHas('kelas', [
+        'id_kelas' => 1,
+        'kondisi_ruang' => 'baik',
+        'keterangan_kondisi' => null,
+    ]);
+});
+
+it('rejects invalid capacities and excludes classes outside the current academic year', function (): void {
+    $this->from(route('sarpras.dashboard'))
+        ->put(route('sarpras.kelas.kondisi.update', 1), [
+            'kapasitas' => 101,
+            'kondisi_ruang' => 'baik',
+            'keterangan_kondisi' => '',
+        ])
+        ->assertRedirect(route('sarpras.dashboard'))
+        ->assertSessionHasErrors('kapasitas');
+
+    DB::table('tahun_ajaran')->where('id_tahun_ajaran', 1)->update([
+        'tanggal_selesai' => today()->subDay()->toDateString(),
+    ]);
+
+    $this->put(route('sarpras.kelas.kondisi.update', 1), [
+        'kapasitas' => 36,
+        'kondisi_ruang' => 'baik',
+        'keterangan_kondisi' => '',
+    ])->assertNotFound();
 });

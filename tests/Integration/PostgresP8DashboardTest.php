@@ -88,7 +88,6 @@ class PostgresP8DashboardTest extends TestCase
                 AND has_table_privilege(role_name, 'public.kelas_mapel', 'SELECT')
                 AND has_table_privilege(role_name, 'public.penugasan_mengajar', 'SELECT')
                 AND has_table_privilege(role_name, 'public.slot_waktu', 'SELECT')
-                AND has_table_privilege(role_name, 'public.ruang', 'SELECT')
                 AND has_table_privilege(role_name, 'public.kalender_akademik', 'SELECT')
             )::int AS allowed
             FROM unnest(ARRAY[
@@ -944,26 +943,55 @@ class PostgresP8DashboardTest extends TestCase
                 if ($role === 'pks_sarpras') {
                     $statistics = collect($dashboard['statistik'])->keyBy('label');
                     $sections = collect($dashboard['bagian'])->keyBy('judul');
+                    $roomSchema = $owner->selectOne(<<<'SQL'
+                        SELECT
+                            to_regclass('public.ruang') AS room_table,
+                            EXISTS (
+                                SELECT 1
+                                FROM pg_attribute
+                                WHERE attrelid = 'public.kelas'::regclass
+                                  AND attname = 'id_ruang'
+                                  AND NOT attisdropped
+                            ) AS class_room_column
+                        SQL);
+                    $this->assertNull($roomSchema->room_table);
+                    $this->assertFalse((bool) $roomSchema->class_room_column);
+                    $sarprasClassPrivileges = $connection->selectOne(<<<'SQL'
+                        SELECT
+                            has_column_privilege('role_pks_sarpras', 'public.kelas', 'id_kelas', 'SELECT') AS can_read_class_id,
+                            has_column_privilege('role_pks_sarpras', 'public.kelas', 'kapasitas', 'UPDATE') AS can_update_capacity,
+                            has_column_privilege('role_pks_sarpras', 'public.kelas', 'kondisi_ruang', 'UPDATE') AS can_update_condition,
+                            has_column_privilege('role_pks_sarpras', 'public.kelas', 'keterangan_kondisi', 'UPDATE') AS can_update_note,
+                            has_column_privilege('role_pks_sarpras', 'public.kelas', 'id_kelas', 'UPDATE') AS can_update_class_id
+                        SQL);
+                    $this->assertTrue((bool) $sarprasClassPrivileges->can_read_class_id);
+                    $this->assertTrue((bool) $sarprasClassPrivileges->can_update_capacity);
+                    $this->assertTrue((bool) $sarprasClassPrivileges->can_update_condition);
+                    $this->assertTrue((bool) $sarprasClassPrivileges->can_update_note);
+                    $this->assertFalse((bool) $sarprasClassPrivileges->can_update_class_id);
+                    $now = now();
+                    $currentYearClasses = fn () => $owner->table('kelas as k')
+                        ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+                        ->where('k.is_aktif', true)
+                        ->whereDate('ta.tanggal_mulai', '<=', $now->toDateString())
+                        ->whereDate('ta.tanggal_selesai', '>=', $now->toDateString());
+                    $expectedActiveClasses = $currentYearClasses()->count();
                     $this->assertSame(
-                        $connection->table('ruang')->where('is_aktif', true)->count(),
+                        $expectedActiveClasses,
                         $statistics->get('Ruang aktif')['nilai']
                     );
                     $this->assertSame(
-                        $connection->table('ruang')
-                            ->whereIn('kondisi', ['perlu_perhatian', 'perbaikan'])
-                            ->count(),
+                        $currentYearClasses()->where('k.kondisi_ruang', '<>', 'baik')->count(),
                         $statistics->get('Ruang perlu perhatian')['nilai']
                     );
-                    $now = now();
-                    $expectedRoomSlotsToday = $connection->table('jadwal_pelajaran as j')
+                    $expectedRoomSlotsToday = $owner->table('jadwal_pelajaran as j')
                         ->join('kelas', 'kelas.id_kelas', '=', 'j.id_kelas')
-                        ->join('ruang', 'ruang.id_ruang', '=', 'kelas.id_ruang')
+                        ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'kelas.id_tahun_ajaran')
                         ->where('j.id_semester', $semesterId)
                         ->where('j.hari', $now->dayOfWeekIso)
                         ->where('kelas.is_aktif', true)
-                        ->where('ruang.is_aktif', true)
-                        ->whereTime('j.jam_mulai', '<=', $now->format('H:i:s'))
-                        ->whereTime('j.jam_selesai', '>', $now->format('H:i:s'))
+                        ->whereDate('ta.tanggal_mulai', '<=', $now->toDateString())
+                        ->whereDate('ta.tanggal_selesai', '>=', $now->toDateString())
                         ->count();
                     $this->assertSame(
                         $expectedRoomSlotsToday,
@@ -972,6 +1000,10 @@ class PostgresP8DashboardTest extends TestCase
                     $this->assertCount(
                         $expectedRoomSlotsToday,
                         $sections->get('Jadwal ruang hari ini')['baris']
+                    );
+                    $this->assertCount(
+                        $expectedActiveClasses,
+                        $dashboard['pengelolaan_sarpras']['kelas']
                     );
                     $this->assertArrayHasKey('Ruang perlu perhatian', $sections->all());
                 }

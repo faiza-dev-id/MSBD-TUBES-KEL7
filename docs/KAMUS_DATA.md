@@ -394,7 +394,7 @@
 | `hari` | `smallint` | Tidak | — | — |
 | `jam_mulai` | `time without time zone` | Tidak | — | — |
 | `jam_selesai` | `time without time zone` | Tidak | — | — |
-| `ruang` | `character varying(50)` | Ya | — | — |
+| `ruang` | `character varying(50)` | Ya | — | Kolom legacy; aplikasi tidak lagi mengisi atau menampilkan lokasi per slot. |
 | `id_penugasan_mengajar` | `bigint` | Ya | — | — |
 | `jam_ke` | `smallint` | Tidak | — | — |
 
@@ -593,26 +593,25 @@
 | `id_tingkat` | `bigint` | Ya | — | — |
 | `nama_kelas` | `character varying(80)` | Tidak | — | — |
 | `nomor_paralel` | `smallint` | Ya | — | Nomor paralel terstruktur; diisi untuk nama kelas kanonis. |
-| `kapasitas` | `integer` | Ya | — | — |
+| `kapasitas` | `integer` | Ya | `36` | Kapasitas kelas; nilai lama dipertahankan. |
+| `kondisi_ruang` | `character varying(30)` | Tidak | `'baik'::character varying` | Kondisi fasilitas ruang kelas. |
+| `keterangan_kondisi` | `text` | Ya | — | Catatan kondisi atau kebutuhan fasilitas. |
 | `is_aktif` | `boolean` | Tidak | `true` | — |
 | `id_tahun_ajaran` | `bigint` | Ya | — | — |
 | `id_jurusan` | `bigint` | Ya | — | — |
-| `id_ruang` | `bigint` | Ya | — | Ruang tetap kelas untuk seluruh jadwal. |
 
 **Constraint:**
 - `fk_kelas_tahun_ajaran` (f): `FOREIGN KEY (id_tahun_ajaran) REFERENCES tahun_ajaran(id_tahun_ajaran) ON DELETE SET NULL`
 - `kelas_id_jurusan_foreign` (f): `FOREIGN KEY (id_jurusan) REFERENCES jurusan(id_jurusan) ON DELETE SET NULL`
-- `kelas_id_ruang_fk` (f): `FOREIGN KEY (id_ruang) REFERENCES ruang(id_ruang) ON DELETE SET NULL`
 - `kelas_id_kelas_not_null` (n): `NOT NULL id_kelas`
 - `kelas_nomor_paralel_positif` (c): `CHECK (nomor_paralel IS NULL OR nomor_paralel > 0)`
 - `kelas_id_tingkat_fkey` (f): `FOREIGN KEY (id_tingkat) REFERENCES tingkat(id_tingkat) ON DELETE RESTRICT`
 - `kelas_is_aktif_not_null` (n): `NOT NULL is_aktif`
-- `kelas_id_ruang_fk` (f): `FOREIGN KEY (id_ruang) REFERENCES ruang(id_ruang) ON DELETE SET NULL`
 - `kelas_kapasitas_check` (c): `CHECK (((kapasitas IS NULL) OR (kapasitas > 0)))`
+- `kelas_kapasitas_rentang_ck` (c): `CHECK (kapasitas IS NULL OR kapasitas BETWEEN 1 AND 100)`
+- `kelas_kondisi_ruang_ck` (c): `CHECK (kondisi_ruang IN ('baik', 'kerusakan', 'penambahan_fasilitas', 'perbaikan', 'kebersihan'))`
 - `kelas_nama_kelas_not_null` (n): `NOT NULL nama_kelas`
 - `kelas_tahun_tingkat_jurusan_nomor_unique` (u): `UNIQUE (id_tahun_ajaran, id_tingkat, id_jurusan, nomor_paralel)`
-- `kelas_ruang_tahun_aktif_uq` (u): `UNIQUE (id_tahun_ajaran, id_ruang) WHERE is_aktif AND id_tahun_ajaran IS NOT NULL AND id_ruang IS NOT NULL`
-- `kelas_ruang_tanpa_tahun_aktif_uq` (u): `UNIQUE (id_ruang) WHERE is_aktif AND id_tahun_ajaran IS NULL AND id_ruang IS NOT NULL`
 - `kelas_pkey` (p): `PRIMARY KEY (id_kelas)`
 
 ## `kelas_mapel`
@@ -1735,31 +1734,6 @@ Catatan: kunci `ppdb.tahun_ajaran_target` menyimpan ID tahun ajaran tujuan PPDB.
 - `role_hak_akses_id_role_foreign` (f): `FOREIGN KEY (id_role) REFERENCES role(id_role) ON DELETE CASCADE`
 - `role_hak_akses_id_role_not_null` (n): `NOT NULL id_role`
 - `role_hak_akses_pkey` (p): `PRIMARY KEY (id_role, id_hak_akses)`
-
-## `ruang`
-
-| Kolom | Tipe PostgreSQL | Null | Default | Deskripsi |
-|---|---|---|---|---|
-| `id_ruang` | `bigint` | Tidak | `nextval('ruang_id_ruang_seq'::regclass)` | — |
-| `kode` | `character varying(40)` | Tidak | — | — |
-| `nama` | `character varying(120)` | Tidak | — | — |
-| `jenis` | `character varying(20)` | Tidak | `'kelas'::character varying` | — |
-| `kapasitas` | `integer` | Ya | — | — |
-| `kondisi` | `character varying(20)` | Tidak | `'baik'::character varying` | — |
-| `keterangan_kondisi` | `text` | Ya | — | Catatan kendala atau kondisi ruang. |
-| `is_aktif` | `boolean` | Tidak | `true` | — |
-
-**Constraint:**
-- `ruang_id_ruang_not_null` (n): `NOT NULL id_ruang`
-- `ruang_is_aktif_not_null` (n): `NOT NULL is_aktif`
-- `ruang_jenis_ck` (c): `CHECK (((jenis)::text = ANY ((ARRAY['kelas'::character varying, 'lab'::character varying, 'aula'::character varying, 'lainnya'::character varying])::text[])))`
-- `ruang_jenis_not_null` (n): `NOT NULL jenis`
-- `ruang_kode_not_null` (n): `NOT NULL kode`
-- `ruang_kode_unique` (u): `UNIQUE (kode)`
-- `ruang_kondisi_ck` (c): `CHECK (kondisi IN ('baik', 'perlu_perhatian', 'perbaikan'))`
-- `ruang_kondisi_not_null` (n): `NOT NULL kondisi`
-- `ruang_nama_not_null` (n): `NOT NULL nama`
-- `ruang_pkey` (p): `PRIMARY KEY (id_ruang)`
 
 ## `rumpun_mapel`
 

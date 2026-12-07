@@ -43,7 +43,7 @@ class PermissionSeeder extends Seeder
         'jadwal.lihat_semua' => ['nama' => 'Melihat seluruh jadwal', 'roles' => ['kepsek', 'pks_kurikulum', 'pks_kesiswaan', 'pks_sarpras', 'tu']],
         'jadwal.lihat_sendiri' => ['nama' => 'Melihat jadwal sendiri', 'roles' => ['wali_kelas', 'guru_mapel', 'siswa']],
         'jadwal.sahkan' => ['nama' => 'Mengesahkan jadwal pelajaran', 'roles' => ['kepsek']],
-        'ruang.kelola' => ['nama' => 'Mengelola ruang', 'roles' => ['pks_sarpras']],
+        'ruang.kelola' => ['nama' => 'Mengelola fasilitas ruang per kelas', 'roles' => ['pks_sarpras']],
         'pengumuman.kelola' => ['nama' => 'Mengelola pengumuman', 'roles' => ['kepsek', 'pks_sarpras']],
         'pengumuman.lihat' => ['nama' => 'Melihat pengumuman', 'roles' => ['admin', 'kepsek', 'pks_kurikulum', 'pks_kesiswaan', 'pks_sarpras', 'tu', 'wali_kelas', 'guru_mapel', 'siswa']],
         'absensi.isi_sesi' => ['nama' => 'Mengisi sesi absensi jadwal sendiri', 'roles' => ['guru_mapel']],

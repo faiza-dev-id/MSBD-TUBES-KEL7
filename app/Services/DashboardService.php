@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
+use App\Support\TahunAjaranStatus;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use App\Support\DatabaseSchema;
 use RuntimeException;
 
 class DashboardService
@@ -268,107 +268,79 @@ class DashboardService
 
     private function dashboardSarpras(): array
     {
-        $kelasMemilikiRuang = DatabaseSchema::hasColumn('kelas', 'id_ruang');
-        $ruangMemilikiKeterangan = DatabaseSchema::hasColumn('ruang', 'keterangan_kondisi');
-        $kolomKeterangan = $ruangMemilikiKeterangan
-            ? 'keterangan_kondisi'
-            : DB::raw('NULL AS keterangan_kondisi');
-        $kolomKondisi = DB::raw("
-            CASE kondisi
-                WHEN 'rusak_ringan' THEN 'perlu_perhatian'
-                WHEN 'rusak_berat' THEN 'perbaikan'
-                ELSE kondisi
-            END AS kondisi
-        ");
-        $ruang = DB::table('ruang')
-            ->where('is_aktif', true)
-            ->orderBy('nama')
-            ->get(['id_ruang', 'nama', 'kode', 'jenis', 'kapasitas', $kolomKondisi]);
+        $kelasAktifQuery = DB::table('kelas as k')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+            ->where('k.is_aktif', true);
+        TahunAjaranStatus::batasiQuery($kelasAktifQuery, 'ta', TahunAjaranStatus::BERJALAN);
+        $kelasAktif = $kelasAktifQuery
+            ->orderBy('ta.nama_tahun_ajaran')
+            ->orderBy('k.nama_kelas')
+            ->get([
+                'k.id_kelas',
+                'k.nama_kelas',
+                'k.kapasitas',
+                'k.kondisi_ruang',
+                'k.keterangan_kondisi',
+                'ta.nama_tahun_ajaran',
+            ]);
+        $kelasPerhatian = $kelasAktif->filter(
+            fn (object $kelas): bool => $kelas->kondisi_ruang !== 'baik'
+        );
 
-        $ruangPerhatian = DB::table('ruang')
-            ->whereIn('kondisi', ['perlu_perhatian', 'perbaikan', 'rusak_ringan', 'rusak_berat'])
-            ->orderBy('nama')
-            ->get(['id_ruang', 'nama', 'kode', 'jenis', $kolomKondisi, $kolomKeterangan, 'is_aktif']);
-
-        $idSemesterAktif = DB::selectOne('SELECT public.fn_semester_aktif() AS id_semester')->id_semester;
+        $idSemesterAktif = DB::selectOne('SELECT public.fn_semester_aktif() AS id_semester')?->id_semester;
         $sekarang = Carbon::now();
-        $jadwalHariIni = $idSemesterAktif && $kelasMemilikiRuang
-            ? DB::table('jadwal_pelajaran as j')
+        $jadwalHariIni = collect();
+
+        if ($idSemesterAktif !== null) {
+            $jadwalQuery = DB::table('jadwal_pelajaran as j')
                 ->join('kelas', 'kelas.id_kelas', '=', 'j.id_kelas')
-                ->join('ruang', 'ruang.id_ruang', '=', 'kelas.id_ruang')
+                ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'kelas.id_tahun_ajaran')
                 ->where('j.id_semester', $idSemesterAktif)
                 ->where('j.hari', $sekarang->dayOfWeekIso)
-                ->where('kelas.is_aktif', true)
-                ->where('ruang.is_aktif', true)
-                ->whereTime('j.jam_mulai', '<=', $sekarang->format('H:i:s'))
-                ->whereTime('j.jam_selesai', '>', $sekarang->format('H:i:s'))
+                ->where('kelas.is_aktif', true);
+            TahunAjaranStatus::batasiQuery($jadwalQuery, 'ta', TahunAjaranStatus::BERJALAN);
+            $jadwalHariIni = $jadwalQuery
                 ->orderBy('j.jam_ke')
+                ->orderBy('kelas.nama_kelas')
                 ->get([
                     'kelas.nama_kelas',
-                    'ruang.nama as nama_ruang',
+                    'j.hari',
                     'j.jam_mulai as mulai',
                     'j.jam_selesai as selesai',
                     'j.jam_ke',
-                ])
-            : collect();
-        $kelasPerRuang = $kelasMemilikiRuang
-            ? DB::table('kelas')
-            ->where('is_aktif', true)
-            ->whereNotNull('id_ruang')
-            ->get(['id_ruang', 'nama_kelas'])
-            ->groupBy('id_ruang')
-            : collect();
-        $ruangUntukPilihan = DB::table('ruang')
-            ->where('is_aktif', true)
-            ->orderBy('nama')
-            ->get(['id_ruang', 'nama', 'kode']);
-        $kelasSelect = ['k.id_kelas', 'k.nama_kelas', 'ta.nama_tahun_ajaran'];
-        $kelasSelect[] = $kelasMemilikiRuang
-            ? 'k.id_ruang'
-            : DB::raw('NULL AS id_ruang');
-        $daftarKelasAktif = DB::table('kelas as k')
-            ->leftJoin('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
-            ->where('k.is_aktif', true)
-            ->orderBy('ta.nama_tahun_ajaran')
-            ->orderBy('k.nama_kelas')
-            ->get($kelasSelect);
-        $daftarRuang = DB::table('ruang')
-            ->orderBy('nama')
-            ->get(['id_ruang', 'nama', 'kode', 'jenis', 'kapasitas', $kolomKondisi, $kolomKeterangan, 'is_aktif']);
+                ]);
+        }
+
+        $labelKondisi = [
+            'kerusakan' => 'Kerusakan Fasilitas',
+            'penambahan_fasilitas' => 'Penambahan Fasilitas',
+            'perbaikan' => 'Perbaikan / Pemeliharaan',
+            'kebersihan' => 'Kebersihan / Sanitasi',
+        ];
 
         return [
             'judul' => 'Dashboard PKS Sarpras dan Humas',
-            'keterangan' => 'Penempatan ruang melekat pada kelas. Jadwal menampilkan ruang yang sedang digunakan berdasarkan hari dan waktu saat ini.',
+            'keterangan' => 'Kelola kapasitas, kondisi, dan kebutuhan fasilitas ruang langsung pada kelas aktif tahun ajaran berjalan.',
             'statistik' => [
-                $this->stat('Ruang aktif', $ruang->count(), 'Status ketersediaan dari master ruang', 'home', 'blue'),
-                $this->stat('Jadwal ruang hari ini', $jadwalHariIni->count(), 'Kelas yang sedang memakai ruang', 'calendar', 'grape'),
-                $this->stat('Ruang perlu perhatian', $ruangPerhatian->count(), 'Perlu perhatian atau perbaikan', 'edit', 'coral'),
+                $this->stat('Ruang aktif', $kelasAktif->count(), 'Kelas aktif tahun ajaran berjalan', 'home', 'blue'),
+                $this->stat('Jadwal ruang hari ini', $jadwalHariIni->count(), 'Slot pelajaran pada kelas aktif', 'calendar', 'grape'),
+                $this->stat('Ruang perlu perhatian', $kelasPerhatian->count(), 'Kelas dengan kondisi selain normal', 'edit', 'coral'),
             ],
             'bagian' => [
                 [
-                    'judul' => 'Kondisi ruang aktif',
-                    'baris' => $ruang->map(fn (object $row): array => [
-                        'judul' => $row->nama.' ('.$row->kode.')',
-                        'keterangan' => ucfirst(str_replace('_', ' ', (string) $row->jenis)).' · kapasitas '.($row->kapasitas ?? 'belum diatur')
-                            .' · kelas '.(($kelasPerRuang->get($row->id_ruang)?->pluck('nama_kelas')->join(', ')) ?: 'belum ditempatkan'),
-                        'badge' => ucfirst(str_replace('_', ' ', (string) $row->kondisi)),
-                    ])->all(),
-                ],
-                [
                     'judul' => 'Ruang perlu perhatian',
-                    'baris' => $ruangPerhatian->map(fn (object $row): array => [
-                        'judul' => $row->nama.' ('.$row->kode.')',
-                        'keterangan' => ucfirst(str_replace('_', ' ', (string) $row->jenis)).' · '
-                            .(($kelasPerRuang->get($row->id_ruang)?->pluck('nama_kelas')->join(', ')) ?: 'belum ditempatkan')
-                            .' · '.($row->keterangan_kondisi ?: ($row->is_aktif ? 'aktif' : 'tidak aktif')),
-                        'badge' => ucfirst(str_replace('_', ' ', (string) $row->kondisi)),
+                    'baris' => $kelasPerhatian->map(fn (object $kelas): array => [
+                        'judul' => $kelas->nama_kelas.' · '.$kelas->nama_tahun_ajaran,
+                        'keterangan' => $kelas->keterangan_kondisi ?: 'Keterangan kondisi belum diisi.',
+                        'badge' => $labelKondisi[$kelas->kondisi_ruang] ?? $kelas->kondisi_ruang,
                     ])->all(),
                 ],
                 [
                     'judul' => 'Jadwal ruang hari ini',
                     'baris' => $jadwalHariIni->map(fn (object $row): array => [
-                        'judul' => $row->nama_kelas.' · '.$row->nama_ruang,
-                        'keterangan' => 'Jam '.$row->jam_ke.' · '.($row->mulai ? substr((string) $row->mulai, 0, 5) : 'waktu belum diatur')
+                        'judul' => $row->nama_kelas.' · Jam '.$row->jam_ke,
+                        'keterangan' => 'Hari '.$sekarang->locale('id')->translatedFormat('l').' · '
+                            .($row->mulai ? substr((string) $row->mulai, 0, 5) : 'waktu belum diatur')
                             .($row->selesai ? '–'.substr((string) $row->selesai, 0, 5) : ''),
                     ])->all(),
                 ],
@@ -377,10 +349,7 @@ class DashboardService
                 $this->tautan('Pengumuman', 'pengumuman.index', 'Tampilkan informasi sesuai sasaran dan masa tayang.'),
             ],
             'pengelolaan_sarpras' => [
-                'ruang' => $daftarRuang,
-                'ruang_pilihan' => $ruangUntukPilihan,
-                'kelas' => $daftarKelasAktif,
-                'skema_penempatan_ruang_tersedia' => $kelasMemilikiRuang && $ruangMemilikiKeterangan,
+                'kelas' => $kelasAktif,
             ],
         ];
     }

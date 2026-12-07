@@ -89,12 +89,8 @@ Route::get('/sarpras', [RoleDashboardController::class, 'show'])
     ->name('sarpras.dashboard');
 
 Route::middleware(['role:pks_sarpras', 'permission:ruang.kelola'])->prefix('/sarpras')->name('sarpras.')->group(function () {
-    Route::post('/ruang', [SarprasController::class, 'storeRoom'])
-        ->name('ruang.store');
-    Route::put('/ruang/{idRuang}', [SarprasController::class, 'updateRoom'])
-        ->name('ruang.update');
-    Route::put('/kelas/{idKelas}/ruang', [SarprasController::class, 'assignRoom'])
-        ->name('kelas.ruang.update');
+    Route::put('/kelas/{idKelas}/kondisi', [SarprasController::class, 'updateClassCondition'])
+        ->name('kelas.kondisi.update');
 });
 
 Route::get('/wali', [RoleDashboardController::class, 'show'])

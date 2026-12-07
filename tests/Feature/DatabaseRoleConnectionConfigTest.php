@@ -83,14 +83,13 @@ it('grants every application role read access to shared role catalogs', function
             ])
         )
         ->toContain('GRANT SELECT ON TABLE public.log_login TO role_admin, role_kepsek;')
-        ->toContain('GRANT SELECT (id_kelas, nama_kelas, is_aktif, id_ruang) ON public.kelas TO role_pks_sarpras;')
+        ->toContain('GRANT SELECT, UPDATE (kapasitas, kondisi_ruang, keterangan_kondisi) ON TABLE public.kelas TO role_pks_sarpras;')
         ->toContain('GRANT SELECT, UPDATE ON public.kartu_pelajar TO role_tu, role_pks_kesiswaan;')
         ->toContain('GRANT SELECT, UPDATE ON public.kartu_cetak_ulang TO role_pks_kesiswaan;')
-        ->toContain('GRANT SELECT, INSERT, UPDATE, DELETE ON public.ruang TO role_pks_sarpras;')
         ->toContain(
             implode(chr(10), [
                 'GRANT SELECT ON public.jadwal_pelajaran, public.kelas_mapel, public.penugasan_mengajar,',
-                '    public.slot_waktu, public.ruang, public.kalender_akademik',
+                '    public.slot_waktu, public.kalender_akademik',
                 '    TO role_kepsek, role_pks_kurikulum, role_pks_kesiswaan, role_pks_sarpras,',
                 '       role_tu, role_wali_kelas, role_guru_mapel, role_siswa;',
             ])
@@ -107,6 +106,8 @@ it('grants every application role read access to shared role catalogs', function
                 '    role_pks_sarpras, role_tu, role_wali_kelas, role_guru_mapel, role_siswa;',
             ])
         );
+
+    expect($privileges)->not->toContain('public.ruang');
 });
 
 it('grants teachers only the homeroom assignment columns needed by the progress view', function () {

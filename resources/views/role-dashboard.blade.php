@@ -76,134 +76,106 @@
 
     @isset($dashboard['pengelolaan_sarpras'])
         <section class="card mt-6">
-            <h2 class="sec-title">Pengelolaan ruang dan penempatan kelas</h2>
-            <p class="mb-4 text-sm text-mute">Tetapkan ruang pada kelas aktif dan catat kondisi ruang. Satu ruang hanya dapat digunakan satu kelas aktif pada tahun ajaran yang sama.</p>
-
-            @if (!($dashboard['pengelolaan_sarpras']['skema_penempatan_ruang_tersedia'] ?? true))
-                <p class="rounded-lg border border-warn/30 bg-warn/5 p-3 text-sm text-warn">
-                    Pengelolaan ruang sementara tidak tersedia sampai pembaruan skema database diterapkan.
-                </p>
-            @else
-            <form method="POST" action="{{ route('sarpras.ruang.store') }}" class="mb-6 grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2 lg:grid-cols-5">
-                @csrf
-                <label class="text-xs font-medium text-mute">
-                    Kode ruang
-                    <input class="input mt-1 w-full" name="kode" maxlength="40" value="{{ old('kode') }}" required>
-                </label>
-                <label class="text-xs font-medium text-mute">
-                    Nama ruang
-                    <input class="input mt-1 w-full" name="nama" maxlength="120" value="{{ old('nama') }}" required>
-                </label>
-                <label class="text-xs font-medium text-mute">
-                    Jenis
-                    <select class="input mt-1 w-full" name="jenis" required>
-                        <option value="kelas" @selected(old('jenis', 'kelas') === 'kelas')>Kelas</option>
-                        <option value="lab" @selected(old('jenis') === 'lab')>Laboratorium</option>
-                        <option value="aula" @selected(old('jenis') === 'aula')>Aula</option>
-                        <option value="lainnya" @selected(old('jenis') === 'lainnya')>Lainnya</option>
-                    </select>
-                </label>
-                <label class="text-xs font-medium text-mute">
-                    Kapasitas
-                    <input class="input mt-1 w-full" type="number" min="1" name="kapasitas" value="{{ old('kapasitas') }}">
-                </label>
-                <div class="flex items-end">
-                    <button class="btn btn-flame w-full">Tambah ruang</button>
+            <h2 class="sec-title">Kondisi &amp; Fasilitas Ruang Kelas</h2>
+            <p class="mb-4 text-sm text-mute">Catat kapasitas dan kondisi setiap kelas aktif pada tahun ajaran berjalan.</p>
+            @if ($errors->any())
+                <div class="mb-4 rounded-lg border border-warn/30 bg-warn/5 p-3 text-sm text-warn" role="alert">
+                    {{ $errors->first() }}
                 </div>
-            </form>
-
-            <div class="mb-6 overflow-x-auto">
-                <h3 class="mb-2 text-sm font-semibold">Daftar ruang dan kondisi</h3>
-                <table class="w-full min-w-[760px] border-collapse text-left text-sm">
-                    <thead>
-                        <tr class="border-b border-line text-xs text-mute">
-                            <th class="py-2 pr-3">Ruang</th>
-                            <th class="py-2 pr-3">Jenis / kapasitas</th>
-                            <th class="py-2 pr-3">Kondisi dan catatan</th>
-                            <th class="py-2 pr-3">Status</th>
-                            <th class="py-2">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($dashboard['pengelolaan_sarpras']['ruang'] as $ruang)
-                            <tr class="border-b border-line last:border-0">
-                                <td class="py-3" colspan="5">
-                                    <form method="POST" action="{{ route('sarpras.ruang.update', $ruang->id_ruang) }}" class="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                                        @csrf
-                                        @method('PUT')
-                                        <div>
-                                            <div class="font-semibold">{{ $ruang->nama }} <span class="font-normal text-mute">({{ $ruang->kode }})</span></div>
-                                            <div class="mt-1 text-xs text-mute">{{ ucfirst(str_replace('_', ' ', $ruang->jenis)) }} · {{ $ruang->kapasitas ?? 'kapasitas belum diatur' }}</div>
-                                        </div>
-                                        <label class="text-xs font-medium text-mute">
-                                            Kondisi
-                                            <select class="input mt-1 w-full" name="kondisi" required>
-                                                <option value="baik" @selected($ruang->kondisi === 'baik')>Baik</option>
-                                                <option value="perlu_perhatian" @selected($ruang->kondisi === 'perlu_perhatian')>Perlu perhatian</option>
-                                                <option value="perbaikan" @selected($ruang->kondisi === 'perbaikan')>Perbaikan</option>
-                                            </select>
-                                        </label>
-                                        <label class="text-xs font-medium text-mute lg:col-span-2">
-                                            Catatan kondisi
-                                            <textarea class="input mt-1 w-full" name="keterangan_kondisi" rows="2" maxlength="2000" placeholder="Catatan kondisi">{{ $ruang->keterangan_kondisi }}</textarea>
-                                        </label>
-                                        <div class="flex items-end justify-between gap-3">
-                                            <label class="inline-flex items-center gap-2 pb-2 text-xs">
-                                                <input type="hidden" name="is_aktif" value="0">
-                                                <input type="checkbox" name="is_aktif" value="1" @checked($ruang->is_aktif)>
-                                                Aktif
-                                            </label>
-                                            <button class="btn btn-soft">Simpan</button>
-                                        </div>
-                                    </form>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td class="py-3 text-sm text-mute" colspan="5">Belum ada ruang. Tambahkan ruang di formulir atas agar dapat ditetapkan pada kelas.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+            @endif
 
             <div class="overflow-x-auto">
-                <h3 class="mb-2 text-sm font-semibold">Ruang per kelas aktif</h3>
-                <table class="w-full min-w-[520px] border-collapse text-left text-sm">
+                <table class="w-full min-w-[1050px] table-fixed border-collapse text-left text-sm">
+                    <colgroup>
+                        <col style="width: 17%">
+                        <col style="width: 16%">
+                        <col style="width: 10%">
+                        <col style="width: 20%">
+                        <col style="width: 27%">
+                        <col style="width: 10%">
+                    </colgroup>
                     <thead>
                         <tr class="border-b border-line text-xs text-mute">
                             <th class="py-2 pr-3">Kelas</th>
-                            <th class="py-2 pr-3">Tahun ajaran</th>
-                            <th class="py-2 pr-3">Ruang</th>
+                            <th class="py-2 pr-3">Tahun Ajaran</th>
+                            <th class="py-2 pr-3">Kapasitas</th>
+                            <th class="py-2 pr-3">Jenis Masalah / Kondisi</th>
+                            <th class="py-2 pr-3">Keterangan</th>
                             <th class="py-2">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($dashboard['pengelolaan_sarpras']['kelas'] as $kelas)
-                            <tr class="border-b border-line last:border-0">
-                                <td class="py-3" colspan="4">
-                                    <form method="POST" action="{{ route('sarpras.kelas.ruang.update', $kelas->id_kelas) }}" class="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_max-content]">
+                            @php($formId = 'form-kondisi-kelas-'.$kelas->id_kelas)
+                            @php($isOldRow = (int) old('_sarpras_kelas') === (int) $kelas->id_kelas)
+                            @php($statusKondisi = $isOldRow ? old('kondisi_ruang', $kelas->kondisi_ruang ?? 'baik') : ($kelas->kondisi_ruang ?? 'baik'))
+                            @php($statusKondisi = is_string($statusKondisi) ? $statusKondisi : 'baik')
+                            @php($nilaiKapasitas = $isOldRow ? old('kapasitas', $kelas->kapasitas ?? 36) : ($kelas->kapasitas ?? 36))
+                            @php($nilaiKapasitas = is_scalar($nilaiKapasitas) ? $nilaiKapasitas : ($kelas->kapasitas ?? 36))
+                            @php($nilaiKeterangan = $isOldRow ? old('keterangan_kondisi', $kelas->keterangan_kondisi) : $kelas->keterangan_kondisi)
+                            @php($nilaiKeterangan = is_scalar($nilaiKeterangan) ? $nilaiKeterangan : '')
+                            <tr class="border-b border-line last:border-0" data-sarpras-condition-row>
+                                <td class="py-3 pr-3 align-top">
+                                    <form id="{{ $formId }}" method="POST" action="{{ route('sarpras.kelas.kondisi.update', $kelas->id_kelas) }}">
                                         @csrf
                                         @method('PUT')
-                                        <div class="font-semibold">
-                                            {{ $kelas->nama_kelas }}
-                                            <span class="ml-1 text-xs font-normal text-mute">{{ $kelas->nama_tahun_ajaran ?? 'Tahun ajaran belum ditetapkan' }}</span>
-                                        </div>
-                                        <select class="input min-w-48" name="id_ruang">
-                                            <option value="">Tanpa ruang</option>
-                                            @foreach ($dashboard['pengelolaan_sarpras']['ruang_pilihan'] as $opsiRuang)
-                                                <option value="{{ $opsiRuang->id_ruang }}" @selected((int) $kelas->id_ruang === (int) $opsiRuang->id_ruang)>{{ $opsiRuang->nama }} ({{ $opsiRuang->kode }})</option>
-                                            @endforeach
-                                        </select>
-                                        <button class="btn btn-soft">Simpan</button>
+                                        <input type="hidden" name="_sarpras_kelas" value="{{ $kelas->id_kelas }}">
                                     </form>
+                                    <div class="font-semibold text-ink">{{ $kelas->nama_kelas }}</div>
+                                </td>
+                                <td class="py-3 pr-3 align-top text-sm text-mute">{{ $kelas->nama_tahun_ajaran }}</td>
+                                <td class="py-3 pr-3 align-top">
+                                    <input
+                                        form="{{ $formId }}"
+                                        class="input w-full"
+                                        type="number"
+                                        name="kapasitas"
+                                        min="1"
+                                        max="100"
+                                        value="{{ $nilaiKapasitas }}"
+                                        aria-label="Kapasitas {{ $kelas->nama_kelas }}"
+                                        required
+                                    >
+                                </td>
+                                <td class="py-3 pr-3 align-top">
+                                    <select
+                                        form="{{ $formId }}"
+                                        class="input w-full"
+                                        name="kondisi_ruang"
+                                        data-sarpras-condition-select
+                                        required
+                                    >
+                                        <option value="baik" @selected($statusKondisi === 'baik')>Normal / Baik</option>
+                                        <option value="kerusakan" @selected($statusKondisi === 'kerusakan')>Kerusakan Fasilitas</option>
+                                        <option value="penambahan_fasilitas" @selected($statusKondisi === 'penambahan_fasilitas')>Penambahan Fasilitas</option>
+                                        <option value="perbaikan" @selected($statusKondisi === 'perbaikan')>Perbaikan / Pemeliharaan</option>
+                                        <option value="kebersihan" @selected($statusKondisi === 'kebersihan')>Kebersihan / Sanitasi</option>
+                                    </select>
+                                </td>
+                                <td class="py-3 pr-3 align-top">
+                                    <textarea
+                                        form="{{ $formId }}"
+                                        class="input mt-0 w-full {{ $statusKondisi !== 'baik' ? 'border-flame/40 bg-flame/5' : '' }}"
+                                        name="keterangan_kondisi"
+                                        rows="2"
+                                        maxlength="2000"
+                                        placeholder="Keterangan tambahan (opsional)"
+                                        data-sarpras-condition-notes
+                                        @if ($statusKondisi !== 'baik') required @endif
+                                    >{{ $nilaiKeterangan }}</textarea>
+                                </td>
+                                <td class="py-3 align-top">
+                                    <button class="btn btn-soft w-full" type="submit" form="{{ $formId }}">Simpan</button>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td class="py-3 text-sm text-mute" colspan="4">Belum ada kelas aktif untuk ditetapkan ruangnya.</td></tr>
+                            <tr>
+                                <td class="py-3 text-sm text-mute" colspan="6">Belum ada kelas aktif pada tahun ajaran berjalan.</td>
+                            </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-            @endif
         </section>
     @endisset
 @endsection
