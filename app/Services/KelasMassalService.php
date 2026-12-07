@@ -35,6 +35,12 @@ class KelasMassalService
             ]);
         }
 
+        if (isset($tahun->dibuat_via_wizard) && ! (bool) $tahun->dibuat_via_wizard) {
+            throw ValidationException::withMessages([
+                'id_tahun_ajaran' => 'Gunakan wizard "Buat tahun ajaran baru" untuk membuat struktur kelas tahun ajaran yang direncanakan.',
+            ]);
+        }
+
         $tingkat = DB::table('tingkat')->pluck('id_tingkat', 'nama_tingkat');
         $jurusan = DB::table('jurusan')->pluck('id_jurusan', 'kode_jurusan');
 

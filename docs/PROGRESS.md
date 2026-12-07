@@ -568,3 +568,16 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 - Dua percobaan harness sebelumnya gagal karena fixture tes belum sesuai privilege dan jumlah siswa demo. Fixture diubah agar skenario uji sepenuhnya terisolasi dalam transaksi scratch menggunakan role yang benar; tidak ada tes yang dihapus atau dilemahkan. Harness final di scratch baru lulus tanpa skipped.
 - Upgrade path diuji dengan restore backup pra-B6 ke `msbd_scratch_b7upgrade2_20261222`; migration B6 dan B7 tercatat `Ran`, lalu tes PostgreSQL B7 **1/1 lulus, 19 assertions, exit 0**. Fixture tahun/semester/kelas/anggota dibuat di dalam transaksi dan di-rollback.
 - Tidak ada perubahan `.env` atau database utama. Migration bersifat grant-only; rollback migration mencabut grant yang ditambahkan. B8 berikutnya: konfigurasi tahun ajaran target PPDB dan pemakaian konfigurasi itu oleh penentuan kelas tujuan.
+
+### B8 — target tahun ajaran PPDB
+
+- `PpdbService::kelasTujuan()` kini memakai pengaturan `ppdb.tahun_ajaran_target`; tanpa target valid, daftar kelas dikembalikan kosong dan tidak jatuh ke tahun ajaran aktif. Halaman TU dan PKS Kurikulum dapat memilih tahun berstatus berjalan atau direncanakan, tetapi menolak tahun selesai.
+- Migration baru `2026_12_22_000006_configure_ppdb_target_setting.php` menambah permission `ppdb.target.kelola`, assignment role TU/PKS Kurikulum, policy RLS baca `app_login`, serta policy/grant tulis minimum kedua role pada `pengaturan_sistem`.
+- Tes SQLite target PPDB terarah lulus **44/44, 364 assertions**. Kasus baru membuktikan target 2027/2028 dipakai meskipun tahun 2026/2027 aktif, dan target kosong tidak diarahkan ke tahun aktif.
+- Implementasi, route, menu, view, seeder permission, dan DCL ditambahkan; `.env` dan database utama tidak disentuh.
+
+### B9 — wizard tahun ajaran baru
+
+- Wizard PKS 1 membuat satu tahun ajaran direncanakan, dua semester Ganjil/Genap, periode standar per semester, dan jumlah kelas sesuai enam kombinasi tingkat/jurusan yang dipilih. Wizard menolak nama duplikat, rentang bertumpang tindih, dan tanggal semester yang tidak berurutan.
+- Migration baru `2026_12_22_000007_add_academic_year_wizard_marker.php` menambah marker `dibuat_via_wizard` pada `tahun_ajaran`; `KelasMassalService` menolak membuat kelas massal pada tahun yang belum dibuat via wizard.
+- Tes SQLite wizard lulus **2/2, 8 assertions** untuk pembuatan dua semester, dua belas periode, enam kelas uji, marker wizard, dan penolakan rentang. Perlindungan PostgreSQL serta jalur fresh/upgrade akan divalidasi pada scratch.

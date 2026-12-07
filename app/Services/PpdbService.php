@@ -59,6 +59,8 @@ class PpdbService
 
     private ?array $agamaMap = null;
 
+    public function __construct(private readonly TahunAjaranTargetPpdbService $targetPpdb) {}
+
     private const PEKERJAAN = [
         '01' => 'Tidak Bekerja',
         '02' => 'Nelayan',
@@ -152,10 +154,7 @@ class PpdbService
 
     public function kelasTujuan(): array
     {
-        $idTahunAjaran = DB::table('tahun_ajaran')
-            ->where('is_aktif', true)
-            ->orderByDesc('id_tahun_ajaran')
-            ->value('id_tahun_ajaran');
+        $idTahunAjaran = $this->targetPpdb->idTarget();
 
         if (! $idTahunAjaran) {
             return [];
