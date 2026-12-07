@@ -10,6 +10,7 @@ use App\Models\Semester;
 use App\Models\SkalaPredikat;
 use App\Models\TahunAjaran;
 use App\Services\MasterAkademikService;
+use App\Support\KelasOperasional;
 use App\Support\TahunAjaranStatus;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class KonfigurasiController extends Controller
         $sp = $this->sp($tab);
         $cari = trim((string) $r->query('cari', ''));
         $arsip = $tab === 'kelas' && $r->boolean('arsip');
+        $semuaKelas = $tab === 'kelas' && $r->boolean('semua_kelas');
 
         return view('akademik.konfigurasi', [
             'tab' => $tab,
@@ -38,7 +40,8 @@ class KonfigurasiController extends Controller
             'sp' => $sp,
             'cari' => $cari,
             'arsip' => $arsip,
-            'baris' => $this->baris($tab, $sp, $cari, $arsip),
+            'semuaKelas' => $semuaKelas,
+            'baris' => $this->baris($tab, $sp, $cari, $arsip, $semuaKelas),
             'opsi' => $this->opsi($sp, $tab, $arsip),
             'rentangPredikat' => $tab === 'predikat'
                 ? SkalaPredikat::query()->orderBy('nilai_min')->get()
@@ -197,14 +200,14 @@ class KonfigurasiController extends Controller
 
     /* ---------------- data tampilan ---------------- */
 
-    private function baris(string $tab, array $sp, string $cari, bool $arsip = false)
+    private function baris(string $tab, array $sp, string $cari, bool $arsip = false, bool $semuaKelas = false)
     {
         $q = match ($tab) {
             'tahun-ajaran' => DB::table('tahun_ajaran as t')->select('t.*')->orderByDesc('t.tanggal_mulai'),
             'semester' => DB::table('semester as s')
                 ->join('tahun_ajaran as t', 't.id_tahun_ajaran', '=', 's.id_tahun_ajaran')
                 ->select('s.*', 't.nama_tahun_ajaran')->orderByDesc('t.tanggal_mulai')->orderBy('s.tanggal_mulai'),
-            'kelas' => $this->queryKelas($arsip),
+            'kelas' => $this->queryKelas($arsip, $semuaKelas),
             'mapel' => DB::table('mata_pelajaran as m')->select('m.*')->orderBy('m.nama_mapel'),
             'komponen' => DB::table('komponen_penilaian as kp')->select('kp.*')->orderBy('kp.nama_komponen'),
             'predikat' => DB::table('skala_predikat as sp')->select('sp.*')->orderBy('sp.nilai_min'),
@@ -217,7 +220,7 @@ class KonfigurasiController extends Controller
         return $q->paginate(25)->withQueryString();
     }
 
-    private function queryKelas(bool $arsip = false)
+    private function queryKelas(bool $arsip = false, bool $semuaKelas = false)
     {
         $idSemesterAktif = TahunAjaranStatus::semesterAktifId();
 
@@ -231,6 +234,10 @@ class KonfigurasiController extends Controller
             ->leftJoin('guru as g', 'g.id_guru', '=', 'pw.id_guru')
             ->select('k.*', 't.nama_tingkat', 'j.kode_jurusan', 'ta.nama_tahun_ajaran', 'g.nama_guru as wali')
             ->orderBy('t.urutan')->orderBy('k.nama_kelas');
+
+        if (! $semuaKelas) {
+            KelasOperasional::batasi($query, 'k');
+        }
 
         return TahunAjaranStatus::batasiQuery(
             $query,

@@ -34,8 +34,13 @@
                 <option value="0" @selected(!$arsip)>Berjalan</option>
                 <option value="1" @selected($arsip)>Arsip</option>
             </select></div>
+        <div><label class="label" for="semua_kelas">Tampilan kelas</label>
+            <select class="input" id="semua_kelas" name="semua_kelas">
+                <option value="0" @selected(!$semuaKelas)>Kelas beranggota atau berpenugasan</option>
+                <option value="1" @selected($semuaKelas)>Semua kelas</option>
+            </select></div>
     @endif
-    @if ($cari !== '' || ($tab === 'kelas' && $arsip)) <a href="{{ route('akademik.konfigurasi', $tab) }}" class="btn btn-ghost">Reset</a> @endif
+    @if ($cari !== '' || ($tab === 'kelas' && ($arsip || $semuaKelas))) <a href="{{ route('akademik.konfigurasi', $tab) }}" class="btn btn-ghost">Reset</a> @endif
 </form>
 
 @if ($tab === 'predikat')

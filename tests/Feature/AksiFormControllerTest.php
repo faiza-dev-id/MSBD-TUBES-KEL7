@@ -444,6 +444,13 @@ class AksiFormControllerTest extends TestCase
             ['id_kelas' => 4, 'id_tingkat' => 1, 'id_tahun_ajaran' => 1, 'nama_kelas' => 'Kelas 1', 'kapasitas' => 30, 'is_aktif' => true],
             ['id_kelas' => 5, 'id_tingkat' => 1, 'id_tahun_ajaran' => 1, 'nama_kelas' => 'Kelas 20', 'kapasitas' => 30, 'is_aktif' => true],
         ]);
+        $idMapel = DB::table('mata_pelajaran')->where('kode_mapel', 'BIO')->value('id_mata_pelajaran');
+        foreach ([2, 3, 4, 5] as $idKelas) {
+            DB::table('kelas_mapel')->insert([
+                'id_kelas' => $idKelas,
+                'id_mata_pelajaran' => $idMapel,
+            ]);
+        }
 
         $response = $this->withSession($this->sesiPksKurikulum())
             ->get(route('akademik.jadwal'));

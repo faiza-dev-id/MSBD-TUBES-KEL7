@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\RaporLifecycleService;
 use App\Services\RaporPdfService;
+use App\Support\KelasOperasional;
 use App\Support\TahunAjaranStatus;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -49,7 +50,7 @@ class RaporLifecycleController extends Controller
             ? 'Periode rapor tidak ditemukan.'
             : null;
 
-        $classes = DB::table('kelas as k')
+        $classesQuery = DB::table('kelas as k')
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
             ->when($selectedPeriod, function ($query) use ($selectedPeriod): void {
                 $query->where('k.id_tahun_ajaran', $selectedPeriod->id_tahun_ajaran);
@@ -66,8 +67,9 @@ class RaporLifecycleController extends Controller
             })
             ->orderBy('ta.tanggal_mulai', 'desc')
             ->orderBy('k.nama_kelas')
-            ->distinct()
-            ->get(['k.id_kelas', 'k.nama_kelas', 'ta.nama_tahun_ajaran', 'ta.tanggal_mulai']);
+            ->distinct();
+        KelasOperasional::batasi($classesQuery, 'k');
+        $classes = $classesQuery->get(['k.id_kelas', 'k.nama_kelas', 'ta.nama_tahun_ajaran', 'ta.tanggal_mulai']);
 
         $classId = $requestedClassId;
         if ($classId > 0 && $selectedPeriod && ! $classes->contains(

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\LeggerService;
+use App\Support\KelasOperasional;
 use App\Support\TahunAjaranStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,7 @@ class LeggerController extends Controller
         $periodId = $request->integer('id_periode') ?: (int) ($periods->first()->id_periode_penilaian ?? 0);
         $period = $periods->firstWhere('id_periode_penilaian', $periodId);
         $periodId = (int) ($period->id_periode_penilaian ?? 0);
-        $classes = $period
+        $classesQuery = $period
             ? DB::table('kelas as k')
                 ->join('keanggotaan_kelas as kk', 'kk.id_kelas', '=', 'k.id_kelas')
                 ->where('kk.id_semester', $period->id_semester)
@@ -52,8 +53,11 @@ class LeggerController extends Controller
                 })
                 ->distinct()
                 ->orderBy('k.nama_kelas')
-                ->get(['k.id_kelas', 'k.nama_kelas'])
-            : collect();
+            : null;
+        if ($classesQuery) {
+            KelasOperasional::batasi($classesQuery, 'k');
+        }
+        $classes = $classesQuery?->get(['k.id_kelas', 'k.nama_kelas']) ?? collect();
         $classId = $role === 'wali_kelas'
             ? (int) ($classes->first()->id_kelas ?? 0)
             : $request->integer('id_kelas', (int) ($classes->first()->id_kelas ?? 0));

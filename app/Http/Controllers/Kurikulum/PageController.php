@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\PageControllerSupport;
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
 use App\Services\SalinSemesterService;
+use App\Support\KelasOperasional;
 use App\Support\TahunAjaranStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -79,8 +80,9 @@ class PageController extends Controller
                     $q->where('k.id_tahun_ajaran', $idTahunAjaran)
                         ->orWhereNull('k.id_tahun_ajaran');
                 });
-            })
-            ->orderByRaw('COALESCE(t.urutan, 99)')
+            });
+        KelasOperasional::batasi($kelas, 'k');
+        $kelas = $kelas->orderByRaw('COALESCE(t.urutan, 99)')
             ->orderBy('k.nama_kelas')
             ->get(['k.id_kelas', 'k.nama_kelas', 't.nama_tingkat', 'g.nama_guru', 't.urutan as urutan_tingkat'])
             ->map(fn ($k) => [
@@ -249,14 +251,15 @@ class PageController extends Controller
             ->join('tahun_ajaran as t', 't.id_tahun_ajaran', '=', 's.id_tahun_ajaran')
             ->where('s.id_semester', $data['semester'])
             ->first(['s.nama_semester', 't.nama_tahun_ajaran']);
-        $kelas = DB::table('kelas as k')
+        $kelasQuery = DB::table('kelas as k')
             ->leftJoin('penugasan_wali_kelas as pw', function ($join) use ($data): void {
                 $join->on('pw.id_kelas', '=', 'k.id_kelas')
                     ->where('pw.id_semester', '=', $data['semester']);
             })
             ->leftJoin('guru as g', 'g.id_guru', '=', 'pw.id_guru')
-            ->where('k.id_kelas', $data['kelas'])
-            ->first(['k.nama_kelas', 'k.nama_cetak', 'g.nama_guru']);
+            ->where('k.id_kelas', $data['kelas']);
+        KelasOperasional::batasi($kelasQuery, 'k');
+        $kelas = $kelasQuery->first(['k.nama_kelas', 'k.nama_cetak', 'g.nama_guru']);
 
         if ($semester === null || $kelas === null) {
             abort(404);

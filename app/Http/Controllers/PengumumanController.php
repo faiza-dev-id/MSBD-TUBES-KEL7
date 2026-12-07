@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\PengumumanService;
+use App\Support\KelasOperasional;
 use App\Support\TahunAjaranStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -26,6 +27,7 @@ class PengumumanController extends Controller
             $classesQuery = DB::table('kelas as k')
                 ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
                 ->where('k.is_aktif', true);
+            KelasOperasional::batasi($classesQuery, 'k');
             TahunAjaranStatus::batasiQuery(
                 $classesQuery,
                 'ta',
@@ -67,6 +69,7 @@ class PengumumanController extends Controller
                 ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
                 ->where('k.is_aktif', true)
                 ->whereIn('k.id_kelas', array_map('intval', $data['kelas']));
+            KelasOperasional::batasi($kelasDiizinkan, 'k');
             TahunAjaranStatus::batasiQuery(
                 $kelasDiizinkan,
                 'ta',

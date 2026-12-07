@@ -66,3 +66,9 @@
 - Penyalinan penugasan dan jadwal hanya tersedia antarsemester dalam tahun ajaran yang sama; penyalinan lintas tahun ditahan agar pemetaan kelas tidak salah sebelum proses kenaikan kelas. Mohon konfirmasi apakah kebijakan ini sesuai.
 - Untuk meniru dokumen sumber pada demo, identitas kanonis ditetapkan `XII MIA 3` dengan `nama_cetak` `XII.3`, dan `XII MIA 7` dengan `nama_cetak` `XII.7`. Ini mengikuti arahan B5 dan perlu dikonfirmasi sekolah; arahan tersebut menggantikan penempatan fixture rapor lama di X MIA 2/Fase E yang tercatat pada riwayat P6.
 - Backfill B5 hanya memetakan nama kanonis `[X|XI|XII] [MIA|IIS] [nomor]` serta alias eksplisit `XII.3`/`XII.7`. Nama demo `X.1` tidak cocok pola dan sengaja tidak diberi jurusan/nomor paralel; tidak ada inferensi untuk nama yang tak terpetakan.
+
+## Konfirmasi B5b — kelas operasional
+
+- Kelas dianggap operasional jika memiliki setidaknya satu keanggotaan kelas, relasi kelas-mapel, penugasan mengajar, penugasan wali kelas, atau jadwal pada semester mana pun. Relasi historis juga dihitung; sekolah perlu mengonfirmasi apakah kelas yang hanya memiliki data historis atau konfigurasi kelas-mapel memang harus tetap tampil pada pilihan operasional.
+- Kelas yang tidak memiliki seluruh relasi tersebut tetap disimpan dan hanya ditampilkan pada pengelolaan kelas saat filter “Semua kelas” dipilih. Filter berlaku pada daftar dan pilihan operasional, bukan pada daftar tujuan PPDB, mutasi, atau kenaikan kelas.
+- PKS Sarpras mendapat hak baca kolom `id_kelas` saja pada keanggotaan dan penugasan wali agar sasaran pengumuman dapat difilter; tidak ada hak baca isi data anggota atau identitas wali yang ditambahkan.
