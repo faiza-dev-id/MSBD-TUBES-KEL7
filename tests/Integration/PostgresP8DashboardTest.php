@@ -47,10 +47,56 @@ class PostgresP8DashboardTest extends TestCase
         $this->assertSame(1, (int) $waliCalendarRead->allowed);
         $sarprasClassLookup = DB::connection('pgsql_owner')->selectOne(
             "SELECT (has_column_privilege('role_pks_sarpras', 'public.keanggotaan_kelas', 'id_kelas', 'SELECT') "
-                ."AND has_column_privilege('role_pks_sarpras', 'public.penugasan_wali_kelas', 'id_kelas', 'SELECT'))::int "
+                ."AND has_column_privilege('role_pks_sarpras', 'public.penugasan_wali_kelas', 'id_kelas', 'SELECT') "
+                ."AND has_column_privilege('role_pks_sarpras', 'public.kelas', 'id_tahun_ajaran', 'SELECT') "
+                ."AND has_column_privilege('role_pks_sarpras', 'public.tahun_ajaran', 'tanggal_mulai', 'SELECT') "
+                ."AND has_column_privilege('role_pks_sarpras', 'public.tahun_ajaran', 'tanggal_selesai', 'SELECT'))::int "
                 .'AS allowed'
         );
         $this->assertSame(1, (int) $sarprasClassLookup->allowed);
+        $roleClassReads = DB::connection('pgsql_owner')->selectOne(
+            "SELECT (
+                has_table_privilege('role_kepsek', 'public.kelas_mapel', 'SELECT')
+                AND has_table_privilege('role_tu', 'public.kelas_mapel', 'SELECT')
+                AND has_table_privilege('role_tu', 'public.penugasan_mengajar', 'SELECT')
+                AND has_table_privilege('role_wali_kelas', 'public.penugasan_mengajar', 'SELECT')
+            )::int AS allowed"
+        );
+        $this->assertSame(1, (int) $roleClassReads->allowed);
+        $roleClockReads = DB::connection('pgsql_owner')->selectOne(
+            "SELECT (
+                bool_and(
+                    has_column_privilege(role_name, 'public.semester', 'id_semester', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.semester', 'is_aktif', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.semester', 'tanggal_mulai', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.semester', 'tanggal_selesai', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.semester', 'nama_semester', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.semester', 'id_tahun_ajaran', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.tahun_ajaran', 'id_tahun_ajaran', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.tahun_ajaran', 'nama_tahun_ajaran', 'SELECT')
+                )
+            )::int AS allowed"
+                ." FROM unnest(ARRAY[
+                    'role_admin', 'role_kepsek', 'role_pks_kurikulum', 'role_pks_kesiswaan',
+                    'role_pks_sarpras', 'role_tu', 'role_wali_kelas', 'role_guru_mapel', 'role_siswa'
+                ]) AS roles(role_name)"
+        );
+        $this->assertSame(1, (int) $roleClockReads->allowed);
+        $roleScheduleReads = DB::connection('pgsql_owner')->selectOne(
+            "SELECT bool_and(
+                has_table_privilege(role_name, 'public.jadwal_pelajaran', 'SELECT')
+                AND has_table_privilege(role_name, 'public.kelas_mapel', 'SELECT')
+                AND has_table_privilege(role_name, 'public.penugasan_mengajar', 'SELECT')
+                AND has_table_privilege(role_name, 'public.slot_waktu', 'SELECT')
+                AND has_table_privilege(role_name, 'public.ruang', 'SELECT')
+                AND has_table_privilege(role_name, 'public.kalender_akademik', 'SELECT')
+            )::int AS allowed
+            FROM unnest(ARRAY[
+                'role_kepsek', 'role_pks_kurikulum', 'role_pks_kesiswaan', 'role_pks_sarpras',
+                'role_tu', 'role_wali_kelas', 'role_guru_mapel', 'role_siswa'
+            ]) AS roles(role_name)"
+        );
+        $this->assertSame(1, (int) $roleScheduleReads->allowed);
 
         $accounts = [
             'demo_admin' => ['admin', 'admin.dashboard'],
@@ -117,7 +163,8 @@ class PostgresP8DashboardTest extends TestCase
             ],
             'pks_kurikulum' => [
                 'akademik.kelas', 'akademik.kenaikan', 'akademik.konfigurasi', 'akademik.jadwal',
-                'akademik.penilaian.index', 'akademik.rapor.alur', 'legger.index', 'pengumuman.index',
+                'akademik.penilaian.index', 'akademik.rapor.alur', 'akademik.ppdb-target',
+                'legger.index', 'pengumuman.index',
             ],
             'pks_kesiswaan' => [
                 'absensi.koreksi', 'kesiswaan.ekstrakurikuler', 'kesiswaan.prestasi',
@@ -126,7 +173,8 @@ class PostgresP8DashboardTest extends TestCase
             'pks_sarpras' => ['pengumuman.index'],
             'tu' => [
                 'tu.antrean', 'tu.siswa', 'tu.periode', 'tu.rapor.alur', 'tu.kartu',
-                'legger.index', 'tu.reset', 'tu.mutasi', 'tu.identitas-dokumen', 'pengumuman.index',
+                'legger.index', 'tu.reset', 'tu.mutasi', 'tu.identitas-dokumen', 'tu.ppdb-target',
+                'pengumuman.index',
             ],
             'wali_kelas' => [
                 'guru.kelas', 'guru.kelengkapan', 'guru.pengajuan', 'guru.catatan',
