@@ -65,6 +65,18 @@
             letter-spacing: 10px;
         }
 
+        .watermark-logo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 340px;
+            height: 340px;
+            margin: -170px 0 0 -170px;
+            object-fit: contain;
+            opacity: 0.07;
+            z-index: -1;
+        }
+
         .school-logo {
             display: block;
             width: 70px;
@@ -176,6 +188,10 @@
             border: 1px solid #171717;
             padding: 4px 5px;
             vertical-align: middle;
+        }
+
+        .grade-table td {
+            padding: 3px 5px;
         }
 
         .grade-table th,
@@ -324,12 +340,6 @@
             margin-left: -26px;
         }
 
-        .parent-line {
-            display: inline-block;
-            width: 140px;
-            margin-top: 42px;
-            border-bottom: 1px solid #171717;
-        }
     </style>
 </head>
 <body>
@@ -413,10 +423,10 @@
         $minimum = is_numeric($kktp) ? (float) $kktp : 75.0;
 
         return match (true) {
-            (float) $score >= $minimum + 18 => 'Sangat baik dan melebihi capaian tujuan pembelajaran',
-            (float) $score >= $minimum + 9 => 'Baik dan sudah melebihi capaian tujuan pembelajaran',
-            (float) $score >= $minimum => 'Baik dan sudah mencapai ketuntasan tujuan pembelajaran',
-            default => 'Belum mencapai ketuntasan tujuan pembelajaran dan perlu bimbingan',
+            (float) $score >= $minimum + 18 => 'Menguasai seluruh kompetensi dengan kualitas melebihi yang diharapkan',
+            (float) $score >= $minimum + 9 => 'Menguasai seluruh kompetensi pada tingkat kriteria minimum yang dipersyaratkan',
+            (float) $score >= $minimum => 'Menguasai sebagian kompetensi, ada satu atau dua kompetensi yang belum dikuasai',
+            default => 'Belum menguasai sebagian besar kompetensi dan perlu bimbingan',
         };
     };
     $semesterRaw = (string) ($period->nama_semester ?? 'Ganjil');
@@ -462,6 +472,9 @@
 <section class="page">
     <div class="watermark"><strong>METHODIST - 2</strong><span>AKAL BUDI</span></div>
     @if (! empty($logoData))
+        <img class="watermark-logo" src="{{ $logoData }}" alt="">
+    @endif
+    @if (! empty($logoData))
         <img class="school-logo" src="{{ $logoData }}" alt="Logo sekolah">
     @else
         <div class="fallback-logo"><strong>METHODIST-2</strong><br>AKAL BUDI</div>
@@ -497,6 +510,9 @@
 
 <section class="page">
     <div class="watermark"><strong>METHODIST - 2</strong><span>AKAL BUDI</span></div>
+    @if (! empty($logoData))
+        <img class="watermark-logo" src="{{ $logoData }}" alt="">
+    @endif
     @if (! empty($logoData))
         <img class="school-logo" src="{{ $logoData }}" alt="Logo sekolah">
     @else
@@ -543,6 +559,9 @@
 
 <section class="page">
     <div class="watermark"><strong>METHODIST - 2</strong><span>AKAL BUDI</span></div>
+    @if (! empty($logoData))
+        <img class="watermark-logo" src="{{ $logoData }}" alt="">
+    @endif
     @if (! empty($logoData))
         <img class="school-logo" src="{{ $logoData }}" alt="Logo sekolah">
     @else
@@ -597,6 +616,9 @@
 <section class="page page-four">
     <div class="watermark"><strong>METHODIST - 2</strong><span>AKAL BUDI</span></div>
     @if (! empty($logoData))
+        <img class="watermark-logo" src="{{ $logoData }}" alt="">
+    @endif
+    @if (! empty($logoData))
         <img class="school-logo" src="{{ $logoData }}" alt="Logo sekolah">
     @else
         <div class="fallback-logo"><strong>METHODIST-2</strong><br>AKAL BUDI</div>
@@ -647,7 +669,6 @@
         <div class="signature signature-parent">
             <div>Mengetahui</div>
             <div>Orang Tua / Wali,</div>
-            <div class="parent-line">&nbsp;</div>
         </div>
         <div class="signature signature-homeroom">
             <div>Medan, {{ $tanggalRapor }}</div>
