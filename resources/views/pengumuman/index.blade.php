@@ -11,7 +11,7 @@
                 <option value="1" @selected($arsip)>Arsip</option>
             </select></div>
     </form>
-    <form method="POST" action="{{ route('pengumuman.simpan') }}" class="card mb-5 max-w-4xl space-y-4">
+    <form method="POST" action="{{ route('pengumuman.simpan') }}" class="card mb-5 max-w-4xl space-y-4" data-announcement-target-form>
         @csrf
         <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
         <h2 class="sec-title">Buat pengumuman</h2>
@@ -38,7 +38,7 @@
                 <legend class="label">Sasaran role</legend>
                 @foreach ($roles as $role)
                     <label class="flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="roles[]" value="{{ $role->id_role }}" @checked(in_array((string) $role->id_role, old('roles', []), true))>
+                        <input type="checkbox" name="roles[]" value="{{ $role->id_role }}" data-announcement-role-target @checked(in_array((string) $role->id_role, old('roles', []), true))>
                         <span>{{ str_replace('_', ' ', ucfirst($role->nama_role)) }}</span>
                     </label>
                 @endforeach
@@ -48,7 +48,7 @@
                 <div class="max-h-48 space-y-2 overflow-y-auto rounded-xl border border-line p-3">
                     @foreach ($classes as $class)
                         <label class="flex items-center gap-2 text-sm">
-                            <input type="checkbox" name="kelas[]" value="{{ $class->id_kelas }}" @checked(in_array((string) $class->id_kelas, old('kelas', []), true))>
+                            <input type="checkbox" name="kelas[]" value="{{ $class->id_kelas }}" data-announcement-class-target @checked(in_array((string) $class->id_kelas, old('kelas', []), true))>
                             <span>{{ $class->nama_kelas }}</span>
                         </label>
                     @endforeach
@@ -57,7 +57,7 @@
         </div>
         <input type="hidden" name="target_semua" value="0">
         <label class="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="target_semua" value="1" @checked(old('target_semua'))>
+            <input type="checkbox" name="target_semua" value="1" data-announcement-all-targets @checked(old('target_semua'))>
             <span>Tampilkan kepada semua pengguna</span>
         </label>
         <div>
