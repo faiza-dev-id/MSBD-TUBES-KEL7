@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use RuntimeException;
 
-/** Target module: dump currently has no sesi_absensi/detail_absensi/status_kehadiran tables. */
 class AbsensiService
 {
     public function assertSchemaAvailable(): void
@@ -17,15 +17,40 @@ class AbsensiService
         }
     }
 
-    public function rekap(int $semesterId)
+    public function rekap(int $semesterId): array
     {
         $this->assertSchemaAvailable();
 
-        return DB::table('detail_absensi as da')
-            ->join('sesi_absensi as sa', 'sa.id_sesi', '=', 'da.id_sesi')
-            ->where('sa.id_semester', $semesterId)
-            ->select('da.id_siswa', 'da.id_status_hadir', DB::raw('COUNT(*) AS jumlah'))
-            ->groupBy('da.id_siswa', 'da.id_status_hadir')
-            ->get();
+        $semester = DB::table('semester')
+            ->where('id_semester', $semesterId)
+            ->first(['tanggal_mulai', 'tanggal_selesai']);
+
+        if (! $semester || ! $semester->tanggal_mulai) {
+            throw new InvalidArgumentException('Semester tidak ditemukan atau belum memiliki tanggal mulai.');
+        }
+
+        $tanggalSampai = $semester->tanggal_selesai ?? now()->toDateString();
+        $siswa = DB::table('keanggotaan_kelas')
+            ->where('id_semester', $semesterId)
+            ->where('status', 'aktif')
+            ->distinct()
+            ->orderBy('id_siswa')
+            ->pluck('id_siswa');
+
+        return $siswa->map(function ($idSiswa) use ($semester, $tanggalSampai): array {
+            $rekap = DB::selectOne(
+                'SELECT sakit, izin, alpa, terlambat
+                 FROM public.fn_rekap_kehadiran(?, ?::date, ?::date)',
+                [(int) $idSiswa, $semester->tanggal_mulai, $tanggalSampai]
+            );
+
+            return [
+                'id_siswa' => (int) $idSiswa,
+                'sakit' => (int) $rekap->sakit,
+                'izin' => (int) $rekap->izin,
+                'alpa' => (int) $rekap->alpa,
+                'terlambat' => (int) $rekap->terlambat,
+            ];
+        })->all();
     }
 }

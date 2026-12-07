@@ -168,33 +168,13 @@ beforeEach(function () {
     ]);
 });
 
-it('saves daily class attendance without a lesson schedule', function () {
-    $tanggal = '2026-11-16';
-
+it('does not allow a homeroom account to use the subject-teacher attendance route', function () {
     $this->withSession([
         'id_pengguna' => 1,
         'username' => 'wali01',
         'role' => 'wali_kelas',
-    ])->from(route('guru.absensi'))
-        ->post(route('guru.absensi.simpan'), [
-            'id_kelas' => 1,
-            'tanggal' => $tanggal,
-            'status' => [11 => 'A'],
-        ])
-        ->assertRedirect(route('guru.absensi', ['kelas' => 1, 'tanggal' => $tanggal]))
-        ->assertSessionHas('success', 'Presensi kelas berhasil disimpan.');
-
-    $this->assertDatabaseHas('sesi_absensi', [
-        'id_jadwal' => null,
-        'id_kelas' => 1,
-        'id_semester' => 1,
-        'tanggal' => $tanggal,
-    ]);
-
-    $this->assertDatabaseHas('detail_absensi', [
-        'id_siswa' => 11,
-        'id_status_hadir' => DB::table('status_kehadiran')->where('kode', 'A')->value('id_status_hadir'),
-    ]);
+    ])->get(route('guru.absensi'))
+        ->assertNotFound();
 });
 
 it('sends a class note and notification to a student in the homeroom class', function () {
@@ -220,39 +200,6 @@ it('sends a class note and notification to a student in the homeroom class', fun
         'judul' => 'Catatan dari Wali Kelas',
         'pesan' => 'Wali kelas memberikan catatan: Pertahankan perkembangan belajar yang baik.',
         'dibaca' => false,
-    ]);
-});
-
-it('reuses the daily attendance session and updates the student status on resubmission', function () {
-    $tanggal = '2026-11-16';
-    $session = [
-        'id_pengguna' => 1,
-        'username' => 'wali01',
-        'role' => 'wali_kelas',
-    ];
-
-    $this->withSession($session)
-        ->post(route('guru.absensi.simpan'), [
-            'id_kelas' => 1,
-            'tanggal' => $tanggal,
-            'status' => [11 => 'A'],
-        ])
-        ->assertRedirect(route('guru.absensi', ['kelas' => 1, 'tanggal' => $tanggal]));
-
-    $this->withSession($session)
-        ->post(route('guru.absensi.simpan'), [
-            'id_kelas' => 1,
-            'tanggal' => $tanggal,
-            'status' => [11 => 'H'],
-        ])
-        ->assertRedirect(route('guru.absensi', ['kelas' => 1, 'tanggal' => $tanggal]))
-        ->assertSessionHas('success', 'Presensi kelas berhasil disimpan.');
-
-    $this->assertDatabaseCount('sesi_absensi', 1);
-    $this->assertDatabaseHas('detail_absensi', [
-        'id_sesi' => DB::table('sesi_absensi')->value('id_sesi'),
-        'id_siswa' => 11,
-        'id_status_hadir' => DB::table('status_kehadiran')->where('kode', 'H')->value('id_status_hadir'),
     ]);
 });
 

@@ -29,6 +29,16 @@ it('redirects an active account to its role dashboard and records the successful
         $table->timestamp('diubah_pada')->nullable();
     });
 
+    if (! Schema::hasTable('pengguna_role')) {
+        Schema::create('pengguna_role', function (Blueprint $table): void {
+            $table->unsignedBigInteger('id_pengguna');
+            $table->unsignedBigInteger('id_role');
+            $table->string('sumber');
+            $table->timestamp('dibuat_pada')->nullable();
+            $table->primary(['id_pengguna', 'id_role']);
+        });
+    }
+
     Schema::create('pengaturan_sistem', function (Blueprint $table): void {
         $table->id('id_pengaturan_sistem');
         $table->string('kunci');
@@ -75,6 +85,11 @@ it('redirects an active account to its role dashboard and records the successful
         'password_hash' => Hash::make($password),
         'is_aktif' => true,
     ]);
+    DB::table('pengguna_role')->insert([
+        'id_pengguna' => $userId,
+        'id_role' => $roleId,
+        'sumber' => 'manual',
+    ]);
 
     DB::table($profileTable)->insert([
         'id_pengguna' => $userId,
@@ -91,6 +106,7 @@ it('redirects an active account to its role dashboard and records the successful
         'id_pengguna' => $userId,
         'username' => $username,
         'role' => $role,
+        'role_aktif' => $role,
         'nama' => $displayName,
     ]);
 
@@ -101,7 +117,7 @@ it('redirects an active account to its role dashboard and records the successful
     ]);
 })->with([
     'student' => ['siswa', 'demo_siswa', 'siswa.dashboard', 'siswa', 'nama_lengkap', 'Siswa Demo'],
-    'guardian teacher' => ['wali_kelas', 'demo_wali_kelas', 'guru.kelas', 'guru', 'nama_guru', 'Wali Kelas Demo'],
+    'guardian teacher' => ['wali_kelas', 'demo_wali_kelas', 'wali.dashboard', 'guru', 'nama_guru', 'Wali Kelas Demo'],
     'administrative staff' => ['tu', 'demo_tu', 'tu.dashboard', 'staf', 'nama_staf', 'Staf TU Demo'],
     'principal' => ['kepsek', 'demo_kepsek', 'kepsek.dashboard', 'staf', 'nama_staf', 'Kepala Sekolah Demo'],
 ]);
@@ -122,6 +138,16 @@ it('allows every self-service role to change its own password', function (string
         $table->timestamp('terakhir_login')->nullable();
         $table->timestamp('diubah_pada')->nullable();
     });
+
+    if (! Schema::hasTable('pengguna_role')) {
+        Schema::create('pengguna_role', function (Blueprint $table): void {
+            $table->unsignedBigInteger('id_pengguna');
+            $table->unsignedBigInteger('id_role');
+            $table->string('sumber');
+            $table->timestamp('dibuat_pada')->nullable();
+            $table->primary(['id_pengguna', 'id_role']);
+        });
+    }
 
     Schema::create('log_audit', function (Blueprint $table): void {
         $table->id('id_log');
@@ -146,11 +172,17 @@ it('allows every self-service role to change its own password', function (string
         'password_hash' => Hash::make('Demo-Password-123'),
         'is_aktif' => true,
     ]);
+    DB::table('pengguna_role')->insert([
+        'id_pengguna' => $userId,
+        'id_role' => $roleId,
+        'sumber' => 'manual',
+    ]);
 
     $response = $this->withSession([
         'id_pengguna' => $userId,
         'username' => $username,
         'role' => $role,
+        'role_aktif' => $role,
     ])->post(route('akun.sandi.update'), [
         'sandi_lama' => 'Demo-Password-123',
         'sandi_baru' => 'Updated-Password-456',

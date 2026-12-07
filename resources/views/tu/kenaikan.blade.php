@@ -3,7 +3,7 @@
 @section('heading', 'Kenaikan Kelas Massal')
 @section('sub', 'Naikkan seluruh kelas sekaligus. Kelas tujuan dipetakan otomatis berdasarkan tingkat, jurusan, dan rombel pada semester ganjil tahun ajaran berikutnya.')
 @section('content')
-<form method="GET" action="{{ route('tu.kenaikan') }}" class="card mb-4 flex flex-wrap items-end gap-3" data-auto-filter>
+<form method="GET" action="{{ route('akademik.kenaikan') }}" class="card mb-4 flex flex-wrap items-end gap-3" data-auto-filter>
     <div>
         <label class="label" for="tahun_ajaran">Tahun ajaran asal</label>
         <select class="input" id="tahun_ajaran" name="tahun_ajaran">
@@ -30,7 +30,7 @@
             @endforeach
         </select>
     </div>
-    <a class="btn btn-ghost" href="{{ route('tu.kenaikan') }}">Reset</a>
+    <a class="btn btn-ghost" href="{{ route('akademik.kenaikan') }}">Reset</a>
 </form>
 
 @if (!$rencana)
@@ -68,7 +68,7 @@
     @elseif ($kelasBelumDipetakan)
         <div class="card mb-4 text-sm text-mute">
             Sebelum memproses, siapkan kelas tujuan untuk siswa naik dan kelas yang sama tingkatnya untuk siswa yang tidak naik.
-            <a class="text-flame-dark font-semibold" href="{{ route('tu.kelas', ['semester' => $semesterTujuan->id_semester]) }}">Buka Kelas &amp; Wali Kelas {{ $tujuan->nama_tahun_ajaran }}</a>.
+            <a class="text-flame-dark font-semibold" href="{{ route('akademik.kelas', ['semester' => $semesterTujuan->id_semester]) }}">Buka Kelas &amp; Wali Kelas {{ $tujuan->nama_tahun_ajaran }}</a>.
         </div>
     @endif
 
@@ -81,7 +81,7 @@
         <p class="text-xs text-mute mt-3">Total {{ $rencana['jumlah_siswa'] }} siswa pada {{ count($rencana['baris']) }} kelas. Semua siswa tercentang secara bawaan; hilangkan centang untuk siswa yang tidak naik kelas.</p>
     </div>
 
-    <form method="POST" action="{{ route('tu.kenaikan.simpan') }}" onsubmit="return confirm('Proses kenaikan kelas untuk semua siswa yang dicentang? Tindakan ini tercatat di jejak audit.')">
+    <form method="POST" action="{{ route('akademik.kenaikan.simpan') }}" onsubmit="return confirm('Proses kenaikan kelas untuk semua siswa yang dicentang? Tindakan ini tercatat di jejak audit.')">
         @csrf
         <input type="hidden" name="id_tahun_ajaran" value="{{ $asal->id_tahun_ajaran }}">
         <input type="hidden" name="tingkat" value="{{ $tingkatTerpilih }}">

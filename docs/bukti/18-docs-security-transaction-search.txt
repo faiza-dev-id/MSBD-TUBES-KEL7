@@ -1,0 +1,743 @@
+Audit evidence: documentation inventory and focused source/test searches. Commands are read-only; no .env values or secrets printed. Sensitive test password literals redacted from captured search output.
+
+COMMAND=Test-Path for required documentation inputs, operational scripts, report deliverables
+AGENTS.md EXISTS=yes
+README.md EXISTS=yes
+docs\SPEC_ROMBAK_V3.md EXISTS=yes
+docs\PROGRESS.md EXISTS=yes
+docs\ASUMSI_DAN_KONFIRMASI.md EXISTS=yes
+docs\MATRIKS_HAK_AKSES.md EXISTS=yes
+docs\ERD_V3.md EXISTS=yes
+docs\KAMUS_DATA.md EXISTS=yes
+docs\KEAMANAN.md EXISTS=yes
+docs\TCL_DAN_KONKURENSI.md EXISTS=yes
+docs\OPTIMASI.md EXISTS=yes
+docs\BACKUP_RECOVERY.md EXISTS=yes
+docs\TEKNOLOGI_LANJUTAN.md EXISTS=yes
+docs\CHANGELOG_ROMBAK.md EXISTS=yes
+scripts\backup.ps1 EXISTS=yes
+scripts\restore.ps1 EXISTS=yes
+docs\AUDIT_RUBRIK.md EXISTS=no
+docs\DAFTAR_PERUBAHAN_UNTUK_LAPORAN.md EXISTS=no
+docs\SKRIP_DEMO.md EXISTS=no
+
+[Auth, throttling, password hash/reset and private signature storage]
+COMMAND=rg -n --glob *.php --glob *.sql password_hash|Hash::check|Hash::make|throttle:|RateLimiter|Storage::disk\(|private|tanda.tangan|sandi app routes config tests
+config\auth.php:44:    | Reset kata sandi
+config\auth.php:57:    | Batas waktu konfirmasi kata sandi (detik)
+config\filesystems.php:35:            'root' => storage_path('app/private'),
+config\filesystems.php:41:        'private' => [
+config\filesystems.php:43:            'root' => storage_path('app/private'),
+routes\api.php:19:Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+routes\api.php:20:Route::post('/ppdb', [PpdbController::class, 'store'])->middleware('throttle:10,1');
+routes\web.php:95:// Lupa kata sandi mandiri untuk semua role (tanpa SMTP).
+routes\web.php:97:    Route::get('/lupa-sandi', [LupaSandiController::class, 'showRequestForm'])
+routes\web.php:100:    Route::post('/lupa-sandi', [LupaSandiController::class, 'verify'])
+routes\web.php:103:    Route::get('/reset-sandi/{token}', [LupaSandiController::class, 'showResetForm'])
+routes\web.php:106:    Route::post('/reset-sandi/{token}', [LupaSandiController::class, 'reset'])
+routes\web.php:196:    'role:'.implode(',', config('sekolah.role_ganti_sandi_sendiri', []))
+routes\web.php:197:)->get('/akun/sandi', [PublikPageController::class, 'sandi'])
+routes\web.php:198:    ->name('akun.sandi');
+routes\web.php:201:    'role:'.implode(',', config('sekolah.role_ganti_sandi_sendiri', []))
+routes\web.php:202:)->post('/akun/sandi', [WebAuthController::class, 'changePassword'])
+routes\web.php:203:    ->name('akun.sandi.update');
+routes\web.php:313:        Route::get('/tanda-tangan', [TandaTanganController::class, 'index'])
+routes\web.php:314:            ->name('tanda-tangan');
+routes\web.php:315:        Route::post('/tanda-tangan', [TandaTanganController::class, 'store'])
+routes\web.php:316:            ->name('tanda-tangan.simpan');
+routes\web.php:317:        Route::delete('/tanda-tangan', [TandaTanganController::class, 'destroy'])
+routes\web.php:318:            ->name('tanda-tangan.cabut');
+routes\web.php:319:        Route::get('/tanda-tangan/{id}/pratinjau', [TandaTanganController::class, 'preview'])
+routes\web.php:321:            ->name('tanda-tangan.preview');
+routes\web.php:590:        Route::get('/reset-sandi', [ResetSandiController::class, 'index'])
+routes\web.php:591:            ->middleware('permission:akun.reset_sandi_siswa')
+routes\web.php:594:        Route::post('/reset-sandi/{id}', [ResetSandiController::class, 'reset'])
+routes\web.php:595:            ->middleware(['throttle:30,1', 'permission:akun.reset_sandi_siswa'])
+routes\web.php:713:        Route::prefix('tanda-tangan')
+routes\web.php:714:            ->name('kepsek.tanda-tangan.')
+routes\web.php:782:        Route::get('/reset-sandi', [ResetSandiController::class, 'index'])
+routes\web.php:783:            ->middleware(['role:admin', 'permission:akun.reset_sandi_staf', 'permission:akun.reset_sandi_siswa'])
+routes\web.php:784:            ->name('admin.reset-sandi');
+routes\web.php:786:        Route::post('/reset-sandi/{id}', [ResetSandiController::class, 'reset'])
+routes\web.php:787:            ->middleware(['role:admin', 'throttle:30,1', 'permission:akun.reset_sandi_staf', 'permission:akun.reset_sandi_siswa'])
+routes\web.php:788:            ->name('admin.reset-sandi.proses');
+config\sekolah.php:13:    // Role yang boleh mengganti sandi sendiri; reset akun diatur lewat hak akses.
+config\sekolah.php:14:    'role_ganti_sandi_sendiri' => ['siswa', 'wali_kelas', 'tu', 'kepsek'],
+config\sekolah.php:15:    'role_ganti_sandi' => ['admin', 'tu'],
+app\Rules\SafeUploadFile.php:11:    private const FORMAT_TANDA_TANGAN = [
+app\Rules\SafeUploadFile.php:18:    public function __construct(private array $formatDiizinkan = ['pdf', 'jpg', 'jpeg', 'png']) {}
+tests\Integration\PostgresRoleWorkflowTest.php:71:    private function createFixtures(Connection $connection): array
+tests\Integration\PostgresRoleWorkflowTest.php:144:                'password_hash' => Hash::make($password),
+tests\Integration\PostgresRoleWorkflowTest.php:164:            'password_hash' => Hash::make($password),
+tests\Integration\PostgresRoleWorkflowTest.php:175:            'password_hash' => Hash::make($password),
+tests\Integration\PostgresRoleWorkflowTest.php:192:            'password_hash' => Hash::make($password),
+tests\Integration\PostgresRoleWorkflowTest.php:455:    private function assertAllMenuPages(array $fixture): void
+tests\Integration\PostgresRoleWorkflowTest.php:523:                config('sekolah.role_ganti_sandi_sendiri', []),
+tests\Integration\PostgresRoleWorkflowTest.php:526:            $this->callAs($fixture['sessions'][$role], 'GET', 'akun.sandi')
+tests\Integration\PostgresRoleWorkflowTest.php:542:    private function runStudentAndTeacherWorkflows(Connection $connection, array $fixture): void
+tests\Integration\PostgresRoleWorkflowTest.php:640:    private function runTuAndAcademicWorkflows(Connection $connection, array $fixture): void
+tests\Integration\PostgresRoleWorkflowTest.php:666:        $resetSandi = $updatedPassword->viewData('hasil')['sandi'] ?? '';
+tests\Integration\PostgresRoleWorkflowTest.php:668:        $this->assertTrue(Hash::check(
+tests\Integration\PostgresRoleWorkflowTest.php:672:                ->value('password_hash')
+tests\Integration\PostgresRoleWorkflowTest.php:792:    private function runPrincipalWorkflows(Connection $connection, array $fixture): void
+tests\Integration\PostgresRoleWorkflowTest.php:899:    private function runNotificationWorkflows(Connection $connection, array $fixture): void
+tests\Integration\PostgresRoleWorkflowTest.php:919:    private function runPasswordChangeWorkflows(Connection $connection, array $fixture): void
+tests\Integration\PostgresRoleWorkflowTest.php:924:            if (! in_array($role, config('sekolah.role_ganti_sandi_sendiri', []), true)) {
+tests\Integration\PostgresRoleWorkflowTest.php:925:                // Peran tanpa hak ganti sandi sendiri harus ditolak, bukan dialihkan.
+tests\Integration\PostgresRoleWorkflowTest.php:926:                $this->callAs($session, 'POST', 'akun.sandi.update', [], [
+tests\Integration\PostgresRoleWorkflowTest.php:927:                    'sandi_lama' => $fixture['password'],
+tests\Integration\PostgresRoleWorkflowTest.php:928:                    'sandi_baru' => $passwordBaru,
+tests\Integration\PostgresRoleWorkflowTest.php:929:                    'sandi_ulang' => $passwordBaru,
+tests\Integration\PostgresRoleWorkflowTest.php:935:            $response = $this->callAs($session, 'POST', 'akun.sandi.update', [], [
+tests\Integration\PostgresRoleWorkflowTest.php:936:                'sandi_lama' => $fixture['password'],
+tests\Integration\PostgresRoleWorkflowTest.php:937:                'sandi_baru' => $passwordBaru,
+tests\Integration\PostgresRoleWorkflowTest.php:938:                'sandi_ulang' => $passwordBaru,
+tests\Integration\PostgresRoleWorkflowTest.php:943:                "Ganti sandi role {$role} mengembalikan {$response->getStatusCode()}: "
+tests\Integration\PostgresRoleWorkflowTest.php:947:                ->assertRedirect(route('akun.sandi'))
+tests\Integration\PostgresRoleWorkflowTest.php:948:                ->assertSessionHas('success', 'Kata sandi berhasil diubah.');
+tests\Integration\PostgresRoleWorkflowTest.php:950:            $this->assertTrue(Hash::check(
+tests\Integration\PostgresRoleWorkflowTest.php:954:                    ->value('password_hash')
+tests\Integration\PostgresRoleWorkflowTest.php:959:    private function routeParameters(string $routeName, array $fixture): array
+tests\Integration\PostgresRoleWorkflowTest.php:980:    private function runMutationTypeMatrix(
+tests\Integration\PostgresRoleWorkflowTest.php:1066:    private function callAs(
+tests\Integration\PostgresRoleWorkflowTest.php:1076:    private function assertFixturesWereRolledBack(Connection $connection, array $fixture): void
+tests\Integration\PostgresP7FeatureTest.php:144:    private function setContext(\Illuminate\Database\Connection $connection, int $idPengguna, string $role): void
+tests\Integration\PostgresReportWorkflowTest.php:187:    private function createFixture($connection): array
+tests\Integration\PostgresReportWorkflowTest.php:234:            'password_hash' => Hash::make(Str::random(40)),
+app\Observers\AuditObserver.php:10:    private const RAHASIA = [
+app\Observers\AuditObserver.php:12:        'password_hash',
+app\Observers\AuditObserver.php:53:    private function catat(
+app\Console\Commands\GenerateDatabaseDocumentation.php:142:    private function accessMatrix(string $database, array $permissions): string
+app\Console\Commands\GenerateDatabaseDocumentation.php:185:    private function erd(string $database, array $tables, array $columnsByTable, array $foreignKeys): string
+app\Console\Commands\GenerateDatabaseDocumentation.php:265:    private function dataDictionary(string $database, array $tables, array $columnsByTable, array $constraintsByTable): string
+app\Console\Commands\GenerateDatabaseDocumentation.php:312:    private function clusterFor(string $table): string
+app\Console\Commands\GenerateDatabaseDocumentation.php:319:            'Rapor dan dokumen' => ['rapor', 'detail_rapor', 'tanda_tangan_pengguna', 'tanda_tangan_dokumen', 'cetak_dokumen', 'kartu_pelajar', 'kartu_cetak_ulang', 'urutan_dokumen'],
+app\Console\Commands\GenerateDatabaseDocumentation.php:333:    private function mermaidType(string $type): string
+app\Console\Commands\GenerateDatabaseDocumentation.php:338:    private function markdownCell(string $value): string
+app\Console\Commands\GenerateDatabaseDocumentation.php:343:    private function writeDocument(string $path, string $contents): void
+app\Console\Commands\SeedLargeDemoDataset.php:12:    private const CLASS_COUNT = 60;
+app\Console\Commands\SeedLargeDemoDataset.php:14:    private const STUDENT_COUNT = 2000;
+app\Console\Commands\SeedLargeDemoDataset.php:16:    private const TEACHER_COUNT = 80;
+app\Console\Commands\SeedLargeDemoDataset.php:18:    private const DAYS = 180;
+app\Console\Commands\SeedLargeDemoDataset.php:111:    private function prepareFixture($connection): array
+app\Console\Commands\SeedLargeDemoDataset.php:306:    private function ensureClassNamesAvailable($connection, array $classNames): void
+app\Console\Commands\SeedLargeDemoDataset.php:316:    private function effectiveDays($connection): array
+app\Console\Commands\SeedLargeDemoDataset.php:337:    private function seedAttendance($connection, array $fixture, array $days): void
+app\Console\Commands\SeedLargeDemoDataset.php:418:    private function seedAssessments($connection, array $fixture): void
+tests\Feature\AbsensiHarianMigrationTest.php:60:    private function createLegacyAttendanceSchema(array $semesterIds): void
+app\Services\BerkasPreviewService.php:12:    private const MIME = [
+app\Services\BerkasPreviewService.php:19:    public function response(Request $request, string $path, string $namaFile, string $disk = 'private'): Response
+app\Services\BerkasPreviewService.php:38:            foreach (array_values(array_unique([$disk, 'private', 'public'])) as $candidate) {
+app\Services\BerkasPreviewService.php:39:                $storage = Storage::disk($candidate);
+tests\Feature\AksiFormControllerTest.php:561:    private function createSiswaValidationSchema(): void
+tests\Feature\AksiFormControllerTest.php:570:    private function createJadwalSchema(): void
+tests\Feature\AksiFormControllerTest.php:582:            $table->string('password_hash')->nullable();
+tests\Feature\AksiFormControllerTest.php:709:    private function seedJadwalData(): void
+tests\Feature\AksiFormControllerTest.php:812:    private function sesiPksKurikulum(): array
+tests\Feature\AksiFormControllerTest.php:821:    private function createSecondClassAssignment(int $idMapel, int $idGuru): int
+app\Services\AssessmentImportService.php:15:    private const HEADERS = ['NISN', 'NIS', 'Nama', 'Pengetahuan', 'Tugas', 'Praktikum'];
+app\Services\AssessmentImportService.php:663:    private function readSpreadsheetRows(UploadedFile $file, array $expectedHeaders): array
+app\Services\AssessmentImportService.php:739:    private function stagedRow(int $number, array $data, array $errors, string $status = 'valid'): array
+app\Services\AssessmentImportService.php:753:    private function stageBatch(
+app\Services\AssessmentImportService.php:793:    private function csv(array $rows): string
+app\Services\AssessmentImportService.php:815:    private function assignedClass(int $userId, int $classId): ?object
+app\Services\AssessmentImportService.php:827:    private function openPeriod(int $semesterId, int $periodId): object
+app\Services\AssessmentImportService.php:849:    private function classRoster(int $classId, int $semesterId)
+app\Services\AssessmentImportService.php:866:    private function semesterMemberships(int $semesterId)
+app\Services\AssessmentImportService.php:883:    private function studentIdentityMaps($students): array
+app\Services\AssessmentImportService.php:899:    private function matchStudent(array $maps, string $nisn, string $nis): ?object
+app\Services\AssessmentImportService.php:911:    private function extracurricularClass(
+app\Services\AssessmentImportService.php:932:    private function gradeContext(int $assignmentId, int $periodId, int $userId): array
+app\Services\AssessmentImportService.php:972:    private function parseScore(string $value, string $label, array &$errors): ?float
+app\Services\AssessmentImportService.php:986:    private function normalizeNisn(string $nisn): string
+app\Services\AssessmentImportService.php:997:    private function containsFormulaText(array $values): bool
+app\Services\AssessmentImportService.php:1011:    private function isValidDate(string $value): bool
+app\Services\AssessmentImportService.php:1021:    private function normalizeSpreadsheetDate(string $value): string
+app\Services\AssessmentImportService.php:1030:    private function neutralizeFormula(string $value): string
+tests\Feature\CacheKeyConstraintMigrationTest.php:53:    private function createLegacyCacheTables(): void
+tests\Feature\DatabaseRoleConnectionConfigTest.php:53:        ->toContain('GRANT UPDATE (password_hash, diubah_pada) ON TABLE public.pengguna TO role_siswa;')
+tests\Feature\DatabaseRoleConnectionConfigTest.php:54:        ->toContain('GRANT UPDATE (password_hash, diubah_pada) ON TABLE public.pengguna TO role_kepsek;')
+tests\Feature\DatabaseRoleConnectionConfigTest.php:55:        ->toContain('GRANT UPDATE (password_hash, diubah_pada) ON TABLE public.pengguna TO role_wali_kelas;')
+tests\Feature\DatabaseRoleConnectionConfigTest.php:83:        ->toContain('GRANT INSERT (id_role, username, password_hash, is_aktif, dibuat_pada, diubah_pada) ON TABLE public.pengguna TO role_kepsek;')
+tests\Feature\DatabaseRoleConnectionConfigTest.php:89:        ->not->toContain('GRANT SELECT (id_pengguna, id_role, username, password_hash) ON TABLE public.pengguna TO role_kepsek;');
+app\Services\LeggerService.php:102:            'Cache-Control' => 'private, no-store',
+app\Services\LeggerService.php:168:            'Cache-Control' => 'private, no-store',
+app\Services\LeggerService.php:173:    private function sqliteRows(int $idKelas, int $idPeriode, int $idSemester): array
+app\Services\LeggerService.php:205:    private function recordPrint(int $idKelas, int $idPeriode, Request $request, array $data, int $pages): void
+app\Services\KartuPelajarService.php:90:    private function cards(array $idKartu): array
+app\Services\KartuPelajarService.php:139:    private function presentCard(object $row): array
+app\Services\KartuPelajarService.php:142:        if ($row->path_foto && Storage::disk('private')->exists($row->path_foto)) {
+app\Services\KartuPelajarService.php:143:            $contents = Storage::disk('private')->get($row->path_foto);
+app\Services\KartuPelajarService.php:144:            $mime = Storage::disk('private')->mimeType($row->path_foto) ?: 'image/jpeg';
+app\Services\KartuPelajarService.php:181:    private function pdf(array $cards): string
+app\Services\KartuPelajarService.php:209:    private function recordPrint(array $card, string $role, Request $request): void
+app\Services\KartuPelajarService.php:223:    private function pdfResponse(string $bytes, string $filename): Response
+app\Services\KartuPelajarService.php:228:            'Cache-Control' => 'private, no-store',
+app\Services\KenaikanKelasService.php:187:    private function tutupKeanggotaan(int $idKeanggotaan, string $status, string $tanggalSelesai): void
+app\Services\KenaikanKelasService.php:196:    private function bukaKeanggotaan(int $idSiswa, int $idKelas, int $idSemester, string $tanggalMulai): void
+app\Services\KenaikanKelasService.php:234:    private function semesterGanjil(int $idTahunAjaran): ?object
+app\Services\KenaikanKelasService.php:247:    private function tingkatBerikutnya(?int $urutan): ?object
+app\Services\KenaikanKelasService.php:256:    private function cocokKelas(object $kelasAsal, int $idTahunTujuan, bool $naik): ?object
+app\Services\KenaikanKelasService.php:294:    private function rombel(?string $nama): ?int
+app\Services\KenaikanKelasService.php:299:    private function siswaAktifKelas(int $idKelas, int $idTahunAjaran): Collection
+app\Services\DashboardService.php:13:    public function __construct(private readonly PengumumanService $pengumuman) {}
+app\Services\DashboardService.php:47:    private function dashboardAdmin(): array
+app\Services\DashboardService.php:99:                        ['judul' => 'Antrean reset sandi Admin', 'keterangan' => 'Belum tersedia: aplikasi belum memiliki antrean reset sandi Admin yang persisten.'],
+app\Services\DashboardService.php:112:    private function dashboardKurikulum(): array
+app\Services\DashboardService.php:178:    private function dashboardKesiswaan(): array
+app\Services\DashboardService.php:218:    private function dashboardSarpras(): array
+app\Services\DashboardService.php:266:    private function dashboardWali(int $idPengguna): array
+app\Services\DashboardService.php:303:                $this->tautan('Tanda tangan saya', 'wali.tanda-tangan', 'Kelola tanda tangan wali kelas.'),
+app\Services\DashboardService.php:308:    private function dashboardGuru(int $idPengguna): array
+app\Services\DashboardService.php:360:    private function periodeInputAktif(): ?object
+app\Services\DashboardService.php:368:    private function metadataCadangan(): ?array
+app\Services\DashboardService.php:370:        $disk = Storage::disk('private');
+app\Services\DashboardService.php:385:    private function ukuranBerkas(int $bytes): string
+app\Services\DashboardService.php:399:    private function labelRole(string $role): string
+app\Services\DashboardService.php:415:    private function stat(string $label, string|int $nilai, string $keterangan, string $ikon, string $warna): array
+app\Services\DashboardService.php:420:    private function tautan(string $judul, string $rute, string $keterangan): array
+tests\Feature\DemoRoleAccountsSeederTest.php:32:        $table->string('password_hash');
+tests\Feature\DemoRoleAccountsSeederTest.php:111:    expect(Hash::check(str_repeat('D', 24), $studentUser->password_hash))->toBeTrue();
+tests\Feature\DemoRoleAccountsSeederTest.php:151:        'password_hash' => 'existing-hash',
+app\Services\MasterAkademikService.php:211:    private function validasiRentangLengkap(array $rows): void
+app\Services\MasterAkademikService.php:240:    private function kunciKonfigurasi(string $nama): void
+app\Services\PengumumanService.php:49:    private function kelasPengguna(int $idPengguna, string $role): array
+app\Http\Controllers\Admin\PenggunaController.php:193:    private function tolak(string $kolom, string $pesan)
+app\Http\Controllers\Admin\PenggunaController.php:198:    private function adaKepsekAktifLain(int $idPengguna): bool
+app\Http\Controllers\Admin\PenggunaController.php:207:    private function guruMasihDipakai(int $idGuru): bool
+app\Http\Controllers\Admin\LogController.php:19:    private const ZONA = 'Asia/Jakarta';   // config app.timezone = UTC, jadi dikonversi saat tampil
+app\Http\Controllers\Admin\LogController.php:21:    private const PER_HALAMAN = 25;
+app\Http\Controllers\Admin\LogController.php:85:    private function escapeLike(string $v): string
+app\Http\Controllers\Admin\LogController.php:90:    private function awalHari(string $tanggal): Carbon
+app\Http\Controllers\Admin\LogController.php:95:    private function tampilWaktu($waktu): string
+app\Http\Controllers\Admin\LogController.php:100:    private function pesanAudit(LogAudit $entry): string
+app\Http\Controllers\Admin\LogController.php:142:    private function namaTabel(?string $tabel): string
+app\Http\Controllers\Admin\LogController.php:164:    private function jenisMutasi(string $jenis): string
+app\Http\Controllers\Admin\LogController.php:178:    private function ringkasPerangkat(?string $ua): string
+app\Http\Controllers\Admin\PengaturanController.php:13:    public function __construct(private PengaturanService $svc) {}
+app\Services\PengaturanService.php:19:    private const CACHE = 'pengaturan_sistem';
+app\Services\PengaturanService.php:106:    private function aktifkanTahunAjaran(string $nama): void
+tests\Feature\GuruPenilaianTest.php:508:    private function createSchema(): void
+tests\Feature\GuruPenilaianTest.php:520:            $table->string('password_hash');
+tests\Feature\GuruPenilaianTest.php:715:    private function createTeacherFixture(): array
+tests\Feature\GuruPenilaianTest.php:724:            'password_hash' => 'unused',
+tests\Feature\GuruPenilaianTest.php:792:    private function createPermissionSession(string $roleName, string $permissionCode): array
+tests\Feature\GuruPenilaianTest.php:801:            'password_hash' => 'unused',
+tests\Feature\GuruPenilaianTest.php:826:    private function createHomeroomFixture(): array
+tests\Feature\GuruPenilaianTest.php:835:            'password_hash' => 'unused',
+app\Services\TandaTanganService.php:14:    private const MAX_BYTES = 2 * 1024 * 1024;
+app\Services\TandaTanganService.php:20:            throw new RuntimeException('Berkas tanda tangan tidak dapat dibaca.');
+app\Services\TandaTanganService.php:29:            throw new RuntimeException('Data gambar tanda tangan tidak valid.');
+app\Services\TandaTanganService.php:34:            throw new RuntimeException('Data gambar tanda tangan tidak valid.');
+app\Services\TandaTanganService.php:48:                Storage::disk('private')->put($path, $png);
+app\Services\TandaTanganService.php:51:                DB::table('tanda_tangan_pengguna')
+app\Services\TandaTanganService.php:59:                $id = DB::table('tanda_tangan_pengguna')->insertGetId([
+app\Services\TandaTanganService.php:68:                ], 'id_tanda_tangan');
+app\Services\TandaTanganService.php:70:                return DB::table('tanda_tangan_pengguna')
+app\Services\TandaTanganService.php:71:                    ->where('id_tanda_tangan', $id)
+app\Services\TandaTanganService.php:75:            if ($tersimpan && ! Storage::disk('private')->delete($path)) {
+app\Services\TandaTanganService.php:76:                Log::error('Gagal membersihkan berkas tanda tangan setelah transaksi gagal.', [
+app\Services\TandaTanganService.php:88:        DB::table('tanda_tangan_pengguna')
+app\Services\TandaTanganService.php:100:        if (! Storage::disk('private')->copy($pathSumber, $pathSalinan)) {
+app\Services\TandaTanganService.php:101:            throw new RuntimeException('Salinan tanda tangan untuk dokumen tidak dapat dibuat.');
+app\Services\TandaTanganService.php:107:    private function normalisasiPng(string $isi): string
+app\Services\TandaTanganService.php:110:            throw new RuntimeException('Ukuran berkas tanda tangan harus lebih dari 0 dan paling banyak 2 MB.');
+app\Services\TandaTanganService.php:120:            throw new RuntimeException('Dimensi tanda tangan tidak boleh melebihi 1200 × 600 piksel.');
+app\Services\TandaTanganService.php:125:            throw new RuntimeException('Gambar tanda tangan tidak dapat didekode.');
+app\Services\TandaTanganService.php:150:                throw new RuntimeException('Gambar tanda tangan tidak boleh kosong.');
+app\Services\TandaTanganService.php:157:                throw new RuntimeException('Gambar tanda tangan gagal disimpan sebagai PNG.');
+app\Services\RaporPdfService.php:16:    public function __construct(private readonly RaporLifecycleService $raporLifecycle)
+app\Services\RaporPdfService.php:112:            'Cache-Control' => 'private, no-store',
+app\Services\RaporPdfService.php:117:    private function signatureData(int $idRapor, string $hash): array
+app\Services\RaporPdfService.php:119:        $rows = DB::table('tanda_tangan_dokumen')
+app\Services\RaporPdfService.php:135:            throw new RuntimeException('Kedua tanda tangan aktif belum cocok dengan hash dokumen.');
+app\Services\RaporPdfService.php:139:            if (! Storage::disk('private')->exists($row->path_berkas_salinan)) {
+app\Services\RaporPdfService.php:140:                throw new RuntimeException('Salinan tanda tangan resmi tidak ditemukan.');
+app\Services\RaporPdfService.php:148:                    Storage::disk('private')->get($row->path_berkas_salinan)
+app\Services\RaporPdfService.php:154:    private function logoData(): ?string
+app\Services\RaporPdfService.php:171:        if (Storage::disk('public')->exists($path)) {
+app\Services\RaporPdfService.php:172:            $bytes = Storage::disk('public')->get($path);
+app\Services\RaporPdfService.php:173:            $mime = Storage::disk('public')->mimeType($path) ?: 'image/png';
+app\Services\RaporPdfService.php:188:    private function stampData(): string
+app\Services\RaporPdfService.php:199:            || ! Storage::disk('private')->exists($path)
+app\Services\RaporPdfService.php:204:        $mime = Storage::disk('private')->mimeType($path);
+app\Services\RaporPdfService.php:209:        return 'data:'.$mime.';base64,'.base64_encode(Storage::disk('private')->get($path));
+tests\Feature\Admin\PenggunaControllerTest.php:172:        $this->assertTrue(Hash::check('[REDACTED_TEST_PASSWORD]', $guru->password_hash));
+tests\Feature\Admin\PenggunaControllerTest.php:202:        $this->assertTrue(Hash::check('[REDACTED_TEST_PASSWORD]', $staf->password_hash));
+tests\Feature\Admin\PenggunaControllerTest.php:211:    private function createSchema(): void
+tests\Feature\Admin\PenggunaControllerTest.php:254:            $table->string('password_hash');
+tests\Feature\Admin\PenggunaControllerTest.php:330:    private function createRole(string $name): int
+tests\Feature\Admin\PenggunaControllerTest.php:352:    private function createAccount(string $username, int $idRole): int
+tests\Feature\Admin\PenggunaControllerTest.php:357:            'password_hash' => 'hash',
+tests\Feature\Admin\PenggunaControllerTest.php:362:    private function sessionAdmin(int $idPengguna, string $username): array
+tests\Feature\MutasiSiswaWorkflowTest.php:35:        ['id_pengguna' => 10, 'id_role' => 3, 'username' => 'petugas-tu', 'password_hash' => 'hash', 'is_aktif' => true],
+tests\Feature\MutasiSiswaWorkflowTest.php:36:        ['id_pengguna' => 20, 'id_role' => 4, 'username' => 'kepsek', 'password_hash' => 'hash', 'is_aktif' => true],
+tests\Feature\MutasiSiswaWorkflowTest.php:37:        ['id_pengguna' => 30, 'id_role' => 5, 'username' => 'pks-kesiswaan', 'password_hash' => 'hash', 'is_aktif' => true],
+tests\Feature\MutasiSiswaWorkflowTest.php:130:    Storage::fake('private');
+tests\Feature\MutasiSiswaWorkflowTest.php:155:    Storage::disk('private')->assertExists($mutasi->path_lampiran);
+tests\Feature\MutasiSiswaWorkflowTest.php:441:        $table->string('password_hash');
+app\Services\RaporLifecycleService.php:13:    public function __construct(private readonly TandaTanganService $tandaTangan)
+app\Services\RaporLifecycleService.php:240:    private function activeSignature(int $idPengguna): object
+app\Services\RaporLifecycleService.php:242:        $signature = DB::table('tanda_tangan_pengguna')
+app\Services\RaporLifecycleService.php:251:        if (! Storage::disk('private')->exists($signature->path_berkas)) {
+app\Services\RaporLifecycleService.php:252:            throw new RuntimeException('Berkas tanda tangan aktif tidak ditemukan pada penyimpanan privat.');
+app\Services\RaporLifecycleService.php:258:    private function addDocumentSignature(
+app\Services\RaporLifecycleService.php:269:            DB::table('tanda_tangan_dokumen')->insert([
+app\Services\RaporLifecycleService.php:281:            Storage::disk('private')->delete($copyPath);
+app\Services\RaporLifecycleService.php:288:    private function canonicalJson(array $value): string
+app\Services\RaporLifecycleService.php:299:    private function canonicalize(array $value): array
+app\Services\RaporLifecycleService.php:319:    private function removeUncommittedCopies(array $paths): void
+app\Services\RaporLifecycleService.php:323:                Storage::disk('private')->exists($path)
+app\Services\RaporLifecycleService.php:324:                && ! Storage::disk('private')->delete($path)
+app\Services\RaporLifecycleService.php:326:                report(new RuntimeException("Gagal membersihkan salinan tanda tangan {$path}."));
+tests\Feature\LupaSandiFeatureTest.php:10: * Skema minimal yang dipakai alur lupa sandi. Seluruh tabel dibuat di SQLite
+tests\Feature\LupaSandiFeatureTest.php:25:        $table->string('password_hash');
+tests\Feature\LupaSandiFeatureTest.php:106:        'password_hash' => Hash::make('Lama-Password-123'),
+tests\Feature\LupaSandiFeatureTest.php:159:it('menampilkan formulir lupa sandi dengan verifikasi identitas dan notifikasi toast dari layout', function () {
+tests\Feature\LupaSandiFeatureTest.php:164:        ->assertSee('Lupa kata sandi?')
+tests\Feature\LupaSandiFeatureTest.php:174:it('mengarahkan pengguna yang sudah masuk menjauhi halaman lupa sandi', function () {
+tests\Feature\LupaSandiFeatureTest.php:196:        ->assertSessionHas('success', 'Identitas terverifikasi. Silakan buat kata sandi baru.');
+tests\Feature\LupaSandiFeatureTest.php:198:    $kunci = 'reset-'.$akun['id'].'@lupasandi.internal';
+tests\Feature\LupaSandiFeatureTest.php:203:    expect(Hash::check(substr($token, strpos($token, '.') + 1), $baris->token))->toBeTrue();
+tests\Feature\LupaSandiFeatureTest.php:207:        ->assertSee('Atur kata sandi baru')
+tests\Feature\LupaSandiFeatureTest.php:222:        ->assertSessionHas('success', 'Identitas terverifikasi. Silakan buat kata sandi baru.');
+tests\Feature\LupaSandiFeatureTest.php:274:        ->where('email', 'reset-'.$akun['id'].'@lupasandi.internal')
+tests\Feature\LupaSandiFeatureTest.php:282:        ->where('email', 'reset-'.$akun['id'].'@lupasandi.internal')
+tests\Feature\LupaSandiFeatureTest.php:291:it('mengganti kata sandi sekali pakai, mencatat audit satu kali, dan menghanguskan token', function () {
+tests\Feature\LupaSandiFeatureTest.php:293:    $hashLama = DB::table('pengguna')->where('id_pengguna', $akun['id'])->value('password_hash');
+tests\Feature\LupaSandiFeatureTest.php:305:        ->assertSessionHas('success', 'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.');
+tests\Feature\LupaSandiFeatureTest.php:308:    expect($pengguna->password_hash)->not->toBe($hashLama);
+tests\Feature\LupaSandiFeatureTest.php:309:    expect(Hash::check('Baru-Password-123', $pengguna->password_hash))->toBeTrue();
+tests\Feature\LupaSandiFeatureTest.php:311:    expect(DB::table('password_reset_tokens')->where('email', 'reset-'.$akun['id'].'@lupasandi.internal')->count())->toBe(0);
+tests\Feature\LupaSandiFeatureTest.php:317:    expect(json_encode($log->first()->nilai_lama))->not->toContain('password_hash');
+tests\Feature\LupaSandiFeatureTest.php:318:    expect(json_encode($log->first()->nilai_baru))->not->toContain('password_hash');
+tests\Feature\LupaSandiFeatureTest.php:325:it('menolak kata sandi lemah dan konfirmasi yang tidak sama', function (
+tests\Feature\LupaSandiFeatureTest.php:339:    expect(Hash::check($input['password'], DB::table('pengguna')->where('id_pengguna', $akun['id'])->value('password_hash')))
+tests\Feature\LupaSandiFeatureTest.php:346:        'Kata sandi baru minimal 8 karakter.',
+tests\Feature\LupaSandiFeatureTest.php:351:        'Kata sandi baru harus mengandung huruf dan angka.',
+tests\Feature\LupaSandiFeatureTest.php:356:        'Kata sandi baru harus mengandung huruf dan angka.',
+tests\Feature\LupaSandiFeatureTest.php:361:        'Ulangi kata sandi tidak sama.',
+app\Http\Controllers\AssessmentImportController.php:142:    private function ownedBatch(Request $request, int $batch, string $role): object
+app\Http\Controllers\AssessmentImportController.php:163:    private function previewRoute(string $role, string $kind): string
+app\Http\Controllers\AssessmentImportController.php:174:    private function applyRoute(string $role, string $kind): string
+app\Http\Controllers\AssessmentImportController.php:185:    private function csvResponse(string $contents, string $filename): Response
+app\Services\PpdbService.php:40:    private const AGAMA_NAMA = [
+app\Services\PpdbService.php:50:    private const AGAMA_LABEL = [
+app\Services\PpdbService.php:60:    private ?array $agamaMap = null;
+app\Services\PpdbService.php:62:    private const PEKERJAAN = [
+app\Services\PpdbService.php:281:    private function adalahKonflikIdentitasTerkirim(QueryException $exception): bool
+app\Services\PpdbService.php:287:    private function sinkronkanReferensi(array $input): void
+app\Services\PpdbService.php:327:    private function buatAkunPendaftar(string $nisn, string $password, bool $isPerbaikan): void
+app\Services\PpdbService.php:359:                    'password_hash' => Hash::make($password),
+app\Services\PpdbService.php:370:            'password_hash' => Hash::make($password),
+app\Services\PpdbService.php:561:            $path = $file->store('ppdb/'.$idPendaftaran, 'private');
+app\Services\PpdbService.php:581:    private function kosong(): array
+app\Services\PpdbService.php:658:    private function ortuKosong(): array
+app\Services\PpdbService.php:674:    private function dariBaris(object $baris, array $data): array
+app\Services\PpdbService.php:793:    private function atribut(array $d): array
+app\Services\PpdbService.php:842:    private function agamaMap(): array
+app\Services\PpdbService.php:868:    private function kodeAgama(?int $idAgama): string
+app\Services\PpdbService.php:879:    private function simpanAnak(int $id, array $d, bool $final): void
+app\Services\PpdbService.php:993:    private function gabungAlamat(array $d): ?string
+app\Services\PpdbService.php:1034:    private function idPekerjaan($kode): ?int
+app\Services\PpdbService.php:1045:    private function kodePekerjaan($id): string
+app\Services\PpdbService.php:1057:    private function normalJenis(string $jenis): string
+app\Services\PpdbService.php:1062:    private function teks($nilai): ?string
+app\Services\PpdbService.php:1077:    private function angka($nilai): ?int
+app\Services\PpdbService.php:1084:    private function desimal($nilai): ?float
+tests\Feature\Nomor3PengajuanPerubahanDataSiswaTest.php:188:    private function prepareStudentProfileSchema(): void
+tests\Feature\Nomor3PengajuanPerubahanDataSiswaTest.php:504:        Storage::fake('private');
+tests\Feature\Nomor3PengajuanPerubahanDataSiswaTest.php:533:        Storage::disk('private')->assertExists($detail->bukti_path);
+tests\Feature\Nomor3PengajuanPerubahanDataSiswaTest.php:781:            ->assertSee('Masuk menggunakan username dan kata sandi akun.');
+tests\Feature\Nomor3PengajuanPerubahanDataSiswaTest.php:1179:    private function seedCatatanSchema(): void
+tests\Feature\Guru\AbsensiPerJamTest.php:44:        $table->string('password_hash');
+tests\Feature\Guru\AbsensiPerJamTest.php:150:        ['id_pengguna' => 1, 'id_role' => 1, 'username' => 'wali-p4', 'password_hash' => 'hash', 'is_aktif' => true],
+tests\Feature\Guru\AbsensiPerJamTest.php:151:        ['id_pengguna' => 2, 'id_role' => 2, 'username' => 'guru-p4', 'password_hash' => 'hash', 'is_aktif' => true],
+tests\Feature\Guru\AbsensiHarianTest.php:38:        $table->string('password_hash');
+tests\Feature\Guru\AbsensiHarianTest.php:141:    DB::table('pengguna')->insert(['id_pengguna' => 1, 'id_role' => 1, 'username' => 'wali01', 'password_hash' => 'hash']);
+tests\Feature\Guru\AbsensiHarianTest.php:156:        'password_hash' => 'hash',
+tests\Feature\Guru\AbsensiHarianTest.php:216:        'password_hash' => 'hash',
+app\Http\Controllers\AksiFormController.php:11:    private const ACTIONS = [
+tests\Feature\PageControllerTest.php:124:            ->get(route('akun.sandi'))
+tests\Feature\PageControllerTest.php:451:    private function createSchema(): void
+tests\Feature\PageControllerTest.php:507:            $table->string('password_hash');
+tests\Feature\PageControllerTest.php:758:    private function createRole(string $name): int
+tests\Feature\PageControllerTest.php:766:    private function createAccount(string $username, int $idRole): int
+tests\Feature\PageControllerTest.php:771:            'password_hash' => 'hash',
+tests\Feature\PageControllerTest.php:776:    private function createWaliKelas(): array
+tests\Feature\PageControllerTest.php:791:    private function createSemester(): int
+tests\Feature\PageControllerTest.php:801:    private function createClass(string $name): int
+tests\Feature\PageControllerTest.php:806:    private function assignClass(int $idGuru, int $idKelas, int $idSemester): void
+tests\Feature\PageControllerTest.php:815:    private function createStudent(string $name, ?int $idPengguna = null): int
+tests\Feature\PageControllerTest.php:824:    private function assignStudent(int $idSiswa, int $idKelas, int $idSemester): int
+tests\Feature\PageControllerTest.php:834:    private function sessionFor(int $idPengguna, string $username, string $role): array
+app\Http\Controllers\PendaftaranPpdbController.php:15:        private PpdbService $ppdb,
+app\Http\Controllers\PendaftaranPpdbController.php:16:        private PengaturanService $pengaturan
+app\Http\Controllers\PendaftaranPpdbController.php:29:    private function simpan(Request $request, bool $final)
+app\Http\Controllers\PendaftaranPpdbController.php:88:    private function aturan(bool $final, array $kelasTujuan, bool $modePerbaikan): array
+app\Http\Controllers\PendaftaranPpdbController.php:219:    private function maxBerkasKb(): int
+tests\Feature\RaporLifecycleWorkflowTest.php:27:        $table->string('password_hash');
+tests\Feature\RaporLifecycleWorkflowTest.php:61:        'password_hash' => Hash::make($password ?? 'Sandi-Uji-123'),
+tests\Feature\RaporLifecycleWorkflowTest.php:137:            'password' => 'sandi-yang-salah',
+tests\Feature\RaporLifecycleWorkflowTest.php:140:        ->assertSessionHasErrors(['password' => 'Kata sandi tidak sesuai. Tidak ada rapor yang disahkan.']);
+app\Http\Controllers\PageController.php:7:    private const ACTIONS = [
+app\Http\Controllers\PageController.php:14:        'sandi' => Publik\PageController::class,
+tests\Feature\PpdbFormulirFeatureTest.php:109:            $table->string('password_hash', 255)->nullable();
+tests\Feature\PpdbFormulirFeatureTest.php:361:            ['id_pengguna' => 100, 'id_role' => 1, 'username' => 'tu01', 'password_hash' => 'secret', 'is_aktif' => true],
+tests\Feature\PpdbFormulirFeatureTest.php:549:            'token_draf' => 'token-private-repair',
+tests\Feature\PpdbFormulirFeatureTest.php:558:            ->assertDontSee('token-private-repair')
+tests\Feature\PpdbFormulirFeatureTest.php:945:        $this->assertTrue(Hash::check('SandiAman123', $akun->password_hash));
+tests\Feature\PpdbFormulirFeatureTest.php:1094:    public function test_kata_sandi_baru_harus_dikonfirmasi(): void
+tests\Feature\PpdbFormulirFeatureTest.php:1136:    public function test_siswa_dapat_mengganti_kata_sandi_dari_menu_akun(): void
+tests\Feature\PpdbFormulirFeatureTest.php:1141:            'password_hash' => Hash::make('SandiLama123'),
+tests\Feature\PpdbFormulirFeatureTest.php:1151:            ->get(route('akun.sandi'))
+tests\Feature\PpdbFormulirFeatureTest.php:1168:            ->post(route('akun.sandi.update'), [
+tests\Feature\PpdbFormulirFeatureTest.php:1169:                'sandi_lama' => 'SandiLama123',
+tests\Feature\PpdbFormulirFeatureTest.php:1170:                'sandi_baru' => 'SandiBaru123',
+tests\Feature\PpdbFormulirFeatureTest.php:1171:                'sandi_ulang' => 'SandiBaru123',
+tests\Feature\PpdbFormulirFeatureTest.php:1173:            ->assertRedirect(route('akun.sandi'))
+tests\Feature\PpdbFormulirFeatureTest.php:1174:            ->assertSessionHas('success', 'Kata sandi berhasil diubah.');
+tests\Feature\PpdbFormulirFeatureTest.php:1176:        $this->assertTrue(Hash::check(
+tests\Feature\PpdbFormulirFeatureTest.php:1178:            DB::table('pengguna')->where('id_pengguna', $idPengguna)->value('password_hash')
+tests\Feature\PpdbFormulirFeatureTest.php:1399:    private function pasangIndeksIdentitasPpdbTerkirim(): void
+app\Http\Controllers\LupaSandiController.php:17:use Illuminate\Support\Facades\RateLimiter;
+app\Http\Controllers\LupaSandiController.php:22: * Lupa kata sandi mandiri untuk seluruh role (siswa, wali kelas, Tata Usaha, Kepala Sekolah).
+app\Http\Controllers\LupaSandiController.php:27: * "reset-{id_pengguna}@lupasandi.internal" agar tidak ada perubahan skema.
+app\Http\Controllers\LupaSandiController.php:31:    private const MASA_BERLAKU_MENIT = 15;
+app\Http\Controllers\LupaSandiController.php:33:    private const BATAS_PERCOBAAN = 5;
+app\Http\Controllers\LupaSandiController.php:35:    private const ROLE_DIIZINKAN = ['siswa', 'wali_kelas', 'tu', 'kepsek'];
+app\Http\Controllers\LupaSandiController.php:39:        return view('auth.lupa-sandi');
+app\Http\Controllers\LupaSandiController.php:55:        $kunci = 'lupa-sandi|'.$request->ip().'|'.Str::lower($this->normalisasi($identitas));
+app\Http\Controllers\LupaSandiController.php:57:        if (RateLimiter::tooManyAttempts($kunci, self::BATAS_PERCOBAAN)) {
+app\Http\Controllers\LupaSandiController.php:61:                        .RateLimiter::availableIn($kunci).' detik.',
+app\Http\Controllers\LupaSandiController.php:73:            RateLimiter::hit($kunci, self::MASA_BERLAKU_MENIT * 60);
+app\Http\Controllers\LupaSandiController.php:84:        RateLimiter::clear($kunci);
+app\Http\Controllers\LupaSandiController.php:88:            ->with('success', 'Identitas terverifikasi. Silakan buat kata sandi baru.');
+app\Http\Controllers\LupaSandiController.php:102:        return view('auth.reset-sandi', [
+app\Http\Controllers\LupaSandiController.php:124:            'password.required' => 'Kata sandi baru wajib diisi.',
+app\Http\Controllers\LupaSandiController.php:125:            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+app\Http\Controllers\LupaSandiController.php:126:            'password.regex' => 'Kata sandi baru harus mengandung huruf dan angka.',
+app\Http\Controllers\LupaSandiController.php:127:            'password_confirmation.required' => 'Ulangi kata sandi baru wajib diisi.',
+app\Http\Controllers\LupaSandiController.php:128:            'password_confirmation.same' => 'Ulangi kata sandi tidak sama.',
+app\Http\Controllers\LupaSandiController.php:131:        $kunci = 'reset-sandi|'.$request->ip();
+app\Http\Controllers\LupaSandiController.php:133:        if (RateLimiter::tooManyAttempts($kunci, self::BATAS_PERCOBAAN)) {
+app\Http\Controllers\LupaSandiController.php:137:                        .RateLimiter::availableIn($kunci).' detik.',
+app\Http\Controllers\LupaSandiController.php:171:            $pengguna->password_hash = Hash::make($request->input('password'));
+app\Http\Controllers\LupaSandiController.php:176:            // sandi tanpa menyimpan hash, mengikuti pola Tu/ResetSandiController.
+app\Http\Controllers\LupaSandiController.php:183:            RateLimiter::hit($kunci, self::MASA_BERLAKU_MENIT * 60);
+app\Http\Controllers\LupaSandiController.php:188:        RateLimiter::clear($kunci);
+app\Http\Controllers\LupaSandiController.php:192:            ->with('success', 'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.');
+app\Http\Controllers\LupaSandiController.php:198:    private function cariAkun(string $identitas): ?Pengguna
+app\Http\Controllers\LupaSandiController.php:266:    private function dataVerifikasi(Pengguna $pengguna): array
+app\Http\Controllers\LupaSandiController.php:295:    private function cocokVerifikasi(Pengguna $pengguna, string $input): bool
+app\Http\Controllers\LupaSandiController.php:334:    private function normalisasi(string $nilai): string
+app\Http\Controllers\LupaSandiController.php:341:    private function nomorLokal(string $angka): string
+app\Http\Controllers\LupaSandiController.php:352:    private function terbitkanToken(Pengguna $pengguna): string
+app\Http\Controllers\LupaSandiController.php:360:            'token' => Hash::make($raw),
+app\Http\Controllers\LupaSandiController.php:367:    private function kunciToken(int $id): string
+app\Http\Controllers\LupaSandiController.php:369:        return 'reset-'.$id.'@lupasandi.internal';
+app\Http\Controllers\LupaSandiController.php:375:    private function parseToken(string $token): ?array
+app\Http\Controllers\LupaSandiController.php:384:    private function penggunaDariToken(string $token, bool $kunciBaris = false): ?Pengguna
+app\Http\Controllers\LupaSandiController.php:401:        if (! $baris || ! Hash::check($klaim['raw'], (string) $baris->token)) {
+app\Http\Controllers\LupaSandiController.php:425:    private function kedaluwarsa(mixed $createdAt): bool
+app\Http\Controllers\LupaSandiController.php:439:    private function namaAkun(Pengguna $pengguna): string
+tests\Feature\RoleAuthorizationTest.php:27:        $table->string('password_hash');
+tests\Feature\RoleAuthorizationTest.php:68:        'password_hash' => 'unused',
+app\Http\Controllers\Guru\PenilaianController.php:313:    private function periodeDibuka(object $period): bool
+app\Http\Controllers\Guru\PenilaianController.php:322:    private function jsonNumber(mixed $value): float|int|null
+tests\Feature\SchemaGuardTest.php:39:    private function readPostgresSchemaDump(): string
+app\Http\Controllers\Concerns\PageControllerSupport.php:18:    private static array $labelFieldCache = [];
+app\Http\Controllers\Concerns\PageControllerSupport.php:21:    private function jumlahSiswaAktif(): int
+app\Http\Controllers\Concerns\PageControllerSupport.php:36:    private function gambarPublik(string $path): ?string
+app\Http\Controllers\Concerns\PageControllerSupport.php:41:    private function gabungOldPpdb(array $data, Request $request): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:119:    private function decodeNilai(?string $nilai): mixed
+app\Http\Controllers\Concerns\PageControllerSupport.php:163:    private function halamanMutasi(string $role)
+app\Http\Controllers\Concerns\PageControllerSupport.php:314:    private function siswaSesi(): ?Siswa
+app\Http\Controllers\Concerns\PageControllerSupport.php:324:    private function siswaTampilan(): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:420:    private function dokumenSiswaQuery(): Builder
+app\Http\Controllers\Concerns\PageControllerSupport.php:432:    private function idPendaftaranSiswa(Siswa $siswa): ?int
+app\Http\Controllers\Concerns\PageControllerSupport.php:451:    private function periodeBerjalan(): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:475:    private function periodeAktifSekarang(): ?object
+app\Http\Controllers\Concerns\PageControllerSupport.php:489:    private function periodeUpdateBerjalan(): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:510:    private function pengajuanMilikSiswa(?int $idSiswa): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:540:    private function rekapKelengkapanKelas(Request $request, ?object $periode = null, string $pageName = 'kelas_page', string $fragment = 'kelas'): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:634:    private function daftarTahunAjaran(): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:646:    private function daftarPengajuanSiswa(?int $idSiswa): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:672:    private function barisPengajuan(object $p): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:708:    private function labelFieldPengajuan(?string $nama): string
+app\Http\Controllers\Concerns\PageControllerSupport.php:727:    private function daftarAntrean(int $limit = 0): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:741:    private function queryAntrean(string $cari = '', string $status = 'semua', bool $sertakanDisahkan = true): Builder
+app\Http\Controllers\Concerns\PageControllerSupport.php:773:    private function hitungAntrean(string $cari = ''): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:791:    private function barisAntrean(object $r): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:803:    private function daftarKelasRingkas(): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:827:    private function guruSesi(): ?object
+app\Http\Controllers\Concerns\PageControllerSupport.php:839:    private function semesterAktif(): ?object
+app\Http\Controllers\Concerns\PageControllerSupport.php:859:    private function kelasWali(int $idGuru, int $idSemester): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:875:    private function komponenRapor(): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:922:    private function bobotKomponenRapor(array $komponen): array
+app\Http\Controllers\Concerns\PageControllerSupport.php:942:    private function nilaiAkhirKomponen(array $nilai, array $bobot): ?float
+app\Http\Controllers\Concerns\PageControllerSupport.php:966:    private function kodeKehadiran($kode): string
+app\Http\Controllers\Concerns\PageControllerSupport.php:981:    private function kodeKehadiranForm($kode): string
+app\Http\Controllers\Concerns\PageControllerSupport.php:994:    private function tanggalValid($nilai): string
+app\Http\Controllers\Concerns\PageControllerSupport.php:1004:    private function statusTampilan(?string $status): string
+app\Http\Controllers\Concerns\PageControllerSupport.php:1014:    private function langkahStatusPendaftaran(object $row): array
+tests\Feature\TandaTanganServiceTest.php:11:    Schema::create('tanda_tangan_pengguna', function (Blueprint $table) {
+tests\Feature\TandaTanganServiceTest.php:12:        $table->id('id_tanda_tangan');
+tests\Feature\TandaTanganServiceTest.php:23:    Storage::fake('private');
+tests\Feature\TandaTanganServiceTest.php:27:it('keeps normalized signatures private and only one active per user', function () {
+tests\Feature\TandaTanganServiceTest.php:32:    expect(DB::table('tanda_tangan_pengguna')->where('id_pengguna', 17)->where('is_aktif', true)->count())->toBe(1)
+tests\Feature\TandaTanganServiceTest.php:33:        ->and(DB::table('tanda_tangan_pengguna')->where('id_pengguna', 17)->where('is_aktif', false)->count())->toBe(1)
+tests\Feature\TandaTanganServiceTest.php:35:        ->and(Storage::disk('private')->exists($second->path_berkas))->toBeTrue()
+tests\Feature\TandaTanganServiceTest.php:36:        ->and(Storage::disk('public')->exists($second->path_berkas))->toBeFalse();
+tests\Feature\TandaTanganServiceTest.php:38:    $stored = Storage::disk('private')->get($second->path_berkas);
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:19:    private function nilaiLamaPengajuan(int $idSiswa, string $tabel, string $kolom): mixed
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:64:    private function raporSimpanBulk(Request $request)
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:388:    private function statusKeanggotaanMutasi(string $jenis): string
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:397:    private function validasiDataMutasi(Request $request, PengaturanService $pengaturan): array
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:436:    private function simpanLampiranMutasi(Request $request): ?string
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:442:        $path = $request->file('lampiran')->store('mutasi', 'private');
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:450:    private function siswaAktifUntukMutasi(int $idSiswa): object
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:466:    private function daftarkanSiswaMutasiMasuk(array $data): int
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:503:                'password_hash' => Hash::make($data['nisn_baru']),
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:538:    private function notifikasiPeran(string $namaPeran, string $judul, string $pesan): void
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:559:    private function notifikasiPengguna(int $idPengguna, string $judul, string $pesan): void
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:570:    private function labelJenisMutasi(string $jenis): string
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:586:    private function kodeKehadiran($kode): string
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:600:    private function statusKehadiranIds(): array
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:621:    private function ruteMutasi(): string
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:627:    private function komponenRapor(): array
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:674:    private function bobotKomponenRapor(array $komponen): array
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:694:    private function nilaiAkhirKomponen(array $nilai, array $bobot): ?float
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:717:    private function angkaNilai($nilai): ?float
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:727:    private function rekapKehadiran(int $idSiswa, int $idKelas, int $idSemester): array
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:753:    private function gagal(string $pesan, string $field = 'umum')
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:758:    private function siswaSesi(): ?Siswa
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:767:    private function tahunAjaranAktif(): ?object
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:776:    private function semesterAktif(): ?object
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:785:    private function periodeAktif(): ?object
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:803:    private function samakanNamaFieldPengajuan(int $idPengajuan): void
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:846:    private function sahkanPendaftaran(object $pendaftaran): void
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:898:                'password_hash' => Hash::make($nisn),
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:942:    private function simpanAlamatSiswa(int $idSiswa, int $idPendaftaran): void
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:963:    private function simpanOrangTuaSiswa(int $idSiswa, int $idPendaftaran): void
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:986:    private function tempatkanSiswa(int $idSiswa, object $pendaftaran): void
+app\Http\Controllers\Concerns\AksiFormControllerSupport.php:1035:    private function nisBerikutnya(object $pendaftaran): ?string
+app\Http\Controllers\Guru\AbsensiController.php:195:    private function studentRows(object $jadwal, string $tanggal): array
+app\Http\Controllers\Guru\AbsensiController.php:247:    private function saveSession(
+app\Http\Controllers\Guru\AbsensiController.php:324:    private function assertEffectiveDate(Carbon $tanggal): void
+app\Http\Controllers\Api\AbsensiController.php:11:    public function __construct(private AbsensiService $service) {}
+app\Http\Controllers\Api\PengajuanPerubahanController.php:12:    public function __construct(private PengajuanPerubahanService $service) {}
+app\Http\Controllers\Kesiswaan\AksiFormController.php:101:                Storage::disk('private')->delete($pathLampiran);
+app\Http\Controllers\Kesiswaan\AksiFormController.php:377:                Storage::disk('private')->delete($pathBaru);
+app\Http\Controllers\Kesiswaan\AksiFormController.php:384:            Storage::disk('private')->delete($pathLama);
+app\Http\Controllers\Kurikulum\PageController.php:290:    private function logoSekolahDataUri(): ?string
+app\Http\Controllers\Api\AuthController.php:17:        $ok = $u && $u->is_aktif && Hash::check($d['password'], $u->password_hash);
+tests\Feature\WebAuthLoginTest.php:26:        $table->string('password_hash');
+tests\Feature\WebAuthLoginTest.php:85:        'password_hash' => Hash::make($password),
+tests\Feature\WebAuthLoginTest.php:136:        $table->string('password_hash');
+tests\Feature\WebAuthLoginTest.php:172:        'password_hash' => Hash::make('Demo-Password-123'),
+tests\Feature\WebAuthLoginTest.php:186:    ])->post(route('akun.sandi.update'), [
+tests\Feature\WebAuthLoginTest.php:187:        'sandi_lama' => 'Demo-Password-123',
+tests\Feature\WebAuthLoginTest.php:188:        'sandi_baru' => 'Updated-Password-456',
+tests\Feature\WebAuthLoginTest.php:189:        'sandi_ulang' => 'Updated-Password-456',
+tests\Feature\WebAuthLoginTest.php:192:    $response->assertRedirect(route('akun.sandi'));
+tests\Feature\WebAuthLoginTest.php:193:    expect(Hash::check('Updated-Password-456', DB::table('pengguna')->where('id_pengguna', $userId)->value('password_hash')))
+tests\Feature\Siswa\RaporAccessTest.php:36:        $table->string('password_hash');
+tests\Feature\Siswa\RaporAccessTest.php:101:        ['id_pengguna' => 1, 'id_role' => 1, 'username' => 'student-one', 'password_hash' => 'hash'],
+tests\Feature\Siswa\RaporAccessTest.php:102:        ['id_pengguna' => 2, 'id_role' => 1, 'username' => 'student-two', 'password_hash' => 'hash'],
+app\Http\Controllers\Api\PpdbController.php:14:    public function __construct(private PpdbService $service) {}
+tests\Feature\VerifikasiPublikTest.php:18:        ->assertSeeText('Dokumen memiliki nomor dan tanda tangan digital yang masih berlaku.');
+app\Http\Controllers\SiswaController.php:136:                    foreach (['private', 'public'] as $candidate) {
+app\Http\Controllers\SiswaController.php:137:                        if ($path && Storage::disk($candidate)->exists($path)) {
+app\Http\Controllers\SiswaController.php:144:                        $ukuran = number_format(Storage::disk($disk)->size($path) / 1024, 0).' KB';
+app\Http\Controllers\SiswaController.php:303:    private function punyaRiwayat(int $idSiswa): bool
+app\Http\Controllers\SiswaController.php:322:    private function buatAtauHubungkanAkun(array $data): ?int
+app\Http\Controllers\SiswaController.php:378:            'password_hash' => Hash::make($username),
+app\Http\Controllers\SiswaController.php:386:    private function statusSiswaAktif(): int
+app\Http\Controllers\SiswaController.php:401:    private function pesanGagalSimpan(QueryException $e): string
+app\Http\Controllers\Api\RaporController.php:13:    public function __construct(private RaporService $service) {}
+app\Http\Controllers\TandaTanganController.php:18:        $aktif = DB::table('tanda_tangan_pengguna')
+app\Http\Controllers\TandaTanganController.php:23:        return view('tanda-tangan.saya', compact('aktif'));
+app\Http\Controllers\TandaTanganController.php:65:        $signature = DB::table('tanda_tangan_pengguna')
+app\Http\Controllers\TandaTanganController.php:66:            ->where('id_tanda_tangan', $id)
+app\Http\Controllers\TandaTanganController.php:70:        abort_unless($signature && Storage::disk('private')->exists($signature->path_berkas), 404);
+app\Http\Controllers\TandaTanganController.php:73:            fn () => print Storage::disk('private')->get($signature->path_berkas),
+app\Http\Controllers\TandaTanganController.php:77:                'Cache-Control' => 'private, no-store',
+app\Http\Controllers\TandaTanganController.php:83:    private function idPengguna(): int
+app\Http\Controllers\WebAuthController.php:11:use Illuminate\Support\Facades\RateLimiter;
+app\Http\Controllers\WebAuthController.php:29:        if (RateLimiter::tooManyAttempts($key, $maksGagal)) {
+app\Http\Controllers\WebAuthController.php:33:                        .RateLimiter::availableIn($key)
+app\Http\Controllers\WebAuthController.php:46:            && Hash::check($data['password'], $user->password_hash)
+app\Http\Controllers\WebAuthController.php:69:            RateLimiter::hit($key, $detikKunci);
+app\Http\Controllers\WebAuthController.php:73:                    'username' => 'Login gagal. Periksa username dan kata sandi.',
+app\Http\Controllers\WebAuthController.php:78:        RateLimiter::clear($key);
+app\Http\Controllers\WebAuthController.php:134:            'sandi_lama' => 'required|string',
+app\Http\Controllers\WebAuthController.php:135:            'sandi_baru' => [
+app\Http\Controllers\WebAuthController.php:141:                'different:sandi_lama',
+app\Http\Controllers\WebAuthController.php:143:            'sandi_ulang' => 'required|same:sandi_baru',
+app\Http\Controllers\WebAuthController.php:145:            'sandi_baru.min' => 'Kata sandi baru minimal 8 karakter.',
+app\Http\Controllers\WebAuthController.php:146:            'sandi_baru.regex' => 'Kata sandi baru harus mengandung huruf dan angka.',
+app\Http\Controllers\WebAuthController.php:147:            'sandi_baru.different' => 'Kata sandi baru harus berbeda dari kata sandi lama.',
+app\Http\Controllers\WebAuthController.php:148:            'sandi_ulang.same' => 'Ulangi kata sandi dengan benar.',
+app\Http\Controllers\WebAuthController.php:170:        if (! Hash::check(
+app\Http\Controllers\WebAuthController.php:171:            $request->input('sandi_lama'),
+app\Http\Controllers\WebAuthController.php:172:            $pengguna->password_hash
+app\Http\Controllers\WebAuthController.php:175:                'sandi_lama' => 'Kata sandi lama tidak benar.',
+app\Http\Controllers\WebAuthController.php:179:        $pengguna->password_hash = Hash::make(
+app\Http\Controllers\WebAuthController.php:180:            $request->input('sandi_baru')
+app\Http\Controllers\WebAuthController.php:187:            ->route('akun.sandi')
+app\Http\Controllers\WebAuthController.php:188:            ->with('success', 'Kata sandi berhasil diubah.');
+app\Http\Controllers\WebAuthController.php:207:    private function dashboardUrlForRole(string $role): string
+app\Http\Controllers\RaporLifecycleController.php:143:        if (! $user || ! Hash::check($data['password'], (string) $user->password_hash)) {
+app\Http\Controllers\RaporLifecycleController.php:145:                'password' => 'Kata sandi tidak sesuai. Tidak ada rapor yang disahkan.',
+app\Http\Controllers\RaporLifecycleController.php:214:        return $this->backToWorkflow($request)->with('success', 'Rapor dibuka kembali dan tanda tangan dokumen dibatalkan.');
+app\Http\Controllers\RaporLifecycleController.php:234:    private function workflowError(RuntimeException|QueryException $exception)
+app\Http\Controllers\RaporLifecycleController.php:241:    private function exceptionMessage(Throwable $exception): string
+app\Http\Controllers\RaporLifecycleController.php:252:    private function backToWorkflow(Request $request)
+app\Http\Controllers\RaporLifecycleController.php:264:    private function workflowRoute(): string
+tests\Feature\UploadBerkasAuditFeatureTest.php:31:        Storage::fake('private');
+tests\Feature\UploadBerkasAuditFeatureTest.php:120:            $table->string('password_hash', 255)->nullable();
+tests\Feature\UploadBerkasAuditFeatureTest.php:320:            ['id_pengguna' => 10, 'id_role' => 1, 'username' => 'tu01', 'password_hash' => 'secret', 'is_aktif' => true],
+tests\Feature\UploadBerkasAuditFeatureTest.php:321:            ['id_pengguna' => 20, 'id_role' => 2, 'username' => 'siswa01', 'password_hash' => 'secret', 'is_aktif' => true],
+tests\Feature\UploadBerkasAuditFeatureTest.php:598:        $this->assertTrue(Storage::disk('private')->exists($path));
+tests\Feature\UploadBerkasAuditFeatureTest.php:599:        $this->assertFalse(Storage::disk('public')->exists($path));
+tests\Feature\UploadBerkasAuditFeatureTest.php:602:    public function test_bukti_pengajuan_baru_disimpan_di_private_storage_dan_bukti_path_tercatat(): void
+tests\Feature\UploadBerkasAuditFeatureTest.php:665:        $this->assertTrue(Storage::disk('private')->exists($row->bukti_path));
+tests\Feature\UploadBerkasAuditFeatureTest.php:666:        $this->assertFalse(Storage::disk('public')->exists($row->bukti_path));
+tests\Feature\UploadBerkasAuditFeatureTest.php:803:        Storage::disk('private')->put($oldPath, '%PDF-old');
+tests\Feature\UploadBerkasAuditFeatureTest.php:834:        $this->assertTrue(Storage::disk('private')->exists($oldPath));
+tests\Feature\UploadBerkasAuditFeatureTest.php:835:        $this->assertTrue(Storage::disk('private')->exists($dokumen[1]->path_file));
+tests\Feature\UploadBerkasAuditFeatureTest.php:1037:    public function test_dokumen_siswa_disimpan_di_private_storage(): void
+tests\Feature\UploadBerkasAuditFeatureTest.php:1046:        $request->files->set('berkas', $this->validUploadFixture('akta_private.pdf', 'pdf'));
+tests\Feature\UploadBerkasAuditFeatureTest.php:1053:        $this->assertTrue(Storage::disk('private')->exists($row->path_file));
+tests\Feature\UploadBerkasAuditFeatureTest.php:1054:        $this->assertFalse(Storage::disk('public')->exists($row->path_file));
+tests\Feature\UploadBerkasAuditFeatureTest.php:1113:        Storage::disk('private')->put($path, 'PDF-CONTENT');
+tests\Feature\UploadBerkasAuditFeatureTest.php:1158:        Storage::disk('public')->put($path, 'LEGACY-PDF');
+tests\Feature\UploadBerkasAuditFeatureTest.php:1174:            ->assertDontSee(Storage::disk('public')->url($path), false);
+tests\Feature\UploadBerkasAuditFeatureTest.php:1180:        Storage::disk('public')->put($legacyPath, 'LEGACY-PPDB');
+tests\Feature\UploadBerkasAuditFeatureTest.php:1202:        $this->assertTrue(Storage::disk('public')->exists($legacyPath));
+tests\Feature\UploadBerkasAuditFeatureTest.php:1225:    public function test_detail_siswa_menampilkan_ukuran_dokumen_private_legacy_public_dan_tidak_tersedia(): void
+tests\Feature\UploadBerkasAuditFeatureTest.php:1227:        $privatePath = 'dokumen-siswa/private-berkas.pdf';
+tests\Feature\UploadBerkasAuditFeatureTest.php:1228:        Storage::disk('private')->put($privatePath, str_repeat('A', 1024));
+tests\Feature\UploadBerkasAuditFeatureTest.php:1231:        Storage::disk('public')->put($publicPath, str_repeat('B', 1024));
+tests\Feature\UploadBerkasAuditFeatureTest.php:1234:            ['id_siswa' => 1, 'jenis_dokumen' => 'Akta Kelahiran', 'nama_file_asli' => 'private-berkas.pdf', 'path_file' => $privatePath, 'status_verifikasi' => 'menunggu', 'diunggah_pada' => now()],
+tests\Feature\UploadBerkasAuditFeatureTest.php:1255:        Storage::disk('public')->put($path, 'isi berkas');
+tests\Feature\UploadBerkasAuditFeatureTest.php:1269:            ->assertDontSee(Storage::disk('public')->url($path), false);
+tests\Feature\UploadBerkasAuditFeatureTest.php:1276:            ->with('private')
+app\Http\Controllers\Api\Akademik\KelasController.php:15:    public function __construct(private MasterAkademikService $svc) {}
+app\Http\Controllers\Api\Akademik\KelasController.php:49:    private function aturan(Request $r, ?Kelas $k = null): array
+app\Http\Controllers\Api\Akademik\MataPelajaranController.php:15:    public function __construct(private MasterAkademikService $svc) {}
+app\Http\Controllers\Api\Akademik\MataPelajaranController.php:50:    private function aturan(Request $r, ?MataPelajaran $m = null): array
+app\Http\Controllers\Api\Akademik\PenilaianController.php:16:    public function __construct(private MasterAkademikService $svc) {}
+app\Http\Controllers\Api\Akademik\PenilaianController.php:75:    private function aturanKomponen(Request $r, ?KomponenPenilaian $k = null): array
+app\Http\Controllers\Api\Akademik\PenilaianController.php:84:    private function aturanPredikat(Request $r, ?SkalaPredikat $p = null): array
+app\Http\Controllers\Api\Akademik\TahunAjaranController.php:16:    public function __construct(private MasterAkademikService $svc) {}
+app\Http\Controllers\Api\Akademik\TahunAjaranController.php:70:    private function aturanTa(Request $r, ?TahunAjaran $ta = null): array
+app\Http\Controllers\Api\Akademik\TahunAjaranController.php:89:    private function aturanSemester(Request $r, TahunAjaran $ta, ?Semester $s = null): array
+app\Http\Controllers\Kepsek\PageController.php:262:                'password_hash' => Hash::make($data['password']),
+app\Models\Pengguna.php:25:    protected $hidden = ['password_hash'];
+app\Models\Pengguna.php:34:        return 'password_hash';
+app\Models\Pengguna.php:39:        return $this->password_hash;
+app\Models\Pengguna.php:133:    private function hasPermissionInRoles(string $code, iterable $roles): bool
+app\Http\Requests\Siswa\SubmitDataChangeRequest.php:11:    private ?int $maksimalUploadMb = null;
+app\Http\Requests\Siswa\SubmitDataChangeRequest.php:35:    private function maksimalUploadMb(PengaturanService $pengaturan): int
+app\Http\Controllers\Siswa\AksiFormController.php:93:            ? $request->file('bukti')->store('bukti-pengajuan', 'private')
+app\Http\Controllers\Publik\PageController.php:178:    public function sandi()
+app\Http\Controllers\Publik\PageController.php:180:        return view('akun.sandi');
+app\Http\Controllers\Tu\AksiFormController.php:191:        $path = $file->store('dokumen-siswa', 'private');
+app\Http\Controllers\Tu\AksiFormController.php:216:                Storage::disk('private')->delete($path);
+app\Http\Controllers\Wali\PenilaianController.php:195:    private function assignedClass(int $userId, int $classId): ?object
+app\Http\Controllers\Wali\PenilaianController.php:207:    private function periodOpen(object $period): bool
+app\Http\Controllers\Tu\KelasController.php:335:    private function daftarSemester()
+app\Http\Controllers\Tu\KelasController.php:344:    private function pilihSemester(Request $r, $semesters)
+app\Http\Controllers\Tu\KelasController.php:353:    private function daftarKelas($sem, ?string $filterTingkat = null, ?string $filterJurusan = null)
+app\Http\Controllers\Tu\KelasController.php:393:    private function semesterUntukTahun(int $idTahunAjaran, int $idSemester = 0)
+app\Http\Controllers\Tu\KelasController.php:410:    private function terapkanWali(int $idKelas, ?int $idGuru, int $idSemester): void
+app\Http\Controllers\Tu\KelasController.php:443:    private function waliKelasAktif(int $idGuru): ?object
+app\Http\Controllers\Tu\KelasController.php:456:    private function dataSiswaPdf(int $idKelas, int $idSemester): array
+app\Http\Controllers\Tu\KelasController.php:556:    private function logoSekolahDataUri(): ?string
+app\Http\Controllers\Tu\KelasController.php:569:    private function namaFilePdf(object $kelas, object $sem): string
+app\Http\Controllers\Tu\KelasController.php:582:    private function dataDetail(Request $r, int $id, bool $semuaSiswa = false): array
+app\Http\Controllers\Tu\KonfigurasiController.php:25:    public function __construct(private MasterAkademikService $svc) {}
+app\Http\Controllers\Tu\KonfigurasiController.php:99:    private function spek(): array
+app\Http\Controllers\Tu\KonfigurasiController.php:169:    private function sp(string $tab): array
+app\Http\Controllers\Tu\KonfigurasiController.php:179:    private function baris(string $tab, array $sp, string $cari)
+app\Http\Controllers\Tu\KonfigurasiController.php:199:    private function queryKelas()
+app\Http\Controllers\Tu\KonfigurasiController.php:215:    private function opsi(array $sp): array
+app\Http\Controllers\Tu\KonfigurasiController.php:230:    private function rules(string $tab, array $sp, Request $r, ?int $id): array
+app\Http\Controllers\Tu\KonfigurasiController.php:295:    private function bersihkan(array $sp, array $validated, bool $ubah): array
+app\Http\Controllers\Tu\KonfigurasiController.php:311:    private function simpan(string $tab, array $data, ?int $id): void
+app\Http\Controllers\Tu\KonfigurasiController.php:342:    private function jalankan(callable $aksi, string $tab, string $pesan, bool $tambah)
+app\Http\Controllers\Tu\PageController.php:165:                    foreach (['private', 'public'] as $candidate) {
+app\Http\Controllers\Tu\PageController.php:166:                        if ($path && Storage::disk($candidate)->exists($path)) {
+app\Http\Controllers\Tu\PageController.php:173:                        $ukuran = number_format(Storage::disk($disk)->size($path) / 1024, 0).' KB';
+app\Http\Controllers\Tu\PageController.php:238:        return view('tu.reset-sandi', ['pengguna' => []]);
+app\Http\Controllers\Tu\ReferensiController.php:14:    public function __construct(private ReferensiService $svc) {}
+app\Http\Controllers\Tu\ReferensiController.php:100:    private function definisi(string $tab): array
+app\Http\Controllers\Tu\ResetSandiController.php:12: * Reset sandi siswa oleh TU; admin dapat mereset akun siswa dan staf non-admin.
+app\Http\Controllers\Tu\ResetSandiController.php:18:        return view('tu.reset-sandi', $this->data($r));
+app\Http\Controllers\Tu\ResetSandiController.php:36:        $sandi = $this->buatSandi();
+app\Http\Controllers\Tu\ResetSandiController.php:37:        $user->password_hash = Hash::make($sandi);
+app\Http\Controllers\Tu\ResetSandiController.php:39:        $user->save();   // trigger audit mencatat "sandi_diubah" tanpa isi hash
+app\Http\Controllers\Tu\ResetSandiController.php:49:            ->view('tu.reset-sandi', $this->data($r) + ['hasil' => [
+app\Http\Controllers\Tu\ResetSandiController.php:50:                'nama' => $nama, 'username' => $user->username, 'sandi' => $sandi,
+app\Http\Controllers\Tu\ResetSandiController.php:52:            ->header('Cache-Control', 'no-store, private');
+app\Http\Controllers\Tu\ResetSandiController.php:55:    private function data(Request $r): array
+app\Http\Controllers\Tu\ResetSandiController.php:74:        $pengguna->setPath($r->routeIs('admin.reset-sandi*') ? route('admin.reset-sandi') : route('tu.reset'));
+app\Http\Controllers\Tu\ResetSandiController.php:80:    private function buatSandi(): string
+app\Http\Controllers\Tu\ResetSandiController.php:102:    private function targetRoles(Request $request): array
+RG_EXIT_CODE=0
+
+[SQL injection-focused tests]
+COMMAND=rg -n --glob *.php --glob *.sql SQL.?injection|injection|OR 1=1|UNION SELECT|parameterized|prepared statement tests
+NO MATCHES (rg exit 1)
+
+[Transaction and lock constructs]
+COMMAND=rg -n --glob *.php --glob *.sql SAVEPOINT|SET TRANSACTION|ISOLATION LEVEL|FOR UPDATE|FOR SHARE|pg_advisory_xact_lock|deadlock database\sql database\migrations app tests
+database\sql\sp_setujui_pengajuan_before_apply_now.sql:16:    FOR UPDATE;
+database\sql\sp_setujui_pengajuan_after30.sql:14:    FOR UPDATE;
+database\sql\sp_setujui_pengajuan_30_final.sql:21:    FOR UPDATE;
+database\migrations\2026_11_08_000003_perbaikan_persetujuan_pengajuan.php:48:       FOR UPDATE;
+database\sql\schema_backup.sql:110:    FOR UPDATE;
+database\sql\rollback_sp_setujui_pengajuan_before30.sql:16:    FOR UPDATE;
+database\sql\draft_sp_setujui_pengajuan_v2.sql:33:    FOR UPDATE;
+database\sql\demo\deadlock_demo.sql:5:SELECT pg_advisory_xact_lock(2147483000);
+database\sql\demo\deadlock_demo.sql:7:SELECT pg_advisory_xact_lock(2147483001);
+database\sql\demo\deadlock_demo.sql:11:SELECT pg_advisory_xact_lock(2147483001);
+database\sql\demo\deadlock_demo.sql:13:SELECT pg_advisory_xact_lock(2147483000);
+app\Services\MasterAkademikService.php:243:            DB::selectOne('SELECT pg_advisory_xact_lock(hashtext(?))', ['msbd:'.$nama]);
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:461:                FOR UPDATE TO role_wali_kelas
+database\migrations\2026_12_02_000001_add_multi_role_authorization_and_rls.php:484:                FOR UPDATE TO role_wali_kelas
+database\migrations\2026_12_07_000001_extend_assessment_import_types.php:40:                FOR UPDATE;
+database\migrations\2026_12_06_000001_add_assessment_import_apply_procedure.php:37:                FOR UPDATE;
+app\Http\Controllers\Wali\AksiFormController.php:286:                    ->lock('FOR UPDATE OF r')
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:306:                FOR SHARE;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:391:                    FOR SHARE OF n, p;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:462:                FOR SHARE;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:635:                FOR UPDATE;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:644:                FOR UPDATE;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:690:                SELECT * INTO v_ke FROM public.periode_penilaian WHERE id_periode_penilaian = p_ke_periode FOR SHARE;
+database\migrations\2026_12_05_000001_add_assessment_and_import_workflow.php:911:                FOR UPDATE TO role_pks_kurikulum
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:623:                        FOR UPDATE;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:789:                FOR UPDATE OF r;
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:998:                    FOR UPDATE OF r
+database\migrations\2026_12_11_000001_add_report_signing_and_publication_workflow.php:1207:                ON public.tanda_tangan_pengguna FOR UPDATE
+database\migrations\2026_12_13_000001_add_cards_announcements_and_legger.php:219:                FOR UPDATE OF s;
+database\migrations\2026_12_13_000001_add_cards_announcements_and_legger.php:322:                FOR UPDATE TO role_tu
+database\migrations\2026_12_13_000001_add_cards_announcements_and_legger.php:328:                FOR UPDATE TO role_pks_kesiswaan
+database\migrations\2026_12_13_000001_add_cards_announcements_and_legger.php:343:                FOR UPDATE TO role_pks_kesiswaan
+database\migrations\2026_12_15_000020_lock_report_sources_during_finalization.php:30:                        FOR SHARE OF r;
+database\migrations\2026_12_15_000020_lock_report_sources_during_finalization.php:43:                        FOR SHARE OF r;
+database\migrations\2026_12_15_000020_lock_report_sources_during_finalization.php:57:                        FOR SHARE OF r;
+database\migrations\2026_12_15_000020_lock_report_sources_during_finalization.php:74:                        FOR SHARE OF r;
+database\migrations\2026_12_15_000020_lock_report_sources_during_finalization.php:87:                        FOR SHARE OF r;
+database\migrations\2026_12_15_000020_lock_report_sources_during_finalization.php:107:                        FOR SHARE OF r;
+RG_EXIT_CODE=0
+
+[Login and workflow test classes]
+COMMAND=rg -n --glob *.php --glob *.sql PostgresP8DashboardTest|PostgresP6ReportLifecycleTest|PostgresRoleWorkflowTest|PostgresAssessmentImportTest|RoleAuthorizationTest|VerifikasiPublikTest|RaporLifecycleWorkflowTest tests
+tests\Integration\PostgresP6ReportLifecycleTest.php:9:class PostgresP6ReportLifecycleTest extends TestCase
+tests\Integration\PostgresAssessmentImportTest.php:11:class PostgresAssessmentImportTest extends TestCase
+tests\Integration\PostgresP8DashboardTest.php:10:class PostgresP8DashboardTest extends TestCase
+tests\Integration\PostgresRoleWorkflowTest.php:13:class PostgresRoleWorkflowTest extends TestCase
+RG_EXIT_CODE=0

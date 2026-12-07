@@ -37,6 +37,7 @@ class PenggunaController extends Controller
             ],
             'nip' => ['nullable', 'string', 'max:40'],
             'no_hp' => ['nullable', 'string', 'max:30'],
+            'id_rumpun' => ['nullable', 'integer', Rule::exists('rumpun_mapel', 'id_rumpun')],
         ]);
 
         $roleBaru = Role::findOrFail($data['id_role']);
@@ -54,6 +55,11 @@ class PenggunaController extends Controller
         }
 
         $guru = Guru::where('id_pengguna', $user->id_pengguna)->first();
+        $idRumpun = $data['id_rumpun'] ?? $guru?->id_rumpun;
+        if ($roleBaru->nama_role === 'wali_kelas' && ! $idRumpun) {
+            return $this->tolak('id_rumpun', 'Rumpun mapel wajib dipilih untuk akun Wali Kelas.');
+        }
+
         $peranGuru = ['wali_kelas'];
         if (in_array($roleLama, $peranGuru, true)
             && ! in_array($roleBaru->nama_role, $peranGuru, true)
@@ -62,7 +68,7 @@ class PenggunaController extends Controller
             return $this->tolak('id_role', 'Wali Kelas ini masih punya jadwal atau tugas sebagai wali kelas. Pindahkan dulu sebelum mengubah perannya.');
         }
 
-        DB::transaction(function () use ($user, $data, $roleBaru) {
+        DB::transaction(function () use ($user, $data, $roleBaru, $idRumpun) {
             $user->update([
                 'id_role' => $roleBaru->id_role,
                 'username' => $data['username'],
@@ -72,6 +78,7 @@ class PenggunaController extends Controller
             if ($roleBaru->nama_role === 'wali_kelas') {
                 Staf::where('id_pengguna', $user->id_pengguna)->get()->each->update(['is_aktif' => false]);
                 Guru::updateOrCreate(['id_pengguna' => $user->id_pengguna], [
+                    'id_rumpun' => (int) $idRumpun,
                     'nip' => $data['nip'] ?: null,
                     'nama_guru' => $data['nama'],
                     'no_telepon' => $data['no_hp'] ?: null,

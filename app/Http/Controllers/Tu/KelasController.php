@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * DFD 2.3 Penugasan Wali Kelas (Tata Usaha) dan daftar siswa per kelas.
+ * Pengelolaan kelas dan penugasan wali kelas oleh PKS Kurikulum.
  * Aturan database: satu wali per kelas per semester (UNIQUE id_kelas, id_semester).
  * Seorang guru boleh menjadi wali di beberapa kelas; halaman hanya memberi peringatan.
  */
@@ -35,11 +35,12 @@ class KelasController extends Controller
         $kelas = $sem ? $this->daftarKelas($sem, $filterTingkat, $filterJurusan) : collect();
         $guru = DB::table('guru as g')
             ->join('pengguna as p', 'p.id_pengguna', '=', 'g.id_pengguna')
-            ->join('role as r', 'r.id_role', '=', 'p.id_role')
+            ->join('pengguna_role as pr', 'pr.id_pengguna', '=', 'p.id_pengguna')
+            ->join('role as r', 'r.id_role', '=', 'pr.id_role')
             ->where('g.is_aktif', true)
             ->where('p.is_aktif', true)
             ->where('r.nama_role', 'wali_kelas')
-            ->orderByRaw("CASE WHEN r.nama_role = 'wali_kelas' THEN 0 ELSE 1 END")
+            ->distinct()
             ->orderBy('g.nama_guru')
             ->get(['g.id_guru', 'g.nama_guru', 'r.nama_role']);
         $tahunAjaran = DB::table('tahun_ajaran')
@@ -116,7 +117,7 @@ class KelasController extends Controller
             return back()->withInput()->withErrors(['id_kelas' => 'Kelas ini baru saja diberi wali oleh pengguna lain. Muat ulang halaman.']);
         }
 
-        return redirect()->route('tu.kelas', ['semester' => $d['id_semester']])->with('success', $pesan);
+        return redirect()->route('akademik.kelas', ['semester' => $d['id_semester']])->with('success', $pesan);
     }
 
     public function cabut(Request $r, int $id)
@@ -152,7 +153,7 @@ class KelasController extends Controller
         });
         abort_unless($baris, 404);
 
-        return redirect()->route('tu.kelas', ['semester' => $baris->id_semester])
+        return redirect()->route('akademik.kelas', ['semester' => $baris->id_semester])
             ->with('success', "Wali kelas {$baris->nama_kelas} dicabut.");
     }
 
@@ -247,7 +248,7 @@ class KelasController extends Controller
         }
 
         return redirect()
-            ->route('tu.kelas', array_filter(['semester' => $sem?->id_semester ?? ($d['id_semester'] ?? null)]))
+            ->route('akademik.kelas', array_filter(['semester' => $sem?->id_semester ?? ($d['id_semester'] ?? null)]))
             ->with('success', $pesan);
     }
 
@@ -295,7 +296,7 @@ class KelasController extends Controller
         $pesan .= ". Total kelas standar: {$hasil['total']}.";
 
         return redirect()
-            ->route('tu.kelas', array_filter(['semester' => $d['id_semester'] ?? null]))
+            ->route('akademik.kelas', array_filter(['semester' => $d['id_semester'] ?? null]))
             ->with('success', $pesan);
     }
 
@@ -444,7 +445,8 @@ class KelasController extends Controller
     {
         return DB::table('guru as g')
             ->join('pengguna as p', 'p.id_pengguna', '=', 'g.id_pengguna')
-            ->join('role as r', 'r.id_role', '=', 'p.id_role')
+            ->join('pengguna_role as pr', 'pr.id_pengguna', '=', 'p.id_pengguna')
+            ->join('role as r', 'r.id_role', '=', 'pr.id_role')
             ->where('g.id_guru', $idGuru)
             ->where('g.is_aktif', true)
             ->where('p.is_aktif', true)

@@ -22,19 +22,22 @@ Route::post('/ppdb', [PpdbController::class, 'store'])->middleware('throttle:10,
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    Route::middleware('permission:ppdb.verify')->group(function () {
+    Route::middleware(['role:tu', 'permission:ppdb.verifikasi'])->group(function () {
         Route::get('/ppdb', [PpdbController::class, 'index']);
         Route::post('/ppdb/{id}/verifikasi', [PpdbController::class, 'verifikasi']);
     });
 
-    Route::post('/pengajuan-perubahan', [PengajuanPerubahanController::class, 'store']);
+    Route::post('/pengajuan-perubahan', [PengajuanPerubahanController::class, 'store'])
+        ->middleware('role:siswa');
     Route::post('/pengajuan-perubahan/{id}/keputusan', [PengajuanPerubahanController::class, 'keputusan'])
-        ->middleware('permission:siswa.update.approve');
-    Route::get('/absensi/rekap', [AbsensiController::class, 'rekap'])->middleware('permission:akademik.manage');
-    Route::post('/rapor/nilai-akhir', [RaporController::class, 'nilaiAkhir'])->middleware('permission:akademik.manage');
+        ->middleware(['role:tu', 'permission:pengajuan_perubahan.setujui']);
+    Route::get('/absensi/rekap', [AbsensiController::class, 'rekap'])
+        ->middleware(['role:kepsek,pks_kurikulum', 'permission:absensi.lihat_semua']);
+    Route::post('/rapor/nilai-akhir', [RaporController::class, 'nilaiAkhir'])
+        ->middleware(['role:kepsek,pks_kurikulum', 'permission:nilai.lihat_semua']);
 
-    // ===== DFD 2.1 Konfigurasi Akademik (Tata Usaha) =====
-    Route::prefix('akademik')->middleware('permission:akademik.manage')->group(function () {
+    // ===== Konfigurasi akademik (PKS Kurikulum) =====
+    Route::prefix('akademik')->middleware(['role:pks_kurikulum', 'permission:akademik.master.kelola'])->group(function () {
         Route::apiResource('tahun-ajaran', TahunAjaranController::class)
             ->parameters(['tahun-ajaran' => 'tahunAjaran'])->except('show');
         Route::post('tahun-ajaran/{tahunAjaran}/semester', [TahunAjaranController::class, 'storeSemester']);

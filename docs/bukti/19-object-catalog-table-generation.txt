@@ -1,0 +1,8 @@
+﻿COMMAND=Parsed inventory 01, routine result 03, and view inventory 12; searched app/routes/database/tests for exact names; generated compact catalog tables in docs/AUDIT_RUBRIK.md.
+No application, schema, .env, or database files changed.
+ROUTINE_ROWS=71
+TRIGGER_ROWS=69
+UNIQUE_VIEW_ROWS=19
+UNIQUE_MATERIALIZED_VIEW_ROWS=1
+EXECUTION_RESULT_ROWS=71
+Evidence source files: 01-db-inventory-scratch.txt, 03-routine-execution-scratch.txt, 12-views-inventory-scratch.txt, 15-sql-and-test-source-search.txt.

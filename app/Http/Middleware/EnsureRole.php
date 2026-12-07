@@ -17,14 +17,26 @@ class EnsureRole
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        $idPengguna = $request->session()->get('id_pengguna');
-        $username = $request->session()->get('username');
+        $roleFromParent = $request->attributes->get('role_aktif');
+
+        if (
+            is_string($roleFromParent)
+            && in_array($roleFromParent, $roles, true)
+            && $request->user()
+        ) {
+            return $next($request);
+        }
+
+        $sessionId = $request->hasSession() ? $request->session()->get('id_pengguna') : null;
+        $username = $request->hasSession() ? $request->session()->get('username') : null;
+        $authenticatedUser = $request->user();
+        $idPengguna = $sessionId ?: $authenticatedUser?->id_pengguna;
 
         // Belum login
         abort_unless($idPengguna, 404);
 
         // Cocokkan identitas sesi selain ID agar sesi usang tidak mengambil akun lain.
-        $query = Pengguna::with('role')->where('id_pengguna', $idPengguna);
+        $query = Pengguna::with(['role', 'roles'])->where('id_pengguna', $idPengguna);
 
         if ($username) {
             $query->where('username', $username);
@@ -34,29 +46,47 @@ class EnsureRole
 
         // Akun sudah dihapus atau dinonaktifkan setelah login: keluarkan dengan pesan
         if (! $user || ! $user->is_aktif || ! $user->role) {
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            if ($sessionId) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            } else {
+                abort(404);
+            }
 
             return redirect()
                 ->route('login')
                 ->withErrors(['username' => 'Akun tidak ditemukan atau tidak aktif. Silakan login kembali.']);
         }
 
-        // Peran tidak diizinkan
-        abort_unless(in_array($user->role->kode(), $roles, true), 404);
+        if ($user->roles->isEmpty()) {
+            $user->setRelation('roles', collect([$user->role]));
+        }
+
+        $assignedRoles = $user->roleCodes();
+        $activeRole = $request->hasSession()
+            ? $request->session()->get('role_aktif') ?? $request->session()->get('role')
+            : null;
+
+        if (! in_array($activeRole, $roles, true) || ! in_array($activeRole, $assignedRoles, true)) {
+            $activeRole = collect($roles)
+                ->first(fn (string $role): bool => in_array($role, $assignedRoles, true));
+        }
+
+        abort_unless(is_string($activeRole), 404);
+
+        $databaseRole = config("sekolah.role_database.{$activeRole}");
+
+        if (! is_string($databaseRole)) {
+            throw new LogicException('Peran aplikasi tidak memiliki role PostgreSQL yang sesuai.');
+        }
 
         $request->setUserResolver(static fn (?string $guard = null): Pengguna => $user);
-
-        $databaseRole = match ($user->role->kode()) {
-            'siswa' => 'role_siswa',
-            'wali_kelas' => 'role_wali_kelas',
-            'tu' => 'role_tu',
-            'kepsek' => 'role_kepsek',
-            default => null,
-        };
-
-        if ($databaseRole === null) {
-            throw new LogicException('Peran aplikasi tidak memiliki role PostgreSQL yang sesuai.');
+        $request->attributes->set('role_aktif', $activeRole);
+        if ($request->hasSession()) {
+            $request->session()->put([
+                'role_aktif' => $activeRole,
+                'role' => $activeRole,
+            ]);
         }
 
         $connection = DB::connection();
@@ -71,10 +101,28 @@ class EnsureRole
         }
 
         try {
+            if ($usesPostgreSqlRole) {
+                $connection->select(
+                    "SELECT set_config('app.user_id', ?, false), set_config('app.username', ?, false), set_config('app.role', ?, false), set_config('app.absensi_batas_edit_hari', ?, false)",
+                    [
+                        (string) $user->id_pengguna,
+                        (string) $user->username,
+                        $activeRole,
+                        (string) config('absensi.batas_edit_hari', 7),
+                    ]
+                );
+            }
+
             $response = $next($request);
         } finally {
             if ($usesPostgreSqlRole) {
-                $connection->statement('RESET ROLE');
+                try {
+                    $connection->select(
+                        "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false), set_config('app.absensi_batas_edit_hari', '', false)"
+                    );
+                } finally {
+                    $connection->statement('RESET ROLE');
+                }
             }
         }
 

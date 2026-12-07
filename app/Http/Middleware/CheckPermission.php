@@ -13,7 +13,14 @@ class CheckPermission
         $u = $request->user();
         if (! $u) {
             return response()->json(['message' => 'Unauthenticated'], 401);
-        } if (! method_exists($u, 'hasPermission') || ! $u->hasPermission($code)) {
+        }
+
+        $activeRole = $request->attributes->get('role_aktif');
+        $allowed = method_exists($u, 'hasPermissionForRole') && is_string($activeRole)
+            ? $u->hasPermissionForRole($code, $activeRole)
+            : method_exists($u, 'hasPermission') && $u->hasPermission($code);
+
+        if (! $allowed) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
 

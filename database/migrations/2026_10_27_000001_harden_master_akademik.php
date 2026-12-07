@@ -17,8 +17,6 @@ return new class extends Migration
             return;
         }
 
-        DB::statement('CREATE EXTENSION IF NOT EXISTS btree_gist');
-
         // Tahun ajaran tidak boleh tumpang tindih
         DB::statement("ALTER TABLE tahun_ajaran ADD CONSTRAINT ex_tahun_ajaran_tidak_tumpang_tindih
             EXCLUDE USING gist (daterange(tanggal_mulai, tanggal_selesai, '[]') WITH &&)");

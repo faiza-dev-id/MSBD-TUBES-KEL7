@@ -1,0 +1,60 @@
+﻿COMMAND=psql -X -v ON_ERROR_STOP=1 --dbname msbd_scratch_rubrikaudit_supp_20261206 -c [BEGIN; execute read routines and report generation/finalization probe with scratch demo GUCs; ROLLBACK]
+DATABASE=msbd_scratch_rubrikaudit_supp_20261206; scratch only. Transaction was explicitly rolled back.
+BEGIN
+step|user_context|role_context
+CTX_PKS|3|pks_kurikulum
+(1 row)
+step|id_rapor|id_periode_penilaian|id_kelas|status|reports_before
+SCOPE|1|1|122|dirilis|1
+(1 row)
+ERROR:  fungsi jsonb_object_length(jsonb) tidak ada
+LINE 4: ... min(id_rapor) FROM public.rapor))) AS json_type, jsonb_obje...
+                                                             ^
+HINT:  Tidak ada fungsi yang sesuai dengan nama dan tipe argumen yang diberikan.Anda mungkin perlu menambakan cast tipe eksplisit
+QUERY_EXIT_CODE=1
+RETRY=Use jsonb_object_keys aggregate instead of unsupported jsonb_object_length; same scratch transaction, no application change.
+BEGIN
+step|user_context|role_context
+CTX_PKS|3|pks_kurikulum
+(1 row)
+step|id_rapor|id_periode_penilaian|id_kelas|status|reports_before
+SCOPE|1|1|122|dirilis|1
+(1 row)
+step|json_type|key_count
+CANONICAL_REPORT_SHAPE|object|8
+(1 row)
+step|missing_rows
+REPORT_COMPLETENESS_ROWS|0
+(1 row)
+step|result_rows
+ATTENDANCE_RECAP_ROWS|1
+(1 row)
+ERROR:  cannot use subquery in CALL argument
+LINE 7: CALL public.sp_generate_rapor((SELECT kk.id_kelas FROM publi...
+                                      ^
+RETRY_EXIT_CODE=1
+RETRY=Use PL/pgSQL variables in CALL, wrap expected state errors, and explicitly roll back.
+NOTICE:  AUDIT_CALL|fn_konten_kanonik_rapor(bigint)|json_type=object
+NOTICE:  AUDIT_CALL|fn_cek_kelengkapan_rapor(bigint,bigint)|missing_rows=0
+NOTICE:  AUDIT_CALL|fn_rekap_kehadiran(bigint,date,date)|result_rows=1
+NOTICE:  AUDIT_CALL|sp_generate_rapor(bigint,bigint)|SUCCESS
+NOTICE:  AUDIT_OBSERVATION|reports_in_tx=1
+NOTICE:  AUDIT_CALL|sp_finalisasi_rapor(bigint,bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Pengguna bukan wali kelas untuk kelas dan periode ini.
+NOTICE:  AUDIT_CALL|sp_finalisasi_rapor(bigint,varchar)|SUCCESS
+BEGIN
+DO
+ROLLBACK
+step|reports
+AFTER_ROLLBACK|1
+(1 row)
+FINAL_RETRY_EXIT_CODE=0
+FOLLOW-UP=Repeat finalization with actual assigned wali (selected by report class/semester); outer transaction rolled back.
+NOTICE:  AUDIT_CALL|sp_finalisasi_rapor(bigint,bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Belum semua siswa memiliki rapor draf yang siap difinalisasi.
+NOTICE:  AUDIT_OBSERVATION|report_status_in_tx=dirilis
+BEGIN
+DO
+ROLLBACK
+step|status|reports
+AFTER_ROLLBACK|dirilis|1
+(1 row)
+FOLLOWUP_EXIT_CODE=0

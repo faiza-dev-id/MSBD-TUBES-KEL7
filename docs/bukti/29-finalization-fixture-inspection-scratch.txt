@@ -1,0 +1,6 @@
+﻿COMMAND=psql -X -A -F "|" --dbname msbd_scratch_rubrikaudit_supp_20261206 -c [read-only report/wali/signature fixture lookup]
+DATABASE=msbd_scratch_rubrikaudit_supp_20261206; scratch only; no personal names or secret values selected.
+id_rapor|id_periode_penilaian|status|id_kelas|id_semester|assigned_wali|active_signatures
+1|1|dirilis|122|1|8|1
+(1 row)
+QUERY_EXIT_CODE=0

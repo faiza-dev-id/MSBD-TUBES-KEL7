@@ -3,8 +3,6 @@
 namespace App\Services;
 
 use App\Models\PengaturanSistem;
-use App\Models\Semester;
-use App\Models\TahunAjaran;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -22,21 +20,32 @@ class PengaturanService
     public function definisi(): array
     {
         return [
-            'nama_sekolah' => ['Nama sekolah', 'Tampil di header dan laporan', config('sekolah.nama')],
             'max_login_gagal' => ['Batas login gagal', 'Akun dikunci sementara setelah gagal sebanyak ini', '5'],
             'durasi_kunci' => ['Lama penguncian (menit)', 'Lama akun terkunci setelah gagal beruntun', '15'],
             'ukuran_berkas_mb' => ['Ukuran maksimal berkas (MB)', 'Batas unggah per berkas', '2'],
             'format_berkas' => ['Format berkas diizinkan', 'Pisahkan dengan koma. Yang tersedia: pdf, jpg, jpeg, png', 'pdf,jpg,png'],
-            'tahun_ajaran_aktif' => ['Tahun ajaran aktif', 'Dipakai sebagai tahun ajaran berjalan di seluruh sistem', null],
         ];
     }
 
     /** Baca satu nilai (dengan cache). Jatuh ke nilai bawaan bila tabel/DB bermasalah. */
     public function nilai(string $kunci): ?string
     {
-        $semua = Cache::remember(self::CACHE, 300, fn () => PengaturanSistem::query()->pluck('nilai', 'kunci')->all());
+        $semua = Cache::remember(self::CACHE, 300, function (): array {
+            $query = DB::getDriverName() === 'pgsql'
+                ? DB::connection('pgsql_login')->table('pengaturan_sistem')
+                : PengaturanSistem::query();
 
-        return $semua[$kunci] ?? ($this->definisi()[$kunci][2] ?? null);
+            return $query->pluck('nilai', 'kunci')->all();
+        });
+
+        $nilaiBawaan = match ($kunci) {
+            'sekolah_nama', 'nama_sekolah' => config('sekolah.nama_dokumen', config('sekolah.nama')),
+            'sekolah_alamat' => config('sekolah.alamat_dokumen'),
+            'sekolah_kota_ttd' => config('sekolah.kota'),
+            default => $this->definisi()[$kunci][2] ?? null,
+        };
+
+        return $semua[$kunci] ?? $nilaiBawaan;
     }
 
     /** Bentuk [label, kunci, nilai, keterangan] seperti yang dipakai view. */
@@ -44,10 +53,7 @@ class PengaturanService
     {
         $baris = [];
         foreach ($this->definisi() as $kunci => [$label, $ket]) {
-            $nilai = $kunci === 'tahun_ajaran_aktif'
-                ? TahunAjaran::where('is_aktif', true)->value('nama_tahun_ajaran')
-                : $this->nilai($kunci);
-            $baris[] = [$label, $kunci, $nilai, $ket];
+            $baris[] = [$label, $kunci, $this->nilai($kunci), $ket];
         }
 
         return $baris;
@@ -71,7 +77,7 @@ class PengaturanService
     {
         DB::transaction(function () use ($d, $idPengguna) {
             foreach ($this->definisi() as $kunci => [$label, $ket]) {
-                if ($kunci === 'tahun_ajaran_aktif' || ! array_key_exists($kunci, $d)) {
+                if (! array_key_exists($kunci, $d)) {
                     continue;
                 }
 
@@ -89,25 +95,8 @@ class PengaturanService
                 ]);
             }
 
-            if (! empty($d['tahun_ajaran_aktif'])) {
-                $this->aktifkanTahunAjaran($d['tahun_ajaran_aktif']);
-            }
         });
 
         Cache::forget(self::CACHE);
-    }
-
-    private function aktifkanTahunAjaran(string $nama): void
-    {
-        $ta = TahunAjaran::where('nama_tahun_ajaran', $nama)->firstOrFail();
-        if ($ta->is_aktif) {
-            return;
-        }
-
-        // Urutan penting: index unik hanya mengizinkan satu baris aktif.
-        TahunAjaran::where('is_aktif', true)->get()->each->update(['is_aktif' => false]);
-        $ta->update(['is_aktif' => true]);
-        // Semester aktif milik tahun ajaran lama tidak berlaku lagi; TU memilih semester baru.
-        Semester::where('is_aktif', true)->get()->each->update(['is_aktif' => false]);
     }
 }

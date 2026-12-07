@@ -1,0 +1,78 @@
+﻿DATABASE=msbd_scratch_rubrikaudit_20260612
+COMMAND=psql -X --no-password [maintenance credentials omitted] -v ON_ERROR_STOP=1 -c "BEGIN; invoke each public function/procedure with typed NULL parameters in DO, catch individual errors; ROLLBACK"
+NOTE=Typed NULL exercise; functions with validation prerequisites may report errors, trigger functions cannot run outside trigger context; all database effects rolled back.
+NOTICE:  AUDIT_EXECUTION|app_role_aktif()|OK
+NOTICE:  AUDIT_EXECUTION|app_user_id()|OK
+NOTICE:  AUDIT_EXECUTION|fn_absensi_validasi_detail()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_absensi_validasi_izin()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_absensi_validasi_sesi()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_audit_absensi_trail()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_audit_trail()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_blokir_ubah_log()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_buat_konfirmasi_data()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_cek_kelengkapan_rapor(bigint,bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_cek_penginput_wali_kelas()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_dashboard_progres_guru(bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_dashboard_progres_wali(bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_deskripsi_capaian(numeric,numeric)|OK
+NOTICE:  AUDIT_EXECUTION|fn_guru_memiliki_jadwal(bigint,bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_guru_memiliki_sesi(bigint,bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_hari_efektif(date)|OK
+NOTICE:  AUDIT_EXECUTION|fn_id_guru_pengguna(bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_id_siswa_pengguna(bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_jumlah_siswa_kelas(bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_kelas_perwalian_pengguna(bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_kepribadian_validasi()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_kode_verifikasi()|OK
+NOTICE:  AUDIT_EXECUTION|fn_konfirmasi_terbuka()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_konten_kanonik_rapor(bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_koreksi_nilai_validasi()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_kunci_nilai_rapor()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_kunci_rapor_final()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_kunci_sumber_rapor()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_legger_data(bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Anda tidak berwenang melihat legger.
+NOTICE:  AUDIT_EXECUTION|fn_nilai_ekskul_validasi()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_nomor_dokumen(character varying,integer)|ERROR|SQLSTATE=P0001|MESSAGE=Jenis atau tahun dokumen tidak valid.
+NOTICE:  AUDIT_EXECUTION|fn_path_dokumen(character varying)|OK
+NOTICE:  AUDIT_EXECUTION|fn_pengumuman_terlihat(bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_penilaian_validasi()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|fn_persen_kehadiran(bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_persen_konfirmasi_periode(bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_predikat_nilai(numeric)|OK
+NOTICE:  AUDIT_EXECUTION|fn_rata_nilai_siswa(bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_record_verifikasi_pendaftaran(bigint,bigint,character varying,text,timestamp with time zone)|ERROR|SQLSTATE=P0001|MESSAGE=Konteks petugas tidak tersedia
+NOTICE:  AUDIT_EXECUTION|fn_rekap_kehadiran(bigint,date,date)|OK
+NOTICE:  AUDIT_EXECUTION|fn_semester_aktif()|OK
+NOTICE:  AUDIT_EXECUTION|fn_siswa_memiliki_rapor(bigint,bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_siswa_memiliki_sesi(bigint,bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_verifikasi_dokumen(character varying)|OK
+NOTICE:  AUDIT_EXECUTION|fn_verifikasi_kartu(character varying)|OK
+NOTICE:  AUDIT_EXECUTION|fn_verifikasi_rapor(character varying)|OK
+NOTICE:  AUDIT_EXECUTION|fn_wali_memiliki_izin(bigint,bigint,date)|OK
+NOTICE:  AUDIT_EXECUTION|fn_wali_memiliki_rapor(bigint,bigint,bigint)|OK
+NOTICE:  AUDIT_EXECUTION|fn_wali_memiliki_sesi(bigint,bigint)|OK
+NOTICE:  AUDIT_EXECUTION|sp_koreksi_absensi(bigint,character varying,time without time zone,text)|ERROR|SQLSTATE=P0001|MESSAGE=Koreksi absensi memerlukan PKS Kesiswaan, konteks pengguna, dan alasan
+NOTICE:  AUDIT_EXECUTION|sp_simpan_detail_absensi(bigint,bigint,character varying,time without time zone,text)|ERROR|SQLSTATE=P0001|MESSAGE=Penyimpanan absensi memerlukan konteks pengguna
+NOTICE:  AUDIT_EXECUTION|sp_sinkron_role_pengguna(bigint)|OK
+NOTICE:  AUDIT_EXECUTION|sp_sinkron_role_penugasan()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|sp_terapkan_koreksi_nilai(bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Hanya PKS Kurikulum dengan konteks pengguna yang dapat menerapkan koreksi
+NOTICE:  AUDIT_EXECUTION|trg_jadwal_validasi()|ERROR|SQLSTATE=0A000|MESSAGE=trigger functions can only be called as triggers
+NOTICE:  AUDIT_EXECUTION|sp_ajukan_rapor(bigint,bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Tidak ada rapor final yang dapat diajukan.
+NOTICE:  AUDIT_EXECUTION|sp_buat_periode_standar(bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Hanya PKS Kurikulum yang dapat membuat periode penilaian
+NOTICE:  AUDIT_EXECUTION|sp_buka_kembali_rapor(bigint,bigint,text,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Anda tidak berwenang atau alasan membuka kembali rapor tidak valid.
+NOTICE:  AUDIT_EXECUTION|sp_finalisasi_rapor(bigint,bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Periode rapor atau tanggal cutoff belum ditetapkan.
+NOTICE:  AUDIT_EXECUTION|sp_finalisasi_rapor(bigint,character varying)|ERROR|SQLSTATE=P0001|MESSAGE=ID rapor harus diisi
+NOTICE:  AUDIT_EXECUTION|sp_generate_rapor(bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Identitas pengguna tidak tersedia.
+NOTICE:  AUDIT_EXECUTION|sp_naik_kelas(bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Parameter kelas dan tahun ajaran harus diisi
+NOTICE:  AUDIT_EXECUTION|sp_proses_mutasi(bigint,bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=ID siswa, kelas baru, dan semester baru harus diisi
+NOTICE:  AUDIT_EXECUTION|sp_rilis_rapor(bigint,bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Tidak ada rapor disahkan yang dapat dirilis.
+NOTICE:  AUDIT_EXECUTION|sp_sahkan_rapor(bigint,bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Identitas Kepala Sekolah aktif tidak ditemukan.
+NOTICE:  AUDIT_EXECUTION|sp_salin_kepribadian(bigint,bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Wali kelas tidak berwenang menyalin kepribadian untuk periode ini
+NOTICE:  AUDIT_EXECUTION|sp_setujui_pengajuan(bigint,bigint,text)|ERROR|SQLSTATE=P0001|MESSAGE=Pengajuan dengan ID <NULL> tidak ditemukan.
+NOTICE:  AUDIT_EXECUTION|sp_simpan_hash_rapor(bigint,text,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Rapor tidak ditemukan atau tidak dapat diberi hash.
+NOTICE:  AUDIT_EXECUTION|sp_terapkan_impor(bigint,boolean)|ERROR|SQLSTATE=P0001|MESSAGE=Role aktif tidak diizinkan menerapkan impor
+NOTICE:  AUDIT_EXECUTION|sp_terbitkan_kartu(bigint,bigint)|ERROR|SQLSTATE=P0001|MESSAGE=Siswa tidak ditemukan atau tidak berstatus aktif.
+BEGIN
+DO
+ROLLBACK
+PSQL_EXIT_CODE=0

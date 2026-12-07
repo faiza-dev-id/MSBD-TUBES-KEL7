@@ -18,11 +18,11 @@ class PenggunaControllerTest extends TestCase
         $this->createSchema();
     }
 
-    public function test_kepsek_can_permanently_delete_an_unreferenced_account_and_its_tokens(): void
+    public function test_admin_can_permanently_delete_an_unreferenced_account_and_its_tokens(): void
     {
-        $idRoleKepsek = $this->createRole('kepsek');
+        $idRoleAdmin = $this->createRole('admin');
         $idRoleGuru = $this->createRole('wali_kelas');
-        $idActor = $this->createAccount('kepsek-aktif', $idRoleKepsek);
+        $idActor = $this->createAccount('admin-aktif', $idRoleAdmin);
         $idTarget = $this->createAccount('guru-hapus', $idRoleGuru);
         DB::table('personal_access_tokens')->insert([
             'tokenable_type' => Pengguna::class,
@@ -32,7 +32,7 @@ class PenggunaControllerTest extends TestCase
             'abilities' => '["*"]',
         ]);
 
-        $this->withSession($this->sessionKepsek($idActor, 'kepsek-aktif'))
+        $this->withSession($this->sessionAdmin($idActor, 'admin-aktif'))
             ->from(route('admin.pengguna'))
             ->delete(route('admin.pengguna.hapus', $idTarget))
             ->assertRedirect(route('admin.pengguna'))
@@ -44,9 +44,9 @@ class PenggunaControllerTest extends TestCase
 
     public function test_deleted_teacher_account_is_hidden_from_staff_list_without_deleting_teacher_profile(): void
     {
-        $idRoleKepsek = $this->createRole('kepsek');
+        $idRoleAdmin = $this->createRole('admin');
         $idRoleWaliKelas = $this->createRole('wali_kelas');
-        $idActor = $this->createAccount('kepsek-aktif', $idRoleKepsek);
+        $idActor = $this->createAccount('admin-aktif', $idRoleAdmin);
         $idTarget = $this->createAccount('wali-naruto', $idRoleWaliKelas);
         $idGuru = DB::table('guru')->insertGetId([
             'id_pengguna' => $idTarget,
@@ -54,7 +54,7 @@ class PenggunaControllerTest extends TestCase
             'is_aktif' => true,
         ]);
 
-        $this->withSession($this->sessionKepsek($idActor, 'kepsek-aktif'))
+        $this->withSession($this->sessionAdmin($idActor, 'admin-aktif'))
             ->from(route('admin.pengguna'))
             ->delete(route('admin.pengguna.hapus', $idTarget))
             ->assertRedirect(route('admin.pengguna'));
@@ -65,18 +65,18 @@ class PenggunaControllerTest extends TestCase
             'nama_guru' => 'Naruto',
         ]);
 
-        $this->withSession($this->sessionKepsek($idActor, 'kepsek-aktif'))
+        $this->withSession($this->sessionAdmin($idActor, 'admin-aktif'))
             ->get(route('admin.staf'))
             ->assertOk()
             ->assertDontSee('Naruto');
     }
 
-    public function test_kepsek_cannot_delete_their_own_account(): void
+    public function test_admin_cannot_delete_their_own_account(): void
     {
-        $idRoleKepsek = $this->createRole('kepsek');
-        $idActor = $this->createAccount('kepsek-aktif', $idRoleKepsek);
+        $idRoleAdmin = $this->createRole('admin');
+        $idActor = $this->createAccount('admin-aktif', $idRoleAdmin);
 
-        $this->withSession($this->sessionKepsek($idActor, 'kepsek-aktif'))
+        $this->withSession($this->sessionAdmin($idActor, 'admin-aktif'))
             ->from(route('admin.pengguna'))
             ->delete(route('admin.pengguna.hapus', $idActor))
             ->assertRedirect(route('admin.pengguna'))
@@ -87,15 +87,15 @@ class PenggunaControllerTest extends TestCase
         $this->assertDatabaseHas('pengguna', ['id_pengguna' => $idActor]);
     }
 
-    public function test_kepsek_cannot_delete_an_account_referenced_by_protected_history(): void
+    public function test_admin_cannot_delete_an_account_referenced_by_protected_history(): void
     {
-        $idRoleKepsek = $this->createRole('kepsek');
+        $idRoleAdmin = $this->createRole('admin');
         $idRoleGuru = $this->createRole('wali_kelas');
-        $idActor = $this->createAccount('kepsek-aktif', $idRoleKepsek);
+        $idActor = $this->createAccount('admin-aktif', $idRoleAdmin);
         $idTarget = $this->createAccount('guru-riwayat', $idRoleGuru);
         DB::table('rapor')->insert(['id_penyusun' => $idTarget]);
 
-        $this->withSession($this->sessionKepsek($idActor, 'kepsek-aktif'))
+        $this->withSession($this->sessionAdmin($idActor, 'admin-aktif'))
             ->from(route('admin.pengguna'))
             ->delete(route('admin.pengguna.hapus', $idTarget))
             ->assertRedirect(route('admin.pengguna'))
@@ -107,20 +107,20 @@ class PenggunaControllerTest extends TestCase
         $this->assertDatabaseHas('rapor', ['id_penyusun' => $idTarget]);
     }
 
-    public function test_kepsek_cannot_assign_roles_outside_wali_kelas_and_tata_usaha(): void
+    public function test_admin_cannot_assign_a_student_role_through_staff_management(): void
     {
-        $idRoleKepsek = $this->createRole('kepsek');
+        $idRoleAdmin = $this->createRole('admin');
         $idRoleWaliKelas = $this->createRole('wali_kelas');
-        $idRoleGuru = $this->createRole('guru');
-        $idActor = $this->createAccount('kepsek-aktif', $idRoleKepsek);
+        $idRoleSiswa = $this->createRole('siswa');
+        $idActor = $this->createAccount('admin-aktif', $idRoleAdmin);
         $idTarget = $this->createAccount('wali-lama', $idRoleWaliKelas);
 
-        $this->withSession($this->sessionKepsek($idActor, 'kepsek-aktif'))
+        $this->withSession($this->sessionAdmin($idActor, 'admin-aktif'))
             ->from(route('admin.pengguna'))
             ->put(route('admin.pengguna.update', $idTarget), [
                 'nama' => 'Wali Kelas',
                 'username' => 'wali-lama',
-                'id_role' => $idRoleGuru,
+                'id_role' => $idRoleSiswa,
             ])
             ->assertRedirect(route('admin.pengguna'))
             ->assertSessionHasErrors('id_role');
@@ -133,12 +133,12 @@ class PenggunaControllerTest extends TestCase
 
     public function test_management_page_shows_a_confirmation_dialog_for_permanent_deletion(): void
     {
-        $idRoleKepsek = $this->createRole('kepsek');
+        $idRoleAdmin = $this->createRole('admin');
         $idRoleGuru = $this->createRole('wali_kelas');
-        $idActor = $this->createAccount('kepsek-aktif', $idRoleKepsek);
+        $idActor = $this->createAccount('admin-aktif', $idRoleAdmin);
         $this->createAccount('guru-daftar', $idRoleGuru);
 
-        $this->withSession($this->sessionKepsek($idActor, 'kepsek-aktif'))
+        $this->withSession($this->sessionAdmin($idActor, 'admin-aktif'))
             ->get(route('admin.pengguna'))
             ->assertOk()
             ->assertSee('Hapus akun secara permanen?')
@@ -146,13 +146,14 @@ class PenggunaControllerTest extends TestCase
             ->assertSee('name="_method" value="DELETE"', false);
     }
 
-    public function test_kepsek_can_create_a_wali_kelas_account_and_teacher_profile(): void
+    public function test_admin_can_create_a_wali_kelas_account_and_teacher_profile(): void
     {
-        $idRoleKepsek = $this->createRole('kepsek');
+        $idRoleAdmin = $this->createRole('admin');
         $idRoleWaliKelas = $this->createRole('wali_kelas');
-        $idActor = $this->createAccount('kepsek-aktif', $idRoleKepsek);
+        $idActor = $this->createAccount('admin-aktif', $idRoleAdmin);
+        $idRumpun = (int) DB::table('rumpun_mapel')->insertGetId(['nama' => 'Biologi'], 'id_rumpun');
 
-        $this->withSession($this->sessionKepsek($idActor, 'kepsek-aktif'))
+        $this->withSession($this->sessionAdmin($idActor, 'admin-aktif'))
             ->post('/kepsek/pengguna/simpan', [
                 'nama' => 'Guru Baru',
                 'username' => 'guru-baru',
@@ -160,6 +161,7 @@ class PenggunaControllerTest extends TestCase
                 'nip' => 'NIP-001',
                 'no_hp' => '08123456789',
                 'password' => 'SandiGuru123',
+                'id_rumpun' => $idRumpun,
             ])
             ->assertRedirect(route('admin.pengguna'))
             ->assertSessionHas('success', 'Pengguna berhasil ditambahkan.');
@@ -170,19 +172,20 @@ class PenggunaControllerTest extends TestCase
         $this->assertTrue(Hash::check('SandiGuru123', $guru->password_hash));
         $this->assertDatabaseHas('guru', [
             'id_pengguna' => $guru->id_pengguna,
+            'id_rumpun' => $idRumpun,
             'nama_guru' => 'Guru Baru',
             'nip' => 'NIP-001',
             'no_telepon' => '08123456789',
         ]);
     }
 
-    public function test_kepsek_can_create_a_tu_account_and_staff_profile(): void
+    public function test_admin_can_create_a_tu_account_and_staff_profile(): void
     {
-        $idRoleKepsek = $this->createRole('kepsek');
+        $idRoleAdmin = $this->createRole('admin');
         $idRoleTu = $this->createRole('tu');
-        $idActor = $this->createAccount('kepsek-aktif', $idRoleKepsek);
+        $idActor = $this->createAccount('admin-aktif', $idRoleAdmin);
 
-        $this->withSession($this->sessionKepsek($idActor, 'kepsek-aktif'))
+        $this->withSession($this->sessionAdmin($idActor, 'admin-aktif'))
             ->post('/kepsek/pengguna/simpan', [
                 'nama' => 'Staf Baru',
                 'username' => 'staf-baru',
@@ -219,15 +222,30 @@ class PenggunaControllerTest extends TestCase
             'staf',
             'pengguna',
             'role',
+            'rumpun_mapel',
         ] as $table) {
             Schema::dropIfExists($table);
         }
+        Schema::dropIfExists('role_hak_akses');
+        Schema::dropIfExists('hak_akses');
 
         Schema::create('role', function (Blueprint $table) {
             $table->id('id_role');
             $table->string('nama_role');
             $table->string('kode_role')->nullable();
         });
+        Schema::create('hak_akses', function (Blueprint $table) {
+            $table->id('id_hak_akses');
+            $table->string('kode')->unique();
+            $table->string('nama');
+            $table->string('modul');
+        });
+        Schema::create('role_hak_akses', function (Blueprint $table) {
+            $table->unsignedBigInteger('id_role');
+            $table->unsignedBigInteger('id_hak_akses');
+            $table->primary(['id_role', 'id_hak_akses']);
+        });
+        DB::table('pengguna_role')->delete();
 
         Schema::create('pengguna', function (Blueprint $table) {
             $table->id('id_pengguna');
@@ -240,9 +258,15 @@ class PenggunaControllerTest extends TestCase
             $table->timestamp('diubah_pada')->nullable();
         });
 
+        Schema::create('rumpun_mapel', function (Blueprint $table) {
+            $table->id('id_rumpun');
+            $table->string('nama');
+        });
+
         Schema::create('guru', function (Blueprint $table) {
             $table->id('id_guru');
             $table->unsignedBigInteger('id_pengguna')->nullable();
+            $table->unsignedBigInteger('id_rumpun')->nullable();
             $table->string('nama_guru')->nullable();
             $table->string('nip')->nullable();
             $table->string('no_telepon')->nullable();
@@ -305,10 +329,24 @@ class PenggunaControllerTest extends TestCase
 
     private function createRole(string $name): int
     {
-        return (int) DB::table('role')->insertGetId([
+        $idRole = (int) DB::table('role')->insertGetId([
             'nama_role' => $name,
             'kode_role' => $name,
         ], 'id_role');
+
+        if ($name === 'admin') {
+            $idPermission = DB::table('hak_akses')->insertGetId([
+                'kode' => 'akun.kelola',
+                'nama' => 'Mengelola akun staf dan role',
+                'modul' => 'akun',
+            ], 'id_hak_akses');
+            DB::table('role_hak_akses')->insert([
+                'id_role' => $idRole,
+                'id_hak_akses' => $idPermission,
+            ]);
+        }
+
+        return $idRole;
     }
 
     private function createAccount(string $username, int $idRole): int
@@ -321,12 +359,12 @@ class PenggunaControllerTest extends TestCase
         ], 'id_pengguna');
     }
 
-    private function sessionKepsek(int $idPengguna, string $username): array
+    private function sessionAdmin(int $idPengguna, string $username): array
     {
         return [
             'id_pengguna' => $idPengguna,
             'username' => $username,
-            'role' => 'kepsek',
+            'role' => 'admin',
             'nama' => $username,
         ];
     }

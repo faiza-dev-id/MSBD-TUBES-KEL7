@@ -1,0 +1,6 @@
+﻿COMMAND=psql -X -A -F "|" --dbname msbd_scratch_rubrikaudit_supp_20261206 -c [read-only database ACL query for PUBLIC TEMPORARY]
+DATABASE=msbd_scratch_rubrikaudit_supp_20261206; scratch catalog only.
+datname|datacl|public_temp_grantable|public_has_temporary|app_owner_has_temp
+msbd_scratch_rubrikaudit_supp_20261206||f|t|t
+(1 row)
+QUERY_EXIT_CODE=0

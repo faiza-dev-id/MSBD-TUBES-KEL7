@@ -20,7 +20,15 @@ class AuthController extends Controller
             return response()->json(['message' => 'Kredensial tidak valid'], 422);
         }$u->forceFill(['terakhir_login' => now()])->save();
 
-        return response()->json(['token' => $u->createToken($d['device_name'])->plainTextToken, 'user' => ['id_pengguna' => $u->id_pengguna, 'username' => $u->username, 'role' => $u->role?->nama_role]]);
+        return response()->json([
+            'token' => $u->createToken($d['device_name'])->plainTextToken,
+            'user' => [
+                'id_pengguna' => $u->id_pengguna,
+                'username' => $u->username,
+                'role' => $u->defaultRoleCode(),
+                'roles' => $u->roleCodes(),
+            ],
+        ]);
     }
 
     public function logout(Request $r)

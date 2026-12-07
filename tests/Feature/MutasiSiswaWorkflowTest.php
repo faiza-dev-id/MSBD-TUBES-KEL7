@@ -28,12 +28,37 @@ beforeEach(function () {
         ['id_role' => 1, 'nama_role' => 'siswa', 'kode_role' => 'siswa'],
         ['id_role' => 3, 'nama_role' => 'tu', 'kode_role' => 'tu'],
         ['id_role' => 4, 'nama_role' => 'kepsek', 'kode_role' => 'kepsek'],
+        ['id_role' => 5, 'nama_role' => 'pks_kesiswaan', 'kode_role' => 'pks_kesiswaan'],
     ]);
 
     DB::table('pengguna')->insert([
         ['id_pengguna' => 10, 'id_role' => 3, 'username' => 'petugas-tu', 'password_hash' => 'hash', 'is_aktif' => true],
         ['id_pengguna' => 20, 'id_role' => 4, 'username' => 'kepsek', 'password_hash' => 'hash', 'is_aktif' => true],
+        ['id_pengguna' => 30, 'id_role' => 5, 'username' => 'pks-kesiswaan', 'password_hash' => 'hash', 'is_aktif' => true],
     ]);
+
+    if (Schema::hasTable('pengguna_role')) {
+        DB::table('pengguna_role')->insertOrIgnore([
+            ['id_pengguna' => 10, 'id_role' => 3, 'sumber' => 'manual', 'dibuat_pada' => now()],
+            ['id_pengguna' => 20, 'id_role' => 4, 'sumber' => 'manual', 'dibuat_pada' => now()],
+            ['id_pengguna' => 30, 'id_role' => 5, 'sumber' => 'manual', 'dibuat_pada' => now()],
+        ]);
+    }
+
+    if (Schema::hasTable('hak_akses') && Schema::hasTable('role_hak_akses')) {
+        DB::table('hak_akses')->updateOrInsert(
+            ['kode' => 'mutasi.rekomendasi'],
+            ['nama' => 'Merekomendasikan mutasi siswa', 'modul' => 'mutasi']
+        );
+        $idHakAkses = DB::table('hak_akses')->where('kode', 'mutasi.rekomendasi')->value('id_hak_akses');
+        DB::table('role_hak_akses')->insertOrIgnore([
+            'id_role' => 5,
+            'id_hak_akses' => $idHakAkses,
+        ]);
+    }
+    Cache::forget('pengguna.role_permissions.3');
+    Cache::forget('pengguna.role_permissions.4');
+    Cache::forget('pengguna.role_permissions.5');
 
     DB::table('sekolah')->insert([
         'id_sekolah' => 1,
@@ -129,7 +154,7 @@ it('sends outgoing requests to the principal and stores their attachment', funct
 
     Storage::disk('private')->assertExists($mutasi->path_lampiran);
     $this->assertDatabaseHas('notifikasi', [
-        'id_pengguna' => 20,
+        'id_pengguna' => 30,
         'judul' => 'Pengajuan mutasi siswa',
     ]);
 
@@ -164,6 +189,80 @@ it('restricts outgoing decisions to the principal and requires a rejection note'
     $this->assertDatabaseMissing('notifikasi', [
         'id_pengguna' => 10,
         'judul' => 'Keputusan mutasi siswa',
+    ]);
+});
+
+it('requires a PKS 2 recommendation before the principal can decide', function () {
+    $idSiswa = siswaAktifMutasiWorkflow();
+    $idMutasi = mutasiMenungguWorkflow($idSiswa, 'pindah_keluar', false);
+
+    $this->withSession(sesiMutasiWorkflow('kepsek'))
+        ->post(route('kepsek.mutasi.putuskan', $idMutasi), [
+            'keputusan' => 'setujui',
+        ])
+        ->assertSessionHasErrors('keputusan');
+
+    $this->assertDatabaseHas('mutasi_siswa', [
+        'id_mutasi' => $idMutasi,
+        'status' => 'menunggu',
+        'status_rekomendasi' => 'menunggu',
+    ]);
+    $this->assertDatabaseHas('siswa', [
+        'id_siswa' => $idSiswa,
+        'id_status_siswa' => 1,
+    ]);
+});
+
+it('records a PKS 2 recommendation and routes the request to the principal', function () {
+    $idSiswa = siswaAktifMutasiWorkflow();
+    $idMutasi = mutasiMenungguWorkflow($idSiswa, 'pindah_keluar', false);
+
+    $this->withSession(sesiMutasiWorkflow('pks_kesiswaan'))
+        ->post(route('kesiswaan.mutasi.rekomendasi', $idMutasi), [
+            'keputusan' => 'rekomendasikan',
+            'catatan_rekomendasi' => 'Dokumen pendukung telah diperiksa.',
+        ])
+        ->assertRedirect(route('kesiswaan.mutasi'))
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('mutasi_siswa', [
+        'id_mutasi' => $idMutasi,
+        'status' => 'menunggu',
+        'status_rekomendasi' => 'direkomendasikan',
+        'id_perekomendasi' => 30,
+        'catatan_rekomendasi' => 'Dokumen pendukung telah diperiksa.',
+    ]);
+    $this->assertDatabaseHas('notifikasi', [
+        'id_pengguna' => 10,
+        'judul' => 'Rekomendasi mutasi siswa',
+    ]);
+    $this->assertDatabaseHas('notifikasi', [
+        'id_pengguna' => 20,
+        'judul' => 'Mutasi menunggu keputusan',
+    ]);
+
+    $this->withSession(sesiMutasiWorkflow('kepsek'))
+        ->post(route('kepsek.mutasi.putuskan', $idMutasi), [
+            'keputusan' => 'setujui',
+        ])
+        ->assertRedirect(route('kepsek.mutasi'))
+        ->assertSessionHas('success');
+});
+
+it('requires a note when PKS 2 rejects a mutation recommendation', function () {
+    $idSiswa = siswaAktifMutasiWorkflow();
+    $idMutasi = mutasiMenungguWorkflow($idSiswa, 'pindah_keluar', false);
+
+    $this->withSession(sesiMutasiWorkflow('pks_kesiswaan'))
+        ->post(route('kesiswaan.mutasi.rekomendasi', $idMutasi), [
+            'keputusan' => 'tolak',
+        ])
+        ->assertSessionHasErrors('catatan_rekomendasi');
+
+    $this->assertDatabaseHas('mutasi_siswa', [
+        'id_mutasi' => $idMutasi,
+        'status' => 'menunggu',
+        'status_rekomendasi' => 'menunggu',
     ]);
 });
 
@@ -437,14 +536,20 @@ function buatSkemaMutasiWorkflow(): void
         $table->string('status', 30)->default('menunggu');
         $table->timestamp('tgl_pengajuan')->nullable();
         $table->timestamp('tgl_keputusan')->nullable();
+        $table->unsignedBigInteger('id_perekomendasi')->nullable();
+        $table->string('status_rekomendasi', 20)->default('menunggu');
+        $table->text('catatan_rekomendasi')->nullable();
+        $table->timestamp('direkomendasikan_pada')->nullable();
     });
 }
 
 function sesiMutasiWorkflow(string $role): array
 {
-    $pengguna = $role === 'kepsek'
-        ? ['id_pengguna' => 20, 'username' => 'kepsek', 'nama' => 'Kepala Sekolah']
-        : ['id_pengguna' => 10, 'username' => 'petugas-tu', 'nama' => 'Tata Usaha'];
+    $pengguna = match ($role) {
+        'kepsek' => ['id_pengguna' => 20, 'username' => 'kepsek', 'nama' => 'Kepala Sekolah'],
+        'pks_kesiswaan' => ['id_pengguna' => 30, 'username' => 'pks-kesiswaan', 'nama' => 'PKS Kesiswaan'],
+        default => ['id_pengguna' => 10, 'username' => 'petugas-tu', 'nama' => 'Tata Usaha'],
+    };
 
     return [...$pengguna, 'role' => $role];
 }
@@ -470,7 +575,7 @@ function siswaAktifMutasiWorkflow(): int
     return $idSiswa;
 }
 
-function mutasiMenungguWorkflow(int $idSiswa, string $jenis): int
+function mutasiMenungguWorkflow(int $idSiswa, string $jenis, bool $direkomendasikan = true): int
 {
     return (int) DB::table('mutasi_siswa')->insertGetId([
         'id_siswa' => $idSiswa,
@@ -478,6 +583,9 @@ function mutasiMenungguWorkflow(int $idSiswa, string $jenis): int
         'jenis' => $jenis,
         'alasan' => 'Alasan pengajuan.',
         'status' => 'menunggu',
+        'id_perekomendasi' => $direkomendasikan ? 30 : null,
+        'status_rekomendasi' => $direkomendasikan ? 'direkomendasikan' : 'menunggu',
+        'direkomendasikan_pada' => $direkomendasikan ? now() : null,
         'tanggal_efektif' => '2026-11-20',
         'tgl_pengajuan' => now(),
     ], 'id_mutasi');

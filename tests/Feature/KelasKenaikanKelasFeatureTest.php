@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\AksiFormController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\Tu\KelasController;
+use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\EnsureRole;
 use App\Services\KelasMassalService;
 use App\Services\KenaikanKelasService;
@@ -209,20 +210,21 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             'kapasitas' => 30,
         ];
 
-        $response = $this->withoutMiddleware([EnsureRole::class])
-            ->post(route('tu.kelas.wali'), $payload);
+        $response = $this->withoutMiddleware([EnsureRole::class, CheckPermission::class])
+            ->post(route('akademik.kelas.wali'), $payload);
 
-        $response->assertRedirect(route('tu.kelas', ['semester' => 20251]));
+        $response->assertRedirect(route('akademik.kelas', ['semester' => 20251]));
         $this->assertDatabaseCount('kelas', 2);
         $this->assertDatabaseHas('kelas', ['nama_kelas' => 'X MIA 1', 'id_tahun_ajaran' => 2025]);
 
         $idKelas = DB::table('kelas')->value('id_kelas');
-        $this->post(route('tu.kelas.wali'), array_merge($payload, [
-            'id_kelas' => $idKelas,
-            'nama_kelas' => 'X MIA 1 Edit',
-            'kapasitas' => 32,
-        ]))
-            ->assertRedirect(route('tu.kelas', ['semester' => 20251]));
+        $this->withoutMiddleware([EnsureRole::class, CheckPermission::class])
+            ->post(route('akademik.kelas.wali'), array_merge($payload, [
+                'id_kelas' => $idKelas,
+                'nama_kelas' => 'X MIA 1 Edit',
+                'kapasitas' => 32,
+            ]))
+            ->assertRedirect(route('akademik.kelas', ['semester' => 20251]));
         $this->assertDatabaseHas('kelas', ['id_kelas' => $idKelas, 'nama_kelas' => 'X MIA 1 Edit', 'kapasitas' => 32]);
 
         $duplicate = array_merge($payload, ['nama_kelas' => 'XI MIA 1']);
@@ -267,8 +269,8 @@ class KelasKenaikanKelasFeatureTest extends TestCase
     {
         $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
 
-        $this->withoutMiddleware([EnsureRole::class])
-            ->post(route('tu.kelas.wali'), [
+        $this->withoutMiddleware([EnsureRole::class, CheckPermission::class])
+            ->post(route('akademik.kelas.wali'), [
                 'aksi' => 'kelas',
                 'id_tahun_ajaran' => 2025,
                 'id_semester' => 20251,
@@ -372,13 +374,13 @@ class KelasKenaikanKelasFeatureTest extends TestCase
     {
         $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
 
-        $this->withoutMiddleware([EnsureRole::class])
-            ->post(route('tu.kelas.wali'), [
+        $this->withoutMiddleware([EnsureRole::class, CheckPermission::class])
+            ->post(route('akademik.kelas.wali'), [
                 'aksi' => 'buat',
                 'id_tahun_ajaran' => 2025,
                 'id_semester' => 20251,
             ])
-            ->assertRedirect(route('tu.kelas', ['semester' => 20251]))
+            ->assertRedirect(route('akademik.kelas', ['semester' => 20251]))
             ->assertSessionHas('success');
 
         $this->assertDatabaseCount('kelas', 120);
@@ -567,16 +569,16 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             'status' => 'aktif',
         ]);
 
-        $this->withoutMiddleware([EnsureRole::class])
-            ->withSession(['id_pengguna' => 1, 'role' => 'tu'])
-            ->get(route('tu.kenaikan', ['tahun_ajaran' => 2024]))
+        $this->withoutMiddleware([EnsureRole::class, CheckPermission::class])
+            ->withSession(['id_pengguna' => 1, 'role' => 'pks_kurikulum'])
+            ->get(route('akademik.kenaikan', ['tahun_ajaran' => 2024]))
             ->assertOk()
             ->assertSee('Sebelum memproses, siapkan kelas tujuan')
-            ->assertSee(route('tu.kelas', ['semester' => 20251]), false)
+            ->assertSee(route('akademik.kelas', ['semester' => 20251]), false)
             ->assertSee('disabled', false);
     }
 
-    public function test_tu_dapat_memproses_kenaikan_kelas_melalui_rute_form(): void
+    public function test_pks_kurikulum_dapat_memproses_kenaikan_kelas_melalui_rute_form(): void
     {
         $this->seedYear(2024, '2024/2025', '2024-07-01', '2025-06-30');
         $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
@@ -598,13 +600,13 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             'status' => 'aktif',
         ]);
 
-        $this->withoutMiddleware([EnsureRole::class])
-            ->withSession(['id_pengguna' => 1, 'role' => 'tu'])
-            ->post(route('tu.kenaikan.simpan'), [
+        $this->withoutMiddleware([EnsureRole::class, CheckPermission::class])
+            ->withSession(['id_pengguna' => 1, 'role' => 'pks_kurikulum'])
+            ->post(route('akademik.kenaikan.simpan'), [
                 'id_tahun_ajaran' => 2024,
                 'id_siswa' => [$idSiswa],
             ])
-            ->assertRedirect(route('tu.kenaikan', ['tahun_ajaran' => 2024]))
+            ->assertRedirect(route('akademik.kenaikan', ['tahun_ajaran' => 2024]))
             ->assertSessionHas('success', 'Kenaikan kelas diproses: 1 naik kelas, 0 tidak naik, 0 lulus.');
 
         $this->assertDatabaseHas('keanggotaan_kelas', [

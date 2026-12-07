@@ -1,0 +1,10 @@
+﻿Database msbd_scratch_p5large_7e21; 60 kelas, 2000 siswa, 80 guru; 180 hari efektif.
+Menyiapkan nilai dan draf rapor sintetis..
+
+Dataset performa sintetis siap.
+detail_absensi: 2880000 baris sintetis
+sesi_absensi: 86400 sesi sintetis
+penilaian_mapel: 6000 baris sintetis
+rapor: 6000 draf sintetis
+Ukuran database: 1780 MB
+Durasi: 10.1 detik.

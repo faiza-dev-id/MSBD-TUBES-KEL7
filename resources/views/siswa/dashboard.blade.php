@@ -22,6 +22,7 @@
         ->count();
 @endphp
 
+<x-dashboard-pengumuman :pengumuman="$pengumumanAktif ?? collect()" />
 @if ($periode['dibuka'])
     <x-hero
         judul="Periode update data tahunan sedang dibuka"

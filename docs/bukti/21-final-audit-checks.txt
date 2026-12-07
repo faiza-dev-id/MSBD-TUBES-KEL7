@@ -1,0 +1,101 @@
+﻿COMMAND=PowerShell final validation after scratch cleanup: deliverable presence, evidence file types/count, captured test totals, object counts, relative evidence links and git status.
+DELIVERABLE docs\AUDIT_RUBRIK.md EXISTS=yes
+DELIVERABLE docs\DAFTAR_PERUBAHAN_UNTUK_LAPORAN.md EXISTS=yes
+DELIVERABLE docs\SKRIP_DEMO.md EXISTS=yes
+EVIDENCE_FILES=23 NON_TXT=0
+ROUTINES=71
+TRIGGERS=69
+ROUTINE_EXEC_OK=32
+ROUTINE_EXEC_ERROR=39
+UNIQUE_VIEWS=19
+UNIQUE_MATERIALIZED_VIEWS=1
+SQLITE_TEST_SUMMARY=[SQLite] lulus=284, tes=284, assertions=3492, skipped=0
+POSTGRES_TEST_SUMMARY=[Integrasi PostgreSQL] lulus=8, tes=8, assertions=514, skipped=0
+AUDIT_SCRATCH_CLEANUP_VERIFIED=yes
+
+[Relative evidence links]
+docs/bukti/18-docs-security-transaction-search.txt EXISTS=yes
+docs/bukti/11-schema-documentation-comparison.txt EXISTS=yes
+docs/bukti/01-db-inventory-scratch.txt EXISTS=yes
+docs/bukti/01-db-inventory-scratch.txt EXISTS=yes
+docs/bukti/03-routine-execution-scratch.txt EXISTS=yes
+docs/bukti/15-sql-and-test-source-search.txt EXISTS=yes
+docs/bukti/17-benchmark-p9-script-scratch.txt EXISTS=yes
+docs/bukti/09-deadlock-two-session.txt EXISTS=yes
+docs/bukti/05-backup-restore-scratch.txt EXISTS=yes
+docs/bukti/01-db-inventory-scratch.txt EXISTS=yes
+docs/bukti/10-security-role-checks-scratch.txt EXISTS=yes
+docs/bukti/18-docs-security-transaction-search.txt EXISTS=yes
+docs/bukti/01-db-inventory-scratch.txt EXISTS=yes
+docs/bukti/02-main-catalog-readonly.txt EXISTS=yes
+docs/bukti/14-main-extension-residue.txt EXISTS=yes
+docs/bukti/00-harness-pg-scratch-tests.txt EXISTS=yes
+docs/bukti/00-harness-pg-scratch-tests.txt EXISTS=yes
+docs/bukti/17-benchmark-p9-script-scratch.txt EXISTS=yes
+docs/bukti/10-security-role-checks-scratch.txt EXISTS=yes
+docs/bukti/18-docs-security-transaction-search.txt EXISTS=yes
+docs/bukti/04-git-collaboration-stats.txt EXISTS=yes
+docs/bukti/01-db-inventory-scratch.txt EXISTS=yes
+docs/bukti/02-main-catalog-readonly.txt EXISTS=yes
+docs/bukti/13-main-vs-fresh-routines.txt EXISTS=yes
+docs/bukti/14-main-extension-residue.txt EXISTS=yes
+docs/bukti/03-routine-execution-scratch.txt EXISTS=yes
+docs/bukti/17-benchmark-p9-script-scratch.txt EXISTS=yes
+docs/bukti/15-sql-and-test-source-search.txt EXISTS=yes
+docs/bukti/20-transaction-pattern-negative-search.txt EXISTS=yes
+docs/bukti/17-benchmark-p9-script-scratch.txt EXISTS=yes
+docs/bukti/09-deadlock-two-session.txt EXISTS=yes
+docs/bukti/05-backup-restore-scratch.txt EXISTS=yes
+docs/bukti/06-pg-dump-privilege-diagnosis.txt EXISTS=yes
+docs/bukti/10-security-role-checks-scratch.txt EXISTS=yes
+docs/bukti/01-db-inventory-scratch.txt EXISTS=yes
+docs/bukti/03-routine-execution-scratch.txt EXISTS=yes
+docs/bukti/12-views-inventory-scratch.txt EXISTS=yes
+docs/bukti/01-db-inventory-scratch.txt EXISTS=yes
+docs/bukti/11-schema-documentation-comparison.txt EXISTS=yes
+docs/bukti/02-main-catalog-readonly.txt EXISTS=yes
+docs/bukti/14-main-extension-residue.txt EXISTS=yes
+docs/bukti/00-harness-pg-scratch-tests.txt EXISTS=yes
+docs/bukti/17-benchmark-p9-script-scratch.txt EXISTS=yes
+docs/bukti/01-db-inventory-scratch.txt EXISTS=yes
+docs/bukti/17-benchmark-p9-script-scratch.txt EXISTS=yes
+docs/bukti/10-security-role-checks-scratch.txt EXISTS=yes
+docs/bukti/01-db-inventory-scratch.txt EXISTS=yes
+docs/bukti/14-main-extension-residue.txt EXISTS=yes
+docs/bukti/04-git-collaboration-stats.txt EXISTS=yes
+
+[Secret scan by file name only]
+NO_MATCHES (rg exit 1)
+
+[Git status, complete; existing source changes preserved]
+ M app/Http/Controllers/RaporLifecycleController.php
+ M app/Services/RaporLifecycleService.php
+ M tests/Feature/RoleAuthorizationTest.php
+?? docs/AUDIT_RUBRIK.md
+?? docs/DAFTAR_PERUBAHAN_UNTUK_LAPORAN.md
+?? docs/SKRIP_DEMO.md
+?? docs/bukti/00-harness-pg-scratch-tests.txt
+?? docs/bukti/01-db-inventory-scratch.txt
+?? docs/bukti/02-main-catalog-readonly.txt
+?? docs/bukti/03-routine-execution-scratch.txt
+?? docs/bukti/04-git-collaboration-stats.txt
+?? docs/bukti/05-backup-restore-scratch.txt
+?? docs/bukti/06-pg-dump-privilege-diagnosis.txt
+?? docs/bukti/07-seed-large-scratch.txt
+?? docs/bukti/08-explain-current-scratch.txt
+?? docs/bukti/09-deadlock-two-session.txt
+?? docs/bukti/10-security-role-checks-scratch.txt
+?? docs/bukti/11-schema-documentation-comparison.txt
+?? docs/bukti/12-views-inventory-scratch.txt
+?? docs/bukti/13-main-vs-fresh-routines.txt
+?? docs/bukti/14-main-extension-residue.txt
+?? docs/bukti/15-sql-and-test-source-search.txt
+?? docs/bukti/16-scratch-data-runtime-settings.txt
+?? docs/bukti/17-benchmark-p9-script-scratch.txt
+?? docs/bukti/18-docs-security-transaction-search.txt
+?? docs/bukti/19-object-catalog-table-generation.txt
+?? docs/bukti/20-transaction-pattern-negative-search.txt
+?? docs/bukti/21-final-audit-checks.txt
+?? docs/bukti/22-scratch-cleanup.txt
+?? tests/Feature/RaporLifecycleWorkflowTest.php
+?? tests/Feature/VerifikasiPublikTest.php

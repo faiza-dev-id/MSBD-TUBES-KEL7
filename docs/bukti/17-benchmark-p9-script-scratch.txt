@@ -1,0 +1,382 @@
+﻿COMMAND=psql -X -v ON_ERROR_STOP=1 --dbname msbd_scratch_rubrikaudit_20260612 -f database/sql/demo/benchmark_p9.sql
+DATABASE=msbd_scratch_rubrikaudit_20260612; fictional fixture is partial (2,576,000 attendance rows; no P9 grades/reports because DB rejects future dates).
+The script performs SELECT/EXPLAIN and session set_config only; connection close discards settings.
+Timing is on.
+Time: 1,144 ms
+Time: 0,119 ms
+Time: 9,758 ms
+ set_config 
+------------
+ 4
+(1 row)
+
+Time: 0,209 ms
+  set_config  
+--------------
+ p9-benchmark
+(1 row)
+
+Time: 0,116 ms
+  set_config   
+---------------
+ pks_kesiswaan
+(1 row)
+
+Time: 0,048 ms
+1. Rekap kehadiran satu siswa untuk rentang semester
+                                                            QUERY PLAN                                                            
+----------------------------------------------------------------------------------------------------------------------------------
+ Function Scan on public.fn_rekap_kehadiran  (cost=0.25..10.25 rows=1000 width=16) (actual time=16.431..16.525 rows=1.00 loops=1)
+   Output: sakit, izin, alpa, terlambat
+   Function Call: fn_rekap_kehadiran('15'::bigint, '2026-04-24'::date, '2026-12-04'::date)
+   Buffers: shared hit=16648 read=240
+ Planning Time: 0.015 ms
+ Execution Time: 16.534 ms
+(6 rows)
+
+Time: 16,851 ms
+1a. Akses dasar detail absensi yang dipakai rekap
+                                                                                                                    QUERY PLAN                                                                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=28.91..4415.71 rows=1 width=40) (actual time=0.786..0.786 rows=1.00 loops=1)
+   Output: da.id_siswa, count(*) FILTER (WHERE ((sh.kode)::text = 'S'::text)), count(*) FILTER (WHERE ((sh.kode)::text = 'I'::text)), count(*) FILTER (WHERE ((sh.kode)::text = 'A'::text)), count(*) FILTER (WHERE ((sh.kode)::text = 'T'::text))
+   Buffers: shared hit=648
+   ->  Nested Loop  (cost=28.91..4390.10 rows=1280 width=46) (actual time=0.119..0.711 rows=1288.00 loops=1)
+         Output: da.id_siswa, sh.kode
+         Inner Unique: true
+         Buffers: shared hit=648
+         ->  Bitmap Heap Scan on public.detail_absensi da  (cost=28.75..4357.74 rows=1280 width=16) (actual time=0.114..0.497 rows=1288.00 loops=1)
+               Output: da.id_detail_absensi, da.id_sesi, da.id_siswa, da.id_status_hadir, da.keterangan, da.waktu_dicatat, da.waktu_tiba, da.tanggal
+               Recheck Cond: ((da.id_siswa = 15) AND (da.tanggal >= '2026-04-24'::date) AND (da.tanggal <= '2026-12-04'::date))
+               Heap Blocks: exact=638
+               Buffers: shared hit=646
+               ->  Bitmap Index Scan on detail_absensi_siswa_tanggal_p4_idx  (cost=0.00..28.43 rows=1280 width=0) (actual time=0.067..0.067 rows=1288.00 loops=1)
+                     Index Cond: ((da.id_siswa = 15) AND (da.tanggal >= '2026-04-24'::date) AND (da.tanggal <= '2026-12-04'::date))
+                     Index Searches: 1
+                     Buffers: shared hit=8
+         ->  Memoize  (cost=0.16..0.21 rows=1 width=46) (actual time=0.000..0.000 rows=1.00 loops=1288)
+               Output: sh.kode, sh.id_status_hadir
+               Cache Key: da.id_status_hadir
+               Cache Mode: logical
+               Hits: 1287  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+               Buffers: shared hit=2
+               ->  Index Scan using status_kehadiran_pkey on public.status_kehadiran sh  (cost=0.15..0.20 rows=1 width=46) (actual time=0.002..0.002 rows=1.00 loops=1)
+                     Output: sh.kode, sh.id_status_hadir
+                     Index Cond: (sh.id_status_hadir = da.id_status_hadir)
+                     Index Searches: 1
+                     Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=14
+ Planning Time: 0.143 ms
+ Execution Time: 0.805 ms
+(31 rows)
+
+Time: 1,255 ms
+2. Progres nilai kelas dan periode
+ set_config 
+------------
+ 3
+(1 row)
+
+Time: 0,098 ms
+       set_config       
+------------------------
+ p9-benchmark-kurikulum
+(1 row)
+
+Time: 0,073 ms
+  set_config   
+---------------
+ pks_kurikulum
+(1 row)
+
+Time: 0,042 ms
+                                                                                                                                                                                                                                                                                                                                                                      QUERY PLAN                                                                                                                                                                                                                                                                                                                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=73.53..73.62 rows=34 width=555) (actual time=0.141..0.143 rows=1.00 loops=1)
+   Output: pm.id_kelas, k.nama_kelas, pm.id_mata_pelajaran, m.nama_mapel, pm.id_guru, g.nama_guru, pp.id_periode_penilaian, pp.label, ((count(DISTINCT kk.id_keanggotaan))::integer), ((count(DISTINCT n.id_keanggotaan) FILTER (WHERE ((n.nilai_pengetahuan IS NOT NULL) AND (n.nilai_tugas IS NOT NULL) AND ((NOT m.punya_praktikum) OR (n.nilai_praktikum IS NOT NULL)))))::integer), (CASE WHEN (count(DISTINCT kk.id_keanggotaan) = 0) THEN '0'::numeric ELSE round((((count(DISTINCT n.id_keanggotaan) FILTER (WHERE ((n.nilai_pengetahuan IS NOT NULL) AND (n.nilai_tugas IS NOT NULL) AND ((NOT m.punya_praktikum) OR (n.nilai_praktikum IS NOT NULL)))))::numeric * '100'::numeric) / (count(DISTINCT kk.id_keanggotaan))::numeric), 2) END)
+   Sort Key: pm.id_mata_pelajaran
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=34
+   ->  GroupAggregate  (cost=70.97..72.67 rows=34 width=555) (actual time=0.139..0.141 rows=1.00 loops=1)
+         Output: pm.id_kelas, k.nama_kelas, pm.id_mata_pelajaran, m.nama_mapel, pm.id_guru, g.nama_guru, pp.id_periode_penilaian, pp.label, (count(DISTINCT kk.id_keanggotaan))::integer, (count(DISTINCT n.id_keanggotaan) FILTER (WHERE ((n.nilai_pengetahuan IS NOT NULL) AND (n.nilai_tugas IS NOT NULL) AND ((NOT m.punya_praktikum) OR (n.nilai_praktikum IS NOT NULL)))))::integer, CASE WHEN (count(DISTINCT kk.id_keanggotaan) = 0) THEN '0'::numeric ELSE round((((count(DISTINCT n.id_keanggotaan) FILTER (WHERE ((n.nilai_pengetahuan IS NOT NULL) AND (n.nilai_tugas IS NOT NULL) AND ((NOT m.punya_praktikum) OR (n.nilai_praktikum IS NOT NULL)))))::numeric * '100'::numeric) / (count(DISTINCT kk.id_keanggotaan))::numeric), 2) END
+         Group Key: k.nama_kelas, pm.id_mata_pelajaran, m.nama_mapel, pm.id_guru, g.nama_guru
+         Buffers: shared hit=34
+         ->  Sort  (cost=70.97..71.05 rows=34 width=568) (actual time=0.122..0.124 rows=34.00 loops=1)
+               Output: k.nama_kelas, pm.id_mata_pelajaran, m.nama_mapel, pm.id_guru, g.nama_guru, pm.id_kelas, pp.id_periode_penilaian, pp.label, kk.id_keanggotaan, n.id_keanggotaan, n.nilai_pengetahuan, n.nilai_tugas, m.punya_praktikum, n.nilai_praktikum
+               Sort Key: k.nama_kelas, pm.id_mata_pelajaran, m.nama_mapel, pm.id_guru, g.nama_guru, kk.id_keanggotaan
+               Sort Method: quicksort  Memory: 29kB
+               Buffers: shared hit=34
+               ->  Result  (cost=34.30..70.10 rows=34 width=568) (actual time=0.072..0.101 rows=34.00 loops=1)
+                     Output: k.nama_kelas, pm.id_mata_pelajaran, m.nama_mapel, pm.id_guru, g.nama_guru, pm.id_kelas, pp.id_periode_penilaian, pp.label, kk.id_keanggotaan, n.id_keanggotaan, n.nilai_pengetahuan, n.nilai_tugas, m.punya_praktikum, n.nilai_praktikum
+                     One-Time Filter: (((NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint IS NOT NULL) AND (NULLIF(current_setting('app.role'::text, true), ''::text) = ANY ('{guru_mapel,pks_kurikulum,kepsek,wali_kelas}'::text[])))
+                     Buffers: shared hit=31
+                     ->  Hash Left Join  (cost=34.30..70.10 rows=34 width=568) (actual time=0.069..0.097 rows=34.00 loops=1)
+                           Output: pm.id_kelas, pm.id_mata_pelajaran, pm.id_guru, k.nama_kelas, m.nama_mapel, m.punya_praktikum, g.nama_guru, pp.id_periode_penilaian, pp.label, kk.id_keanggotaan, n.id_keanggotaan, n.nilai_pengetahuan, n.nilai_tugas, n.nilai_praktikum
+                           Inner Unique: true
+                           Hash Cond: ((kk.id_keanggotaan = n.id_keanggotaan) AND (pm.id_penugasan_mengajar = n.id_penugasan_mengajar))
+                           Buffers: shared hit=31
+                           ->  Nested Loop Left Join  (cost=21.58..57.20 rows=34 width=532) (actual time=0.051..0.075 rows=34.00 loops=1)
+                                 Output: pm.id_kelas, pm.id_mata_pelajaran, pm.id_guru, pm.id_penugasan_mengajar, k.nama_kelas, m.nama_mapel, m.punya_praktikum, g.nama_guru, pp.id_periode_penilaian, pp.label, kk.id_keanggotaan
+                                 Join Filter: (kk.id_semester = pm.id_semester)
+                                 Buffers: shared hit=29
+                                 ->  Nested Loop  (cost=17.04..32.29 rows=1 width=532) (actual time=0.039..0.046 rows=1.00 loops=1)
+                                       Output: pm.id_kelas, pm.id_mata_pelajaran, pm.id_guru, pm.id_semester, pm.id_penugasan_mengajar, k.nama_kelas, m.nama_mapel, m.punya_praktikum, g.nama_guru, pp.id_periode_penilaian, pp.label
+                                       Inner Unique: true
+                                       Join Filter: (pm.id_semester = pp.id_semester)
+                                       Buffers: shared hit=8
+                                       ->  Nested Loop  (cost=16.89..24.11 rows=1 width=386) (actual time=0.032..0.039 rows=1.00 loops=1)
+                                             Output: pm.id_kelas, pm.id_mata_pelajaran, pm.id_guru, pm.id_semester, pm.id_penugasan_mengajar, k.nama_kelas, m.nama_mapel, m.punya_praktikum, g.nama_guru
+                                             Inner Unique: true
+                                             Join Filter: (pm.id_mata_pelajaran = m.id_mata_pelajaran)
+                                             Rows Removed by Join Filter: 7
+                                             Buffers: shared hit=6
+                                             ->  Nested Loop  (cost=16.89..22.73 rows=1 width=67) (actual time=0.026..0.033 rows=1.00 loops=1)
+                                                   Output: pm.id_kelas, pm.id_mata_pelajaran, pm.id_guru, pm.id_semester, pm.id_penugasan_mengajar, k.nama_kelas, g.nama_guru
+                                                   Buffers: shared hit=5
+                                                   ->  Hash Join  (cost=16.89..19.18 rows=1 width=58) (actual time=0.017..0.022 rows=1.00 loops=1)
+                                                         Output: pm.id_kelas, pm.id_mata_pelajaran, pm.id_guru, pm.id_semester, pm.id_penugasan_mengajar, g.nama_guru
+                                                         Hash Cond: (g.id_guru = pm.id_guru)
+                                                         Buffers: shared hit=3
+                                                         ->  Seq Scan on public.guru g  (cost=0.00..1.93 rows=93 width=26) (actual time=0.007..0.009 rows=93.00 loops=1)
+                                                               Output: g.id_guru, g.id_pengguna, g.nip, g.nama_guru, g.email, g.no_telepon, g.is_aktif, g.id_rumpun
+                                                               Buffers: shared hit=1
+                                                         ->  Hash  (cost=16.88..16.88 rows=1 width=40) (actual time=0.006..0.006 rows=1.00 loops=1)
+                                                               Output: pm.id_kelas, pm.id_mata_pelajaran, pm.id_guru, pm.id_semester, pm.id_penugasan_mengajar
+                                                               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                               Buffers: shared hit=2
+                                                               ->  Index Scan using penugasan_mengajar_kelas_mapel_semester_uq on public.penugasan_mengajar pm  (cost=0.14..16.88 rows=1 width=40) (actual time=0.005..0.005 rows=1.00 loops=1)
+                                                                     Output: pm.id_kelas, pm.id_mata_pelajaran, pm.id_guru, pm.id_semester, pm.id_penugasan_mengajar
+                                                                     Index Cond: (pm.id_kelas = 126)
+                                                                     Filter: ((NULLIF(current_setting('app.role'::text, true), ''::text) = ANY ('{pks_kurikulum,kepsek}'::text[])) OR ((NULLIF(current_setting('app.role'::text, true), ''::text) = 'guru_mapel'::text) AND (pm.id_guru = fn_id_guru_pengguna((NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint))) OR ((NULLIF(current_setting('app.role'::text, true), ''::text) = 'wali_kelas'::text) AND (ANY ((pm.id_kelas = (hashed SubPlan 2).col1) AND (pm.id_semester = (hashed SubPlan 2).col2)))))
+                                                                     Index Searches: 1
+                                                                     Buffers: shared hit=2
+                                                                     SubPlan 2
+                                                                       ->  Bitmap Heap Scan on public.penugasan_wali_kelas pw  (cost=4.46..15.49 rows=6 width=16) (never executed)
+                                                                             Output: pw.id_kelas, pw.id_semester
+                                                                             Recheck Cond: (pw.id_guru = fn_id_guru_pengguna((NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint))
+                                                                             ->  Bitmap Index Scan on penugasan_wali_kelas_guru_semester_p3_uq  (cost=0.00..4.46 rows=6 width=0) (never executed)
+                                                                                   Index Cond: (pw.id_guru = fn_id_guru_pengguna((NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint))
+                                                                                   Index Searches: 0
+                                                   ->  Seq Scan on public.kelas k  (cost=0.00..3.54 rows=1 width=17) (actual time=0.009..0.010 rows=1.00 loops=1)
+                                                         Output: k.id_kelas, k.id_tingkat, k.nama_kelas, k.kapasitas, k.is_aktif, k.id_tahun_ajaran, k.id_jurusan
+                                                         Filter: (k.id_kelas = 126)
+                                                         Rows Removed by Filter: 182
+                                                         Buffers: shared hit=2
+                                             ->  Seq Scan on public.mata_pelajaran m  (cost=0.00..1.17 rows=17 width=327) (actual time=0.004..0.005 rows=8.00 loops=1)
+                                                   Output: m.nama_mapel, m.punya_praktikum, m.id_mata_pelajaran
+                                                   Buffers: shared hit=1
+                                       ->  Index Scan using periode_penilaian_pkey on public.periode_penilaian pp  (cost=0.14..8.16 rows=1 width=154) (actual time=0.006..0.006 rows=1.00 loops=1)
+                                             Output: pp.id_periode_penilaian, pp.id_semester, pp.urutan, pp.jenis, pp.paruh, pp.label, pp.judul_rapor, pp.templat, pp.tanggal_mulai_input, pp.tanggal_akhir_input, pp.tanggal_cutoff, pp.tanggal_rapor, pp.status
+                                             Index Cond: (pp.id_periode_penilaian = 1)
+                                             Index Searches: 1
+                                             Buffers: shared hit=2
+                                 ->  Bitmap Heap Scan on public.keanggotaan_kelas kk  (cost=4.54..24.49 rows=34 width=24) (actual time=0.012..0.026 rows=34.00 loops=1)
+                                       Output: kk.id_keanggotaan, kk.id_siswa, kk.id_kelas, kk.id_semester, kk.tanggal_mulai, kk.tanggal_selesai, kk.status
+                                       Recheck Cond: (kk.id_kelas = 126)
+                                       Filter: ((kk.status)::text = 'aktif'::text)
+                                       Heap Blocks: exact=19
+                                       Buffers: shared hit=21
+                                       ->  Bitmap Index Scan on keanggotaan_kelas_id_kelas_id_semester_index  (cost=0.00..4.53 rows=34 width=0) (actual time=0.006..0.006 rows=34.00 loops=1)
+                                             Index Cond: (kk.id_kelas = 126)
+                                             Index Searches: 1
+                                             Buffers: shared hit=2
+                           ->  Hash  (cost=12.64..12.64 rows=4 width=60) (actual time=0.014..0.014 rows=15.00 loops=1)
+                                 Output: n.id_keanggotaan, n.nilai_pengetahuan, n.nilai_tugas, n.nilai_praktikum, n.id_penugasan_mengajar, n.id_periode_penilaian
+                                 Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                 Buffers: shared hit=2
+                                 ->  Bitmap Heap Scan on public.penilaian_mapel n  (cost=4.18..12.64 rows=4 width=60) (actual time=0.009..0.010 rows=15.00 loops=1)
+                                       Output: n.id_keanggotaan, n.nilai_pengetahuan, n.nilai_tugas, n.nilai_praktikum, n.id_penugasan_mengajar, n.id_periode_penilaian
+                                       Recheck Cond: (n.id_periode_penilaian = 1)
+                                       Heap Blocks: exact=1
+                                       Buffers: shared hit=2
+                                       ->  Bitmap Index Scan on p9_fk_76689c9cd5f50a0b_idx  (cost=0.00..4.18 rows=4 width=0) (actual time=0.003..0.004 rows=15.00 loops=1)
+                                             Index Cond: (n.id_periode_penilaian = 1)
+                                             Index Searches: 1
+                                             Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=303
+ Planning Time: 2.316 ms
+ Execution Time: 0.206 ms
+(105 rows)
+
+Time: 3,678 ms
+3. Jumlah rapor aktif per periode
+                                                                                                                                                                                                                                                                                                                                    QUERY PLAN                                                                                                                                                                                                                                                                                                                                     
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=0.14..8.17 rows=1 width=50) (actual time=0.018..0.019 rows=0.00 loops=1)
+   Output: status, count(*)
+   Group Key: rapor.status
+   Buffers: shared hit=3 dirtied=1
+   ->  Index Scan using rapor_status_periode_p6_idx on public.rapor  (cost=0.14..8.16 rows=1 width=42) (actual time=0.018..0.018 rows=0.00 loops=1)
+         Output: id_rapor, id_anggota, id_semester, id_penyusun, rata_rata, peringkat, jumlah_sakit, jumlah_izin, jumlah_alpa, catatan_wali, status_rapor, tgl_dibuat, id_keanggotaan, id_periode_penilaian, nomor_urut, fase, status, jumlah_terlambat, id_wali_kelas_snapshot, nama_wali_snapshot, nama_kelas_snapshot, nis_snapshot, nisn_snapshot, nama_siswa_snapshot, perilaku_snapshot, kerajinan_snapshot, kerapian_snapshot, kebersihan_snapshot, ekstrakurikuler_snapshot, prestasi_snapshot, difinalisasi_oleh, difinalisasi_pada, diajukan_oleh, diajukan_pada, disahkan_oleh, disahkan_pada, dirilis_oleh, dirilis_pada, nomor_dokumen, kode_verifikasi, hash_dokumen
+         Index Cond: (((rapor.status)::text = ANY ('{draf,final,diajukan,disahkan}'::text[])) AND (rapor.id_periode_penilaian = 1))
+         Filter: (rapor.id_semester = 1)
+         Index Searches: 1
+         Buffers: shared hit=3 dirtied=1
+ Planning:
+   Buffers: shared hit=244
+ Planning Time: 0.472 ms
+ Execution Time: 0.028 ms
+(14 rows)
+
+Time: 0,750 ms
+4. Daftar anomali absensi kelas
+ set_config 
+------------
+ 4
+(1 row)
+
+Time: 0,073 ms
+  set_config  
+--------------
+ p9-benchmark
+(1 row)
+
+Time: 0,101 ms
+  set_config   
+---------------
+ pks_kesiswaan
+(1 row)
+
+Time: 0,068 ms
+                                                                                                                                                                                                                                                                                     QUERY PLAN                                                                                                                                                                                                                                                                                     
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=9030.47..9030.48 rows=1 width=120) (actual time=60.089..60.093 rows=0.00 loops=1)
+   Output: da.id_siswa, s.nama_lengkap, sa.tanggal, j_1.jam_ke, sh_1.kode, j.jam_ke, sh.kode, sa.id_kelas
+   Buffers: shared hit=24275 read=243
+   ->  Sort  (cost=9030.47..9030.48 rows=1 width=120) (actual time=60.089..60.093 rows=0.00 loops=1)
+         Output: da.id_siswa, s.nama_lengkap, sa.tanggal, j_1.jam_ke, sh_1.kode, j.jam_ke, sh.kode, sa.id_kelas
+         Sort Key: sa.tanggal DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=24275 read=243
+         ->  Unique  (cost=4530.27..9030.46 rows=1 width=120) (actual time=60.087..60.091 rows=0.00 loops=1)
+               Output: da.id_siswa, s.nama_lengkap, sa.tanggal, j_1.jam_ke, sh_1.kode, j.jam_ke, sh.kode, sa.id_kelas
+               Buffers: shared hit=24275 read=243
+               ->  Incremental Sort  (cost=4530.27..9030.43 rows=2 width=120) (actual time=60.087..60.091 rows=0.00 loops=1)
+                     Output: da.id_siswa, s.nama_lengkap, sa.tanggal, j_1.jam_ke, sh_1.kode, j.jam_ke, sh.kode, sa.id_kelas
+                     Sort Key: sh.kode, da.id_siswa, s.nama_lengkap, sa.tanggal, j_1.jam_ke, sh_1.kode, j.jam_ke
+                     Presorted Key: sh.kode
+                     Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                     Buffers: shared hit=24275 read=243
+                     ->  Result  (cost=30.18..9030.34 rows=1 width=120) (actual time=60.081..60.084 rows=0.00 loops=1)
+                           Output: da.id_siswa, s.nama_lengkap, sa.tanggal, j_1.jam_ke, sh_1.kode, j.jam_ke, sh.kode, sa.id_kelas
+                           One-Time Filter: ((NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint IS NOT NULL)
+                           Buffers: shared hit=24275 read=243
+                           ->  Nested Loop  (cost=30.18..9030.34 rows=1 width=120) (actual time=60.079..60.083 rows=0.00 loops=1)
+                                 Output: da.id_siswa, sa.tanggal, sa.id_kelas, j.jam_ke, sh.kode, j_1.jam_ke, sh_1.kode, s.nama_lengkap
+                                 Join Filter: ((j_1.jam_ke < j.jam_ke) AND (sa_1.tanggal = sa.tanggal))
+                                 Buffers: shared hit=24275 read=243
+                                 ->  Nested Loop  (cost=28.89..7218.96 rows=1 width=88) (actual time=60.078..60.081 rows=0.00 loops=1)
+                                       Output: da.id_siswa, sa.tanggal, sa.id_kelas, j.jam_ke, sh.kode, s.nama_lengkap, s.id_siswa
+                                       Inner Unique: true
+                                       Buffers: shared hit=24275 read=243
+                                       ->  Nested Loop  (cost=28.61..7218.67 rows=1 width=60) (actual time=60.078..60.081 rows=0.00 loops=1)
+                                             Output: da.id_siswa, sa.tanggal, sa.id_kelas, j.jam_ke, sh.kode
+                                             Join Filter: (da.id_status_hadir = sh.id_status_hadir)
+                                             Rows Removed by Join Filter: 131376
+                                             Buffers: shared hit=24275 read=243
+                                             ->  Index Scan using status_kehadiran_kode_key on public.status_kehadiran sh  (cost=0.15..16.20 rows=3 width=46) (actual time=0.048..0.051 rows=3.00 loops=1)
+                                                   Output: sh.kode, sh.id_status_hadir
+                                                   Index Cond: ((sh.kode)::text = ANY ('{S,I,A}'::text[]))
+                                                   Index Searches: 1
+                                                   Buffers: shared hit=1 read=1
+                                             ->  Materialize  (cost=28.47..7200.30 rows=51 width=30) (actual time=0.073..18.584 rows=43792.00 loops=3)
+                                                   Output: da.id_siswa, da.id_status_hadir, sa.tanggal, sa.id_kelas, j.jam_ke
+                                                   Storage: Memory  Maximum Storage: 3193kB
+                                                   Buffers: shared hit=24274 read=242
+                                                   ->  Nested Loop  (cost=28.47..7200.04 rows=51 width=30) (actual time=0.216..49.506 rows=43792.00 loops=1)
+                                                         Output: da.id_siswa, da.id_status_hadir, sa.tanggal, sa.id_kelas, j.jam_ke
+                                                         Buffers: shared hit=24274 read=242
+                                                         ->  Nested Loop  (cost=28.04..7053.48 rows=2 width=22) (actual time=0.197..40.568 rows=1288.00 loops=1)
+                                                               Output: sa.tanggal, sa.id_kelas, sa.id_sesi, j.jam_ke
+                                                               Buffers: shared hit=18284 read=21
+                                                               ->  Nested Loop  (cost=0.28..25.81 rows=144 width=10) (actual time=0.035..0.539 rows=2439.00 loops=1)
+                                                                     Output: j.jam_ke, j.id_jadwal
+                                                                     Buffers: shared hit=75 read=5
+                                                                     ->  Seq Scan on public.mata_pelajaran m  (cost=0.00..1.21 rows=1 width=8) (actual time=0.008..0.013 rows=15.00 loops=1)
+                                                                           Output: m.id_mata_pelajaran
+                                                                           Filter: ((m.jenis)::text = 'akademik'::text)
+                                                                           Rows Removed by Filter: 2
+                                                                           Buffers: shared hit=1
+                                                                     ->  Index Scan using jadwal_mapel_p3_idx on public.jadwal_pelajaran j  (cost=0.28..23.07 rows=153 width=18) (actual time=0.004..0.022 rows=162.60 loops=15)
+                                                                           Output: j.id_jadwal, j.id_kelas, j.id_semester, j.id_mata_pelajaran, j.id_guru, j.hari, j.jam_mulai, j.jam_selesai, j.ruang, j.id_penugasan_mengajar, j.jam_ke, j.id_ruang
+                                                                           Index Cond: (j.id_mata_pelajaran = m.id_mata_pelajaran)
+                                                                           Index Searches: 15
+                                                                           Buffers: shared hit=74 read=5
+                                                               ->  Bitmap Heap Scan on public.sesi_absensi sa  (cost=27.76..48.79 rows=1 width=28) (actual time=0.015..0.015 rows=0.53 loops=2439)
+                                                                     Output: sa.id_sesi, sa.id_jadwal, sa.id_guru_pencatat, sa.tanggal, sa.topik_materi, sa.jam_dibuka, sa.jam_ditutup, sa.status_sesi, sa.id_kelas, sa.id_semester
+                                                                     Recheck Cond: ((j.id_jadwal = sa.id_jadwal) AND (sa.id_kelas = 126))
+                                                                     Filter: ((NULLIF(current_setting('app.role'::text, true), ''::text) = ANY ('{pks_kesiswaan,pks_kurikulum,kepsek}'::text[])) OR ((NULLIF(current_setting('app.role'::text, true), ''::text) = 'wali_kelas'::text) AND (ANY ((sa.id_kelas = (hashed SubPlan 2).col1) AND (sa.id_semester = (hashed SubPlan 2).col2)))) OR ((NULLIF(current_setting('app.role'::text, true), ''::text) = 'guru_mapel'::text) AND (ANY ((sa.id_kelas = (hashed SubPlan 4).col1) AND (sa.id_semester = (hashed SubPlan 4).col2)))))
+                                                                     Heap Blocks: exact=1288
+                                                                     Buffers: shared hit=18209 read=16
+                                                                     ->  BitmapAnd  (cost=27.76..27.76 rows=1 width=0) (actual time=0.015..0.015 rows=0.00 loops=2439)
+                                                                           Buffers: shared hit=16921 read=16
+                                                                           ->  Bitmap Index Scan on sesi_absensi_id_jadwal_tanggal_key  (cost=0.00..1.38 rows=32 width=0) (actual time=0.002..0.002 rows=31.69 loops=2439)
+                                                                                 Index Cond: (sa.id_jadwal = j.id_jadwal)
+                                                                                 Index Searches: 2439
+                                                                                 Buffers: shared hit=7302 read=15
+                                                                           ->  Bitmap Index Scan on sesi_absensi_id_kelas_id_semester_tanggal_index  (cost=0.00..26.12 rows=1311 width=0) (actual time=0.012..0.012 rows=1288.00 loops=2405)
+                                                                                 Index Cond: (sa.id_kelas = 126)
+                                                                                 Index Searches: 2405
+                                                                                 Buffers: shared hit=9619 read=1
+                                                                     SubPlan 2
+                                                                       ->  Bitmap Heap Scan on public.penugasan_wali_kelas pw  (cost=4.46..15.49 rows=6 width=16) (never executed)
+                                                                             Output: pw.id_kelas, pw.id_semester
+                                                                             Recheck Cond: (pw.id_guru = fn_id_guru_pengguna((NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint))
+                                                                             ->  Bitmap Index Scan on penugasan_wali_kelas_guru_semester_p3_uq  (cost=0.00..4.46 rows=6 width=0) (never executed)
+                                                                                   Index Cond: (pw.id_guru = fn_id_guru_pengguna((NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint))
+                                                                                   Index Searches: 0
+                                                                     SubPlan 4
+                                                                       ->  Index Scan using jadwal_guru_p3_idx on public.jadwal_pelajaran own_j  (cost=0.54..8.56 rows=1 width=16) (never executed)
+                                                                             Output: own_j.id_kelas, own_j.id_semester
+                                                                             Index Cond: (own_j.id_guru = fn_id_guru_pengguna((NULLIF(current_setting('app.user_id'::text, true), ''::text))::bigint))
+                                                                             Index Searches: 0
+                                                         ->  Index Scan using detail_absensi_id_sesi_id_siswa_key on public.detail_absensi da  (cost=0.43..72.90 rows=38 width=24) (actual time=0.002..0.005 rows=34.00 loops=1288)
+                                                               Output: da.id_detail_absensi, da.id_sesi, da.id_siswa, da.id_status_hadir, da.keterangan, da.waktu_dicatat, da.waktu_tiba, da.tanggal
+                                                               Index Cond: (da.id_sesi = sa.id_sesi)
+                                                               Index Searches: 1288
+                                                               Buffers: shared hit=5990 read=221
+                                       ->  Index Scan using siswa_pkey on public.siswa s  (cost=0.28..0.30 rows=1 width=28) (never executed)
+                                             Output: s.id_siswa, s.id_pengguna, s.id_status_siswa, s.id_agama, s.id_sekolah_asal, s.nis, s.nisn, s.nik, s.nama_lengkap, s.jenis_kelamin, s.tempat_lahir, s.tanggal_lahir, s.email, s.no_telepon, s.tanggal_masuk, s.dibuat_pada, s.diubah_pada
+                                             Index Cond: (s.id_siswa = da.id_siswa)
+                                             Index Searches: 0
+                                 ->  Nested Loop  (cost=1.27..1811.35 rows=1 width=60) (never executed)
+                                       Output: da_1.id_siswa, sa_1.tanggal, sa_1.id_kelas, j_1.jam_ke, sh_1.kode
+                                       Join Filter: (da_1.id_status_hadir = sh_1.id_status_hadir)
+                                       ->  Nested Loop  (cost=0.84..557.93 rows=154 width=68) (never executed)
+                                             Output: sa_1.id_sesi, sa_1.tanggal, sa_1.id_kelas, j_1.jam_ke, sh_1.kode, sh_1.id_status_hadir
+                                             ->  Index Scan using status_kehadiran_kode_key on public.status_kehadiran sh_1  (cost=0.15..12.18 rows=2 width=46) (never executed)
+                                                   Output: sh_1.kode, sh_1.id_status_hadir
+                                                   Index Cond: ((sh_1.kode)::text = ANY ('{H,T}'::text[]))
+                                                   Index Searches: 0
+                                             ->  Materialize  (cost=0.70..544.02 rows=77 width=22) (never executed)
+                                                   Output: sa_1.id_sesi, sa_1.tanggal, sa_1.id_kelas, j_1.jam_ke
+                                                   ->  Nested Loop  (cost=0.70..543.63 rows=77 width=22) (never executed)
+                                                         Output: sa_1.id_sesi, sa_1.tanggal, sa_1.id_kelas, j_1.jam_ke
+                                                         ->  Nested Loop  (cost=0.28..25.81 rows=144 width=10) (never executed)
+                                                               Output: j_1.jam_ke, j_1.id_jadwal
+                                                               ->  Seq Scan on public.mata_pelajaran m_1  (cost=0.00..1.21 rows=1 width=8) (never executed)
+                                                                     Output: m_1.id_mata_pelajaran
+                                                                     Filter: ((m_1.jenis)::text = 'akademik'::text)
+                                                               ->  Index Scan using jadwal_mapel_p3_idx on public.jadwal_pelajaran j_1  (cost=0.28..23.07 rows=153 width=18) (never executed)
+                                                                     Output: j_1.id_jadwal, j_1.id_kelas, j_1.id_semester, j_1.id_mata_pelajaran, j_1.id_guru, j_1.hari, j_1.jam_mulai, j_1.jam_selesai, j_1.ruang, j_1.id_penugasan_mengajar, j_1.jam_ke, j_1.id_ruang
+                                                                     Index Cond: (j_1.id_mata_pelajaran = m_1.id_mata_pelajaran)
+                                                                     Index Searches: 0
+                                                         ->  Index Scan using sesi_absensi_id_jadwal_tanggal_key on public.sesi_absensi sa_1  (cost=0.42..3.59 rows=1 width=28) (never executed)
+                                                               Output: sa_1.id_sesi, sa_1.id_jadwal, sa_1.id_guru_pencatat, sa_1.tanggal, sa_1.topik_materi, sa_1.jam_dibuka, sa_1.jam_ditutup, sa_1.status_sesi, sa_1.id_kelas, sa_1.id_semester
+                                                               Index Cond: (sa_1.id_jadwal = j_1.id_jadwal)
+                                                               Filter: (sa_1.id_kelas = 126)
+                                                               Index Searches: 0
+                                       ->  Index Scan using detail_absensi_id_sesi_id_siswa_key on public.detail_absensi da_1  (cost=0.43..8.13 rows=1 width=24) (never executed)
+                                             Output: da_1.id_detail_absensi, da_1.id_sesi, da_1.id_siswa, da_1.id_status_hadir, da_1.keterangan, da_1.waktu_dicatat, da_1.waktu_tiba, da_1.tanggal
+                                             Index Cond: ((da_1.id_sesi = sa_1.id_sesi) AND (da_1.id_siswa = da.id_siswa))
+                                             Index Searches: 0
+ Planning:
+   Buffers: shared hit=140
+ Planning Time: 2.350 ms
+ Execution Time: 60.404 ms
+(134 rows)
+
+Time: 63,893 ms
+PSQL_EXIT_CODE=0

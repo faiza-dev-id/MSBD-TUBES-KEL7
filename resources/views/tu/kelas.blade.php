@@ -33,7 +33,7 @@
                 <option value="{{ $kodeJurusan }}" @selected($filterJurusan === $kodeJurusan)>{{ $kodeJurusan }}</option>
             @endforeach
         </select></div>
-    <a href="{{ route('tu.kelas', ['semester' => $sem->id_semester]) }}" class="btn btn-ghost">Reset filter</a>
+    <a href="{{ route('akademik.kelas', ['semester' => $sem->id_semester]) }}" class="btn btn-ghost">Reset filter</a>
 </form>
 
 {{-- @if ($tanpaWali->isNotEmpty())
@@ -55,7 +55,7 @@
                 <p class="text-xs text-mute">Tahun ajaran {{ $sem->nama_tahun_ajaran }} · {{ $kelas->count() }} kelas</p>
             </div>
             <div class="flex flex-wrap gap-2">
-                <form method="POST" action="{{ route('tu.kelas.wali') }}" onsubmit="return confirm('Buat 120 kelas standar (X–XII, MIA & IIS, nomor 1–20) untuk tahun ajaran {{ e($sem->nama_tahun_ajaran) }}? Kelas yang namanya sudah ada akan dilewati.')">
+                <form method="POST" action="{{ route('akademik.kelas.wali') }}" onsubmit="return confirm('Buat 120 kelas standar (X–XII, MIA & IIS, nomor 1–20) untuk tahun ajaran {{ e($sem->nama_tahun_ajaran) }}? Kelas yang namanya sudah ada akan dilewati.')">
                     @csrf
                     <input type="hidden" name="aksi" value="buat">
                     <input type="hidden" name="id_tahun_ajaran" value="{{ $sem->id_tahun_ajaran }}">
@@ -108,11 +108,11 @@
                         <td class="py-3 pr-3 text-mute">{{ $k->jumlah }}{{ $k->kapasitas ? ' / '.$k->kapasitas : '' }}</td>
                         <td class="py-3">
                             <div class="flex items-center justify-end gap-1">
-                                <a href="{{ route('tu.kelas.detail', ['id' => $k->id_kelas, 'semester' => $sem->id_semester]) }}" class="p-2 rounded-lg text-flame hover:bg-tint" title="Daftar siswa">
+                                <a href="{{ route('akademik.kelas.detail', ['id' => $k->id_kelas, 'semester' => $sem->id_semester]) }}" class="p-2 rounded-lg text-flame hover:bg-tint" title="Daftar siswa">
                                     <x-icon name="users" size="w-4 h-4" />
                                 </a>
                                 @if ($k->id_penugasan_wali_kelas)
-                                    <form method="POST" action="{{ route('tu.kelas.wali.cabut', $k->id_penugasan_wali_kelas) }}" onsubmit="return confirm('Cabut wali kelas {{ e($k->nama_kelas) }}?')" class="inline">
+                                    <form method="POST" action="{{ route('akademik.kelas.wali.cabut', $k->id_penugasan_wali_kelas) }}" onsubmit="return confirm('Cabut wali kelas {{ e($k->nama_kelas) }}?')" class="inline">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="p-2 rounded-lg text-mute hover:bg-paper hover:text-bad" title="Cabut wali kelas">
                                             <x-icon name="close" size="w-4 h-4" />
@@ -137,7 +137,7 @@
             </table>
         </div>
     </div>
-    <form class="card space-y-4" method="POST" action="{{ route('tu.kelas.wali') }}">
+    <form class="card space-y-4" method="POST" action="{{ route('akademik.kelas.wali') }}">
         @csrf
         <h2 class="sec-title">Tetapkan wali kelas</h2>
         <input type="hidden" name="id_semester" value="{{ $sem->id_semester }}">
@@ -156,7 +156,7 @@
 
 {{-- Modal edit kelas --}}
 <dialog id="dlgKelas" class="m-auto w-[min(94vw,34rem)] rounded-2xl border border-line bg-card p-0 text-ink backdrop:bg-black/40">
-    <form id="formKelas" method="POST" action="{{ route('tu.kelas.wali') }}" class="p-5 space-y-4">
+    <form id="formKelas" method="POST" action="{{ route('akademik.kelas.wali') }}" class="p-5 space-y-4">
         @csrf
         <input type="hidden" name="aksi" value="kelas">
         <input type="hidden" name="id_kelas" id="idKelasModal" value="{{ old('id_kelas') }}">

@@ -1,25 +1,36 @@
 @php
-    $role = session('role');
+    $role = session('role_aktif', session('role'));
     // Menu "Ganti Sandi" hanya untuk role di config/sekolah.php ('role_ganti_sandi')
-    $akun = in_array($role, config('sekolah.role_ganti_sandi'), true) ? ['Akun', [['Ganti Sandi', 'akun.sandi']]] : null;
-    $kelasMenu = ['Kelas', [['Daftar Kelas & Wali', 'tu.kelas'], ['Kenaikan Kelas', 'tu.kenaikan']]];
-    $akademikMenu = ['Akademik', [['Konfigurasi Akademik', 'akademik.konfigurasi'], ['Jadwal Pelajaran', 'akademik.jadwal']]];
+    $akun = in_array($role, config('sekolah.role_ganti_sandi_sendiri', []), true) ? ['Akun', [['Ganti Sandi', 'akun.sandi']]] : null;
+    $kelasMenu = ['Kelas', [['Daftar Kelas & Wali', 'akademik.kelas'], ['Kenaikan Kelas', 'akademik.kenaikan']]];
+    $akademikMenu = ['Akademik', [['Konfigurasi Akademik', 'akademik.konfigurasi'], ['Jadwal Pelajaran', 'akademik.jadwal'], ['Periode & Nilai', 'akademik.penilaian.index']]];
+    $roleDashboardMenu = ['Utama', [['Dashboard', 'role.dashboard']]];
+    $pengumumanMenu = ['Informasi', [['Pengumuman', 'pengumuman.index']]];
 
     $menu = match ($role) {
-        'siswa'  => [['Utama', [['Beranda', 'siswa.dashboard']]], ['Akademik', [['Jadwal Pelajaran', 'siswa.jadwal'], ['Kehadiran', 'siswa.absensi'], ['Rapor Siswa', 'siswa.rapor']]], ['Data Saya', [['Profil Saya', 'siswa.profil'], ['Konfirmasi Data', 'siswa.konfirmasi'], ['Ubah Data', 'siswa.pengajuan']]], $akun],
-        'wali_kelas' => [['Wali Kelas', [['Daftar Siswa Kelas', 'guru.kelas'], ['Kelengkapan Data', 'guru.kelengkapan'], ['Validasi Pengajuan', 'guru.pengajuan'], ['Catatan Wali Kelas', 'guru.catatan'], ['Absensi Kelas', 'guru.absensi'], ['Rapor Siswa', 'guru.rapor']]], $akun],
+        'siswa'  => [['Utama', [['Beranda', 'siswa.dashboard']]], ['Akademik', [['Jadwal Pelajaran', 'siswa.jadwal'], ['Kehadiran', 'siswa.absensi'], ['Rapor Siswa', 'siswa.rapor'], ['Kartu Pelajar', 'siswa.kartu']]], ['Data Saya', [['Profil Saya', 'siswa.profil'], ['Konfirmasi Data', 'siswa.konfirmasi'], ['Ubah Data', 'siswa.pengajuan']]], $pengumumanMenu, $akun],
+        'wali_kelas' => [['Wali Kelas', [['Dashboard', 'wali.dashboard'], ['Daftar Siswa Kelas', 'guru.kelas'], ['Kelengkapan Data', 'guru.kelengkapan'], ['Validasi Pengajuan', 'guru.pengajuan'], ['Catatan Wali Kelas', 'guru.catatan'], ['Izin/Sakit Sehari', 'wali.izin-hari-penuh'], ['Koreksi Absensi', 'absensi.koreksi'], ['Kepribadian Siswa', 'wali.penilaian-kepribadian'], ['Legger', 'legger.index'], ['Rapor & Finalisasi', 'guru.rapor'], ['Tanda Tangan Saya', 'wali.tanda-tangan']]], $pengumumanMenu, $akun],
         'tu'     => [
             ['Utama', [['Meja TU', 'tu.dashboard']]],
             ['PPDB', [['Antrean Verifikasi', 'tu.antrean']]],
-            ['Data Siswa', [['Data Induk Siswa', 'tu.siswa'], ['Periode Update', 'tu.periode'], ['Reset Sandi Akun', 'tu.reset'], ['Mutasi Siswa', 'tu.mutasi']]],
-            ['Data Master', [['Data Referensi', 'admin.referensi']]],
-            $kelasMenu, $akademikMenu, $akun,
+            ['Data Siswa', [['Data Induk Siswa', 'tu.siswa'], ['Periode Update', 'tu.periode'], ['Proses Rapor', 'tu.rapor.alur'], ['Kartu Pelajar', 'tu.kartu'], ['Legger', 'legger.index'], ['Reset Sandi Akun', 'tu.reset'], ['Mutasi Siswa', 'tu.mutasi']]],
+            ['Pengaturan', [['Cap dan Identitas Dokumen', 'tu.identitas-dokumen']]],
+            $pengumumanMenu, $akun,
         ],
         'kepsek' => [
-            ['Utama', [['Ringkasan', 'kepsek.dashboard'], ['Persetujuan Mutasi', 'kepsek.mutasi']]],
-            ['Pengguna & Keamanan', [['Daftar Pengguna', 'admin.pengguna'], ['Wali Kelas & Staf', 'admin.staf'], ['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit'], ['Pengaturan Sistem', 'admin.pengaturan']]],
-            $akun,
+            ['Utama', [['Ringkasan', 'kepsek.dashboard'], ['Pengesahan Rapor', 'kepsek.rapor.alur'], ['Tanda Tangan Saya', 'kepsek.tanda-tangan.index'], ['Persetujuan Mutasi', 'kepsek.mutasi'], ['Legger', 'legger.index']]],
+            ['Keamanan', [['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit']]],
+            $pengumumanMenu, $akun,
         ],
+        'admin' => [
+            ['Utama', [['Dashboard', 'admin.dashboard']]],
+            ['Pengguna & Keamanan', [['Daftar Pengguna', 'admin.pengguna'], ['Staf', 'admin.staf'], ['Impor Data Guru/Siswa', 'admin.impor-data-master'], ['Reset Sandi Akun', 'admin.reset-sandi'], ['Pengaturan Teknis', 'admin.pengaturan'], ['Data Referensi', 'admin.referensi'], ['Log Login', 'admin.log'], ['Jejak Audit', 'admin.audit']]],
+            $pengumumanMenu,
+        ],
+        'guru_mapel' => [['Guru Mapel', [['Dashboard', 'guru.dashboard'], ['Absensi per Jam', 'guru.absensi'], ['Input Nilai', 'guru.nilai']]], $pengumumanMenu, $akun],
+        'pks_kesiswaan' => [['Kesiswaan', [['Dashboard', 'kesiswaan.dashboard'], ['Koreksi Absensi', 'absensi.koreksi'], ['Ekstrakurikuler', 'kesiswaan.ekstrakurikuler'], ['Prestasi Siswa', 'kesiswaan.prestasi'], ['Rekomendasi Mutasi', 'kesiswaan.mutasi'], ['Kartu Pelajar', 'kesiswaan.kartu']]], $pengumumanMenu, $akun],
+        'pks_kurikulum' => [['Utama', [['Dashboard', 'kurikulum.dashboard']]], $kelasMenu, $akademikMenu, ['Rapor', [['Buka Kembali Rapor', 'akademik.rapor.alur'], ['Legger', 'legger.index']]], $pengumumanMenu, $akun],
+        'pks_sarpras' => [['Utama', [['Dashboard', 'sarpras.dashboard']]], $pengumumanMenu],
         default  => [],
     };
 
@@ -28,22 +39,28 @@
 
     // ikon tiap menu (nama ikon ada di components/icon.blade.php)
     $ikon = [
-        'siswa.dashboard' => 'home', 'siswa.profil' => 'idcard', 'siswa.konfirmasi' => 'check', 'siswa.pengajuan' => 'edit',
+        'siswa.dashboard' => 'home', 'siswa.profil' => 'idcard', 'siswa.konfirmasi' => 'check', 'siswa.pengajuan' => 'edit', 'siswa.kartu' => 'idcard',
         'siswa.jadwal' => 'calendar', 'siswa.absensi' => 'check', 'siswa.rapor' => 'book',
-        'guru.kelas' => 'users', 'guru.kelengkapan' => 'clipboard', 'guru.catatan' => 'book',
-        'guru.pengajuan' => 'file', 'guru.absensi' => 'check', 'guru.rapor' => 'book',
-        'tu.dashboard' => 'home', 'tu.antrean' => 'clipboard', 'tu.siswa' => 'folder', 'tu.periode' => 'clock', 'tu.reset' => 'key',
-        'tu.mutasi' => 'trend', 'kepsek.mutasi' => 'trend',
-        'tu.kelas' => 'cap', 'tu.kenaikan' => 'trend',
-        'akademik.konfigurasi' => 'sliders', 'akademik.jadwal' => 'grid',
-        'kepsek.dashboard' => 'chart',
-        'admin.pengguna' => 'user', 'admin.staf' => 'briefcase', 'admin.log' => 'key',
-        'admin.audit' => 'file', 'admin.pengaturan' => 'gear', 'admin.referensi' => 'database',
+        'guru.kelas' => 'users',         'guru.kelengkapan' => 'clipboard', 'guru.catatan' => 'book',
+        'guru.pengajuan' => 'file', 'guru.absensi' => 'check', 'guru.nilai' => 'book', 'guru.rapor' => 'book', 'wali.izin-hari-penuh' => 'check',
+        'wali.penilaian-kepribadian' => 'book', 'wali.rapor.alur' => 'book', 'wali.tanda-tangan' => 'edit',
+        'absensi.koreksi' => 'edit',
+        'kesiswaan.ekstrakurikuler' => 'list', 'kesiswaan.prestasi' => 'book', 'kesiswaan.mutasi' => 'trend', 'kesiswaan.kartu' => 'idcard',
+        'legger.index' => 'chart', 'pengumuman.index' => 'bell',
+        'tu.dashboard' => 'home', 'tu.antrean' => 'clipboard', 'tu.siswa' => 'folder', 'tu.periode' => 'clock', 'tu.rapor.alur' => 'book', 'tu.kartu' => 'idcard', 'tu.reset' => 'key', 'tu.identitas-dokumen' => 'gear',
+        'tu.mutasi' => 'trend', 'kepsek.mutasi' => 'trend', 'kepsek.tanda-tangan.index' => 'edit',
+        'akademik.kelas' => 'cap', 'akademik.kenaikan' => 'trend',
+        'akademik.konfigurasi' => 'sliders', 'akademik.jadwal' => 'grid', 'akademik.penilaian.index' => 'chart',
+        'kepsek.dashboard' => 'chart', 'kepsek.rapor.alur' => 'book', 'akademik.rapor.alur' => 'book',
+        'admin.dashboard' => 'home', 'kurikulum.dashboard' => 'home', 'kesiswaan.dashboard' => 'home', 'sarpras.dashboard' => 'home', 'wali.dashboard' => 'home', 'guru.dashboard' => 'home',
+        'admin.pengguna' => 'user', 'admin.staf' => 'briefcase', 'admin.reset-sandi' => 'key', 'admin.log' => 'key',
+        'admin.audit' => 'file', 'admin.pengaturan' => 'gear', 'admin.referensi' => 'database', 'admin.impor-data-master' => 'database',
         'akun.sandi' => 'lock',
     ];
 
     $namaUser  = session('nama', 'Pengguna');
-    $labelRole = request()->user()?->role?->nama_role ?? str_replace('_', ' ', ucfirst((string) $role));
+    $roles = request()->user()?->roles ?? collect();
+    $labelRole = $roles->firstWhere('nama_role', $role)?->nama_role ?? str_replace('_', ' ', ucfirst((string) $role));
 
     // Jumlah notifikasi belum dibaca (0 bila belum login atau query gagal).
     $notifBelum = 0;
@@ -87,6 +104,20 @@
             <x-academic-clock />
         </div>
         <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+        @if ($roles->count() > 1)
+            <form method="POST" action="{{ route('role.switch') }}" class="hidden items-center gap-2 sm:flex">
+                @csrf
+                <label for="role_aktif" class="sr-only">Pilih role aktif</label>
+                <select id="role_aktif" name="role_aktif" class="max-w-40 rounded-lg border border-white/30 bg-[#143354] px-2 py-1.5 text-xs text-white">
+                    @foreach ($roles->sortBy('nama_role') as $assignedRole)
+                        <option value="{{ $assignedRole->nama_role }}" @selected($assignedRole->nama_role === $role)>
+                            {{ str_replace('_', ' ', ucfirst($assignedRole->nama_role)) }}
+                        </option>
+                    @endforeach
+                </select>
+                <button class="rounded-lg bg-white/10 px-2 py-1.5 text-xs font-semibold hover:bg-white/20">Ganti</button>
+            </form>
+        @endif
         <a href="{{ route('notifikasi') }}" aria-label="Notifikasi ({{ $notifBelum }} belum dibaca)"
            class="relative rounded-lg p-2 hover:bg-white/10 cursor-pointer">
             <x-icon name="bell" size="w-6 h-6" />
@@ -232,5 +263,6 @@
     }
 })();
 </script>
+@stack('scripts')
 </body>
 </html>

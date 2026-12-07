@@ -5,12 +5,13 @@ namespace Tests\Integration;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use RuntimeException;
 
 class PostgresReportWorkflowTest extends TestCase
 {
-    public function test_wali_can_save_finalize_and_lock_a_report_on_postgresql(): void
+    public function test_legacy_report_route_redirects_to_the_new_lifecycle_when_available(): void
     {
         if (getenv('RUN_LIVE_PGSQL_REPORT_TEST') !== '1') {
             $this->markTestSkipped('Set RUN_LIVE_PGSQL_REPORT_TEST=1 to opt in to the live PostgreSQL test.');
@@ -18,13 +19,15 @@ class PostgresReportWorkflowTest extends TestCase
 
         $databaseName = getenv('LIVE_PGSQL_DATABASE');
 
-        if (! $databaseName) {
-            $this->markTestSkipped('Set LIVE_PGSQL_DATABASE to the intended database name.');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
         }
 
+        $maintenanceConfig = config('database.connections.pgsql_maintenance');
+        $maintenanceConfig['database'] = $databaseName;
         config([
             'database.default' => 'pgsql',
-            'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql' => $maintenanceConfig,
         ]);
         DB::setDefaultConnection('pgsql');
         DB::purge('pgsql');
@@ -33,8 +36,25 @@ class PostgresReportWorkflowTest extends TestCase
         $identity = $connection->selectOne('SELECT current_user AS username, current_database() AS database_name');
 
         $this->assertSame('pgsql', $connection->getDriverName());
-        $this->assertSame('postgres', $identity->username);
+        $this->assertSame($maintenanceConfig['username'], $identity->username);
         $this->assertSame($databaseName, $identity->database_name);
+
+        if (Schema::hasColumn('rapor', 'id_periode_penilaian')) {
+            $userId = $connection->table('pengguna')
+                ->where('username', 'demo_wali_kelas')
+                ->value('id_pengguna');
+            $this->assertNotNull($userId, 'The scratch database must contain the fictional demo homeroom teacher.');
+
+            $this->withSession([
+                'id_pengguna' => (int) $userId,
+                'username' => 'demo_wali_kelas',
+                'role' => 'wali_kelas',
+                'role_aktif' => 'wali_kelas',
+            ])->get(route('guru.rapor'))
+                ->assertRedirect(route('wali.rapor.alur'));
+
+            return;
+        }
 
         $connection->beginTransaction();
         $fixture = [];
@@ -45,6 +65,7 @@ class PostgresReportWorkflowTest extends TestCase
                 'id_pengguna' => $fixture['id_pengguna'],
                 'username' => $fixture['username'],
                 'role' => 'wali_kelas',
+                'role_aktif' => 'wali_kelas',
             ];
             $reportUrl = route('guru.rapor', [
                 'kelas' => $fixture['id_kelas'],
@@ -165,17 +186,24 @@ class PostgresReportWorkflowTest extends TestCase
 
     private function createFixture($connection): array
     {
-        if ($connection->table('komponen_penilaian')->exists()) {
-            throw new RuntimeException('Live test requires an empty komponen_penilaian table to avoid using existing configuration.');
+        $componentCount = $connection->table('komponen_penilaian')->count();
+
+        if ($componentCount > 0 && $componentCount < 3) {
+            throw new RuntimeException('Live test requires at least three configured assessment components.');
         }
 
         $semesterId = (int) ($connection->selectOne('SELECT public.fn_semester_aktif() AS id_semester')->id_semester ?? 0);
         $semester = $connection->table('semester')->where('id_semester', $semesterId)->first();
         $roleId = $connection->table('role')->where('nama_role', 'wali_kelas')->value('id_role');
         $statusSiswaId = $connection->table('status_siswa')->where('kode_status', 'aktif')->value('id_status_siswa');
+        $rumpunId = $connection->table('rumpun_mapel')->value('id_rumpun');
+        $kelompokMapel = $connection->table('mata_pelajaran')
+            ->where('id_rumpun', $rumpunId)
+            ->where('jenis', 'akademik')
+            ->value('kelompok');
 
-        if (! $semester || ! $roleId || ! $statusSiswaId) {
-            throw new RuntimeException('Live test prerequisites are missing an active semester, wali role, or active student status.');
+        if (! $semester || ! $roleId || ! $statusSiswaId || ! $rumpunId || ! $kelompokMapel) {
+            throw new RuntimeException('Live test prerequisites are missing an active semester, wali role, active student status, or configured subject group.');
         }
 
         $kelas = $connection->table('kelas as k')
@@ -211,24 +239,29 @@ class PostgresReportWorkflowTest extends TestCase
             'id_pengguna' => $idPengguna,
             'nip' => 'IT'.$suffix,
             'nama_guru' => 'Guru Uji '.$suffix,
+            'id_rumpun' => $rumpunId,
             'is_aktif' => true,
         ], 'id_guru');
 
         $idMapel = $connection->table('mata_pelajaran')->insertGetId([
             'kode_mapel' => $kodeMapel,
             'nama_mapel' => $namaMapel,
+            'id_rumpun' => $rumpunId,
+            'kelompok' => $kelompokMapel,
             'is_aktif' => true,
         ], 'id_mata_pelajaran');
 
-        foreach ([
-            ['Tugas Uji '.$suffix, 30],
-            ['Keterampilan Uji '.$suffix, 30],
-            ['Ujian Uji '.$suffix, 40],
-        ] as [$namaKomponen, $bobot]) {
-            $connection->table('komponen_penilaian')->insert([
-                'nama_komponen' => $namaKomponen,
-                'bobot_persen' => $bobot,
-            ]);
+        if ($componentCount === 0) {
+            foreach ([
+                ['Tugas Uji '.$suffix, 30],
+                ['Keterampilan Uji '.$suffix, 30],
+                ['Ujian Uji '.$suffix, 40],
+            ] as [$namaKomponen, $bobot]) {
+                $connection->table('komponen_penilaian')->insert([
+                    'nama_komponen' => $namaKomponen,
+                    'bobot_persen' => $bobot,
+                ]);
+            }
         }
 
         $idSiswa = $connection->table('siswa')->insertGetId([

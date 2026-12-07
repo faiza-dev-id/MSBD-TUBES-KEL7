@@ -63,15 +63,13 @@ beforeEach(function () {
     Cache::flush();
 });
 
-it('persists settings and applies the selected academic year', function () {
+it('persists technical settings without changing document identity or academic year', function () {
     $pengaturan = app(PengaturanService::class);
     $pengaturan->simpan([
-        'nama_sekolah' => 'Sekolah Baru',
         'max_login_gagal' => 3,
         'durasi_kunci' => 30,
         'ukuran_berkas_mb' => 5,
         'format_berkas' => 'PDF, jpg',
-        'tahun_ajaran_aktif' => '2026/2027',
     ], null);
 
     expect($pengaturan->nilai('max_login_gagal'))->toBe('3')
@@ -83,14 +81,14 @@ it('persists settings and applies the selected academic year', function () {
     ]);
     $this->assertDatabaseHas('tahun_ajaran', [
         'nama_tahun_ajaran' => '2025/2026',
-        'is_aktif' => false,
+        'is_aktif' => true,
     ]);
     $this->assertDatabaseHas('tahun_ajaran', [
         'nama_tahun_ajaran' => '2026/2027',
-        'is_aktif' => true,
+        'is_aktif' => false,
     ]);
     $this->assertDatabaseHas('semester', [
         'id_semester' => 1,
-        'is_aktif' => false,
+        'is_aktif' => true,
     ]);
 });
