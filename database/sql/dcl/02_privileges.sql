@@ -46,7 +46,7 @@ REVOKE ALL (dibuat_pada, diubah_pada, email, id_agama, id_pengguna, id_siswa, id
 REVOKE ALL (deskripsi, huruf, id_predikat, nilai_maks, nilai_min) ON TABLE public.skala_predikat FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (id_pengguna, id_staf, is_aktif, jabatan, nama_staf, no_telepon) ON TABLE public.staf FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (id_status_siswa, nama_status) ON TABLE public.status_siswa FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
-REVOKE ALL (id_tahun_ajaran, is_aktif, nama_tahun_ajaran, tanggal_mulai, tanggal_selesai) ON TABLE public.tahun_ajaran FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
+REVOKE ALL (id_tahun_ajaran, is_aktif, nama_tahun_ajaran, tanggal_mulai, tanggal_selesai, dibuat_via_wizard) ON TABLE public.tahun_ajaran FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (catatan, hasil, id_alasan, id_pendaftaran, id_petugas, tgl_verifikasi) ON TABLE public.verifikasi_pendaftaran FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION public.fn_predikat_nilai(numeric) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION public.fn_rata_nilai_siswa(bigint) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
@@ -224,10 +224,10 @@ GRANT SELECT, UPDATE ON TABLE public.pengajuan_perubahan TO role_siswa;
 GRANT SELECT (id_pengajuan, id_siswa, id_periode_update, status_pengajuan) ON TABLE public.pengajuan_perubahan TO role_tu;
 GRANT SELECT, UPDATE ON TABLE public.pengajuan_perubahan TO role_wali_kelas;
 REVOKE ALL ON TABLE public.pengaturan_sistem
-    FROM PUBLIC, role_admin, role_tu, role_kepsek, app_login;
+    FROM PUBLIC, role_admin, role_tu, role_kepsek, role_pks_kurikulum, app_login;
 REVOKE ALL (id_pengaturan, kunci, nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
     ON TABLE public.pengaturan_sistem
-    FROM PUBLIC, role_admin, role_tu, role_kepsek, app_login;
+    FROM PUBLIC, role_admin, role_tu, role_kepsek, role_pks_kurikulum, app_login;
 GRANT SELECT (kunci, nilai) ON TABLE public.pengaturan_sistem TO app_login;
 GRANT SELECT (id_pengaturan, kunci, nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
     ON TABLE public.pengaturan_sistem TO role_admin, role_tu;
@@ -236,6 +236,14 @@ GRANT INSERT (kunci, nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
 GRANT UPDATE (nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
     ON TABLE public.pengaturan_sistem TO role_admin, role_tu;
 GRANT USAGE, SELECT ON SEQUENCE public.pengaturan_sistem_id_pengaturan_seq TO role_admin, role_tu;
+REVOKE ALL ON SEQUENCE public.pengaturan_sistem_id_pengaturan_seq FROM role_pks_kurikulum;
+GRANT SELECT (id_pengaturan, kunci, nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
+    ON TABLE public.pengaturan_sistem TO role_pks_kurikulum;
+GRANT INSERT (kunci, nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
+    ON TABLE public.pengaturan_sistem TO role_pks_kurikulum;
+GRANT UPDATE (nilai, deskripsi, id_pengguna_pengubah, tgl_diubah)
+    ON TABLE public.pengaturan_sistem TO role_pks_kurikulum;
+GRANT USAGE, SELECT ON SEQUENCE public.pengaturan_sistem_id_pengaturan_seq TO role_pks_kurikulum;
 REVOKE SELECT ON TABLE public.tahun_ajaran, public.semester FROM role_admin;
 REVOKE UPDATE (is_aktif) ON TABLE public.tahun_ajaran, public.semester FROM role_admin;
 GRANT UPDATE (username) ON TABLE public.pengguna TO role_admin;
@@ -525,7 +533,9 @@ GRANT SELECT (id_kelas, id_semester, id_guru)
     ON TABLE public.penugasan_wali_kelas TO role_pks_kurikulum;
 GRANT SELECT (id_semester, id_tahun_ajaran, nama_semester, is_aktif, tanggal_mulai, tanggal_selesai)
     ON public.semester TO role_pks_kurikulum;
-GRANT SELECT (id_tahun_ajaran, nama_tahun_ajaran, is_aktif, tanggal_mulai, tanggal_selesai)
+GRANT SELECT (id_tahun_ajaran, nama_tahun_ajaran, is_aktif, tanggal_mulai, tanggal_selesai, dibuat_via_wizard),
+    INSERT (nama_tahun_ajaran, is_aktif, tanggal_mulai, tanggal_selesai, dibuat_via_wizard),
+    UPDATE (nama_tahun_ajaran, is_aktif, tanggal_mulai, tanggal_selesai, dibuat_via_wizard)
     ON public.tahun_ajaran TO role_pks_kurikulum;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.komponen_penilaian, public.skala_predikat
     TO role_pks_kurikulum;

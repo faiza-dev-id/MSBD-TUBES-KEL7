@@ -27,7 +27,9 @@ use App\Http\Controllers\RoleDashboardController;
 use App\Http\Controllers\Siswa\AksiFormController as SiswaAksiFormController;
 use App\Http\Controllers\Siswa\PageController as SiswaPageController;
 use App\Http\Controllers\SiswaController;
+use App\Http\Controllers\TahunAjaranWizardController;
 use App\Http\Controllers\TandaTanganController;
+use App\Http\Controllers\TargetPpdbController;
 use App\Http\Controllers\Tu\AksiFormController as TuAksiFormController;
 use App\Http\Controllers\Tu\IdentitasDokumenController;
 use App\Http\Controllers\Tu\KelasController;
@@ -503,6 +505,13 @@ Route::prefix('tu')
     ->name('tu.')
     ->middleware('role:tu')
     ->group(function () {
+        Route::get('/ppdb/target', [TargetPpdbController::class, 'index'])
+            ->middleware('permission:ppdb.target.kelola')
+            ->name('ppdb-target');
+        Route::put('/ppdb/target', [TargetPpdbController::class, 'simpan'])
+            ->middleware('permission:ppdb.target.kelola')
+            ->name('ppdb-target.simpan');
+
         Route::get('/kelas-nama-cetak', [NamaCetakKelasController::class, 'index'])
             ->middleware('permission:kelas.nama_cetak.kelola')
             ->name('kelas-nama-cetak');
@@ -649,6 +658,19 @@ Route::prefix('akademik')
     ->name('akademik.')
     ->middleware('role:pks_kurikulum')
     ->group(function () {
+        Route::get('/tahun-ajaran/wizard', [TahunAjaranWizardController::class, 'create'])
+            ->middleware('permission:akademik.master.kelola')
+            ->name('tahun-ajaran.wizard');
+        Route::post('/tahun-ajaran/wizard', [TahunAjaranWizardController::class, 'store'])
+            ->middleware('permission:akademik.master.kelola')
+            ->name('tahun-ajaran.wizard.simpan');
+        Route::get('/ppdb-target', [TargetPpdbController::class, 'index'])
+            ->middleware('permission:ppdb.target.kelola')
+            ->name('ppdb-target');
+        Route::put('/ppdb-target', [TargetPpdbController::class, 'simpan'])
+            ->middleware('permission:ppdb.target.kelola')
+            ->name('ppdb-target.simpan');
+
         Route::get('/kelas', [KelasController::class, 'index'])
             ->middleware('permission:akademik.master.kelola')
             ->name('kelas');

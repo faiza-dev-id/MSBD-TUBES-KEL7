@@ -25,6 +25,11 @@
         <a class="btn btn-ghost" href="{{ route('akademik.semester.salin') }}">Salin ke semester berikutnya</a>
     </div>
 @endif
+@if ($tab === 'tahun-ajaran')
+    <div class="mb-4">
+        <a class="btn btn-ghost" href="{{ route('akademik.tahun-ajaran.wizard') }}">Buat tahun ajaran baru</a>
+    </div>
+@endif
 
 <form method="GET" class="card mb-4 flex flex-wrap items-end gap-3" data-auto-filter>
     <div><label class="label">Cari</label><input class="input !w-64" name="cari" value="{{ $cari }}" placeholder="Ketik untuk mencari"></div>
