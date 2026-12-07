@@ -302,6 +302,11 @@ class UploadBerkasAuditFeatureTest extends TestCase
         DB::table('tahun_ajaran')->insert([
             ['id_tahun_ajaran' => 1, 'nama_tahun_ajaran' => '2026/2027', 'is_aktif' => true],
         ]);
+        DB::table('pengaturan_sistem')->insert([
+            'kunci' => 'ppdb.tahun_ajaran_target',
+            'nilai' => '1',
+            'deskripsi' => 'Tahun ajaran tujuan untuk pendaftaran PPDB baru.',
+        ]);
 
         DB::table('tingkat')->insert([
             ['id_tingkat' => 1, 'nama_tingkat' => 'X'],
