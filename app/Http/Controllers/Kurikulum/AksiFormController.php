@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Kurikulum;
 use App\Http\Controllers\Concerns\AksiFormControllerSupport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Kurikulum\SaveScheduleRequest;
+use App\Models\Semester;
+use App\Services\MasterAkademikService;
 use App\Services\SalinSemesterService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +16,17 @@ use Illuminate\Validation\Rule;
 class AksiFormController extends Controller
 {
     use AksiFormControllerSupport;
+
+    public function aktifkanSemester(int $id, MasterAkademikService $service)
+    {
+        $semester = Semester::query()->findOrFail($id);
+        $tahunAjaran = $semester->tahunAjaran()->firstOrFail();
+        $service->simpanSemester($tahunAjaran, ['is_aktif' => true], $semester);
+
+        return redirect()
+            ->route('role.dashboard')
+            ->with('success', "Semester {$semester->nama_semester} berhasil diaktifkan.");
+    }
 
     public function salinSemester(Request $request, SalinSemesterService $service)
     {

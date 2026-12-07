@@ -6,6 +6,7 @@ use App\Models\KomponenPenilaian;
 use App\Models\Semester;
 use App\Models\SkalaPredikat;
 use App\Models\TahunAjaran;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -35,6 +36,7 @@ class MasterAkademikService
         return DB::transaction(function () use ($d, $ta) {
             // Index uq_tahun_ajaran_aktif hanya mengizinkan satu baris aktif.
             if (! empty($d['is_aktif'])) {
+                $this->kunciKonfigurasi('tahun-ajaran-aktif');
                 TahunAjaran::where('is_aktif', true)
                     ->when($ta, fn ($q) => $q->where('id_tahun_ajaran', '!=', $ta->id_tahun_ajaran))
                     ->get()->each->update(['is_aktif' => false]); // each->update agar observer audit jalan
@@ -57,33 +59,79 @@ class MasterAkademikService
 
     public function simpanSemester(TahunAjaran $ta, array $d, ?Semester $sem = null): Semester
     {
-        $mulai = $d['tanggal_mulai'] ?? null;
-        $selesai = $d['tanggal_selesai'] ?? null;
-
-        if (($mulai && $mulai < $ta->tanggal_mulai->toDateString())
-            || ($selesai && $selesai > $ta->tanggal_selesai->toDateString())) {
-            throw ValidationException::withMessages([
-                'tanggal_mulai' => 'Tanggal semester harus berada di dalam rentang tahun ajaran.',
-            ]);
-        }
-
-        if (! empty($d['is_aktif']) && ! $ta->is_aktif) {
-            throw ValidationException::withMessages([
-                'is_aktif' => 'Semester hanya bisa diaktifkan pada tahun ajaran yang aktif.',
-            ]);
-        }
-
         return DB::transaction(function () use ($ta, $d, $sem) {
+            $tahun = TahunAjaran::query()
+                ->lockForUpdate()
+                ->find($ta->id_tahun_ajaran);
+
+            if ($tahun === null) {
+                throw ValidationException::withMessages([
+                    'id_tahun_ajaran' => 'Tahun ajaran tidak ditemukan.',
+                ]);
+            }
+
+            $semester = $sem
+                ? Semester::query()->lockForUpdate()->find($sem->id_semester)
+                : null;
+
+            if ($sem !== null && ($semester === null || (int) $semester->id_tahun_ajaran !== (int) $tahun->id_tahun_ajaran)) {
+                throw ValidationException::withMessages([
+                    'id_semester' => 'Semester tidak termasuk dalam tahun ajaran yang dipilih.',
+                ]);
+            }
+
+            $mulai = $this->tanggalEfektif($d, 'tanggal_mulai', $semester);
+            $selesai = $this->tanggalEfektif($d, 'tanggal_selesai', $semester);
+
+            if (($mulai && $mulai < $tahun->tanggal_mulai->toDateString())
+                || ($selesai && $selesai > $tahun->tanggal_selesai->toDateString())) {
+                throw ValidationException::withMessages([
+                    'tanggal_mulai' => 'Tanggal semester harus berada di dalam rentang tahun ajaran.',
+                ]);
+            }
+
             if (! empty($d['is_aktif'])) {
+                if (! $tahun->is_aktif) {
+                    throw ValidationException::withMessages([
+                        'is_aktif' => 'Semester hanya bisa diaktifkan pada tahun ajaran yang aktif.',
+                    ]);
+                }
+
+                if ($mulai === null || $selesai === null) {
+                    throw ValidationException::withMessages([
+                        'tanggal_mulai' => 'Tanggal mulai dan selesai wajib diisi sebelum semester diaktifkan.',
+                    ]);
+                }
+
+                $hariIni = today()->toDateString();
+                if ($hariIni < $mulai) {
+                    throw ValidationException::withMessages([
+                        'is_aktif' => 'Semester belum dimulai.',
+                    ]);
+                }
+                if ($hariIni > $selesai) {
+                    throw ValidationException::withMessages([
+                        'is_aktif' => 'Masa semester telah berakhir.',
+                    ]);
+                }
+
+                $this->kunciKonfigurasi('semester-aktif');
                 Semester::where('is_aktif', true)
                     ->when($sem, fn ($q) => $q->where('id_semester', '!=', $sem->id_semester))
                     ->get()->each->update(['is_aktif' => false]);
             }
 
-            return $sem
-                ? tap($sem)->update($d)
-                : Semester::create($d + ['id_tahun_ajaran' => $ta->id_tahun_ajaran]);
+            return $semester
+                ? tap($semester)->update($d)
+                : Semester::create($d + ['id_tahun_ajaran' => $tahun->id_tahun_ajaran]);
         });
+    }
+
+    private function tanggalEfektif(array $data, string $kolom, ?Semester $semester): ?string
+    {
+        $tanggal = $data[$kolom] ?? $semester?->{$kolom};
+
+        return $tanggal === null ? null : Carbon::parse($tanggal)->toDateString();
     }
 
     /* ---------- 2.1.4 Komponen & Skala Nilai ---------- */

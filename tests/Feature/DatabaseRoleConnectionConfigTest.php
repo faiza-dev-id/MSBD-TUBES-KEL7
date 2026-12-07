@@ -87,10 +87,18 @@ it('grants every application role read access to shared role catalogs', function
                 '       role_tu, role_wali_kelas, role_guru_mapel, role_siswa;',
             ])
         )
-        ->toContain('GRANT SELECT (id_semester, id_tahun_ajaran, nama_semester, is_aktif, tanggal_mulai)')
+        ->toContain('GRANT SELECT (id_semester, id_tahun_ajaran, nama_semester, is_aktif, tanggal_mulai, tanggal_selesai)')
         ->toContain('ON public.semester TO role_pks_kurikulum;')
-        ->toContain('GRANT SELECT (id_tahun_ajaran, nama_tahun_ajaran, is_aktif, tanggal_mulai)')
-        ->toContain('ON public.tahun_ajaran TO role_pks_kurikulum;');
+        ->toContain('GRANT SELECT (id_tahun_ajaran, nama_tahun_ajaran, is_aktif, tanggal_mulai, tanggal_selesai)')
+        ->toContain('ON public.tahun_ajaran TO role_pks_kurikulum;')
+        ->toContain('GRANT UPDATE (is_aktif) ON TABLE public.semester TO role_pks_kurikulum;')
+        ->toContain(
+            implode(chr(10), [
+                'GRANT SELECT (id_semester, is_aktif, tanggal_mulai, tanggal_selesai) ON TABLE public.semester TO',
+                '    role_admin, role_kepsek, role_pks_kurikulum, role_pks_kesiswaan,',
+                '    role_pks_sarpras, role_tu, role_wali_kelas, role_guru_mapel, role_siswa;',
+            ])
+        );
 });
 
 it('grants teachers only the homeroom assignment columns needed by the progress view', function () {

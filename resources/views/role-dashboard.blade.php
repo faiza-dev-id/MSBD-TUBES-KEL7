@@ -20,6 +20,21 @@
         @endforeach
     </div>
 
+    @if (!empty($dashboard['peringatan_semester']))
+        <section class="mb-6 rounded-xl border border-warn/40 bg-warn/10 px-4 py-4" role="alert">
+            <h2 class="font-semibold text-warn">Hari ini berada di luar semester aktif</h2>
+            <p class="mt-1 text-sm text-mute">{{ $dashboard['peringatan_semester']['pesan'] }}</p>
+            @if ($dashboard['peringatan_semester']['id_semester'] !== null)
+                <form method="POST" action="{{ route('akademik.semester.aktifkan', $dashboard['peringatan_semester']['id_semester']) }}" class="mt-3">
+                    @csrf
+                    <button class="btn btn-flame">
+                        Aktifkan semester berikutnya ({{ $dashboard['peringatan_semester']['label'] }})
+                    </button>
+                </form>
+            @endif
+        </section>
+    @endif
+
     @if ($dashboard['tautan'] !== [])
         <div class="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             @foreach ($dashboard['tautan'] as $tautan)
