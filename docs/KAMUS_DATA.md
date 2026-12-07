@@ -594,6 +594,8 @@
 | `id_kelas` | `bigint` | Tidak | — | — |
 | `id_tingkat` | `bigint` | Ya | — | — |
 | `nama_kelas` | `character varying(80)` | Tidak | — | — |
+| `nomor_paralel` | `smallint` | Ya | — | Nomor paralel terstruktur; diisi untuk nama kelas kanonis. |
+| `nama_cetak` | `character varying(80)` | Tidak | — | Label kelas untuk dokumen; trigger mengisi nama kanonis bila tidak diberikan. |
 | `kapasitas` | `integer` | Ya | — | — |
 | `is_aktif` | `boolean` | Tidak | `true` | — |
 | `id_tahun_ajaran` | `bigint` | Ya | — | — |
@@ -603,10 +605,12 @@
 - `fk_kelas_tahun_ajaran` (f): `FOREIGN KEY (id_tahun_ajaran) REFERENCES tahun_ajaran(id_tahun_ajaran) ON DELETE SET NULL`
 - `kelas_id_jurusan_foreign` (f): `FOREIGN KEY (id_jurusan) REFERENCES jurusan(id_jurusan) ON DELETE SET NULL`
 - `kelas_id_kelas_not_null` (n): `NOT NULL id_kelas`
+- `kelas_nomor_paralel_positif` (c): `CHECK (nomor_paralel IS NULL OR nomor_paralel > 0)`
 - `kelas_id_tingkat_fkey` (f): `FOREIGN KEY (id_tingkat) REFERENCES tingkat(id_tingkat) ON DELETE RESTRICT`
 - `kelas_is_aktif_not_null` (n): `NOT NULL is_aktif`
 - `kelas_kapasitas_check` (c): `CHECK (((kapasitas IS NULL) OR (kapasitas > 0)))`
 - `kelas_nama_kelas_not_null` (n): `NOT NULL nama_kelas`
+- `kelas_tahun_tingkat_jurusan_nomor_unique` (u): `UNIQUE (id_tahun_ajaran, id_tingkat, id_jurusan, nomor_paralel)`
 - `kelas_pkey` (p): `PRIMARY KEY (id_kelas)`
 
 ## `kelas_mapel`

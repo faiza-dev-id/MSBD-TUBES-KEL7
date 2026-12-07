@@ -28,7 +28,7 @@ ERD saat ini menggambarkan 90 entitas; kamus data memuat 90 tabel dan 694 baris 
 ## Perubahan model, fitur, dan alur yang perlu dicerminkan
 
 - **Akun dan hak akses:** 9 role aplikasi (`admin`, `guru_mapel`, `kepsek`, `pks_kesiswaan`, `pks_kurikulum`, `pks_sarpras`, `siswa`, `tu`, `wali_kelas`), permission berbasis katalog, role PostgreSQL, multi-role, pemilihan role aktif, RLS, grant tabel/kolom.
-- **Akademik dan jadwal:** rumpun/mapel, satu rumpun per guru, kelas-mapel, penugasan mengajar, slot, ruang, kalender, validasi jadwal dan konflik slot.
+- **Akademik dan jadwal:** rumpun/mapel, satu rumpun per guru, identitas kelas terstruktur (tingkat/jurusan/nomor paralel), nama kanonis dan nama cetak kelas, kelas-mapel, penugasan mengajar, slot, ruang, kalender, validasi jadwal dan konflik slot.
 - **Absensi:** satu detail per siswa per sesi/jam, rekap harian dan periode, status H/S/I/A/T, izin hari penuh, koreksi dan pembatasan waktu/role.
 - **Penilaian:** periode, penugasan mengajar, nilai mapel dan praktikum, koreksi yang disetujui, kepribadian, ekstrakurikuler, prestasi, impor/pratinjau dan audit batch.
 - **Rapor:** status draf → final → diajukan → disahkan → dirilis, data snapshot/hash, kunci nilai sumber setelah final, tanda tangan privat wali/Kepsek, PDF, QR/verifikasi publik, riwayat cetak.

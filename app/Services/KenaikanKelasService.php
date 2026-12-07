@@ -58,7 +58,7 @@ class KenaikanKelasService
             ->where('k.is_aktif', true)
             ->orderByRaw('COALESCE(t.urutan, 99)')
             ->orderBy('k.nama_kelas')
-            ->get(['k.id_kelas', 'k.nama_kelas', 'k.id_tingkat', 'k.id_jurusan', 't.nama_tingkat', 't.urutan', 'j.kode_jurusan']);
+            ->get(['k.id_kelas', 'k.nama_kelas', 'k.id_tingkat', 'k.id_jurusan', 'k.nomor_paralel', 't.nama_tingkat', 't.urutan', 'j.kode_jurusan']);
 
         $baris = [];
         $jumlahSiswa = 0;
@@ -272,15 +272,21 @@ class KenaikanKelasService
             $q->where('id_jurusan', $kelasAsal->id_jurusan);
         }
 
-        $kandidat = $q->get(['id_kelas', 'nama_kelas', 'id_tingkat', 'id_jurusan']);
+        $kandidat = $q->get(['id_kelas', 'nama_kelas', 'id_tingkat', 'id_jurusan', 'nomor_paralel']);
 
         if ($kandidat->isEmpty()) {
             return null;
         }
 
-        $rombel = $this->rombel($kelasAsal->nama_kelas);
+        $rombel = $kelasAsal->nomor_paralel !== null
+            ? (int) $kelasAsal->nomor_paralel
+            : $this->rombel($kelasAsal->nama_kelas);
         if ($rombel !== null) {
-            $match = $kandidat->first(fn ($c) => $this->rombel($c->nama_kelas) === $rombel);
+            $match = $kandidat->first(fn ($c) => (
+                $c->nomor_paralel !== null
+                    ? (int) $c->nomor_paralel
+                    : $this->rombel($c->nama_kelas)
+            ) === $rombel);
             if ($match) {
                 return $match;
             }

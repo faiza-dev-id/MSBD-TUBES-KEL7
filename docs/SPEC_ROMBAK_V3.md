@@ -92,13 +92,13 @@
 
 - Banyak mapel berupa **blok 2 jam berturut-turut**. Ada **kegiatan tanpa guru mapel**: *Upacara* (Senin jam 1) dan *Kebaktian*.
 - Ada **Matematika Wajib (W)** dan **Matematika Peminatan/Tingkat Lanjut (P)**, serta *Writing* (rumpun Bahasa Inggris).
-- Tata letak cetak: kop (logo + nama sekolah + alamat), judul **JADWAL PELAJARAN**, **TAHUN AJARAN 2026/2027**, baris `Wali Kelas : …` kiri dan `Kelas : XII.3` kanan, tabel (kolom = jam ke-1..8 dengan rentang waktu; baris = hari), di bawah kanan: `Medan, <tanggal>` + `Kepala Sekolah,` + tanda tangan + cap.
+- Tata letak cetak: kop (logo + nama sekolah + alamat), judul **JADWAL PELAJARAN**, **TAHUN AJARAN 2026/2027**, baris `Wali Kelas : …` kiri dan `Kelas : XII.3` kanan (kelas kanonis `XII MIA 3`), tabel (kolom = jam ke-1..8 dengan rentang waktu; baris = hari), di bawah kanan: `Medan, <tanggal>` + `Kepala Sekolah,` + tanda tangan + cap.
 
 ### 2.2 Rapor 1 lembar (dipakai untuk Harian 1, Harian 2, dan UTS)
 Urutan elemen dari atas:
 1. Kop: logo kiri, **SMA SWASTA METHODIST - 2**, **JALAN M. H. THAMRIN NO. 96 MEDAN**, garis bawah.
 2. Judul tengah tebal: **LAPORAN HASIL BELAJAR**, lalu `<judul periode> TAHUN AJARAN 2026 / 2027` (contoh: *PENILAIAN SUMATIF 1*).
-3. Blok identitas dua kolom: kiri `Nama Peserta Didik`, `No. Kelas`, `NIS / NISN` (format `NIS / NISN`); kanan `Kelas` (mis. `XII.7`), `Fase` (`F`), `Semester` (`1`).
+3. Blok identitas dua kolom: kiri `Nama Peserta Didik`, `No. Kelas`, `NIS / NISN` (format `NIS / NISN`); kanan `Kelas` (mis. nama cetak `XII.7` untuk kelas kanonis `XII MIA 7`), `Fase` (`F`), `Semester` (`1`).
 4. Tabel nilai: kolom `No.`, `MATA PELAJARAN`, `KKTP`, `NILAI PENGETAHUAN`, `NILAI TUGAS`, `CAPAIAN PROSES PEMBELAJARAN`. Baris judul kelompok tebal: **MATA PELAJARAN WAJIB** (1..8), **MATA PELAJARAN PILIHAN** (1..6), **Muatan Lokal** (1). Lalu blok **PRAKTIKUM** (label vertikal di kiri; baris `1. Biologi`, `2. Kimia`, `3. Fisika`) yang **hanya punya nilai di kolom Nilai Pengetahuan** dan kolom capaian kosong.
 5. Dua kotak berdampingan: **KEPRIBADIAN** (a. Perilaku, b. Kerajinan, c. Kerapian, d. Kebersihan → huruf, format `a. Perilaku : A`) dan **KETIDAKHADIRAN** (a. Sakit, b. Izin, c. Alpa, d. **Terlambat** → `1 hari`; nilai nol ditampilkan `-`).
 6. Kotak **CATATAN WALI KELAS :** (boleh kosong).
@@ -217,6 +217,7 @@ Tes wajib: **tes matriks otomatis** — untuk setiap route bermiddleware role, u
 > Nama kolom di bawah adalah arah desain. Sesuaikan dengan konvensi dan tipe yang sudah ada (`bigint` untuk id, `timestamptz` untuk waktu). Semua tabel baru: PK, FK dengan `ON DELETE` yang disengaja, `CHECK` untuk domain nilai, index untuk kolom FK dan filter utama, trigger audit sesuai pola `database/sql/02_audit_triggers.sql`.
 
 ### 4.1 Akademik dasar
+- **`kelas`** (ubah): identitas operasional dipisahkan menjadi `id_tingkat`, `id_jurusan`, dan `nomor_paralel`; `UNIQUE (id_tahun_ajaran, id_tingkat, id_jurusan, nomor_paralel)`. `nama_kelas` mengikuti format kanonis `[Tingkat] [MIA|IIS] [Nomor]` (contoh `XII MIA 7`), sedangkan `nama_cetak` adalah label dokumen yang dapat diatur Tata Usaha (default sama dengan `nama_kelas`). Untuk data demo dokumen asli, kelas `XII MIA 3` dicetak `XII.3` dan `XII MIA 7` dicetak `XII.7`; pemetaan ini perlu dikonfirmasi sekolah. Nama lama yang tidak cocok pola tidak boleh ditebak saat backfill.
 - **`rumpun_mapel`** `(id_rumpun, nama UNIQUE)`. Seed: Matematika, Bahasa Indonesia, Bahasa Inggris, Biologi, Kimia, Fisika, Informatika, Pendidikan Pancasila, Pendidikan Agama, Sejarah, Seni Budaya, PJOK, Bahasa Mandarin.
 - **`mata_pelajaran`** (ubah): tambah `id_rumpun FK`, `jenis CHECK IN ('akademik','kegiatan') DEFAULT 'akademik'`, `kelompok CHECK IN ('wajib','pilihan','muatan_lokal')` (NULL untuk kegiatan), `urutan_tampil smallint`, `kktp smallint DEFAULT 75 CHECK 0..100`, `punya_praktikum boolean DEFAULT false`, `nama_singkat varchar(30)` (mis. `Mate (W)`). `CHECK (jenis = 'kegiatan' OR id_rumpun IS NOT NULL)`. `UNIQUE (id_mata_pelajaran, id_rumpun)` (untuk FK komposit). Ganti hack deteksi nama di `App\Support\MapelNonAkademik` dengan kolom `jenis` (Upacara, Kebaktian = `kegiatan`).
   Seed mapel sesuai rapor/jadwal: Pend. Agama & Budi Pekerti, Pendidikan Pancasila (jadwal: PPKn), Bahasa Indonesia, Matematika (jadwal: *Mate (W)*), Bahasa Inggris, PJOK, Sejarah, Seni Musik (jadwal: S. Budaya) → `wajib`; Biologi, Kimia, Fisika (`punya_praktikum=true`), Informatika (jadwal: *Tinkom*), Matematika Tingkat Lanjut (jadwal: *Mate (P)*), Bahasa Inggris Tingkat Lanjut (jadwal: *Writing*) → `pilihan`; Bahasa Mandarin → `muatan_lokal`. Pemetaan alias ini adalah **asumsi** → catat di `ASUMSI_DAN_KONFIRMASI.md`.
@@ -427,7 +428,7 @@ Tanda: **[ADA]** sudah ada, pakai ulang dan sesuaikan seperlunya; **[UBAH]** ada
 
 ### 7.6 Tata Usaha (`/tu`)
 - **Dashboard:** antrean verifikasi PPDB, pengajuan perubahan menunggu, dokumen belum lengkap, **antrean cetak kartu**, **rapor siap diajukan/dicetak/dirilis**, mutasi aktif, progres periode pembaruan data **[ADA, diperluas]**.
-- **Fitur:** verifikasi PPDB + pengesahan akun **[ADA]**; data induk dan dokumen siswa **[ADA]**; periode pembaruan data **[ADA]**; mutasi masuk/keluar **[ADA]**; reset sandi siswa **[ADA]**; **cap dan identitas dokumen** (logo, nama/alamat sekolah, kota tanda tangan) **[BARU]**; **ajukan rapor ke Kepsek** (per kelas/banyak kelas) **[BARU]**; **cetak resmi rapor + rilis ke siswa** **[BARU]**; **cetak kartu pelajar** satuan/massal/cetak ulang **[BARU]**; ekspor laporan **[UBAH]**.
+- **Fitur:** verifikasi PPDB + pengesahan akun **[ADA]**; data induk dan dokumen siswa **[ADA]**; periode pembaruan data **[ADA]**; mutasi masuk/keluar **[ADA]**; reset sandi siswa **[ADA]**; atur `nama_cetak` kelas untuk dokumen sekolah **[BARU]**; **cap dan identitas dokumen** (logo, nama/alamat sekolah, kota tanda tangan) **[BARU]**; **ajukan rapor ke Kepsek** (per kelas/banyak kelas) **[BARU]**; **cetak resmi rapor + rilis ke siswa** **[BARU]**; **cetak kartu pelajar** satuan/massal/cetak ulang **[BARU]**; ekspor laporan **[UBAH]**.
 - **Batasan:** konfigurasi akademik dan jadwal dipindah ke PKS 1; tidak menginput nilai.
 
 ### 7.7 Wali Kelas (`/wali`)
@@ -491,17 +492,17 @@ Pertahankan username lama (`demo_siswa`, `demo_tu`, `demo_kepsek`, `demo_wali_ke
 | `demo_pks_kesiswaan` | pks_kesiswaan + guru_mapel | rumpun PJOK |
 | `demo_pks_sarpras` | pks_sarpras + guru_mapel | rumpun Seni Budaya |
 | `demo_tu` | tu | |
-| `demo_wali_kelas` | wali_kelas + guru_mapel | wali **XII.3**, rumpun Biologi |
-| `demo_wali_kelas_2` | wali_kelas + guru_mapel | wali **X MIA 2**, rumpun Kimia |
+| `demo_wali_kelas` | wali_kelas + guru_mapel | wali **XII.3** (kelas kanonis XII MIA 3), rumpun Biologi |
+| `demo_wali_kelas_2` | wali_kelas + guru_mapel | wali **XII.7** (kelas kanonis XII MIA 7), rumpun Kimia |
 | `demo_guru_mapel` | guru_mapel | rumpun Bahasa Indonesia |
 | `demo_guru_fisika`, `demo_guru_inggris`, `demo_guru_mandarin`, `demo_guru_informatika`, `demo_guru_agama`, `demo_guru_pancasila` | guru_mapel | rumpun sesuai nama |
 | `demo_siswa` | siswa | NISN `9999999999` (yang sudah ada), anggota XII.3 |
-| `demo_siswa_rapor` | siswa | anggota **X MIA 2**, data PPDB fiktif lengkap, dan rapor demo |
+| `demo_siswa_rapor` | siswa | anggota **XII.7** (kelas kanonis XII MIA 7), data PPDB fiktif lengkap, dan rapor demo |
 
 Semua nama orang di data demo **fiktif**, kecuali Kepala Sekolah (**Drs. Kusno**) sesuai permintaan pengguna.
 
 ### 10.2 Data akademik demo (`DemoAkademikSeeder`, hanya local)
-Tahun ajaran 2026/2027, semester Ganjil aktif; 6 periode via `sp_buat_periode_standar`; rumpun/mapel/guru/penugasan/`kelas_mapel` lengkap; kelas **XII.3** (jadwal persis Lampiran A), **XII.7**, dan **X MIA 2** (wali `demo_wali_kelas_2` dan anggota `demo_siswa_rapor`); kelas X.1 kecil untuk uji tingkat/fase E. Daftar mapel rapor Lampiran B juga dipetakan ke X MIA 2 agar fixture rapor dapat dipakai setelah perubahan penempatan; nilai contoh tetap sama, tetapi snapshot kelas/fase mengikuti X MIA 2/Fase E. Periode urutan 1 `ditutup` dengan nilai lengkap dan rapor `demo_siswa_rapor` berstatus `dirilis`; periode urutan 2 `dibuka` dengan sebagian nilai terisi (agar fitur kelengkapan dan progres bisa dicoba); sisanya `belum_dibuka`. Sertakan beberapa sesi absensi (termasuk status T dan satu anomali) untuk satu minggu.
+Tahun ajaran 2026/2027, semester Ganjil aktif; 6 periode via `sp_buat_periode_standar`; rumpun/mapel/guru/penugasan/`kelas_mapel` lengkap; kelas kanonis **XII MIA 3** (nama cetak `XII.3`, jadwal persis Lampiran A) dan **XII MIA 7** (nama cetak `XII.7`, wali `demo_wali_kelas_2` dan anggota `demo_siswa_rapor`); kelas X.1 kecil untuk uji tingkat/fase E. Daftar mapel rapor Lampiran B dipetakan ke XII MIA 7 agar snapshot kelas/fase mengikuti XII MIA 7/Fase F. Periode urutan 1 `ditutup` dengan nilai lengkap dan rapor `demo_siswa_rapor` berstatus `dirilis`; periode urutan 2 `dibuka` dengan sebagian nilai terisi (agar fitur kelengkapan dan progres bisa dicoba); sisanya `belum_dibuka`. Sertakan beberapa sesi absensi (termasuk status T dan satu anomali) untuk satu minggu.
 
 ### 10.3 Data besar untuk bukti optimasi (`php artisan demo:seed-besar`, hanya local, **tidak** dijalankan di tes default)
 ±2.000 siswa, ±60 kelas, ±80 guru, absensi per jam satu semester (±3 juta baris `detail_absensi`), nilai tiga periode. Dipakai untuk `EXPLAIN (ANALYZE, BUFFERS)` sebelum/sesudah index (5.6). Dokumentasikan waktu seed dan ukuran tabel. Gunakan insert bertahap (chunk); jangan menonaktifkan trigger secara permanen.
@@ -602,7 +603,7 @@ Setelah **tiap fase** yang menyentuh DB: uji di `msbd_scratch_fresh` dan `msbd_s
 
 ---
 
-## LAMPIRAN A — Jadwal XII.3 (replikasi persis; satu baris per jam)
+## LAMPIRAN A — Jadwal kelas XII MIA 3 (nama cetak XII.3; replikasi persis; satu baris per jam)
 
 | Hari | J1 | J2 | J3 | J4 | J5 | J6 | J7 | J8 |
 |---|---|---|---|---|---|---|---|---|
@@ -612,9 +613,9 @@ Setelah **tiap fase** yang menyentuh DB: uji di `msbd_scratch_fresh` dan `msbd_s
 | Kamis | Mate (W) | Mate (W) | Kimia | Kimia | Fisika | Fisika | B.Inggris | B.Inggris |
 | Jumat | Biologi | Biologi | B. Indonesia | B. Indonesia | B. Mandarin | S. Budaya | Kimia | Kimia |
 
-Total 40 jam/minggu. Wali Kelas XII.3 = `demo_wali_kelas`; tanggal pengesahan contoh: `13 Juli 2026`.
+Total 40 jam/minggu. Wali kelas `demo_wali_kelas` bertugas di XII MIA 3 (nama cetak XII.3); tanggal pengesahan contoh: `13 Juli 2026`.
 
-## LAMPIRAN B — Kasus emas rapor (data **fiktif**, nilai meniru contoh asli; siswa `demo_siswa_rapor`, X MIA 2, Fase E, Semester 1, KKTP 75)
+## LAMPIRAN B — Kasus emas rapor (data **fiktif**, nilai meniru contoh asli; siswa `demo_siswa_rapor`, XII MIA 7 (nama cetak XII.7), Fase F, Semester 1, KKTP 75)
 
 | Kelompok | Mapel | Pengetahuan | Tugas | Deskripsi yang HARUS dihasilkan |
 |---|---|---|---|---|

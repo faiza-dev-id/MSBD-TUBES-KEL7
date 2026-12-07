@@ -113,7 +113,7 @@ class KartuPelajarService
                     ->where('sm.is_aktif', true)
                     ->orderByDesc('kk.id_keanggotaan')
                     ->limit(1)
-                    ->select('k.nama_kelas'),
+                    ->selectRaw('COALESCE(k.nama_cetak, k.nama_kelas)'),
                 'nama_kelas'
             );
 

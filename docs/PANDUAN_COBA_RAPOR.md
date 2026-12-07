@@ -10,7 +10,7 @@
 
 ## 1. Melihat rapor yang sudah dirilis sebagai siswa
 
-Fixture rapor periode 1 untuk `demo_siswa_rapor` berada di kelas **X MIA 2**, Fase E, semester Ganjil 2026/2027.
+Fixture rapor periode 1 untuk `demo_siswa_rapor` berada di kelas kanonis **XII MIA 7** (nama cetak **XII.7**), Fase F, semester Ganjil 2026/2027.
 
 1. Pastikan server lokal memakai database scratch yang dimaksud.
 2. Masuk sebagai `demo_siswa_rapor`.
@@ -20,13 +20,13 @@ Fixture rapor periode 1 untuk `demo_siswa_rapor` berada di kelas **X MIA 2**, Fa
 
 Halaman siswa hanya-baca. Unduh/cetak PDF tidak tersedia bagi siswa; catatan halaman menjelaskan bahwa rapor resmi diterima langsung dari wali kelas.
 
-> **Catatan data acuan:** fixture di repository saat ini mengikuti Lampiran B pada `SPEC_ROMBAK_V3.md`: `demo_siswa_rapor` ada di X MIA 2/Fase E. Prompt lanjutan terbaru menyebut XII.7, sehingga kelas target tersebut masih memerlukan konfirmasi sebelum seeder diubah.
+> **Catatan data acuan:** sesuai arahan B5, data demo yang mereplikasi Lampiran B ditempatkan di XII MIA 7/Fase F dan memakai nama cetak XII.7. Pemetaan ini masih perlu dikonfirmasi sekolah.
 
 ## 2. Mencetak rapor resmi sebagai Tata Usaha
 
 1. Masuk sebagai `demo_tu`.
 2. Buka **Rapor dan Finalisasi** (`/tu/rapor/alur`).
-3. Pilih semester Ganjil 2026/2027, kelas X MIA 2, dan periode pertama.
+3. Pilih semester Ganjil 2026/2027, kelas XII MIA 7 (XII.7), dan periode pertama.
 4. Pastikan status rapor sudah **Disahkan** atau **Dirilis**.
 5. Gunakan aksi PDF resmi pada baris rapor. PDF resmi hanya tersedia untuk Tata Usaha dan dicatat pada `cetak_dokumen`.
 6. Setelah PDF berhasil dibuka/diunduh, periksa bahwa dokumen resmi memuat tanda tangan wali/Kepsek dan cap yang dirender server.
@@ -35,7 +35,7 @@ Jangan membuka path berkas cap atau tanda tangan secara langsung. Berkas disimpa
 
 ## 3. Menjalankan alur periode 2 pada scratch
 
-Gunakan **XII.3** dan akun siswa `demo_siswa`. Akun `demo_siswa_rapor` di X MIA 2 sudah memiliki rapor periode 1 yang dirilis; penilaian semester kelas itu terkunci dan tidak cocok untuk menguji input periode 2.
+Gunakan **XII MIA 3** (nama cetak XII.3) dan akun siswa `demo_siswa`. Akun `demo_siswa_rapor` di XII MIA 7 sudah memiliki rapor periode 1 yang dirilis; penilaian semester kelas itu terkunci dan tidak cocok untuk menguji input periode 2.
 
 ### Persiapan periode dan nilai
 
@@ -44,7 +44,7 @@ Gunakan **XII.3** dan akun siswa `demo_siswa`. Akun `demo_siswa_rapor` di X MIA 
 3. Dari PowerShell di root repository, pastikan proses mengarah ke scratch lokal dan jalankan:
 
    ```powershell
-   php artisan demo:lengkapi-nilai --kelas="XII.3" --periode=2
+   php artisan demo:lengkapi-nilai --kelas="XII MIA 3" --periode=2
    ```
 
 4. Perintah mengisi nilai mapel dan praktikum deterministik pada rentang 70–100 serta kepribadian A. Nilai yang sudah ada dipertahankan. Bila perintah gagal, baca alasan yang ditampilkan; jangan mengulang pada database utama.
@@ -57,7 +57,7 @@ Gunakan **XII.3** dan akun siswa `demo_siswa`. Akun `demo_siswa_rapor` di X MIA 
 
 ### Draf, finalisasi, pengesahan, cetak, dan rilis
 
-8. Sebagai `demo_wali_kelas`, buka **Rapor dan Finalisasi** (`/wali/rapor/alur`), pilih kelas XII.3 dan periode kedua, lalu buat/perbarui draf. Periksa ringkasan kelengkapan sebelum finalisasi.
+8. Sebagai `demo_wali_kelas`, buka **Rapor dan Finalisasi** (`/wali/rapor/alur`), pilih kelas XII MIA 3 (nama cetak XII.3) dan periode kedua, lalu buat/perbarui draf. Periksa ringkasan kelengkapan sebelum finalisasi.
 9. Jika seluruh mapel dan kepribadian lengkap, finalisasi draf. Status menjadi **Final** dan sistem menyimpan tanda tangan wali pada rapor.
 10. Sebagai `demo_tu`, buka `/tu/rapor/alur`, pilih kelas/periode yang sama, lalu ajukan rapor ke Kepala Sekolah. Status menjadi **Diajukan**.
 11. Sebagai `demo_kepsek`, buka **Pengesahan Rapor** (`/kepsek/rapor/alur`), pilih periode/kelas, lalu sahkan. Konfirmasi kata sandi tidak diminta; sesi dan hak akses Kepsek tetap diwajibkan.

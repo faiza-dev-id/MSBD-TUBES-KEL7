@@ -95,6 +95,8 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             $table->unsignedBigInteger('id_tahun_ajaran')->nullable();
             $table->unsignedBigInteger('id_tingkat')->nullable();
             $table->unsignedBigInteger('id_jurusan')->nullable();
+            $table->unsignedSmallInteger('nomor_paralel')->nullable();
+            $table->string('nama_cetak', 80)->nullable();
             $table->integer('kapasitas')->nullable();
             $table->boolean('is_aktif')->default(true);
             $table->foreign('id_tahun_ajaran')->references('id_tahun_ajaran')->on('tahun_ajaran')->nullOnDelete();
@@ -316,12 +318,12 @@ class KelasKenaikanKelasFeatureTest extends TestCase
         });
 
         DB::table('kelas')->insert([
-            ['id_kelas' => 1, 'nama_kelas' => 'X MIA 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'kapasitas' => 32, 'is_aktif' => true],
-            ['id_kelas' => 2, 'nama_kelas' => 'X MIA 2', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'kapasitas' => 32, 'is_aktif' => true],
-            ['id_kelas' => 3, 'nama_kelas' => 'X MIA 10', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'kapasitas' => 32, 'is_aktif' => true],
-            ['id_kelas' => 4, 'nama_kelas' => 'X IIS 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 2, 'kapasitas' => 32, 'is_aktif' => true],
-            ['id_kelas' => 5, 'nama_kelas' => 'XI MIA 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 2, 'id_jurusan' => 1, 'kapasitas' => 32, 'is_aktif' => true],
-            ['id_kelas' => 6, 'nama_kelas' => 'XI IIS 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 2, 'id_jurusan' => 2, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 1, 'nama_kelas' => 'X MIA 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 2, 'nama_kelas' => 'X MIA 2', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nomor_paralel' => 2, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 3, 'nama_kelas' => 'X MIA 10', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nomor_paralel' => 10, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 4, 'nama_kelas' => 'X IIS 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 2, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 5, 'nama_kelas' => 'XI MIA 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 2, 'id_jurusan' => 1, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 6, 'nama_kelas' => 'XI IIS 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 2, 'id_jurusan' => 2, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
         ]);
 
         $controller = new KelasController;
@@ -360,6 +362,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
         $this->assertSame(120, $hasil['total']);
         $this->assertDatabaseCount('kelas', 120);
         $this->assertDatabaseHas('kelas', ['nama_kelas' => 'X MIA 1', 'id_tingkat' => 1, 'id_jurusan' => 1]);
+        $this->assertDatabaseHas('kelas', ['nama_kelas' => 'X MIA 1', 'nomor_paralel' => 1]);
         $this->assertDatabaseHas('kelas', ['nama_kelas' => 'X MIA 20']);
         $this->assertDatabaseHas('kelas', ['nama_kelas' => 'XI IIS 1', 'id_tingkat' => 2, 'id_jurusan' => 2]);
         $this->assertDatabaseHas('kelas', ['nama_kelas' => 'XII IIS 20', 'id_tingkat' => 3, 'id_jurusan' => 2]);

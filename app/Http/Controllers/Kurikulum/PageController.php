@@ -256,7 +256,7 @@ class PageController extends Controller
             })
             ->leftJoin('guru as g', 'g.id_guru', '=', 'pw.id_guru')
             ->where('k.id_kelas', $data['kelas'])
-            ->first(['k.nama_kelas', 'g.nama_guru']);
+            ->first(['k.nama_kelas', 'k.nama_cetak', 'g.nama_guru']);
 
         if ($semester === null || $kelas === null) {
             abort(404);
@@ -300,7 +300,7 @@ class PageController extends Controller
         }
 
         return Pdf::loadView('akademik.pdf.jadwal-kelas', [
-            'kelas' => $kelas->nama_kelas,
+            'kelas' => $kelas->nama_cetak ?: $kelas->nama_kelas,
             'wali' => $kelas->nama_guru,
             'semester' => $semester->nama_semester,
             'tahunAjaran' => $semester->nama_tahun_ajaran,

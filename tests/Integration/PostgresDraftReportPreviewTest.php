@@ -82,7 +82,7 @@ class PostgresDraftReportPreviewTest extends TestCase
                     'sm.tanggal_mulai',
                 ]);
 
-            $this->assertNotNull($target, 'The fictional X MIA 2 report fixture must exist.');
+            $this->assertNotNull($target, 'The fictional XII MIA 7 report fixture must exist.');
             $this->assertSame(
                 0,
                 $connection->table('rapor')

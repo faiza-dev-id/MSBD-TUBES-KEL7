@@ -71,6 +71,8 @@ class KelasMassalService
 
                         $id = DB::table('kelas')->insertGetId([
                             'nama_kelas' => $namaKelas,
+                            'nomor_paralel' => $nomorKelas,
+                            'nama_cetak' => $namaKelas,
                             'id_tahun_ajaran' => $idTahunAjaran,
                             'id_tingkat' => $tingkat[$namaTingkat],
                             'id_jurusan' => $jurusan[$kodeJurusan],
@@ -83,6 +85,8 @@ class KelasMassalService
 
                         AuditCatat::tulis('kelas', 'INSERT', $id, null, [
                             'nama_kelas' => $namaKelas,
+                            'nomor_paralel' => $nomorKelas,
+                            'nama_cetak' => $namaKelas,
                             'id_tahun_ajaran' => $idTahunAjaran,
                             'id_tingkat' => $tingkat[$namaTingkat],
                             'id_jurusan' => $jurusan[$kodeJurusan],

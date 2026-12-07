@@ -269,7 +269,7 @@ class DemoRoleAccountsSeeder extends Seeder
             ->first(['id_siswa', 'nis', 'nisn', 'nama_lengkap']);
         $idKelas = DB::table('kelas as k')
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
-            ->where('k.nama_kelas', 'X MIA 2')
+            ->where('k.nama_kelas', 'XII MIA 7')
             ->where('ta.nama_tahun_ajaran', '2026/2027')
             ->value('k.id_kelas');
         $idAgama = DB::table('agama')->where('nama_agama', 'Kristen')->value('id_agama');
@@ -299,7 +299,7 @@ class DemoRoleAccountsSeeder extends Seeder
             'email' => 'siswa.rapor.demo@example.test',
             'id_agama' => $idAgama,
             'jenjang_tujuan' => 'SMA',
-            'kelas_tujuan' => 'X MIA 2',
+            'kelas_tujuan' => 'XII MIA 7',
             'tahun_pelajaran' => '2026/2027',
             'nis' => $siswa->nis,
             'nama_ortu_wali' => 'Ayah Demo Rapor',

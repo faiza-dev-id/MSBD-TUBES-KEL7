@@ -95,7 +95,7 @@ class PostgresP6ReportLifecycleTest extends TestCase
 
         $this->assertNotNull($report);
         $this->assertSame('dirilis', $report->status);
-        $this->assertSame('E', $report->fase);
+        $this->assertSame('F', $report->fase);
         $this->assertSame('2026-10-30', (string) $report->tanggal_rapor);
         $this->assertSame([1, 0, 0, 0], [
             (int) $report->jumlah_sakit,
@@ -349,7 +349,7 @@ class PostgresP6ReportLifecycleTest extends TestCase
                     'LAPORAN HASIL BELAJAR',
                     '2026/2027',
                     'Ganjil',
-                    'X MIA 2',
+                    'XII.7',
                     'Matematika',
                     'PRAKTIKUM',
                     'KEPRIBADIAN',

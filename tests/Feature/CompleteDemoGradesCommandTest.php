@@ -13,7 +13,7 @@ class CompleteDemoGradesCommandTest extends TestCase
         config(['app.env' => 'testing']);
 
         $exitCode = Artisan::call('demo:lengkapi-nilai', [
-            '--kelas' => 'XII.3',
+            '--kelas' => 'XII MIA 3',
             '--periode' => 2,
         ]);
 
