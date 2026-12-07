@@ -1,0 +1,34 @@
+Tahap B0 — hasil aktual, 2026-12-07
+
+Repo
+- Branch: rombak-v3
+- Worktree sebelum B0: bersih
+- .env: tidak diubah
+
+Backup utama
+- Perintah: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\backup.ps1 -RetainCount 1000
+- Hasil: Backup tervalidasi
+- File: backup/msbd_msbd_tubes_kel7_20261207_180947.dump
+- Ukuran: 997641 byte
+- pg_restore --list: berhasil (dijalankan dan diperiksa oleh scripts\backup.ps1)
+- Versi PostgreSQL server: 18.6
+
+Baseline fresh scratch
+- Perintah: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-all-tests.ps1 -ScratchDatabase msbd_scratch_yearflow_baseline_20261207
+- Hasil: exit 0
+- SQLite: 300 tes lulus, 0 gagal, 0 skipped; 3618 assertions
+- Integrasi PostgreSQL: 18 tes lulus, 0 gagal, 0 skipped; 1181 assertions
+- Migrasi: Nothing to migrate
+
+Verifikasi semester/kelas pada fresh scratch
+- PostgreSQL current_date: 2026-12-07
+- Ganjil 2026/2027: 2026-07-13 sampai 2026-12-18, aktif
+- Genap 2026/2027: 2027-01-05 sampai 2027-06-18, belum aktif
+- 2027/2028 dan 2028/2029: tidak memiliki semester/kelas pada hasil fresh seed
+- Kelas 2026/2027: 123; 120 cocok pola sekolah, tiga kelas demo `X.1`, `XII.3`, `XII.7` belum cocok
+- Tidak ada keanggotaan kelas, sesi absensi, atau detail absensi 2026/2027 bertanggal setelah 2026-12-31 pada fresh scratch
+- Periode semester yang di-seed: 6; periode 1 cutoff 2026-10-30, periode lainnya belum memiliki tanggal
+
+Catatan
+- Hasil fresh scratch berasal dari schema + migration + seeder repo, dan tidak identik dengan kondisi live yang dilaporkan pengguna. Scratch upgrade dari backup diperlukan untuk memvalidasi kondisi upgrade yang sesungguhnya.
+- Tidak ada perubahan data/skema pada database utama; backup adalah satu-satunya operasi terhadap database utama pada B0.
