@@ -1,5 +1,16 @@
 
 
+-- app_login memakai NOINHERIT; koneksi Laravel harus menjalankan SET ROLE secara eksplisit.
+-- Role fungsional tetap NOLOGIN; jangan memberi app_login hak EXECUTE menyeluruh.
+-- app_owner adalah pemilik untuk migrasi/administrasi dan sengaja tidak memakai
+-- FORCE ROW LEVEL SECURITY agar pemeliharaan skema terkontrol tidak tersaring oleh RLS.
+-- Empat principal yang dipakai untuk pengujian lintas role/konkurensi saat ini
+-- adalah role_siswa, role_tu, role_kepsek, dan role_wali_kelas; semuanya memerlukan LOGIN.
+-- DCL ini mendokumentasikan konfigurasi yang ada dan tidak mengubah atribut role
+-- maupun password.
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
+REVOKE EXECUTE ON ALL PROCEDURES IN SCHEMA public FROM PUBLIC;
+
 REVOKE ALL ON SCHEMA public FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
@@ -158,6 +169,7 @@ REVOKE INSERT (id_tahun_ajaran, id_tingkat, id_jurusan, nama_kelas, kapasitas, i
 GRANT SELECT ON TABLE public.kelas TO role_wali_kelas;
 GRANT SELECT (id_komponen, nama_komponen, bobot_persen) ON TABLE public.komponen_penilaian TO role_tu;
 GRANT SELECT (id_komponen, nama_komponen, bobot_persen) ON TABLE public.komponen_penilaian TO role_wali_kelas;
+GRANT SELECT, UPDATE (id_komponen) ON TABLE public.komponen_penilaian TO app_owner;
 GRANT SELECT ON TABLE public.konfirmasi_data TO role_kepsek;
 GRANT INSERT, SELECT, UPDATE ON TABLE public.konfirmasi_data TO role_siswa;
 GRANT SELECT ON TABLE public.konfirmasi_data TO role_tu;
@@ -711,14 +723,42 @@ GRANT EXECUTE ON PROCEDURE public.sp_tandai_draf_rapor_diperbarui(bigint, bigint
 GRANT EXECUTE ON PROCEDURE public.sp_finalisasi_rapor(bigint, bigint, bigint) TO role_wali_kelas;
 GRANT EXECUTE ON PROCEDURE public.sp_ajukan_rapor(bigint, bigint, bigint) TO role_tu;
 GRANT EXECUTE ON PROCEDURE public.sp_sahkan_rapor(bigint, bigint, bigint) TO role_kepsek;
+GRANT EXECUTE ON PROCEDURE public.sp_validasi_dan_sahkan_batch_rapor(bigint[], bigint, bigint)
+    TO role_kepsek;
+GRANT EXECUTE ON FUNCTION public.fn_id_guru_pengguna(bigint)
+    TO role_guru_mapel, role_wali_kelas, role_pks_kurikulum, role_pks_kesiswaan;
 GRANT EXECUTE ON PROCEDURE public.sp_rilis_rapor(bigint, bigint, bigint) TO role_tu;
 GRANT EXECUTE ON PROCEDURE public.sp_simpan_hash_rapor(bigint, text, bigint)
     TO role_wali_kelas, role_kepsek;
 GRANT EXECUTE ON PROCEDURE public.sp_buka_kembali_rapor(bigint, bigint, text, bigint)
     TO role_pks_kurikulum;
 
-REVOKE ALL ON FUNCTION public.fn_verifikasi_rapor(character varying) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.fn_verifikasi_rapor(character varying) TO PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.fn_verifikasi_dokumen(character varying),
+    public.fn_verifikasi_kartu(character varying),
+    public.fn_verifikasi_rapor(character varying) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.fn_verifikasi_dokumen(character varying),
+    public.fn_verifikasi_kartu(character varying),
+    public.fn_verifikasi_rapor(character varying)
+    TO app_login, app_owner, role_admin, role_guru_mapel, role_wali_kelas,
+       role_tu, role_kepsek, role_pks_kurikulum, role_pks_kesiswaan,
+       role_pks_sarpras, role_siswa;
+
+GRANT EXECUTE ON FUNCTION public.fn_hari_efektif(date)
+    TO role_guru_mapel, role_wali_kelas, role_pks_kesiswaan, role_pks_kurikulum, role_kepsek;
+
+-- Contoh hibah kolom: berikan hanya kolom yang dipakai oleh alur masing-masing.
+-- GRANT SELECT (id_siswa, nama_lengkap, nis) ON public.siswa TO role_guru_mapel;
+-- GRANT UPDATE (nilai_pengetahuan, nilai_tugas, nilai_praktikum)
+--     ON public.penilaian_mapel TO role_guru_mapel;
+--
+-- Contoh kebijakan RLS untuk pembacaan rapor milik siswa. Kebijakan aktual
+-- ditetapkan oleh migration; jangan jalankan contoh ini bila kebijakan setara sudah ada.
+-- CREATE POLICY contoh_rapor_milik_siswa ON public.rapor
+--     FOR SELECT TO role_siswa
+--     USING (
+--         status_rapor = 'dirilis'
+--         AND public.fn_siswa_memiliki_rapor(id_anggota, public.app_user_id())
+--     );
 
 GRANT SELECT, UPDATE ON public.kartu_pelajar TO role_tu, role_pks_kesiswaan;
 GRANT SELECT ON public.kartu_pelajar TO role_siswa;
