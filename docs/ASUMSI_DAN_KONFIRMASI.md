@@ -59,6 +59,12 @@
 - **Kartu digital:** implementasi hanya menampilkan kartu digital setelah kartu fisik berstatus aktif; kartu aktif tidak dapat dicetak ulang tanpa melalui antrean persetujuan. Konfirmasi sekolah diperlukan bila kebijakan penerbitan/ketersediaan digital berbeda.
 - Semua akun, data kartu, dan pengumuman yang dibuat untuk validasi bersifat demo/fiktif. Database utama tidak disentuh pada P7; `.env` aktif tidak berubah.
 
+## Konfirmasi B1/B8/B9
+
+- Rentang Ganjil/Genap tahun ajaran 2026/2027 dan 2027/2028 mengikuti asumsi migrasi; sekolah perlu mengonfirmasi tanggal resmi Ganjil/Genap.
+- Wizard tahun ajaran baru membuat tahun ajaran berstatus direncanakan dan kedua semester belum aktif. Aktivasi tetap harus melewati penjaga tanggal.
+- Pengaturan `ppdb.tahun_ajaran_target` harus dipilih secara eksplisit oleh TU/PKS 1. Tanpa target, pendaftaran tidak diarahkan ke tahun aktif sebagai fallback.
+
 ## Konfirmasi Tahap B
 
 - Rentang semester Ganjil/Genap diasumsikan 1 Juli–31 Desember dan 1 Januari–30 Juni: 2026/2027 (2026-07-01–2026-12-31; 2027-01-01–2027-06-30) dan 2027/2028 (2027-07-01–2027-12-31; 2028-01-01–2028-06-30). Sekolah perlu mengonfirmasi tanggal akademik resmi sebelum penerapan ke database utama.
