@@ -87,8 +87,8 @@
 - Pada rapor lama tanpa data sikap baru, fallback predikat mengambil `perilaku` sebagai spiritual dan `kerajinan` sebagai sosial, lalu memberi deskripsi generik berdasarkan predikat. Keterkaitan field lama dan redaksi generik ini belum dikonfirmasi sekolah; rapor UTS/UAS baru tetap meminta predikat serta deskripsi sikap eksplisit sebelum finalisasi.
 - Tata letak empat lembar UTS/UAS mengikuti empat foto fisik yang diberikan pengguna. Penilaian Sumatif 1–4 tetap memakai PDF ringkas satu lembar.
 
-## Konfirmasi penempatan ruang kelas
+## Konfirmasi kapasitas dan kondisi fasilitas kelas
 
-- Migration memindahkan penempatan ruang dari jadwal ke kelas hanya jika setiap kelas memakai paling banyak satu ruang dan tidak ada ruang yang dipakai dua kelas aktif pada tahun ajaran sama. Migration berhenti dengan pesan jelas jika data lama tidak memenuhi syarat; tidak memilih ruang secara spekulatif.
-- Tidak ada nama/kode/kapasitas ruang sekolah yang di-seed atau diasumsikan. PKS Sarpras memasukkan master ruang melalui dashboard yang sudah ada.
-- Untuk kelas aktif yang belum memiliki tahun ajaran, indeks unik juga memperlakukan kelas-kelas tersebut sebagai satu kelompok agar satu ruang tidak terpasang ganda pada data yang belum lengkap. Mohon konfirmasi apakah kelas tanpa tahun ajaran perlu diperbolehkan memiliki penempatan ruang.
+- Master ruang terpisah dan penempatan ruang per kelas dihapus. PKS Sarpras mengelola kapasitas, kondisi, dan keterangan langsung pada kelas aktif tahun ajaran berjalan.
+- Default teknis kapasitas untuk kelas baru adalah 36, tetapi nilai kapasitas yang sudah tercatat tidak ditimpa. Saat pemeriksaan, 120 kelas aktif tahun ajaran 2026/2027 memiliki kapasitas 32; konfirmasikan apakah default 36 tepat untuk kelas baru dan apakah nilai 32 tersebut mencerminkan kapasitas resmi.
+- Migration menolak penghapusan jika masih ada baris master ruang atau kelas yang terhubung, agar data tidak hilang. Saat pemeriksaan, tabel `ruang` kosong dan tidak ada kelas dengan penempatan `id_ruang`.

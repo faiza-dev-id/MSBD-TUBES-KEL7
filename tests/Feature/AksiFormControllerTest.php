@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\PageController;
 use App\Http\Middleware\EnsureRole;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +56,7 @@ class AksiFormControllerTest extends TestCase
         ]);
     }
 
-    public function test_pks_kurikulum_dapat_melihat_mapel_penugasan_dan_ruang_di_editor_jadwal(): void
+    public function test_pks_kurikulum_dapat_melihat_mapel_dan_penugasan_tanpa_master_ruang(): void
     {
         $this->withSession($this->sesiPksKurikulum())
             ->get(route('akademik.jadwal'))
@@ -64,7 +65,8 @@ class AksiFormControllerTest extends TestCase
             ->assertSee('Mate (P)')
             ->assertSee('B. Mandarin')
             ->assertSee('Budi Santoso')
-            ->assertSee('Ruang Kelas 1');
+            ->assertDontSee('Ruang Kelas 1')
+            ->assertDontSee('Ruang:');
     }
 
     public function test_pks_kurikulum_menyimpan_jadwal_dengan_penugasan_tanpa_ruang_per_slot(): void
@@ -328,7 +330,7 @@ class AksiFormControllerTest extends TestCase
         $this->withSession($this->sesiPksKurikulum())
             ->get(route('akademik.jadwal'))
             ->assertOk()
-            ->assertSee('Ruang: Ruang Kelas 1')
+            ->assertDontSee('Ruang:')
             ->assertDontSee('Tanpa ruang')
             ->assertDontSee('matriks[1][1][id_ruang]');
     }
@@ -441,8 +443,8 @@ class AksiFormControllerTest extends TestCase
             'semester' => 'Ganjil',
             'tahunAjaran' => '2026/2027',
             'logo' => null,
-            'hari' => \App\Http\Controllers\PageController::daftarHariJadwal(),
-            'slot' => \App\Http\Controllers\PageController::daftarSlotJadwal(),
+            'hari' => PageController::daftarHariJadwal(),
+            'slot' => PageController::daftarSlotJadwal(),
             'matriks' => [],
             'draft' => true,
         ])->render();

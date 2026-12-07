@@ -96,7 +96,7 @@ Matriks ini merekam permission yang diberikan pada database. Pembatasan route da
 | jadwal | `jadwal.lihat_semua` | Melihat seluruh jadwal |
 | pengumuman | `pengumuman.kelola` | Mengelola pengumuman |
 | pengumuman | `pengumuman.lihat` | Melihat pengumuman |
-| ruang | `ruang.kelola` | Mengelola ruang |
+| kelas | `ruang.kelola` | Mengelola kapasitas, kondisi, dan keterangan fasilitas ruang per kelas aktif |
 
 ## Siswa
 

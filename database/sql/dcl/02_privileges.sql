@@ -403,13 +403,13 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
     public.mata_pelajaran, public.guru, public.jadwal_pelajaran, public.kelas,
     public.semester, public.tahun_ajaran, public.pengguna, public.penugasan_wali_kelas,
     public.catatan_wali_kelas, public.sesi_absensi,
-    public.rumpun_mapel, public.slot_waktu, public.ruang, public.kalender_akademik,
+    public.rumpun_mapel, public.slot_waktu, public.kalender_akademik,
     public.kelas_mapel, public.penugasan_mengajar
     TO app_owner;
 GRANT SELECT, UPDATE ON TABLE public.tingkat TO app_owner;
 GRANT REFERENCES ON TABLE
     public.mata_pelajaran, public.guru, public.jadwal_pelajaran, public.kelas,
-    public.semester, public.tingkat, public.rumpun_mapel, public.ruang,
+    public.semester, public.tingkat, public.rumpun_mapel,
     public.kelas_mapel, public.penugasan_mengajar
     TO app_owner;
 GRANT TRIGGER ON TABLE public.jadwal_pelajaran TO app_owner;
@@ -418,12 +418,12 @@ GRANT USAGE, SELECT ON SEQUENCE
     public.jadwal_pelajaran_id_jadwal_seq, public.kelas_id_kelas_seq,
     public.penugasan_wali_kelas_id_penugasan_wali_kelas_seq,
     public.rumpun_mapel_id_rumpun_seq, public.slot_waktu_id_slot_waktu_seq,
-    public.ruang_id_ruang_seq, public.penugasan_mengajar_id_penugasan_mengajar_seq
+    public.penugasan_mengajar_id_penugasan_mengajar_seq
     TO app_owner;
 
 GRANT SELECT ON TABLE
     public.rumpun_mapel, public.kelas_mapel, public.penugasan_mengajar,
-    public.slot_waktu, public.ruang, public.kalender_akademik
+    public.slot_waktu, public.kalender_akademik
     TO app_login;
 GRANT SELECT ON public.rumpun_mapel TO role_pks_kurikulum;
 GRANT SELECT ON public.tingkat, public.jurusan TO role_pks_kurikulum;
@@ -433,14 +433,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
 GRANT SELECT, INSERT, UPDATE, DELETE ON
     public.kelas_mapel, public.penugasan_mengajar, public.kalender_akademik
     TO role_pks_kurikulum;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.ruang TO role_pks_sarpras;
-GRANT SELECT (id_kelas, nama_kelas, is_aktif, id_ruang) ON public.kelas TO role_pks_sarpras;
-GRANT UPDATE (id_ruang) ON public.kelas TO role_pks_sarpras;
+GRANT SELECT, UPDATE (kapasitas, kondisi_ruang, keterangan_kondisi) ON TABLE public.kelas TO role_pks_sarpras;
 GRANT SELECT (id_tahun_ajaran) ON public.kelas TO role_pks_sarpras;
 GRANT SELECT (id_kelas) ON public.keanggotaan_kelas, public.penugasan_wali_kelas TO role_pks_sarpras;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.jadwal_pelajaran TO role_pks_kurikulum;
 GRANT SELECT ON public.jadwal_pelajaran, public.kelas_mapel, public.penugasan_mengajar,
-    public.slot_waktu, public.ruang, public.kalender_akademik
+    public.slot_waktu, public.kalender_akademik
     TO role_kepsek, role_pks_kurikulum, role_pks_kesiswaan, role_pks_sarpras,
        role_tu, role_wali_kelas, role_guru_mapel, role_siswa;
 GRANT USAGE, SELECT ON SEQUENCE public.rumpun_mapel_id_rumpun_seq,
@@ -450,7 +448,6 @@ GRANT USAGE, SELECT ON SEQUENCE public.tahun_ajaran_id_tahun_ajaran_seq,
     public.semester_id_semester_seq, public.kelas_id_kelas_seq,
     public.penugasan_wali_kelas_id_penugasan_wali_kelas_seq
     TO role_pks_kurikulum;
-GRANT USAGE, SELECT ON SEQUENCE public.ruang_id_ruang_seq TO role_pks_sarpras;
 GRANT SELECT ON public.guru TO role_pks_kurikulum;
 GRANT UPDATE (id_rumpun) ON public.guru TO role_pks_kurikulum;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.mata_pelajaran, public.rumpun_mapel

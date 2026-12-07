@@ -138,6 +138,38 @@ document.addEventListener('drop', (event) => {
     input.dispatchEvent(new Event('change', { bubbles: true }));
 });
 
+const SARPRAS_CONDITION_SELECT = '[data-sarpras-condition-select]';
+const SARPRAS_CONDITION_NOTES = '[data-sarpras-condition-notes]';
+const SARPRAS_CONDITION_PLACEHOLDERS = {
+    baik: 'Keterangan tambahan (opsional)',
+    kerusakan: 'Jelaskan bagian yang rusak (misal: AC mati, 2 kursi patah)...',
+    penambahan_fasilitas: 'Jelaskan fasilitas yang dibutuhkan (misal: proyektor, kipas)...',
+    perbaikan: 'Jelaskan bagian yang perlu diperbaiki atau dipelihara...',
+    kebersihan: 'Jelaskan kebutuhan kebersihan atau sanitasi...',
+};
+
+function updateSarprasCondition(select) {
+    const row = select.closest('[data-sarpras-condition-row]');
+    const notes = row?.querySelector(SARPRAS_CONDITION_NOTES);
+    if (!(notes instanceof HTMLTextAreaElement)) return;
+
+    const requiresNote = select.value !== 'baik';
+    notes.required = requiresNote;
+    notes.setAttribute('aria-required', String(requiresNote));
+    notes.placeholder = SARPRAS_CONDITION_PLACEHOLDERS[select.value] || SARPRAS_CONDITION_PLACEHOLDERS.baik;
+    notes.classList.toggle('border-flame/40', requiresNote);
+    notes.classList.toggle('bg-flame/5', requiresNote);
+    notes.classList.toggle('ring-1', requiresNote);
+    notes.classList.toggle('ring-flame/20', requiresNote);
+}
+
+document.querySelectorAll(SARPRAS_CONDITION_SELECT).forEach(updateSarprasCondition);
+document.addEventListener('change', (event) => {
+    if (event.target instanceof HTMLSelectElement && event.target.matches(SARPRAS_CONDITION_SELECT)) {
+        updateSarprasCondition(event.target);
+    }
+});
+
 document.querySelectorAll('[data-form-pengajuan]').forEach((form) => {
     const field = form.querySelector('[data-pengajuan-field]');
     const proof = form.querySelector('[data-pengajuan-bukti]');

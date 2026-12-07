@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Kelas;
 use App\Services\SalinSemesterService;
 use App\Support\KelasOperasional;
-use App\Support\DatabaseSchema;
 use App\Support\TahunAjaranStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -36,7 +35,6 @@ class PageController extends Controller
 
     public function jadwal(Request $request)
     {
-        $kelasMemilikiRuang = DatabaseSchema::hasColumn('kelas', 'id_ruang');
         $semesterAktif = $this->semesterAktif();
         $arsip = $request->boolean('arsip');
 
@@ -91,19 +89,12 @@ class PageController extends Controller
             'g.nama_guru',
             't.urutan as urutan_tingkat',
         ];
-        if ($kelasMemilikiRuang) {
-            $kelas->leftJoin('ruang as r', 'r.id_ruang', '=', 'k.id_ruang');
-            $kelasSelect[] = 'r.nama as nama_ruang';
-        } else {
-            $kelasSelect[] = DB::raw('NULL AS nama_ruang');
-        }
         $kelas = $kelas->orderByRaw('COALESCE(t.urutan, 99)')
             ->orderBy('k.nama_kelas')
             ->get($kelasSelect)
             ->map(fn ($k) => [
                 'id' => (int) $k->id_kelas,
                 'nama' => $k->nama_kelas,
-                'ruang' => $k->nama_ruang,
                 'tingkat' => $k->nama_tingkat ?? '-',
                 'wali' => $k->nama_guru ?? '(belum ditetapkan)',
                 'urutan_tingkat' => $k->urutan_tingkat !== null ? (int) $k->urutan_tingkat : 99,
@@ -170,7 +161,6 @@ class PageController extends Controller
 
         if ($idKelas && $idSemester) {
             $jadwalQuery = DB::table('jadwal_pelajaran as j')
-                ->join('kelas as k', 'k.id_kelas', '=', 'j.id_kelas')
                 ->leftJoin('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'j.id_mata_pelajaran')
                 ->leftJoin('guru as g', 'g.id_guru', '=', 'j.id_guru')
                 ->where('j.id_kelas', $idKelas)
@@ -191,12 +181,6 @@ class PageController extends Controller
                 'm.jenis',
                 'g.nama_guru',
             ];
-            if ($kelasMemilikiRuang) {
-                $jadwalQuery->leftJoin('ruang as r', 'r.id_ruang', '=', 'k.id_ruang');
-                $jadwalSelect[] = 'r.nama as nama_ruang';
-            } else {
-                $jadwalSelect[] = DB::raw('NULL AS nama_ruang');
-            }
             $jadwalTersimpan = $jadwalQuery->get($jadwalSelect)
                 ->map(fn ($j) => [
                     'id_jadwal' => (int) $j->id_jadwal,
@@ -207,7 +191,6 @@ class PageController extends Controller
                     'id_mata_pelajaran' => (int) $j->id_mata_pelajaran,
                     'id_guru' => $j->id_guru !== null ? (int) $j->id_guru : null,
                     'id_penugasan_mengajar' => $j->id_penugasan_mengajar !== null ? (int) $j->id_penugasan_mengajar : null,
-                    'ruang' => $j->nama_ruang ?? '',
                     'nama_mapel' => $j->nama_mapel,
                     'nama_guru' => $j->nama_guru ?? '',
                     'jenis' => $j->jenis,
@@ -280,7 +263,6 @@ class PageController extends Controller
         $days = self::daftarHariJadwal();
         $slots = self::daftarSlotJadwal();
         $matrix = [];
-        $kelasMemilikiRuang = DatabaseSchema::hasColumn('kelas', 'id_ruang');
 
         foreach (array_keys($days) as $day) {
             foreach (array_keys($slots) as $slot) {
@@ -296,14 +278,6 @@ class PageController extends Controller
             ->orderBy('j.hari')
             ->orderBy('j.jam_ke');
         $rowsSelect = ['j.hari', 'j.jam_ke', 'm.nama_mapel', 'm.jenis', 'g.nama_guru'];
-        if ($kelasMemilikiRuang) {
-            $rowsQuery
-                ->join('kelas as kelas_ruang', 'kelas_ruang.id_kelas', '=', 'j.id_kelas')
-                ->leftJoin('ruang as r', 'r.id_ruang', '=', 'kelas_ruang.id_ruang');
-            $rowsSelect[] = 'r.nama as nama_ruang';
-        } else {
-            $rowsSelect[] = DB::raw('NULL AS nama_ruang');
-        }
         $rows = $rowsQuery->get($rowsSelect);
 
         foreach ($rows as $row) {
@@ -312,7 +286,6 @@ class PageController extends Controller
                 $matrix[$row->hari][$row->jam_ke] = [
                     'mapel' => $row->nama_mapel,
                     'guru' => $row->jenis === 'kegiatan' ? null : $row->nama_guru,
-                    'ruang' => $row->nama_ruang,
                 ];
             }
         }

@@ -73,7 +73,6 @@
                 <div class="text-xs text-mute">
                     {{ $semesterTerpilih['nama'] }} {{ $semesterTerpilih['tahun'] }}
                     · Wali kelas: {{ $kelasTerpilih['wali'] }}
-                    · Ruang: {{ $kelasTerpilih['ruang'] ?? 'Belum ditetapkan' }}
                 </div>
             </div>
             <a class="btn btn-ghost" href="{{ route('akademik.jadwal.pdf', ['semester' => $semesterTerpilih['id'], 'kelas' => $kelasTerpilih['id']]) }}">Unduh PDF jadwal</a>

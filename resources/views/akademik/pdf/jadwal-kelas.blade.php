@@ -22,7 +22,7 @@
         .schedule th { background: #e2e8f0; text-align: center; }
         .schedule .day { width: 60px; font-weight: bold; }
         .time { color: #475569; font-size: 8px; margin-top: 3px; }
-        .teacher, .room { color: #475569; font-size: 8px; margin-top: 3px; }
+        .teacher { color: #475569; font-size: 8px; margin-top: 3px; }
         .activity { color: #475569; font-style: italic; }
         .watermark { position: fixed; top: 42%; left: 34%; font-size: 58px; color: #cbd5e1; opacity: .35; transform: rotate(-24deg); }
     </style>
@@ -83,9 +83,6 @@
                                     <div class="teacher">{{ $cell['guru'] }}</div>
                                 @else
                                     <div class="activity">Kegiatan</div>
-                                @endif
-                                @if ($cell['ruang'])
-                                    <div class="room">{{ $cell['ruang'] }}</div>
                                 @endif
                             @endif
                         </td>

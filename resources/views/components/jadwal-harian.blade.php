@@ -75,9 +75,6 @@
                                 <h2 class="truncate text-base font-bold text-ink">{{ $item['mapel'] }}</h2>
                                 <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-mute">
                                     <span>{{ $detailLabel }} <b class="font-semibold text-ink">{{ filled($item[$detailKey] ?? null) ? $item[$detailKey] : '-' }}</b></span>
-                                    @if (!empty($item['ruang']) && $item['ruang'] !== '-')
-                                        <span>Ruang <b class="font-medium text-ink">{{ $item['ruang'] }}</b></span>
-                                    @endif
                                 </div>
                             </div>
                         </article>
