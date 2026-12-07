@@ -53,7 +53,7 @@
                 @csrf
                 <input type="hidden" name="id_kelas" value="{{ $class->id_kelas }}">
                 <input type="hidden" name="id_periode_penilaian" value="{{ $period->id_periode_penilaian }}">
-                <input class="input" type="file" name="file" accept=".csv,.xlsx" required>
+                <x-file-dropzone label="File penilaian kepribadian CSV atau XLSX" hint="Unduh templat sebelum mengimpor." name="file" accept=".csv,.xlsx" required data-nama="File penilaian kepribadian" />
                 <button class="btn btn-primary" type="submit">Pratinjau Impor</button>
             </form>
         </section>
@@ -65,7 +65,7 @@
                 @csrf
                 <input type="hidden" name="id_kelas" value="{{ $class->id_kelas }}">
                 <input type="hidden" name="id_semester" value="{{ $class->id_semester }}">
-                <input class="input" type="file" name="file" accept=".csv,.xlsx" required>
+                <x-file-dropzone label="File nilai ekstrakurikuler CSV atau XLSX" hint="Unduh templat sebelum mengimpor." name="file" accept=".csv,.xlsx" required data-nama="File nilai ekstrakurikuler" />
                 <button class="btn btn-primary" type="submit">Pratinjau Impor</button>
             </form>
         </section>

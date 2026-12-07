@@ -14,10 +14,7 @@
             <a class="btn btn-secondary mb-4" href="{{ route('admin.impor-data-master.template', $kind) }}">Unduh Templat CSV</a>
             <form method="POST" action="{{ route('admin.impor-data-master.upload', $kind) }}" enctype="multipart/form-data" class="space-y-3">
                 @csrf
-                <label class="block text-sm">
-                    <span class="mb-1 block text-mute">File CSV atau XLSX (maksimal 2 MB, 5.000 baris)</span>
-                    <input class="input" type="file" name="file" accept=".csv,.xlsx" required>
-                </label>
+                <x-file-dropzone label="File CSV atau XLSX" hint="Maksimal 2 MB, 5.000 baris." name="file" accept=".csv,.xlsx" required data-nama="File CSV atau XLSX" />
                 <button class="btn btn-primary" type="submit">Pratinjau Impor {{ $label }}</button>
             </form>
         </section>

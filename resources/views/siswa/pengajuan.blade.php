@@ -26,14 +26,8 @@
             </select></div>
         <div><label class="label">Nilai sekarang</label><input class="input opacity-60" value="Lihat pada profil/data lama pengajuan" disabled></div>
         <x-field label="Nilai baru" name="nilai_baru" />
-        <label class="flex items-center justify-between gap-3 border-2 border-dashed border-line rounded-lg p-3.5 text-sm cursor-pointer hover:border-flame">
-            <span class="min-w-0">
-                <span class="block" data-pengajuan-bukti-label>Bukti pendukung</span>
-                <span class="nama-file block text-xs text-mute truncate">Belum ada file</span>
-            </span>
-            <span class="btn btn-ghost !py-1.5">Pilih file</span>
-            <input type="file" name="bukti" class="hidden" accept=".pdf,.jpg,.jpeg,.png" data-nama="Bukti pendukung" data-pengajuan-bukti>
-        </label>
+        <span class="label" data-pengajuan-bukti-label>Bukti pendukung</span>
+        <x-file-dropzone label="Bukti pendukung" hint="PDF, JPG, atau PNG." name="bukti" accept=".pdf,.jpg,.jpeg,.png" data-nama="Bukti pendukung" data-pengajuan-bukti :show-label="false" />
         <p class="text-xs text-mute" data-pengajuan-bukti-hint>Pilih data untuk melihat apakah bukti pendukung wajib dilampirkan.</p>
         @error('bukti')
             <p class="text-sm text-warn" role="alert">{{ $message }}</p>
