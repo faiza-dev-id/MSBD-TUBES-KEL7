@@ -130,7 +130,8 @@ class AksiFormController extends Controller
             (int) $data['id_tahun_ajaran'],
             $data['id_siswa'] ?? [],
             $data['tingkat'] ?? null,
-            $data['program'] ?? null
+            $data['program'] ?? null,
+            $data['pemetaan_kelas'] ?? []
         );
 
         $total = $hasil['naik'] + $hasil['tidak_naik'] + $hasil['lulus'];
@@ -140,6 +141,9 @@ class AksiFormController extends Controller
         }
 
         $pesan = "Kenaikan kelas diproses: {$hasil['naik']} naik kelas, {$hasil['tidak_naik']} tidak naik, {$hasil['lulus']} lulus.";
+        if ($hasil['kelas_dibuat'] > 0) {
+            $pesan .= " {$hasil['kelas_dibuat']} kelas tujuan dibuat otomatis.";
+        }
         if ($hasil['tanpa_tujuan'] > 0) {
             $pesan .= " {$hasil['tanpa_tujuan']} siswa dilewati karena kelas tujuan belum tersedia.";
         }

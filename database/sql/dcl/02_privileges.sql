@@ -515,7 +515,7 @@ GRANT SELECT (id_guru, id_pengguna, nama_guru, is_aktif) ON public.guru
     TO role_pks_kurikulum;
 GRANT SELECT (id_keanggotaan, id_kelas, id_semester, id_siswa, status)
     ON public.keanggotaan_kelas TO role_pks_kurikulum;
-GRANT SELECT (id_siswa, nama_lengkap, nisn) ON public.siswa TO role_pks_kurikulum;
+GRANT SELECT (id_siswa, id_status_siswa, nama_lengkap, nisn) ON public.siswa TO role_pks_kurikulum;
 GRANT INSERT (id_siswa, id_kelas, id_semester, tanggal_mulai, tanggal_selesai, status),
     UPDATE (id_kelas, tanggal_mulai, tanggal_selesai, status)
     ON public.keanggotaan_kelas TO role_pks_kurikulum;
@@ -774,8 +774,10 @@ GRANT SELECT (id_keanggotaan, id_kelas, id_semester, id_siswa, status, tanggal_m
     ON public.keanggotaan_kelas TO role_pks_kurikulum;
 GRANT USAGE, SELECT ON SEQUENCE public.keanggotaan_kelas_id_keanggotaan_seq
     TO role_pks_kurikulum;
-GRANT SELECT (id_siswa, nama_lengkap, nis, nisn) ON public.siswa
+GRANT SELECT (id_siswa, id_status_siswa, nama_lengkap, nis, nisn) ON public.siswa
     TO role_pks_kurikulum;
+GRANT UPDATE (id_status_siswa, diubah_pada) ON public.siswa TO role_pks_kurikulum;
+GRANT SELECT (id_status_siswa, kode_status) ON public.status_siswa TO role_pks_kurikulum;
 GRANT SELECT (id_agama, id_status_siswa, id_sekolah_asal) ON public.siswa
     TO role_admin;
 GRANT SELECT (id_pekerjaan) ON public.orang_tua_wali TO role_admin;

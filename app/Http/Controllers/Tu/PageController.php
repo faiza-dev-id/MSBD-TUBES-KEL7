@@ -396,6 +396,28 @@ class PageController extends Controller
                 && (! ($filter['program'] ?? null) || $baris['kelas_asal']['kode_jurusan'] === $filter['program'])
             ));
             $rencana['jumlah_siswa'] = array_sum(array_map(fn (array $baris) => count($baris['siswa']), $rencana['baris']));
+            $rencana['jumlah_siswa_dipindah'] = array_sum(array_map(
+                fn (array $baris) => $baris['tingkat_akhir'] ? 0 : count($baris['siswa']),
+                $rencana['baris']
+            ));
+            $rencana['jumlah_siswa_lulus'] = array_sum(array_map(
+                fn (array $baris) => $baris['tingkat_akhir'] ? count($baris['siswa']) : 0,
+                $rencana['baris']
+            ));
+            $kelasAkanDibuat = [];
+            foreach ($rencana['baris'] as $baris) {
+                if (count($baris['siswa']) > 0
+                    && ! $baris['tingkat_akhir']
+                    && $baris['kelas_tujuan']
+                    && ! $baris['kelas_tujuan']['ada']) {
+                    $kelasAkanDibuat[implode(':', [
+                        $baris['kelas_tujuan']['id_tingkat'],
+                        $baris['kelas_tujuan']['id_jurusan'],
+                        $baris['kelas_tujuan']['nomor_paralel'],
+                    ])] = true;
+                }
+            }
+            $rencana['jumlah_kelas_akan_dibuat'] = count($kelasAkanDibuat);
         }
 
         return view('tu.kenaikan', [
