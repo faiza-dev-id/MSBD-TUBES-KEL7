@@ -79,7 +79,7 @@ class AksiFormControllerTest extends TestCase
                 'matriks' => [
                     1 => [
                         1 => [
-                        'id_mata_pelajaran' => $idMapel,
+                            'id_mata_pelajaran' => $idMapel,
                             'id_penugasan_mengajar' => $idPenugasan,
                             'id_ruang' => 1,
                         ],
@@ -114,7 +114,7 @@ class AksiFormControllerTest extends TestCase
                 'matriks' => [
                     1 => [
                         1 => [
-                        'id_mata_pelajaran' => $idMapel,
+                            'id_mata_pelajaran' => $idMapel,
                         ],
                     ],
                 ],
@@ -611,6 +611,8 @@ class AksiFormControllerTest extends TestCase
             $table->unsignedBigInteger('id_tingkat')->nullable();
             $table->unsignedBigInteger('id_tahun_ajaran')->nullable();
             $table->string('nama_kelas');
+            $table->unsignedSmallInteger('nomor_paralel')->nullable();
+            $table->string('nama_cetak', 80)->nullable();
             $table->unsignedInteger('kapasitas')->nullable();
             $table->boolean('is_aktif')->default(true);
             $table->unsignedBigInteger('id_jurusan')->nullable();

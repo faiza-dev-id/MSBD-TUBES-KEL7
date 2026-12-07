@@ -45,6 +45,7 @@ beforeEach(function () {
     Schema::create('kelas', function (Blueprint $table): void {
         $table->id('id_kelas');
         $table->string('nama_kelas');
+        $table->string('nama_cetak')->nullable();
     });
     Schema::create('semester', function (Blueprint $table): void {
         $table->id('id_semester');
@@ -147,7 +148,7 @@ beforeEach(function () {
 });
 
 it('prints queued cards eight-up with a matching back sheet and records each print', function () {
-    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII.3']);
+    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII MIA 3', 'nama_cetak' => 'XII.3']);
     DB::table('semester')->insert(['id_semester' => 1, 'id_tahun_ajaran' => 1, 'nama_semester' => 'Ganjil', 'is_aktif' => true]);
     for ($id = 1; $id <= 9; $id++) {
         DB::table('siswa')->insert([
@@ -196,7 +197,7 @@ it('does not expose digital cards until the physical card is active', function (
         'nisn' => 'NISN1',
         'nama_lengkap' => 'Siswa Uji',
     ]);
-    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII.3']);
+    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII MIA 3', 'nama_cetak' => 'XII.3']);
     DB::table('semester')->insert(['id_semester' => 1, 'id_tahun_ajaran' => 1, 'nama_semester' => 'Ganjil', 'is_aktif' => true]);
     DB::table('keanggotaan_kelas')->insert(['id_siswa' => 1, 'id_kelas' => 1, 'id_semester' => 1, 'status' => 'aktif']);
     DB::table('kartu_pelajar')->insert([
@@ -240,7 +241,7 @@ it('filters announcements by publication window and assigned role', function () 
 it('includes historical class membership and exports spreadsheet text as literal strings', function () {
     DB::table('tahun_ajaran')->insert(['id_tahun_ajaran' => 1, 'nama_tahun_ajaran' => '2025/2026']);
     DB::table('semester')->insert(['id_semester' => 1, 'id_tahun_ajaran' => 1, 'nama_semester' => 'Ganjil', 'is_aktif' => false]);
-    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII.3']);
+    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII MIA 3', 'nama_cetak' => 'XII.3']);
     DB::table('siswa')->insert([
         'id_siswa' => 1,
         'nis' => '000123',
@@ -302,7 +303,7 @@ it('includes historical class membership and exports spreadsheet text as literal
 });
 
 it('does not allow reprinting an active card outside the approval queue', function () {
-    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII.3']);
+    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII MIA 3', 'nama_cetak' => 'XII.3']);
     DB::table('semester')->insert(['id_semester' => 1, 'id_tahun_ajaran' => 1, 'nama_semester' => 'Ganjil', 'is_aktif' => true]);
     DB::table('siswa')->insert(['id_siswa' => 1, 'nis' => 'NIS1', 'nisn' => 'NISN1', 'nama_lengkap' => 'Siswa Uji']);
     DB::table('kartu_pelajar')->insert([

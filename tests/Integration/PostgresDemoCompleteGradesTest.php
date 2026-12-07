@@ -60,13 +60,13 @@ class PostgresDemoCompleteGradesTest extends TestCase
                 ]);
 
             $exitCode = Artisan::call('demo:lengkapi-nilai', [
-                '--kelas' => 'XII.3',
+                '--kelas' => 'XII MIA 3',
                 '--periode' => 3,
             ]);
             $this->assertSame(Command::SUCCESS, $exitCode, Artisan::output());
 
             $classId = $owner->table('kelas')
-                ->where('nama_kelas', 'XII.3')
+                ->where('nama_kelas', 'XII MIA 3')
                 ->value('id_kelas');
             $semesterId = $owner->table('semester')->where('is_aktif', true)->value('id_semester');
             $incompleteGrades = $owner->selectOne(
@@ -123,7 +123,7 @@ class PostgresDemoCompleteGradesTest extends TestCase
                 ->orderBy('n.id_penilaian')
                 ->get(['n.id_penilaian', 'n.nilai_pengetahuan', 'n.nilai_tugas', 'n.nilai_praktikum']);
             $repeatExitCode = Artisan::call('demo:lengkapi-nilai', [
-                '--kelas' => 'XII.3',
+                '--kelas' => 'XII MIA 3',
                 '--periode' => 3,
             ]);
             $this->assertSame(Command::SUCCESS, $repeatExitCode, Artisan::output());
@@ -136,20 +136,23 @@ class PostgresDemoCompleteGradesTest extends TestCase
                 ->get(['n.id_penilaian', 'n.nilai_pengetahuan', 'n.nilai_tugas', 'n.nilai_praktikum']);
             $this->assertEquals($gradesBeforeRepeat, $gradesAfterRepeat);
 
+            $releasedClassId = (int) $owner->table('kelas')
+                ->where('nama_kelas', 'XII MIA 7')
+                ->value('id_kelas');
             $beforeReleasedGrades = $owner->table('penilaian_mapel as n')
                 ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'n.id_keanggotaan')
-                ->where('kk.id_kelas', 2)
+                ->where('kk.id_kelas', $releasedClassId)
                 ->where('n.id_periode_penilaian', 1)
                 ->orderBy('n.id_penilaian')
                 ->get(['n.id_penilaian', 'n.nilai_pengetahuan', 'n.nilai_tugas', 'n.nilai_praktikum']);
             $releasedExitCode = Artisan::call('demo:lengkapi-nilai', [
-                '--kelas' => 'X MIA 2',
+                '--kelas' => 'XII MIA 7',
                 '--periode' => 1,
             ]);
             $this->assertSame(Command::FAILURE, $releasedExitCode);
             $afterReleasedGrades = $owner->table('penilaian_mapel as n')
                 ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'n.id_keanggotaan')
-                ->where('kk.id_kelas', 2)
+                ->where('kk.id_kelas', $releasedClassId)
                 ->where('n.id_periode_penilaian', 1)
                 ->orderBy('n.id_penilaian')
                 ->get(['n.id_penilaian', 'n.nilai_pengetahuan', 'n.nilai_tugas', 'n.nilai_praktikum']);

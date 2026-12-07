@@ -493,8 +493,12 @@ class PostgresRoleWorkflowTest extends TestCase
                     has_column_privilege('role_tu', ?::regclass, attname, 'INSERT')
                     OR has_column_privilege('role_tu', ?::regclass, attname, 'UPDATE')
                 ), false) AS can_write_columns
-                FROM pg_attribute WHERE attrelid = ?::regclass AND attnum > 0 AND NOT attisdropped",
-                [$tableName, $tableName, $tableName]
+                FROM pg_attribute
+                WHERE attrelid = ?::regclass
+                  AND attnum > 0
+                  AND NOT attisdropped
+                  AND NOT (? = 'public.kelas' AND attname = 'nama_cetak')",
+                [$tableName, $tableName, $tableName, $tableName]
             );
 
             $this->assertFalse((bool) $tablePrivileges->can_insert, "role_tu still has INSERT on {$tableName}.");
@@ -502,6 +506,13 @@ class PostgresRoleWorkflowTest extends TestCase
             $this->assertFalse((bool) $tablePrivileges->can_delete, "role_tu still has DELETE on {$tableName}.");
             $this->assertFalse((bool) $columnPrivileges->can_write_columns, "role_tu still has column write access on {$tableName}.");
         }
+
+        $this->assertTrue((bool) $connection->selectOne(
+            "SELECT has_column_privilege('role_tu', 'public.kelas', 'nama_cetak', 'UPDATE') AS allowed"
+        )->allowed, 'role_tu cannot update the class print label.');
+        $this->assertFalse((bool) $connection->selectOne(
+            "SELECT has_column_privilege('role_tu', 'public.kelas', 'nama_cetak', 'INSERT') AS allowed"
+        )->allowed, 'role_tu can insert class print labels.');
 
         foreach (['agama', 'pekerjaan', 'sekolah', 'status_siswa', 'jenis_dokumen'] as $table) {
             $this->assertTrue((bool) $connection->selectOne(

@@ -14,7 +14,7 @@
             ['Utama', [['Meja TU', 'tu.dashboard']]],
             ['PPDB', [['Antrean Verifikasi', 'tu.antrean']]],
             ['Data Siswa', [['Data Induk Siswa', 'tu.siswa'], ['Periode Update', 'tu.periode'], ['Proses Rapor', 'tu.rapor.alur'], ['Kartu Pelajar', 'tu.kartu'], ['Legger', 'legger.index'], ['Reset Sandi Akun', 'tu.reset'], ['Mutasi Siswa', 'tu.mutasi']]],
-            ['Pengaturan', [['Cap dan Identitas Dokumen', 'tu.identitas-dokumen']]],
+            ['Pengaturan', [['Nama Cetak Kelas', 'tu.kelas-nama-cetak'], ['Cap dan Identitas Dokumen', 'tu.identitas-dokumen']]],
             $pengumumanMenu, $akun,
         ],
         'kepsek' => [
@@ -47,7 +47,7 @@
         'absensi.koreksi' => 'edit',
         'kesiswaan.ekstrakurikuler' => 'list', 'kesiswaan.prestasi' => 'book', 'kesiswaan.mutasi' => 'trend', 'kesiswaan.kartu' => 'idcard',
         'legger.index' => 'chart', 'pengumuman.index' => 'bell',
-        'tu.dashboard' => 'home', 'tu.antrean' => 'clipboard', 'tu.siswa' => 'folder', 'tu.periode' => 'clock', 'tu.rapor.alur' => 'book', 'tu.kartu' => 'idcard', 'tu.reset' => 'key', 'tu.identitas-dokumen' => 'gear',
+        'tu.dashboard' => 'home', 'tu.antrean' => 'clipboard', 'tu.siswa' => 'folder', 'tu.periode' => 'clock', 'tu.rapor.alur' => 'book', 'tu.kartu' => 'idcard', 'tu.reset' => 'key', 'tu.kelas-nama-cetak' => 'edit', 'tu.identitas-dokumen' => 'gear',
         'tu.mutasi' => 'trend', 'kepsek.mutasi' => 'trend', 'kepsek.tanda-tangan.index' => 'edit',
         'akademik.kelas' => 'cap', 'akademik.kenaikan' => 'trend',
         'akademik.konfigurasi' => 'sliders', 'akademik.jadwal' => 'grid', 'akademik.penilaian.index' => 'chart',

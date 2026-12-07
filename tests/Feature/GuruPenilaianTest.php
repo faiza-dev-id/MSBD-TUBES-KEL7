@@ -284,7 +284,7 @@ class GuruPenilaianTest extends TestCase
             'nama' => 'Klub Fiktif',
             'is_aktif' => true,
         ], 'id_ekskul');
-        $otherClassId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII.7'], 'id_kelas');
+        $otherClassId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII MIA 7'], 'id_kelas');
         $otherStudentId = (int) DB::table('siswa')->insertGetId([
             'nama_lengkap' => 'Siswa Luar Kelas',
             'nis' => '1002',
@@ -772,7 +772,7 @@ class GuruPenilaianTest extends TestCase
 
         DB::statement(<<<'SQL'
             CREATE VIEW vw_progres_nilai AS
-            SELECT 1 AS id_guru, 'XII.3' AS nama_kelas, 'Biologi' AS nama_mapel,
+            SELECT 1 AS id_guru, 'XII MIA 3' AS nama_kelas, 'Biologi' AS nama_mapel,
                    1 AS id_periode_penilaian, 'Harian 1' AS label,
                    5 AS jumlah_siswa, 3 AS terisi, 60.00 AS persen
             SQL);
@@ -813,7 +813,7 @@ class GuruPenilaianTest extends TestCase
             'tanggal_selesai' => today()->addDay()->toDateString(),
             'is_aktif' => true,
         ], 'id_semester');
-        $classId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII.3'], 'id_kelas');
+        $classId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII MIA 3'], 'id_kelas');
         $subjectId = (int) DB::table('mata_pelajaran')->insertGetId([
             'nama_mapel' => 'Biologi',
             'punya_praktikum' => false,
@@ -928,7 +928,7 @@ class GuruPenilaianTest extends TestCase
             'tanggal_selesai' => today()->addDay()->toDateString(),
             'is_aktif' => true,
         ], 'id_semester');
-        $classId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII.3'], 'id_kelas');
+        $classId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII MIA 3'], 'id_kelas');
         DB::table('penugasan_wali_kelas')->insert([
             'id_guru' => $guruId,
             'id_kelas' => $classId,

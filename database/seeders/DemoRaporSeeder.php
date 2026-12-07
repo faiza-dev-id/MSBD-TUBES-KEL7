@@ -143,7 +143,7 @@ class DemoRaporSeeder extends Seeder
 
         $classId = DB::table('kelas as k')
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
-            ->where('k.nama_kelas', 'X MIA 2')
+            ->where('k.nama_kelas', 'XII MIA 7')
             ->where('ta.nama_tahun_ajaran', '2026/2027')
             ->value('k.id_kelas');
         $student = DB::table('siswa as s')

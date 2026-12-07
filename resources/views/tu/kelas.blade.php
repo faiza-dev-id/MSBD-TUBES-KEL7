@@ -89,13 +89,18 @@
                     <tr class="border-b border-line last:border-0 align-middle"
                         data-id="{{ $k->id_kelas }}"
                         data-nama="{{ $k->nama_kelas }}"
+                        data-nama-cetak="{{ $k->nama_cetak }}"
                         data-tahun="{{ $k->id_tahun_ajaran }}"
                         data-tingkat="{{ $k->id_tingkat }}"
                         data-jurusan="{{ $k->id_jurusan }}"
+                        data-nomor="{{ $k->nomor_paralel }}"
                         data-kapasitas="{{ $k->kapasitas }}"
                         data-guru="{{ $k->id_guru }}">
                         <td class="py-3 pr-3">
                             <div class="font-semibold text-ink">{{ $k->nama_kelas }}</div>
+                            @if ($k->nama_cetak !== $k->nama_kelas)
+                                <div class="text-xs text-mute">Nama cetak: {{ $k->nama_cetak }}</div>
+                            @endif
                             @if ($k->nama_tingkat || $k->nama_jurusan)
                                 <div class="text-xs text-mute">
                                     {{ $k->nama_tingkat ? 'Tingkat '.$k->nama_tingkat : '' }}{{ $k->nama_tingkat && $k->nama_jurusan ? ' · ' : '' }}{{ $k->nama_jurusan }}
@@ -180,7 +185,8 @@
         </div>
         <div>
             <label for="namaKelasModal" class="label">Nama kelas</label>
-            <input class="input" id="namaKelasModal" name="nama_kelas" value="{{ old('nama_kelas') }}" maxlength="80" required placeholder="Contoh: X MIA 1">
+            <input class="input" id="namaKelasModal" name="nama_kelas" value="{{ old('nama_kelas') }}" maxlength="80" required readonly>
+            <p class="mt-1 text-xs text-mute">Nama dibentuk dari tingkat, jurusan, dan nomor paralel.</p>
         </div>
         <div class="grid sm:grid-cols-2 gap-3">
             <div>
@@ -188,7 +194,7 @@
                 <select class="input" id="tingkatKelasModal" name="id_tingkat" required>
                     <option value="">— Pilih tingkat —</option>
                     @foreach ($tingkat as $t)
-                        <option value="{{ $t->id_tingkat }}" @selected((string) old('id_tingkat') === (string) $t->id_tingkat)>{{ $t->nama_tingkat }}</option>
+                        <option value="{{ $t->id_tingkat }}" data-nama="{{ $t->nama_tingkat }}" @selected((string) old('id_tingkat') === (string) $t->id_tingkat)>{{ $t->nama_tingkat }}</option>
                     @endforeach
                 </select>
             </div>
@@ -197,9 +203,18 @@
                 <select class="input" id="jurusanKelasModal" name="id_jurusan" required>
                     <option value="">— Pilih jurusan —</option>
                     @foreach ($jurusan as $j)
-                        <option value="{{ $j->id_jurusan }}" @selected((string) old('id_jurusan') === (string) $j->id_jurusan)>{{ $j->kode_jurusan }} — {{ $j->nama_jurusan }}</option>
+                        <option value="{{ $j->id_jurusan }}" data-kode="{{ $j->kode_jurusan }}" @selected((string) old('id_jurusan') === (string) $j->id_jurusan)>{{ $j->kode_jurusan }} — {{ $j->nama_jurusan }}</option>
                     @endforeach
                 </select>
+            </div>
+            <div>
+                <label for="nomorParalelModal" class="label">Nomor paralel</label>
+                <input class="input" id="nomorParalelModal" name="nomor_paralel" type="number" min="1" max="32767" value="{{ old('nomor_paralel') }}">
+                <p class="mt-1 text-xs text-mute">Kosongkan hanya untuk kelas lama yang belum dapat dipetakan.</p>
+            </div>
+            <div>
+                <label for="namaCetakModal" class="label">Nama cetak</label>
+                <input class="input" id="namaCetakModal" name="nama_cetak" value="{{ old('nama_cetak') }}" maxlength="80" placeholder="Otomatis sama dengan nama kelas">
             </div>
         </div>
         <div class="grid sm:grid-cols-2 gap-3">
@@ -253,6 +268,8 @@
     var sub = document.getElementById('subKelasModal');
     var id = document.getElementById('idKelasModal');
     var nama = document.getElementById('namaKelasModal');
+    var namaCetak = document.getElementById('namaCetakModal');
+    var nomorParalel = document.getElementById('nomorParalelModal');
     var tahun = document.getElementById('tahunKelasModal');
     var tingkat = document.getElementById('tingkatKelasModal');
     var jurusan = document.getElementById('jurusanKelasModal');
@@ -277,20 +294,39 @@
         select.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
+    function perbaruiNamaKelas() {
+        var opsiTingkat = tingkat.options[tingkat.selectedIndex];
+        var opsiJurusan = jurusan.options[jurusan.selectedIndex];
+        var namaTingkat = opsiTingkat && opsiTingkat.dataset.nama;
+        var kodeJurusan = opsiJurusan && opsiJurusan.dataset.kode;
+        var nomor = String(nomorParalel.value || '').trim();
+
+        if (namaTingkat && kodeJurusan && nomor) {
+            nama.value = namaTingkat.toUpperCase() + ' ' + kodeJurusan.toUpperCase() + ' ' + nomor;
+        }
+    }
+
     window.bukaKelasUbah = function (tombol) {
         var tr = tombol.closest('tr');
         id.value = String(tr.dataset.id || '');
         nama.value = tr.dataset.nama || '';
+        namaCetak.value = tr.dataset.namaCetak || tr.dataset.nama || '';
+        nomorParalel.value = tr.dataset.nomor || '';
         pilihOpsi(tahun, tr.dataset.tahun || '{{ $sem->id_tahun_ajaran }}');
         pilihOpsi(tingkat, tr.dataset.tingkat);
         pilihOpsi(jurusan, tr.dataset.jurusan);
         pilihOpsi(guru, tr.dataset.guru);
         kapasitas.value = tr.dataset.kapasitas || '';
+        perbaruiNamaKelas();
         judul.textContent = 'Ubah kelas';
         sub.textContent = 'Perubahan disimpan setelah tombol simpan diklik.';
         dlg.showModal();
         nama.focus();
     };
+
+    tingkat.addEventListener('change', perbaruiNamaKelas);
+    jurusan.addEventListener('change', perbaruiNamaKelas);
+    nomorParalel.addEventListener('input', perbaruiNamaKelas);
 
     window.tutupKelas = function () {
         dlg.close();

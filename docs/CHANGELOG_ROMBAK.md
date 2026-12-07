@@ -14,4 +14,5 @@ Ringkasan ini mengikuti fase pada `SPEC_ROMBAK_V3.md`. Rincian perubahan, valida
 | P7 | Kartu pelajar, legger, pengumuman dan rekomendasi mutasi. |
 | P8 | Dashboard role dan navigasi/responsivitas. |
 | P9 | Optimasi berbasis EXPLAIN, dataset sintetis, pengujian konkurensi, backup/restore, dokumentasi skema dan regresi penuh (bukti akhir berada pada `PROGRESS.md`). |
+| B5 | Identitas kelas terstruktur, label cetak untuk dokumen, serta fixture demo XII MIA 3/XII MIA 7 yang selaras dengan Lampiran A/B (validasi scratch dicatat di `PROGRESS.md`). |
 

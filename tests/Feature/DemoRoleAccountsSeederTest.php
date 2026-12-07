@@ -215,7 +215,7 @@ it('creates idempotent demo accounts and links the student account to its studen
     }
     DB::table('status_siswa')->insert(['id_status_siswa' => 1, 'kode_status' => 'aktif']);
     DB::table('tahun_ajaran')->insert(['id_tahun_ajaran' => 1, 'nama_tahun_ajaran' => '2026/2027']);
-    DB::table('kelas')->insert(['id_kelas' => 1, 'id_tahun_ajaran' => 1, 'nama_kelas' => 'X MIA 2']);
+    DB::table('kelas')->insert(['id_kelas' => 1, 'id_tahun_ajaran' => 1, 'nama_kelas' => 'XII MIA 7']);
     DB::table('agama')->insert(['id_agama' => 1, 'nama_agama' => 'Kristen']);
     DB::table('pekerjaan')->insert([
         ['id_pekerjaan' => 1, 'nama_pekerjaan' => 'Karyawan Swasta'],
@@ -243,7 +243,7 @@ it('creates idempotent demo accounts and links the student account to its studen
     $this->assertDatabaseHas('pendaftaran_ppdb', [
         'nisn' => '9999999998',
         'status_pendaftaran' => 'diterima',
-        'kelas_tujuan' => 'X MIA 2',
+        'kelas_tujuan' => 'XII MIA 7',
         'id_kelas_diterima' => 1,
     ]);
     $this->assertDatabaseCount('ppdb_orang_tua', 2);
