@@ -20,6 +20,7 @@ $managedEnv = @(
     'RUN_LIVE_PGSQL_P7_TEST',
     'RUN_LIVE_PGSQL_P8_TEST',
     'RUN_LIVE_PGSQL_DEMO_GRADES_TEST',
+    'RUN_LIVE_PGSQL_YEARFLOW_TEST',
     'LIVE_PGSQL_DATABASE',
     'CACHE_STORE',
     'DB_CONNECTION',
@@ -199,7 +200,8 @@ try {
         'RUN_LIVE_PGSQL_P6_TEST',
         'RUN_LIVE_PGSQL_P7_TEST',
         'RUN_LIVE_PGSQL_P8_TEST',
-        'RUN_LIVE_PGSQL_DEMO_GRADES_TEST'
+        'RUN_LIVE_PGSQL_DEMO_GRADES_TEST',
+        'RUN_LIVE_PGSQL_YEARFLOW_TEST'
     )) {
         Set-Item "Env:\$name" '1'
     }

@@ -63,3 +63,4 @@
 
 - Rentang semester Ganjil/Genap diasumsikan 1 Juli–31 Desember dan 1 Januari–30 Juni: 2026/2027 (2026-07-01–2026-12-31; 2027-01-01–2027-06-30) dan 2027/2028 (2027-07-01–2027-12-31; 2028-01-01–2028-06-30). Sekolah perlu mengonfirmasi tanggal akademik resmi sebelum penerapan ke database utama.
 - Tahun ajaran 2026/2027 tetap aktif dan hanya Ganjil 2026/2027 aktif per 2026-12-07; semester lainnya belum aktif. Tanggal dan status ini mengikuti persetujuan Tahap B, bukan verifikasi kalender resmi sekolah.
+- Penyalinan penugasan dan jadwal hanya tersedia antarsemester dalam tahun ajaran yang sama; penyalinan lintas tahun ditahan agar pemetaan kelas tidak salah sebelum proses kenaikan kelas. Mohon konfirmasi apakah kebijakan ini sesuai.
