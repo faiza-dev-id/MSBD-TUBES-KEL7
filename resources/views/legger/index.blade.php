@@ -3,16 +3,20 @@
 @section('heading', 'Legger Penilaian')
 @section('sub', 'Lihat nilai pengetahuan, tugas, dan praktikum per siswa dan mata pelajaran; legger tidak menghitung rata-rata atau peringkat.')
 @section('content')
-<form method="GET" action="{{ route('legger.index') }}" class="card mb-5 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-    <div>
-        <label class="label" for="id_kelas">Kelas</label>
-        <select class="input" id="id_kelas" name="id_kelas" required>
-            <option value="">Pilih kelas</option>
-            @foreach ($classes as $class)
-                <option value="{{ $class->id_kelas }}" @selected((int) $classId === (int) $class->id_kelas)>{{ $class->nama_kelas }}</option>
-            @endforeach
-        </select>
-    </div>
+<form method="GET" action="{{ route('legger.index') }}" class="card mb-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4 lg:items-end">
+    @if ($role === 'wali_kelas')
+        <input type="hidden" name="id_kelas" value="{{ $classId }}">
+    @else
+        <div>
+            <label class="label" for="id_kelas">Kelas</label>
+            <select class="input" id="id_kelas" name="id_kelas" required>
+                <option value="">Pilih kelas</option>
+                @foreach ($classes as $class)
+                    <option value="{{ $class->id_kelas }}" @selected((int) $classId === (int) $class->id_kelas)>{{ $class->nama_kelas }}</option>
+                @endforeach
+            </select>
+        </div>
+    @endif
     <div>
         <label class="label" for="id_periode">Periode</label>
         <select class="input" id="id_periode" name="id_periode" required>
@@ -21,6 +25,15 @@
                 <option value="{{ $period->id_periode_penilaian }}" @selected((int) $periodId === (int) $period->id_periode_penilaian)>
                     {{ $period->judul_rapor }} · {{ $period->nama_semester }} {{ $period->nama_tahun_ajaran }}
                 </option>
+            @endforeach
+        </select>
+    </div>
+    <div>
+        <label class="label" for="id_mapel">Mata pelajaran</label>
+        <select class="input" id="id_mapel" name="id_mapel">
+            <option value="">Semua mata pelajaran</option>
+            @foreach ($availableSubjects as $subject)
+                <option value="{{ $subject['id'] }}" @selected((int) $subjectId === $subject['id'])>{{ $subject['nama'] }}</option>
             @endforeach
         </select>
     </div>
@@ -37,8 +50,8 @@
             @endif
         </div>
         <div class="flex flex-wrap gap-2">
-            <a class="btn btn-ghost" href="{{ route('legger.pdf', ['id_kelas' => $classId, 'id_periode' => $periodId]) }}">Unduh PDF</a>
-            <a class="btn btn-ghost" href="{{ route('legger.xlsx', ['id_kelas' => $classId, 'id_periode' => $periodId]) }}">Unduh XLSX</a>
+            <a class="btn btn-ghost" href="{{ route('legger.pdf', ['id_kelas' => $classId, 'id_periode' => $periodId, 'id_mapel' => $subjectId]) }}">Unduh PDF</a>
+            <a class="btn btn-ghost" href="{{ route('legger.xlsx', ['id_kelas' => $classId, 'id_periode' => $periodId, 'id_mapel' => $subjectId]) }}">Unduh XLSX</a>
         </div>
     </div>
     <div class="space-y-4">

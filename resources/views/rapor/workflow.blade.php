@@ -165,18 +165,20 @@
                     </form>
                 </div>
             @elseif ($role === 'tu')
-                <form method="POST" action="{{ route($actionRoutes[$role]['submit']) }}">
-                    @csrf
-                    <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
-                    <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
-                    <button class="btn btn-ghost">Ajukan ke Kepala Sekolah</button>
-                </form>
-                <form method="POST" action="{{ route($actionRoutes[$role]['release']) }}" data-validasi data-konfirmasi="Rapor disahkan akan terlihat dan dapat diunduh oleh siswa.">
-                    @csrf
-                    <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
-                    <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
-                    <button class="btn btn-flame">Rilis kepada siswa</button>
-                </form>
+                <div class="flex flex-wrap items-center gap-2">
+                    <form method="POST" action="{{ route($actionRoutes[$role]['submit']) }}">
+                        @csrf
+                        <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
+                        <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                        <button class="btn btn-ghost">Ajukan ke Kepala Sekolah</button>
+                    </form>
+                    <form method="POST" action="{{ route($actionRoutes[$role]['release']) }}" data-validasi data-konfirmasi="Rapor disahkan akan terlihat dan dapat diunduh oleh siswa.">
+                        @csrf
+                        <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
+                        <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                        <button class="btn btn-flame">Rilis kepada siswa</button>
+                    </form>
+                </div>
             @elseif ($role === 'pks_kurikulum')
                 <form method="POST" action="{{ route($actionRoutes[$role]['reopen']) }}" class="flex flex-wrap items-end gap-3" data-validasi data-konfirmasi="Membuka kembali akan membatalkan tanda tangan dan nomor dokumen rapor.">
                     @csrf

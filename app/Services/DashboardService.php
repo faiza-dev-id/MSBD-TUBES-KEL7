@@ -220,43 +220,66 @@ class DashboardService
         $ruang = DB::table('ruang')
             ->where('is_aktif', true)
             ->orderBy('nama')
-            ->limit(8)
             ->get(['nama', 'kode', 'jenis', 'kondisi', 'kapasitas']);
 
-        $ringkasanRuang = DB::table('ruang')
-            ->where('is_aktif', true)
-            ->select('kondisi')
-            ->selectRaw('COUNT(*) AS jumlah')
-            ->groupBy('kondisi')
-            ->orderBy('kondisi')
-            ->get();
+        $ruangPerhatian = DB::table('ruang')
+            ->whereIn('kondisi', ['rusak_ringan', 'rusak_berat'])
+            ->orderBy('nama')
+            ->get(['nama', 'kode', 'jenis', 'kondisi', 'is_aktif']);
 
-        $totalRuang = DB::table('ruang')->where('is_aktif', true)->count();
         $idSemesterAktif = DB::selectOne('SELECT public.fn_semester_aktif() AS id_semester')->id_semester;
-        $pemakaianHariIni = $idSemesterAktif
+        $jadwalHariIni = $idSemesterAktif
             ? DB::table('jadwal_pelajaran')
-                ->where('id_semester', $idSemesterAktif)
-                ->where('hari', Carbon::now()->dayOfWeekIso)
-                ->whereNotNull('id_ruang')
-                ->count()
-            : 0;
+                ->join('kelas', 'kelas.id_kelas', '=', 'jadwal_pelajaran.id_kelas')
+                ->join('ruang', 'ruang.id_ruang', '=', 'jadwal_pelajaran.id_ruang')
+                ->leftJoin('slot_waktu', 'slot_waktu.jam_ke', '=', 'jadwal_pelajaran.jam_ke')
+                ->where('jadwal_pelajaran.id_semester', $idSemesterAktif)
+                ->where('jadwal_pelajaran.hari', Carbon::now()->dayOfWeekIso)
+                ->whereNotNull('jadwal_pelajaran.id_ruang')
+                ->orderBy('jadwal_pelajaran.jam_ke')
+                ->get([
+                    'kelas.nama_kelas',
+                    'ruang.nama as nama_ruang',
+                    'slot_waktu.mulai',
+                    'slot_waktu.selesai',
+                    'jadwal_pelajaran.jam_ke',
+                ])
+            : collect();
 
         return [
             'judul' => 'Dashboard PKS Sarpras dan Humas',
-            'keterangan' => 'Pantau kondisi ruang, pemakaian jadwal, dan informasi sekolah.',
+            'keterangan' => 'Status aktif mengikuti master ruang; jadwal harian dan kondisi ruang ditampilkan terpisah.',
             'statistik' => [
-                $this->stat('Ruang aktif', $totalRuang, 'Data dari master ruang', 'home', 'blue'),
-                $this->stat('Jadwal ruang hari ini', $pemakaianHariIni, 'Pada semester aktif', 'calendar', 'grape'),
-                $this->stat('Ruang perlu perhatian', $ringkasanRuang->whereIn('kondisi', ['rusak_ringan', 'rusak_berat'])->sum('jumlah'), 'Rusak ringan atau berat', 'edit', 'coral'),
+                $this->stat('Ruang aktif', $ruang->count(), 'Status ketersediaan dari master ruang', 'home', 'blue'),
+                $this->stat('Jadwal ruang hari ini', $jadwalHariIni->count(), 'Slot ruang pada semester aktif', 'calendar', 'grape'),
+                $this->stat('Ruang perlu perhatian', $ruangPerhatian->count(), 'Rusak ringan atau berat', 'edit', 'coral'),
             ],
-            'bagian' => [[
-                'judul' => 'Kondisi ruang',
-                'baris' => $ruang->map(fn (object $row): array => [
-                    'judul' => $row->nama.' ('.$row->kode.')',
-                    'keterangan' => ucfirst(str_replace('_', ' ', (string) $row->jenis)).' · kapasitas '.$row->kapasitas,
-                    'badge' => ucfirst(str_replace('_', ' ', (string) $row->kondisi)),
-                ])->all(),
-            ]],
+            'bagian' => [
+                [
+                    'judul' => 'Kondisi ruang aktif',
+                    'baris' => $ruang->map(fn (object $row): array => [
+                        'judul' => $row->nama.' ('.$row->kode.')',
+                        'keterangan' => ucfirst(str_replace('_', ' ', (string) $row->jenis)).' · kapasitas '.($row->kapasitas ?? 'belum diatur'),
+                        'badge' => ucfirst(str_replace('_', ' ', (string) $row->kondisi)),
+                    ])->all(),
+                ],
+                [
+                    'judul' => 'Ruang perlu perhatian',
+                    'baris' => $ruangPerhatian->map(fn (object $row): array => [
+                        'judul' => $row->nama.' ('.$row->kode.')',
+                        'keterangan' => ucfirst(str_replace('_', ' ', (string) $row->jenis)).' · '.($row->is_aktif ? 'aktif' : 'tidak aktif'),
+                        'badge' => ucfirst(str_replace('_', ' ', (string) $row->kondisi)),
+                    ])->all(),
+                ],
+                [
+                    'judul' => 'Jadwal ruang hari ini',
+                    'baris' => $jadwalHariIni->map(fn (object $row): array => [
+                        'judul' => $row->nama_kelas.' · '.$row->nama_ruang,
+                        'keterangan' => 'Jam '.$row->jam_ke.' · '.($row->mulai ? substr((string) $row->mulai, 0, 5) : 'waktu belum diatur')
+                            .($row->selesai ? '–'.substr((string) $row->selesai, 0, 5) : ''),
+                    ])->all(),
+                ],
+            ],
             'tautan' => [
                 $this->tautan('Pengumuman', 'pengumuman.index', 'Tampilkan informasi sesuai sasaran dan masa tayang.'),
             ],
