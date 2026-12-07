@@ -1,47 +1,49 @@
 @php
     $initialToasts = [];
+    $appendToast = static function (string $type, string $message) use (&$initialToasts): void {
+        $toast = ['type' => $type, 'message' => trim($message)];
+
+        if ($toast['message'] !== '' && ! in_array($toast, $initialToasts, true)) {
+            $initialToasts[] = $toast;
+        }
+    };
 
     foreach (['success', 'sukses'] as $key) {
         if (session()->has($key) && is_scalar(session($key)) && trim((string) session($key)) !== '') {
-            $initialToasts[] = [
-                'type' => 'success',
-                'message' => trim((string) session($key)),
-            ];
+            $appendToast('success', (string) session($key));
         }
     }
 
     foreach (['error', 'galat'] as $key) {
         if (session()->has($key) && is_scalar(session($key)) && trim((string) session($key)) !== '') {
-            $initialToasts[] = [
-                'type' => 'error',
-                'message' => trim((string) session($key)),
-            ];
+            $appendToast('error', (string) session($key));
         }
     }
 
     foreach (['warning', 'peringatan'] as $key) {
         if (session()->has($key) && is_scalar(session($key)) && trim((string) session($key)) !== '') {
-            $initialToasts[] = [
-                'type' => 'warning',
-                'message' => trim((string) session($key)),
-            ];
+            $appendToast('warning', (string) session($key));
         }
     }
 
     foreach (['info', 'status'] as $key) {
         if (session()->has($key) && is_scalar(session($key)) && trim((string) session($key)) !== '') {
-            $initialToasts[] = [
-                'type' => 'info',
-                'message' => trim((string) session($key)),
-            ];
+            $appendToast('info', (string) session($key));
         }
     }
 
     if (isset($errors) && $errors->any()) {
-        $initialToasts[] = [
-            'type' => 'warning',
-            'message' => 'Mohon periksa kembali isian formulir yang ditandai merah.',
-        ];
+        $validationErrors = array_values(array_unique(array_filter(
+            $errors->all(),
+            static fn ($message): bool => is_scalar($message) && trim((string) $message) !== ''
+        )));
+
+        if ($validationErrors !== []) {
+            $message = count($validationErrors) > 1
+                ? 'Ada '.count($validationErrors).' isian yang perlu diperbaiki. '.$validationErrors[0]
+                : $validationErrors[0];
+            $appendToast('warning', $message);
+        }
     }
 @endphp
 
@@ -136,6 +138,8 @@
                     if (!message) return;
 
                     const type = normalizeType(payload.type ?? payload.jenis);
+                    if (this.toasts.some((item) => item.type === type && item.message === message)) return;
+
                     const meta = CONFIG[type] || CONFIG.info;
                     const duration = Number(payload.duration) > 0 ? Number(payload.duration) : DEFAULT_DURATION;
                     const id = this.nextId++;

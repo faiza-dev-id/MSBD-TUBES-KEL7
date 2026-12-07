@@ -666,3 +666,10 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 - Baris progres pada dashboard bersama memakai kolom tetap untuk persentase dan kolom kanan untuk tautan. Panjang nama kelas/mapel tidak lagi menggeser posisi badge; persentase sejajar antarbaris, termasuk dashboard Wali Kelas.
 - Tes dashboard lintas role diperluas dengan dua baris persentase yang berbeda judul. Tes terarah: **11/11 lulus, 2.044 assertions**; suite penuh: **336/336 lulus, 3.919 assertions**. `php artisan view:cache` berhasil dan cache dibersihkan.
 - `npm run build` berhasil (324 modul diproses); tetap ada peringatan opsional `fontaine` tidak terpasang. `git diff --check` bersih.
+
+### Penyatuan notifikasi aplikasi
+
+- Notifikasi flash sukses, galat, peringatan, info, dan validasi kini memakai toast kanan atas sebagai satu sumber. Pesan flash identik pada alias session dan event toast aktif yang sama dideduplikasi.
+- Banner sukses duplikat di alur rapor, nilai Guru, impor nilai, konfigurasi penilaian, dan penilaian kepribadian dihapus. Ringkasan validasi global/halaman yang tumpang tindih dihapus; pesan validasi aktual dikirim ke toast dan pesan per kolom tetap tampil dekat input. PPDB mempertahankan tautan Cek Status yang bersifat tindakan, bukan salinan pesan.
+- Toast validasi sisi klien, termasuk formulir PPDB bertahap, dipindahkan ke toast kanan atas. Tidak ada perubahan query, alur bisnis, database, atau `.env`.
+- Tes regresi notifikasi dan alur rapor: **10/10 lulus, 57 assertions**. Suite penuh: **338/338 lulus, 3.929 assertions**. `php artisan view:cache` berhasil dan cache dibersihkan. `npm run build` berhasil (324 modul); peringatan opsional `fontaine` belum terpasang. `git diff --check` bersih.

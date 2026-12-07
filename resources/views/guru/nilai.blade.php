@@ -70,20 +70,6 @@
 </section>
 @endif
 
-@if (session('success'))
-    <div class="mb-4 rounded-lg bg-leaf/10 p-3 text-sm text-leaf">{{ session('success') }}</div>
-@endif
-
-@if ($errors->any())
-    <div class="mb-4 rounded-lg bg-bad/10 p-3 text-sm text-bad">
-        <ul class="list-inside list-disc">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
 @if ($assignment && $period)
 <section class="card">
     <form id="grade-entry-form" method="POST" action="{{ route('guru.nilai.simpan') }}">

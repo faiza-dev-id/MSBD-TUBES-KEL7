@@ -3,10 +3,6 @@
 @section('heading', 'Pratinjau Impor Nilai')
 @section('sub', 'Periksa baris valid dan gagal sebelum menerapkan perubahan.')
 @section('content')
-@if (session('success'))
-    <div class="mb-4 rounded-lg bg-leaf/10 p-3 text-sm text-leaf">{{ session('success') }}</div>
-@endif
-
 <div class="card mb-5">
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
