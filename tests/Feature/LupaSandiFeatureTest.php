@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Pengguna;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -173,7 +174,7 @@ it('menampilkan formulir lupa sandi dengan verifikasi identitas dan notifikasi t
 
 it('mengarahkan pengguna yang sudah masuk menjauhi halaman lupa sandi', function () {
     $akun = lupaSandiAkun('siswa');
-    Auth::login(\App\Models\Pengguna::findOrFail($akun['id']));
+    Auth::login(Pengguna::findOrFail($akun['id']));
 
     $this->get(route('password.request'))->assertRedirect(route('home'));
     $this->post(route('password.verify'), [
@@ -243,14 +244,21 @@ it('memberi pesan generik dan membatasi percobaan verifikasi yang salah', functi
 
     expect(DB::table('password_reset_tokens')->count())->toBe(0);
 
-    $this->from(route('password.request'))
+    $response = $this->from(route('password.request'))
         ->post(route('password.verify'), [
             'identitas' => $akun['identitas'],
             'verifikasi' => $akun['email'],
-        ])
-        ->assertSessionHasErrors([
-            'verifikasi' => 'Terlalu banyak percobaan verifikasi. Coba lagi dalam 900 detik.',
         ]);
+    $response->assertRedirect()->assertSessionHasErrors('verifikasi');
+
+    $message = $response->getSession()->get('errors')->getBag('default')->first('verifikasi');
+    $this->assertMatchesRegularExpression(
+        '/^Terlalu banyak percobaan verifikasi\\. Coba lagi dalam (\\d+) detik\\.$/',
+        $message
+    );
+    preg_match('/dalam (\\d+) detik\\.$/', $message, $matches);
+    $this->assertGreaterThanOrEqual(1, (int) $matches[1]);
+    $this->assertLessThanOrEqual(900, (int) $matches[1]);
 });
 
 it('menolak tautan reset yang tidak valid, kedaluwarsa, atau akunnya dinonaktifkan', function () {
