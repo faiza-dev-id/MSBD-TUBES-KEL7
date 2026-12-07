@@ -575,6 +575,7 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 - Migration baru `2026_12_22_000006_configure_ppdb_target_setting.php` menambah permission `ppdb.target.kelola`, assignment role TU/PKS Kurikulum, policy RLS baca `app_login`, serta policy/grant tulis minimum kedua role pada `pengaturan_sistem`.
 - Tes SQLite target PPDB terarah lulus **44/44, 364 assertions**. Kasus baru membuktikan target 2027/2028 dipakai meskipun tahun 2026/2027 aktif, dan target kosong tidak diarahkan ke tahun aktif.
 - Implementasi, route, menu, view, seeder permission, dan DCL ditambahkan; `.env` dan database utama tidak disentuh.
+- Pemeriksaan fresh pertama menemukan fixture upload PPDB lama belum menyetel target eksplisit; fixture diperbarui tanpa mengubah ekspektasi. Kontrak DCL marker wizard dipertahankan sebagai grant terpisah agar tes role dan grant lama tetap valid.
 
 ### B9 — wizard tahun ajaran baru
 

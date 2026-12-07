@@ -533,7 +533,9 @@ GRANT SELECT (id_kelas, id_semester, id_guru)
     ON TABLE public.penugasan_wali_kelas TO role_pks_kurikulum;
 GRANT SELECT (id_semester, id_tahun_ajaran, nama_semester, is_aktif, tanggal_mulai, tanggal_selesai)
     ON public.semester TO role_pks_kurikulum;
-GRANT SELECT (id_tahun_ajaran, nama_tahun_ajaran, is_aktif, tanggal_mulai, tanggal_selesai, dibuat_via_wizard),
+GRANT SELECT (id_tahun_ajaran, nama_tahun_ajaran, is_aktif, tanggal_mulai, tanggal_selesai)
+    ON public.tahun_ajaran TO role_pks_kurikulum;
+GRANT SELECT (dibuat_via_wizard),
     INSERT (nama_tahun_ajaran, is_aktif, tanggal_mulai, tanggal_selesai, dibuat_via_wizard),
     UPDATE (nama_tahun_ajaran, is_aktif, tanggal_mulai, tanggal_selesai, dibuat_via_wizard)
     ON public.tahun_ajaran TO role_pks_kurikulum;
