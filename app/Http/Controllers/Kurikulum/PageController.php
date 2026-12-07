@@ -74,6 +74,7 @@ class PageController extends Controller
                     ->where('pw.id_semester', '=', $idSemester);
             })
             ->leftJoin('guru as g', 'g.id_guru', '=', 'pw.id_guru')
+            ->leftJoin('ruang as r', 'r.id_ruang', '=', 'k.id_ruang')
             ->where('k.is_aktif', true)
             ->when($idTahunAjaran, function ($query) use ($idTahunAjaran) {
                 $query->where(function ($q) use ($idTahunAjaran) {
@@ -84,10 +85,11 @@ class PageController extends Controller
         KelasOperasional::batasi($kelas, 'k');
         $kelas = $kelas->orderByRaw('COALESCE(t.urutan, 99)')
             ->orderBy('k.nama_kelas')
-            ->get(['k.id_kelas', 'k.nama_kelas', 't.nama_tingkat', 'g.nama_guru', 't.urutan as urutan_tingkat'])
+            ->get(['k.id_kelas', 'k.nama_kelas', 'r.nama as nama_ruang', 't.nama_tingkat', 'g.nama_guru', 't.urutan as urutan_tingkat'])
             ->map(fn ($k) => [
                 'id' => (int) $k->id_kelas,
                 'nama' => $k->nama_kelas,
+                'ruang' => $k->nama_ruang,
                 'tingkat' => $k->nama_tingkat ?? '-',
                 'wali' => $k->nama_guru ?? '(belum ditetapkan)',
                 'urutan_tingkat' => $k->urutan_tingkat !== null ? (int) $k->urutan_tingkat : 99,
@@ -150,20 +152,14 @@ class PageController extends Controller
                 ])
                 ->all()
             : [];
-        $ruang = DB::table('ruang')
-            ->where('is_aktif', true)
-            ->orderBy('nama')
-            ->get(['id_ruang', 'nama'])
-            ->map(fn ($room) => ['id' => (int) $room->id_ruang, 'nama' => $room->nama])
-            ->all();
-
         $jadwalTersimpan = [];
 
         if ($idKelas && $idSemester) {
             $jadwalTersimpan = DB::table('jadwal_pelajaran as j')
+                ->join('kelas as k', 'k.id_kelas', '=', 'j.id_kelas')
                 ->leftJoin('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'j.id_mata_pelajaran')
                 ->leftJoin('guru as g', 'g.id_guru', '=', 'j.id_guru')
-                ->leftJoin('ruang as r', 'r.id_ruang', '=', 'j.id_ruang')
+                ->leftJoin('ruang as r', 'r.id_ruang', '=', 'k.id_ruang')
                 ->where('j.id_kelas', $idKelas)
                 ->where('j.id_semester', $idSemester)
                 ->whereIn('j.hari', self::daftarNomorHariJadwal())
@@ -178,7 +174,6 @@ class PageController extends Controller
                     'j.id_mata_pelajaran',
                     'j.id_guru',
                     'j.id_penugasan_mengajar',
-                    'j.id_ruang',
                     'm.nama_mapel',
                     'm.jenis',
                     'g.nama_guru',
@@ -193,7 +188,6 @@ class PageController extends Controller
                     'id_mata_pelajaran' => (int) $j->id_mata_pelajaran,
                     'id_guru' => $j->id_guru !== null ? (int) $j->id_guru : null,
                     'id_penugasan_mengajar' => $j->id_penugasan_mengajar !== null ? (int) $j->id_penugasan_mengajar : null,
-                    'id_ruang' => $j->id_ruang !== null ? (int) $j->id_ruang : null,
                     'ruang' => $j->nama_ruang ?? '',
                     'nama_mapel' => $j->nama_mapel,
                     'nama_guru' => $j->nama_guru ?? '',
@@ -228,7 +222,6 @@ class PageController extends Controller
             'kelas' => $kelas,
             'mapel' => $mapel,
             'penugasan' => $penugasan,
-            'ruang' => $ruang,
             'semester' => $semesterList,
             'semesterTerpilih' => $semesterTerpilih,
             'arsip' => $arsip,
@@ -278,7 +271,8 @@ class PageController extends Controller
         $rows = DB::table('jadwal_pelajaran as j')
             ->join('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'j.id_mata_pelajaran')
             ->leftJoin('guru as g', 'g.id_guru', '=', 'j.id_guru')
-            ->leftJoin('ruang as r', 'r.id_ruang', '=', 'j.id_ruang')
+            ->join('kelas as kelas_ruang', 'kelas_ruang.id_kelas', '=', 'j.id_kelas')
+            ->leftJoin('ruang as r', 'r.id_ruang', '=', 'kelas_ruang.id_ruang')
             ->where('j.id_kelas', $data['kelas'])
             ->where('j.id_semester', $data['semester'])
             ->orderBy('j.hari')

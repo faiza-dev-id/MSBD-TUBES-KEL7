@@ -24,6 +24,7 @@ use App\Http\Controllers\Publik\AksiFormController as PublikAksiFormController;
 use App\Http\Controllers\Publik\PageController as PublikPageController;
 use App\Http\Controllers\RaporLifecycleController;
 use App\Http\Controllers\RoleDashboardController;
+use App\Http\Controllers\SarprasController;
 use App\Http\Controllers\Siswa\AksiFormController as SiswaAksiFormController;
 use App\Http\Controllers\Siswa\PageController as SiswaPageController;
 use App\Http\Controllers\SiswaController;
@@ -86,6 +87,15 @@ Route::get('/kesiswaan', [RoleDashboardController::class, 'show'])
 Route::get('/sarpras', [RoleDashboardController::class, 'show'])
     ->middleware('role:pks_sarpras')
     ->name('sarpras.dashboard');
+
+Route::middleware(['role:pks_sarpras', 'permission:ruang.kelola'])->prefix('/sarpras')->name('sarpras.')->group(function () {
+    Route::post('/ruang', [SarprasController::class, 'storeRoom'])
+        ->name('ruang.store');
+    Route::put('/ruang/{idRuang}', [SarprasController::class, 'updateRoom'])
+        ->name('ruang.update');
+    Route::put('/kelas/{idKelas}/ruang', [SarprasController::class, 'assignRoom'])
+        ->name('kelas.ruang.update');
+});
 
 Route::get('/wali', [RoleDashboardController::class, 'show'])
     ->middleware('role:wali_kelas')

@@ -426,7 +426,6 @@ erDiagram
         bigint id_mata_pelajaran
         bigint id_guru
         bigint id_penugasan_mengajar
-        bigint id_ruang
     }
     jurusan {
         bigint id_jurusan PK
@@ -438,6 +437,7 @@ erDiagram
         bigint id_tingkat
         bigint id_tahun_ajaran
         bigint id_jurusan
+        bigint id_ruang
         smallint nomor_paralel
     }
     kelas_mapel {
@@ -487,7 +487,7 @@ erDiagram
         bigint id_tingkat PK
         bigint id_jenjang
     }
-    ruang o|--o{ jadwal_pelajaran : "jadwal_id_ruang_fk"
+    ruang o|--o{ kelas : "kelas_id_ruang_fk"
     kelas ||--o{ jadwal_pelajaran : "jadwal_pelajaran_id_kelas_fkey"
     mata_pelajaran ||--o{ jadwal_pelajaran : "jadwal_pelajaran_id_mata_pelajaran_fkey"
     semester ||--o{ jadwal_pelajaran : "jadwal_pelajaran_id_semester_fkey"

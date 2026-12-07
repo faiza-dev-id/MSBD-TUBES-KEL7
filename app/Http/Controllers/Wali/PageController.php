@@ -47,6 +47,7 @@ class PageController extends Controller
                 ->join('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'j.id_mata_pelajaran')
                 ->join('kelas as k', 'k.id_kelas', '=', 'j.id_kelas')
                 ->leftJoin('guru as g', 'g.id_guru', '=', 'j.id_guru')
+                ->leftJoin('ruang as r', 'r.id_ruang', '=', 'k.id_ruang')
                 ->where('j.id_semester', $semester->id_semester)
                 ->whereIn('j.hari', self::daftarNomorHariJadwal())
                 ->where(function ($q) use ($guru, $idKelasTerkait) {
@@ -65,7 +66,7 @@ class PageController extends Controller
                     'j.hari',
                     'j.jam_mulai',
                     'j.jam_selesai',
-                    'j.ruang',
+                    'r.nama as nama_ruang',
                     'm.nama_mapel',
                     'g.nama_guru',
                     'k.nama_kelas',
@@ -86,7 +87,7 @@ class PageController extends Controller
                     'kelas' => $row->nama_kelas,
                     'mapel' => $row->nama_mapel,
                     'guru' => $row->nama_guru ?? '-',
-                    'ruang' => $row->ruang ?: '-',
+                    'ruang' => $row->nama_ruang ?: '-',
                 ];
             }
         }

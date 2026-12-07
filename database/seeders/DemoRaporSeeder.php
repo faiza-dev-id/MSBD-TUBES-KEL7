@@ -393,7 +393,6 @@ class DemoRaporSeeder extends Seeder
                 'hari' => $date->dayOfWeekIso,
                 'jam_mulai' => $slot->mulai,
                 'jam_selesai' => $slot->selesai,
-                'id_ruang' => null,
                 'ruang' => null,
             ], 'id_jadwal');
             $schedules = collect([(object) ['id_jadwal' => $idJadwal, 'id_guru' => $assignment->id_guru]]);

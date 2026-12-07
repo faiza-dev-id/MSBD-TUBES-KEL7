@@ -155,8 +155,6 @@ class SalinSemesterService
                     'hari',
                     'jam_mulai',
                     'jam_selesai',
-                    'id_ruang',
-                    'ruang',
                 ]);
 
             foreach ($jadwal as $baris) {
@@ -180,8 +178,7 @@ class SalinSemesterService
                     'hari' => $baris->hari,
                     'jam_mulai' => $baris->jam_mulai,
                     'jam_selesai' => $baris->jam_selesai,
-                    'id_ruang' => $baris->id_ruang,
-                    'ruang' => $baris->ruang,
+                    'ruang' => null,
                 ]);
             }
 

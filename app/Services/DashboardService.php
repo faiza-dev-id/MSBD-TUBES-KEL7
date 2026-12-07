@@ -270,46 +270,68 @@ class DashboardService
         $ruang = DB::table('ruang')
             ->where('is_aktif', true)
             ->orderBy('nama')
-            ->get(['nama', 'kode', 'jenis', 'kondisi', 'kapasitas']);
+            ->get(['id_ruang', 'nama', 'kode', 'jenis', 'kondisi', 'kapasitas']);
 
         $ruangPerhatian = DB::table('ruang')
-            ->whereIn('kondisi', ['rusak_ringan', 'rusak_berat'])
+            ->whereIn('kondisi', ['perlu_perhatian', 'perbaikan'])
             ->orderBy('nama')
-            ->get(['nama', 'kode', 'jenis', 'kondisi', 'is_aktif']);
+            ->get(['id_ruang', 'nama', 'kode', 'jenis', 'kondisi', 'keterangan_kondisi', 'is_aktif']);
 
         $idSemesterAktif = DB::selectOne('SELECT public.fn_semester_aktif() AS id_semester')->id_semester;
+        $sekarang = Carbon::now();
         $jadwalHariIni = $idSemesterAktif
-            ? DB::table('jadwal_pelajaran')
-                ->join('kelas', 'kelas.id_kelas', '=', 'jadwal_pelajaran.id_kelas')
-                ->join('ruang', 'ruang.id_ruang', '=', 'jadwal_pelajaran.id_ruang')
-                ->leftJoin('slot_waktu', 'slot_waktu.jam_ke', '=', 'jadwal_pelajaran.jam_ke')
-                ->where('jadwal_pelajaran.id_semester', $idSemesterAktif)
-                ->where('jadwal_pelajaran.hari', Carbon::now()->dayOfWeekIso)
-                ->whereNotNull('jadwal_pelajaran.id_ruang')
-                ->orderBy('jadwal_pelajaran.jam_ke')
+            ? DB::table('jadwal_pelajaran as j')
+                ->join('kelas', 'kelas.id_kelas', '=', 'j.id_kelas')
+                ->join('ruang', 'ruang.id_ruang', '=', 'kelas.id_ruang')
+                ->where('j.id_semester', $idSemesterAktif)
+                ->where('j.hari', $sekarang->dayOfWeekIso)
+                ->where('kelas.is_aktif', true)
+                ->where('ruang.is_aktif', true)
+                ->whereTime('j.jam_mulai', '<=', $sekarang->format('H:i:s'))
+                ->whereTime('j.jam_selesai', '>', $sekarang->format('H:i:s'))
+                ->orderBy('j.jam_ke')
                 ->get([
                     'kelas.nama_kelas',
                     'ruang.nama as nama_ruang',
-                    'slot_waktu.mulai',
-                    'slot_waktu.selesai',
-                    'jadwal_pelajaran.jam_ke',
+                    'j.jam_mulai as mulai',
+                    'j.jam_selesai as selesai',
+                    'j.jam_ke',
                 ])
             : collect();
+        $kelasPerRuang = DB::table('kelas')
+            ->where('is_aktif', true)
+            ->whereNotNull('id_ruang')
+            ->get(['id_ruang', 'nama_kelas'])
+            ->groupBy('id_ruang');
+        $ruangUntukPilihan = DB::table('ruang')
+            ->where('is_aktif', true)
+            ->orderBy('nama')
+            ->get(['id_ruang', 'nama', 'kode']);
+        $daftarKelasAktif = DB::table('kelas as k')
+            ->leftJoin('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+            ->where('k.is_aktif', true)
+            ->orderBy('ta.nama_tahun_ajaran')
+            ->orderBy('k.nama_kelas')
+            ->get(['k.id_kelas', 'k.nama_kelas', 'k.id_ruang', 'ta.nama_tahun_ajaran']);
+        $daftarRuang = DB::table('ruang')
+            ->orderBy('nama')
+            ->get(['id_ruang', 'nama', 'kode', 'jenis', 'kapasitas', 'kondisi', 'keterangan_kondisi', 'is_aktif']);
 
         return [
             'judul' => 'Dashboard PKS Sarpras dan Humas',
-            'keterangan' => 'Status aktif mengikuti master ruang; jadwal harian dan kondisi ruang ditampilkan terpisah.',
+            'keterangan' => 'Penempatan ruang melekat pada kelas. Jadwal menampilkan ruang yang sedang digunakan berdasarkan hari dan waktu saat ini.',
             'statistik' => [
                 $this->stat('Ruang aktif', $ruang->count(), 'Status ketersediaan dari master ruang', 'home', 'blue'),
-                $this->stat('Jadwal ruang hari ini', $jadwalHariIni->count(), 'Slot ruang pada semester aktif', 'calendar', 'grape'),
-                $this->stat('Ruang perlu perhatian', $ruangPerhatian->count(), 'Rusak ringan atau berat', 'edit', 'coral'),
+                $this->stat('Jadwal ruang hari ini', $jadwalHariIni->count(), 'Kelas yang sedang memakai ruang', 'calendar', 'grape'),
+                $this->stat('Ruang perlu perhatian', $ruangPerhatian->count(), 'Perlu perhatian atau perbaikan', 'edit', 'coral'),
             ],
             'bagian' => [
                 [
                     'judul' => 'Kondisi ruang aktif',
                     'baris' => $ruang->map(fn (object $row): array => [
                         'judul' => $row->nama.' ('.$row->kode.')',
-                        'keterangan' => ucfirst(str_replace('_', ' ', (string) $row->jenis)).' · kapasitas '.($row->kapasitas ?? 'belum diatur'),
+                        'keterangan' => ucfirst(str_replace('_', ' ', (string) $row->jenis)).' · kapasitas '.($row->kapasitas ?? 'belum diatur')
+                            .' · kelas '.(($kelasPerRuang->get($row->id_ruang)?->pluck('nama_kelas')->join(', ')) ?: 'belum ditempatkan'),
                         'badge' => ucfirst(str_replace('_', ' ', (string) $row->kondisi)),
                     ])->all(),
                 ],
@@ -317,7 +339,9 @@ class DashboardService
                     'judul' => 'Ruang perlu perhatian',
                     'baris' => $ruangPerhatian->map(fn (object $row): array => [
                         'judul' => $row->nama.' ('.$row->kode.')',
-                        'keterangan' => ucfirst(str_replace('_', ' ', (string) $row->jenis)).' · '.($row->is_aktif ? 'aktif' : 'tidak aktif'),
+                        'keterangan' => ucfirst(str_replace('_', ' ', (string) $row->jenis)).' · '
+                            .(($kelasPerRuang->get($row->id_ruang)?->pluck('nama_kelas')->join(', ')) ?: 'belum ditempatkan')
+                            .' · '.($row->keterangan_kondisi ?: ($row->is_aktif ? 'aktif' : 'tidak aktif')),
                         'badge' => ucfirst(str_replace('_', ' ', (string) $row->kondisi)),
                     ])->all(),
                 ],
@@ -332,6 +356,11 @@ class DashboardService
             ],
             'tautan' => [
                 $this->tautan('Pengumuman', 'pengumuman.index', 'Tampilkan informasi sesuai sasaran dan masa tayang.'),
+            ],
+            'pengelolaan_sarpras' => [
+                'ruang' => $daftarRuang,
+                'ruang_pilihan' => $ruangUntukPilihan,
+                'kelas' => $daftarKelasAktif,
             ],
         ];
     }

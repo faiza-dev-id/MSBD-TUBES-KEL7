@@ -180,14 +180,16 @@ class PageController extends Controller
 
                 $rows = DB::table('jadwal_pelajaran as j')
                     ->join('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'j.id_mata_pelajaran')
+                    ->join('kelas as k', 'k.id_kelas', '=', 'j.id_kelas')
                     ->leftJoin('guru as g', 'g.id_guru', '=', 'j.id_guru')
+                    ->leftJoin('ruang as r', 'r.id_ruang', '=', 'k.id_ruang')
                     ->where('j.id_kelas', $anggota->id_kelas)
                     ->where('j.id_semester', $semester->id_semester)
                     ->whereIn('j.hari', self::daftarNomorHariJadwal())
                     ->orderBy('j.hari')
                     ->orderBy('j.jam_mulai')
                     ->get(array_merge(
-                        ['j.hari', 'j.jam_mulai', 'j.jam_selesai', 'j.ruang', 'm.nama_mapel', 'g.nama_guru'],
+                        ['j.hari', 'j.jam_mulai', 'j.jam_selesai', 'r.nama as nama_ruang', 'm.nama_mapel', 'g.nama_guru'],
                         Schema::hasColumn('mata_pelajaran', 'jenis') ? ['m.jenis'] : [],
                     ));
 
@@ -208,7 +210,7 @@ class PageController extends Controller
                         'kegiatan_non_akademik' => $kegiatan,
                         'mulai' => $mulai,
                         'selesai' => $selesai,
-                        'ruang' => $r->ruang ?: '-',
+                        'ruang' => $r->nama_ruang ?: '-',
                     ];
                     $jadwal[$label][] = $item;
                     $jadwalHarian[$nomorHari][] = $item;

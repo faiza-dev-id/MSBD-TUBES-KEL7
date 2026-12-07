@@ -397,11 +397,9 @@
 | `ruang` | `character varying(50)` | Ya | — | — |
 | `id_penugasan_mengajar` | `bigint` | Ya | — | — |
 | `jam_ke` | `smallint` | Tidak | — | — |
-| `id_ruang` | `bigint` | Ya | — | — |
 
 **Constraint:**
 - `jadwal_hari_p3_ck` (c): `CHECK (((hari >= 1) AND (hari <= 5)))`
-- `jadwal_id_ruang_fk` (f): `FOREIGN KEY (id_ruang) REFERENCES ruang(id_ruang) ON DELETE RESTRICT`
 - `jadwal_jam_ke_p3_ck` (c): `CHECK (((jam_ke >= 1) AND (jam_ke <= 8)))`
 - `jadwal_pelajaran_check` (c): `CHECK ((jam_selesai > jam_mulai))`
 - `jadwal_pelajaran_hari_check` (c): `CHECK (((hari >= 1) AND (hari <= 7)))`
@@ -599,17 +597,22 @@
 | `is_aktif` | `boolean` | Tidak | `true` | — |
 | `id_tahun_ajaran` | `bigint` | Ya | — | — |
 | `id_jurusan` | `bigint` | Ya | — | — |
+| `id_ruang` | `bigint` | Ya | — | Ruang tetap kelas untuk seluruh jadwal. |
 
 **Constraint:**
 - `fk_kelas_tahun_ajaran` (f): `FOREIGN KEY (id_tahun_ajaran) REFERENCES tahun_ajaran(id_tahun_ajaran) ON DELETE SET NULL`
 - `kelas_id_jurusan_foreign` (f): `FOREIGN KEY (id_jurusan) REFERENCES jurusan(id_jurusan) ON DELETE SET NULL`
+- `kelas_id_ruang_fk` (f): `FOREIGN KEY (id_ruang) REFERENCES ruang(id_ruang) ON DELETE SET NULL`
 - `kelas_id_kelas_not_null` (n): `NOT NULL id_kelas`
 - `kelas_nomor_paralel_positif` (c): `CHECK (nomor_paralel IS NULL OR nomor_paralel > 0)`
 - `kelas_id_tingkat_fkey` (f): `FOREIGN KEY (id_tingkat) REFERENCES tingkat(id_tingkat) ON DELETE RESTRICT`
 - `kelas_is_aktif_not_null` (n): `NOT NULL is_aktif`
+- `kelas_id_ruang_fk` (f): `FOREIGN KEY (id_ruang) REFERENCES ruang(id_ruang) ON DELETE SET NULL`
 - `kelas_kapasitas_check` (c): `CHECK (((kapasitas IS NULL) OR (kapasitas > 0)))`
 - `kelas_nama_kelas_not_null` (n): `NOT NULL nama_kelas`
 - `kelas_tahun_tingkat_jurusan_nomor_unique` (u): `UNIQUE (id_tahun_ajaran, id_tingkat, id_jurusan, nomor_paralel)`
+- `kelas_ruang_tahun_aktif_uq` (u): `UNIQUE (id_tahun_ajaran, id_ruang) WHERE is_aktif AND id_tahun_ajaran IS NOT NULL AND id_ruang IS NOT NULL`
+- `kelas_ruang_tanpa_tahun_aktif_uq` (u): `UNIQUE (id_ruang) WHERE is_aktif AND id_tahun_ajaran IS NULL AND id_ruang IS NOT NULL`
 - `kelas_pkey` (p): `PRIMARY KEY (id_kelas)`
 
 ## `kelas_mapel`
@@ -1743,6 +1746,7 @@ Catatan: kunci `ppdb.tahun_ajaran_target` menyimpan ID tahun ajaran tujuan PPDB.
 | `jenis` | `character varying(20)` | Tidak | `'kelas'::character varying` | — |
 | `kapasitas` | `integer` | Ya | — | — |
 | `kondisi` | `character varying(20)` | Tidak | `'baik'::character varying` | — |
+| `keterangan_kondisi` | `text` | Ya | — | Catatan kendala atau kondisi ruang. |
 | `is_aktif` | `boolean` | Tidak | `true` | — |
 
 **Constraint:**
@@ -1752,7 +1756,7 @@ Catatan: kunci `ppdb.tahun_ajaran_target` menyimpan ID tahun ajaran tujuan PPDB.
 - `ruang_jenis_not_null` (n): `NOT NULL jenis`
 - `ruang_kode_not_null` (n): `NOT NULL kode`
 - `ruang_kode_unique` (u): `UNIQUE (kode)`
-- `ruang_kondisi_ck` (c): `CHECK (((kondisi)::text = ANY ((ARRAY['baik'::character varying, 'rusak_ringan'::character varying, 'rusak_berat'::character varying])::text[])))`
+- `ruang_kondisi_ck` (c): `CHECK (kondisi IN ('baik', 'perlu_perhatian', 'perbaikan'))`
 - `ruang_kondisi_not_null` (n): `NOT NULL kondisi`
 - `ruang_nama_not_null` (n): `NOT NULL nama`
 - `ruang_pkey` (p): `PRIMARY KEY (id_ruang)`

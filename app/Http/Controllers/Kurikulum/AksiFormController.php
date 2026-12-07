@@ -77,7 +77,6 @@ class AksiFormController extends Controller
                     'id_penugasan_mengajar' => filled($cell['id_penugasan_mengajar'] ?? null)
                         ? (int) $cell['id_penugasan_mengajar']
                         : null,
-                    'id_ruang' => filled($cell['id_ruang'] ?? null) ? (int) $cell['id_ruang'] : null,
                     'jam_mulai' => $slotDefinisi[$jamKe]['mulai'],
                     'jam_selesai' => $slotDefinisi[$jamKe]['selesai'],
                 ];
@@ -100,18 +99,15 @@ class AksiFormController extends Controller
             'jadwal.*.jam_ke' => ['required', 'integer', Rule::in(array_keys($slotDefinisi))],
             'jadwal.*.id_mata_pelajaran' => ['required', 'integer', 'exists:mata_pelajaran,id_mata_pelajaran'],
             'jadwal.*.id_penugasan_mengajar' => ['nullable', 'integer', 'exists:penugasan_mengajar,id_penugasan_mengajar'],
-            'jadwal.*.id_ruang' => ['nullable', 'integer', 'exists:ruang,id_ruang'],
         ], [
             'jadwal.*.id_mata_pelajaran.required' => 'Mata pelajaran wajib dipilih pada setiap slot.',
             'jadwal.*.id_mata_pelajaran.exists' => 'Mata pelajaran yang dipilih tidak ditemukan.',
             'jadwal.*.id_penugasan_mengajar.exists' => 'Penugasan mengajar yang dipilih tidak ditemukan.',
-            'jadwal.*.id_ruang.exists' => 'Ruang yang dipilih tidak ditemukan.',
         ]);
 
         $validator->after(function ($validator) use ($baris, $idKelas, $idSemester, $tersimpan): void {
             $slotTerpakai = [];
             $guruTerpakai = [];
-            $ruangTerpakai = [];
             $idJadwalTerpakai = [];
 
             foreach ($baris as $index => $row) {
@@ -182,25 +178,6 @@ class AksiFormController extends Controller
                     }
                 }
 
-                if ($row['id_ruang'] !== null) {
-                    $roomKey = $row['hari'].':'.$row['jam_ke'].':'.$row['id_ruang'];
-                    if (isset($ruangTerpakai[$roomKey])) {
-                        $validator->errors()->add("jadwal.{$index}.id_ruang", 'Ruang yang sama tidak dapat dipakai dua kelas pada slot yang sama.');
-                    }
-                    $ruangTerpakai[$roomKey] = true;
-
-                    $roomConflict = DB::table('jadwal_pelajaran')
-                        ->where('id_semester', $idSemester)
-                        ->where('hari', $row['hari'])
-                        ->where('jam_ke', $row['jam_ke'])
-                        ->where('id_ruang', $row['id_ruang'])
-                        ->when($tersimpan !== [], fn ($query) => $query->whereNotIn('id_jadwal', $tersimpan))
-                        ->exists();
-
-                    if ($roomConflict) {
-                        $validator->errors()->add("jadwal.{$index}.id_ruang", 'Ruang ini sudah dipakai pada slot tersebut.');
-                    }
-                }
             }
         });
 
@@ -227,18 +204,13 @@ class AksiFormController extends Controller
                     : DB::table('penugasan_mengajar')
                         ->where('id_penugasan_mengajar', $row['id_penugasan_mengajar'])
                         ->value('id_guru');
-                $namaRuang = $row['id_ruang'] === null
-                    ? null
-                    : DB::table('ruang')->where('id_ruang', $row['id_ruang'])->value('nama');
-
                 $payload = [
                     'id_kelas' => $data['id_kelas'],
                     'id_semester' => $data['id_semester'],
                     'id_mata_pelajaran' => $row['id_mata_pelajaran'],
                     'id_penugasan_mengajar' => $row['id_penugasan_mengajar'],
                     'id_guru' => $mapel->jenis === 'kegiatan' ? null : $assignment,
-                    'id_ruang' => $row['id_ruang'],
-                    'ruang' => $namaRuang,
+                    'ruang' => null,
                     'hari' => $row['hari'],
                     'jam_ke' => $row['jam_ke'],
                     'jam_mulai' => $row['jam_mulai'],
