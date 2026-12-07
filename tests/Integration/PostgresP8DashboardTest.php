@@ -38,6 +38,13 @@ class PostgresP8DashboardTest extends TestCase
         DB::purge('pgsql_owner');
         DB::purge('pgsql_p8_test');
 
+        $waliCalendarRead = DB::connection('pgsql_owner')->selectOne(
+            "SELECT (has_column_privilege('role_wali_kelas', 'public.kalender_akademik', 'tanggal', 'SELECT') "
+                ."AND has_column_privilege('role_wali_kelas', 'public.kalender_akademik', 'jenis', 'SELECT'))::int "
+                .'AS allowed'
+        );
+        $this->assertSame(1, (int) $waliCalendarRead->allowed);
+
         $accounts = [
             'demo_admin' => ['admin', 'admin.dashboard'],
             'demo_kepsek' => ['kepsek', 'kepsek.dashboard'],

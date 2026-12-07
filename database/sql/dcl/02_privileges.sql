@@ -440,6 +440,7 @@ GRANT SELECT ON public.vw_rekap_absensi_siswa
 GRANT SELECT ON public.vw_ringkasan_sesi_absensi, public.vw_anomali_absensi_harian,
     public.vw_sesi_belum_diabsen, public.vw_rekap_kehadiran_siswa
     TO role_guru_mapel, role_wali_kelas, role_pks_kesiswaan, role_pks_kurikulum, role_kepsek;
+GRANT SELECT (tanggal, jenis) ON public.kalender_akademik TO role_wali_kelas;
 GRANT SELECT, INSERT, UPDATE ON public.detail_absensi TO app_owner;
 GRANT SELECT ON public.status_kehadiran TO app_owner;
 GRANT UPDATE (id_status_hadir) ON public.status_kehadiran TO app_owner;
