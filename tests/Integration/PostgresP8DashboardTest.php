@@ -6,6 +6,7 @@ use App\Services\DashboardService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use RuntimeException;
 
 class PostgresP8DashboardTest extends TestCase
@@ -401,26 +402,100 @@ class PostgresP8DashboardTest extends TestCase
                 ->assertSeeText('Ada nilai atau kepribadian yang diperbarui setelah draf dibuat.');
 
             $subject = DB::connection('pgsql_owner')
-                ->table('kelas_mapel as cm')
-                ->join('mata_pelajaran as mp', 'mp.id_mata_pelajaran', '=', 'cm.id_mata_pelajaran')
-                ->where('cm.id_kelas', $waliAssignment->id_kelas)
+                ->table('penugasan_mengajar as pm')
+                ->join('mata_pelajaran as mp', 'mp.id_mata_pelajaran', '=', 'pm.id_mata_pelajaran')
+                ->where('pm.id_kelas', $waliAssignment->id_kelas)
+                ->where('pm.id_semester', $waliAssignment->id_semester)
                 ->orderBy('mp.urutan_tampil')
                 ->first(['mp.id_mata_pelajaran', 'mp.nama_mapel']);
             $this->assertNotNull($subject, 'The demo homeroom class must have assigned subjects.');
+            $subjectCount = DB::connection('pgsql_owner')
+                ->table('penugasan_mengajar')
+                ->where('id_kelas', $waliAssignment->id_kelas)
+                ->where('id_semester', $waliAssignment->id_semester)
+                ->distinct()
+                ->count('id_mata_pelajaran');
+            $this->assertGreaterThan(1, $subjectCount);
 
-            $filteredLegger = $this->withSession([
+            $waliSession = [
                 'id_pengguna' => (int) $wali->id_pengguna,
                 'username' => 'demo_wali_kelas',
                 'role' => 'wali_kelas',
                 'role_aktif' => 'wali_kelas',
-            ])->get(route('legger.index', [
+            ];
+            $filteredLegger = $this->withSession($waliSession)->get(route('legger.index', [
                 'id_kelas' => $waliAssignment->id_kelas,
                 'id_periode' => $period->id_periode_penilaian,
                 'id_mapel' => $subject->id_mata_pelajaran,
             ]));
             $filteredLegger->assertOk()
                 ->assertSeeText('Difilter pada')
-                ->assertSeeText($subject->nama_mapel);
+                ->assertSeeText($subject->nama_mapel)
+                ->assertSee('for="id_mapel"', false)
+                ->assertDontSee('for="id_kelas"', false);
+            $this->assertSame(
+                1,
+                substr_count($filteredLegger->getContent(), '<h3 class="sec-title mb-3">'),
+                'The homeroom subject filter should display exactly one subject table.'
+            );
+
+            $allLegger = $this->withSession($waliSession)->get(route('legger.index', [
+                'id_periode' => $period->id_periode_penilaian,
+            ]));
+            $allLegger->assertOk()->assertSeeText('Semua mata pelajaran');
+            $this->assertSame(
+                $subjectCount,
+                substr_count($allLegger->getContent(), '<h3 class="sec-title mb-3">'),
+                'The default homeroom view should display every assigned subject.'
+            );
+
+            $filteredXlsx = $this->withSession($waliSession)->get(route('legger.xlsx', [
+                'id_kelas' => $waliAssignment->id_kelas,
+                'id_periode' => $period->id_periode_penilaian,
+                'id_mapel' => $subject->id_mata_pelajaran,
+            ]));
+            $filteredXlsx->assertOk()
+                ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            $xlsxPath = tempnam(sys_get_temp_dir(), 'legger-test-');
+            $this->assertNotFalse($xlsxPath);
+            try {
+                $this->assertNotFalse(file_put_contents($xlsxPath, $filteredXlsx->getContent()));
+                $workbook = IOFactory::load($xlsxPath);
+                $sheet = $workbook->getActiveSheet();
+                $this->assertSame('E', $sheet->getHighestColumn());
+                $this->assertSame($subject->nama_mapel.' - Pengetahuan', $sheet->getCell('C1')->getValue());
+                $workbook->disconnectWorksheets();
+            } finally {
+                if (is_file($xlsxPath)) {
+                    unlink($xlsxPath);
+                }
+            }
+
+            $filteredPdf = $this->withSession($waliSession)->get(route('legger.pdf', [
+                'id_kelas' => $waliAssignment->id_kelas,
+                'id_periode' => $period->id_periode_penilaian,
+                'id_mapel' => $subject->id_mata_pelajaran,
+            ]));
+            $filteredPdf->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF', $filteredPdf->getContent());
+
+            $kurikulum = DB::connection('pgsql_owner')
+                ->table('pengguna')
+                ->where('username', 'demo_pks_kurikulum')
+                ->first(['id_pengguna']);
+            $this->assertNotNull($kurikulum);
+            $kurikulumLegger = $this->withSession([
+                'id_pengguna' => (int) $kurikulum->id_pengguna,
+                'username' => 'demo_pks_kurikulum',
+                'role' => 'pks_kurikulum',
+                'role_aktif' => 'pks_kurikulum',
+            ])->get(route('legger.index', [
+                'id_kelas' => $waliAssignment->id_kelas,
+                'id_periode' => $period->id_periode_penilaian,
+            ]));
+            $kurikulumLegger->assertOk()
+                ->assertSee('for="id_kelas"', false)
+                ->assertSee('for="id_mapel"', false);
         } finally {
             DB::connection('pgsql_owner')
                 ->table('periode_penilaian')
@@ -757,6 +832,38 @@ class PostgresP8DashboardTest extends TestCase
                 $this->assertNotEmpty($dashboard['judul']);
                 $this->assertNotEmpty($dashboard['statistik']);
                 $this->assertIsArray($dashboard['bagian']);
+
+                if ($role === 'pks_sarpras') {
+                    $statistics = collect($dashboard['statistik'])->keyBy('label');
+                    $sections = collect($dashboard['bagian'])->keyBy('judul');
+                    $this->assertSame(
+                        $connection->table('ruang')->where('is_aktif', true)->count(),
+                        $statistics->get('Ruang aktif')['nilai']
+                    );
+                    $this->assertSame(
+                        $connection->table('ruang')
+                            ->whereIn('kondisi', ['rusak_ringan', 'rusak_berat'])
+                            ->count(),
+                        $statistics->get('Ruang perlu perhatian')['nilai']
+                    );
+                    $expectedRoomSlotsToday = $connection->table('jadwal_pelajaran')
+                        ->join('kelas', 'kelas.id_kelas', '=', 'jadwal_pelajaran.id_kelas')
+                        ->join('ruang', 'ruang.id_ruang', '=', 'jadwal_pelajaran.id_ruang')
+                        ->leftJoin('slot_waktu', 'slot_waktu.jam_ke', '=', 'jadwal_pelajaran.jam_ke')
+                        ->where('jadwal_pelajaran.id_semester', $semesterId)
+                        ->where('jadwal_pelajaran.hari', now()->dayOfWeekIso)
+                        ->whereNotNull('jadwal_pelajaran.id_ruang')
+                        ->count();
+                    $this->assertSame(
+                        $expectedRoomSlotsToday,
+                        $statistics->get('Jadwal ruang hari ini')['nilai']
+                    );
+                    $this->assertCount(
+                        $expectedRoomSlotsToday,
+                        $sections->get('Jadwal ruang hari ini')['baris']
+                    );
+                    $this->assertArrayHasKey('Ruang perlu perhatian', $sections->all());
+                }
 
                 if ($role === 'wali_kelas') {
                     $expected = $connection->selectOne(

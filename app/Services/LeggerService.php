@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class LeggerService
 {
-    public function data(int $idKelas, int $idPeriode, ?string $namaMapel = null): array
+    public function data(int $idKelas, int $idPeriode, ?int $idMapel = null): array
     {
         $role = (string) session('role_aktif', session('role', ''));
         if (! in_array($role, ['kepsek', 'pks_kurikulum', 'tu', 'wali_kelas'], true)) {
@@ -40,23 +40,52 @@ class LeggerService
             abort_unless($assigned, 404);
         }
 
+        $availableSubjects = DB::table('penugasan_mengajar as pm')
+            ->join('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'pm.id_mata_pelajaran')
+            ->where('pm.id_kelas', $idKelas)
+            ->where('pm.id_semester', $period->id_semester)
+            ->orderBy('m.nama_mapel')
+            ->get(['m.id_mata_pelajaran as id', 'm.nama_mapel as nama'])
+            ->map(static fn (object $subject): array => [
+                'id' => (int) $subject->id,
+                'nama' => (string) $subject->nama,
+            ])
+            ->all();
+        $subjectIdsByName = [];
+        foreach ($availableSubjects as $subject) {
+            $subjectIdsByName[$subject['nama']] = $subject['id'];
+        }
+
+        $selectedSubject = null;
+        if ($idMapel !== null) {
+            foreach ($availableSubjects as $subject) {
+                if ($subject['id'] === $idMapel) {
+                    $selectedSubject = $subject['nama'];
+                    break;
+                }
+            }
+            abort_unless($selectedSubject !== null, 404);
+        }
+
         $rows = DB::getDriverName() === 'pgsql'
             ? DB::select('SELECT * FROM public.fn_legger_data(?, ?)', [$idKelas, $idPeriode])
             : $this->sqliteRows($idKelas, $idPeriode, (int) $period->id_semester);
 
-        if ($namaMapel !== null) {
-            $rows = array_values(array_filter(
-                $rows,
-                static fn (object $row): bool => $row->nama_mapel === $namaMapel
-            ));
-        }
-
         $students = [];
         $subjects = [];
         foreach ($rows as $row) {
+            $subjectId = $subjectIdsByName[$row->nama_mapel] ?? null;
+            if ($subjectId === null) {
+                throw new RuntimeException('Mapel pada data legger tidak memiliki penugasan yang sesuai.');
+            }
+            if ($idMapel !== null && $subjectId !== $idMapel) {
+                continue;
+            }
+
             $subjectKey = (string) $row->nama_mapel;
             $subjects[$subjectKey] = [
                 'id' => $subjectKey,
+                'mapel_id' => (int) $subjectId,
                 'nama' => $row->nama_mapel,
             ];
             $studentId = (int) $row->id_siswa;
@@ -80,14 +109,16 @@ class LeggerService
             'periode' => $period->judul_rapor,
             'semester' => $period->nama_semester,
             'tahun_ajaran' => $period->nama_tahun_ajaran,
+            'available_subjects' => $availableSubjects,
+            'selected_subject' => $selectedSubject,
             'subjects' => array_values($subjects),
             'students' => array_values($students),
         ];
     }
 
-    public function pdf(int $idKelas, int $idPeriode, Request $request): Response
+    public function pdf(int $idKelas, int $idPeriode, Request $request, ?int $idMapel = null): Response
     {
-        $data = $this->data($idKelas, $idPeriode);
+        $data = $this->data($idKelas, $idPeriode, $idMapel);
         $pdf = Pdf::loadView('legger.pdf', $data)
             ->setOptions([
                 'isRemoteEnabled' => false,
@@ -111,9 +142,9 @@ class LeggerService
         ]);
     }
 
-    public function xlsx(int $idKelas, int $idPeriode, Request $request): Response
+    public function xlsx(int $idKelas, int $idPeriode, Request $request, ?int $idMapel = null): Response
     {
-        $data = $this->data($idKelas, $idPeriode);
+        $data = $this->data($idKelas, $idPeriode, $idMapel);
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Legger');

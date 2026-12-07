@@ -46,21 +46,28 @@ class LeggerController extends Controller
                 ->orderBy('k.nama_kelas')
                 ->get(['k.id_kelas', 'k.nama_kelas'])
             : collect();
-        $classId = $request->integer('id_kelas', (int) ($classes->first()->id_kelas ?? 0));
-        $subjectId = $request->integer('id_mapel');
-        $selectedSubject = null;
-        if ($subjectId > 0) {
-            $selectedSubject = DB::table('mata_pelajaran')
-                ->where('id_mata_pelajaran', $subjectId)
-                ->value('nama_mapel');
-            abort_unless(is_string($selectedSubject), 404);
-        }
+        $classId = $role === 'wali_kelas'
+            ? (int) ($classes->first()->id_kelas ?? 0)
+            : $request->integer('id_kelas', (int) ($classes->first()->id_kelas ?? 0));
+        $subjectId = $request->integer('id_mapel') ?: null;
 
         $data = $classId > 0 && $periodId > 0
-            ? $service->data($classId, $periodId, $selectedSubject)
+            ? $service->data($classId, $periodId, $subjectId)
             : null;
+        $availableSubjects = $data['available_subjects'] ?? [];
+        $selectedSubject = $data['selected_subject'] ?? null;
 
-        return view('legger.index', compact('classes', 'periods', 'classId', 'periodId', 'data', 'selectedSubject'));
+        return view('legger.index', compact(
+            'classes',
+            'periods',
+            'classId',
+            'periodId',
+            'data',
+            'role',
+            'availableSubjects',
+            'subjectId',
+            'selectedSubject',
+        ));
     }
 
     public function pdf(Request $request, LeggerService $service): Response
@@ -68,9 +75,15 @@ class LeggerController extends Controller
         $data = $request->validate([
             'id_kelas' => ['required', 'integer', 'exists:kelas,id_kelas'],
             'id_periode' => ['required', 'integer', 'exists:periode_penilaian,id_periode_penilaian'],
+            'id_mapel' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        return $service->pdf((int) $data['id_kelas'], (int) $data['id_periode'], $request);
+        return $service->pdf(
+            (int) $data['id_kelas'],
+            (int) $data['id_periode'],
+            $request,
+            isset($data['id_mapel']) ? (int) $data['id_mapel'] : null,
+        );
     }
 
     public function xlsx(Request $request, LeggerService $service): Response
@@ -78,8 +91,14 @@ class LeggerController extends Controller
         $data = $request->validate([
             'id_kelas' => ['required', 'integer', 'exists:kelas,id_kelas'],
             'id_periode' => ['required', 'integer', 'exists:periode_penilaian,id_periode_penilaian'],
+            'id_mapel' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        return $service->xlsx((int) $data['id_kelas'], (int) $data['id_periode'], $request);
+        return $service->xlsx(
+            (int) $data['id_kelas'],
+            (int) $data['id_periode'],
+            $request,
+            isset($data['id_mapel']) ? (int) $data['id_mapel'] : null,
+        );
     }
 }
