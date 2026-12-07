@@ -33,6 +33,13 @@
 
 <form method="GET" action="{{ route('akademik.jadwal') }}" class="card mb-4 flex flex-wrap items-end gap-3" data-auto-filter>
     <div>
+        <label class="label" for="arsip">Tahun ajaran</label>
+        <select class="input" id="arsip" name="arsip">
+            <option value="0" @selected(!$arsip)>Berjalan</option>
+            <option value="1" @selected($arsip)>Arsip</option>
+        </select>
+    </div>
+    <div>
         <label class="label" for="pilih_semester">Semester</label>
         <select class="input !w-60" id="pilih_semester" name="semester">
             @foreach ($semester as $s)

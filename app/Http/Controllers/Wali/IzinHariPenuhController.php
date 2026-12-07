@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Wali;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Wali\SaveFullDayExcuseRequest;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -24,7 +25,7 @@ class IzinHariPenuhController extends Controller
             ->where('id_pengguna', $request->user()->id_pengguna)
             ->where('is_aktif', true)
             ->value('id_guru');
-        $semesterId = DB::table('semester')->where('is_aktif', true)->value('id_semester');
+        $semesterId = TahunAjaranStatus::semesterAktifId();
 
         abort_unless($guruId && $semesterId, 404);
 
@@ -126,7 +127,7 @@ class IzinHariPenuhController extends Controller
             ->where('id_pengguna', $request->user()->id_pengguna)
             ->where('is_aktif', true)
             ->value('id_guru');
-        $semesterId = DB::table('semester')->where('is_aktif', true)->value('id_semester');
+        $semesterId = TahunAjaranStatus::semesterAktifId();
         abort_unless($guruId && $semesterId, 404);
 
         $waliMemilikiSiswa = DB::table('penugasan_wali_kelas as pw')

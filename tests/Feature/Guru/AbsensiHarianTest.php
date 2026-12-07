@@ -140,7 +140,13 @@ beforeEach(function () {
     DB::table('role')->insert(['id_role' => 1, 'nama_role' => 'wali_kelas', 'kode_role' => 'wali_kelas']);
     DB::table('pengguna')->insert(['id_pengguna' => 1, 'id_role' => 1, 'username' => 'wali01', 'password_hash' => 'hash']);
     DB::table('guru')->insert(['id_guru' => 1, 'id_pengguna' => 1, 'nama_guru' => 'Wali Kelas']);
-    DB::table('semester')->insert(['id_semester' => 1, 'nama_semester' => 'Ganjil', 'is_aktif' => true]);
+    DB::table('semester')->insert([
+        'id_semester' => 1,
+        'nama_semester' => 'Ganjil',
+        'tanggal_mulai' => today()->subDay()->toDateString(),
+        'tanggal_selesai' => today()->addDay()->toDateString(),
+        'is_aktif' => true,
+    ]);
     DB::table('tahun_ajaran')->insert([
         'id_tahun_ajaran' => 1,
         'nama_tahun_ajaran' => '2026/2027',

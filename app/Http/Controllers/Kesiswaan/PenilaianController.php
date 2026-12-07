@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Kesiswaan;
 
 use App\Http\Controllers\Controller;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,10 @@ class PenilaianController extends Controller
 {
     public function extracurriculars(): Response
     {
-        $semester = DB::table('semester')->where('is_aktif', true)->first(['id_semester', 'nama_semester']);
+        $semesterId = TahunAjaranStatus::semesterAktifId();
+        $semester = $semesterId
+            ? DB::table('semester')->where('id_semester', $semesterId)->first(['id_semester', 'nama_semester'])
+            : null;
         $activities = DB::table('ekstrakurikuler')->orderBy('nama')->get();
 
         return response()->view('kesiswaan.ekstrakurikuler', [
@@ -68,7 +72,10 @@ class PenilaianController extends Controller
 
     public function achievements(): Response
     {
-        $semester = DB::table('semester')->where('is_aktif', true)->first(['id_semester', 'nama_semester']);
+        $semesterId = TahunAjaranStatus::semesterAktifId();
+        $semester = $semesterId
+            ? DB::table('semester')->where('id_semester', $semesterId)->first(['id_semester', 'nama_semester'])
+            : null;
         $students = $semester
             ? DB::table('keanggotaan_kelas as kk')
                 ->join('siswa as s', 's.id_siswa', '=', 'kk.id_siswa')
@@ -112,7 +119,7 @@ class PenilaianController extends Controller
 
     public function storeAchievement(Request $request): RedirectResponse
     {
-        $semesterId = DB::table('semester')->where('is_aktif', true)->value('id_semester');
+        $semesterId = TahunAjaranStatus::semesterAktifId();
         abort_unless($semesterId, 404);
         $data = $request->validate([
             'id_siswa' => ['required', 'integer', 'min:1'],
@@ -141,7 +148,7 @@ class PenilaianController extends Controller
 
     public function updateAchievement(Request $request, int $id): RedirectResponse
     {
-        $semesterId = DB::table('semester')->where('is_aktif', true)->value('id_semester');
+        $semesterId = TahunAjaranStatus::semesterAktifId();
         abort_unless($semesterId, 404);
         $data = $request->validate([
             'jenis_kegiatan' => ['required', 'string', 'max:150'],
@@ -161,7 +168,7 @@ class PenilaianController extends Controller
 
     public function deleteAchievement(int $id): RedirectResponse
     {
-        $semesterId = DB::table('semester')->where('is_aktif', true)->value('id_semester');
+        $semesterId = TahunAjaranStatus::semesterAktifId();
         abort_unless($semesterId, 404);
         $deleted = DB::table('prestasi_siswa')
             ->where('id_prestasi', $id)

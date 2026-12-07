@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\PengumumanService;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -10,21 +11,37 @@ use Illuminate\Validation\ValidationException;
 
 class PengumumanController extends Controller
 {
-    public function index(PengumumanService $service)
+    public function index(Request $request, PengumumanService $service)
     {
         $idPengguna = (int) session('id_pengguna');
         $role = (string) session('role_aktif', session('role', ''));
         $manager = in_array($role, ['kepsek', 'pks_sarpras'], true);
+        $arsip = $manager && $request->boolean('arsip');
 
         $announcements = $manager
             ? DB::table('pengumuman')->orderByDesc('mulai_tayang')->orderByDesc('id_pengumuman')->get()
             : $service->aktifUntuk($idPengguna, $role, 100);
+        $classes = collect();
+        if ($manager) {
+            $classesQuery = DB::table('kelas as k')
+                ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+                ->where('k.is_aktif', true);
+            TahunAjaranStatus::batasiQuery(
+                $classesQuery,
+                'ta',
+                $arsip ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+            );
+            $classes = $classesQuery
+                ->orderBy('k.nama_kelas')
+                ->get(['k.id_kelas', 'k.nama_kelas']);
+        }
 
         return view('pengumuman.index', [
             'announcements' => $announcements,
             'manager' => $manager,
+            'arsip' => $arsip,
             'roles' => $manager ? DB::table('role')->orderBy('nama_role')->get(['id_role', 'nama_role']) : collect(),
-            'classes' => $manager ? DB::table('kelas')->where('is_aktif', true)->orderBy('nama_kelas')->get(['id_kelas', 'nama_kelas']) : collect(),
+            'classes' => $classes,
         ]);
     }
 
@@ -41,9 +58,27 @@ class PengumumanController extends Controller
             'roles.*' => ['integer', 'distinct', 'exists:role,id_role'],
             'kelas' => ['nullable', 'array'],
             'kelas.*' => ['integer', 'distinct', 'exists:kelas,id_kelas'],
+            'arsip' => ['sometimes', 'boolean'],
             'mulai_tayang' => ['required', 'date'],
             'akhir_tayang' => ['nullable', 'date', 'after:mulai_tayang'],
         ]);
+        if (! empty($data['kelas'])) {
+            $kelasDiizinkan = DB::table('kelas as k')
+                ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+                ->where('k.is_aktif', true)
+                ->whereIn('k.id_kelas', array_map('intval', $data['kelas']));
+            TahunAjaranStatus::batasiQuery(
+                $kelasDiizinkan,
+                'ta',
+                $request->boolean('arsip') ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+            );
+            $jumlahDiizinkan = $kelasDiizinkan->count();
+            if ($jumlahDiizinkan !== count($data['kelas'])) {
+                throw ValidationException::withMessages([
+                    'kelas' => 'Sasaran kelas harus berasal dari tahun ajaran berjalan atau arsip yang sedang dipilih.',
+                ]);
+            }
+        }
 
         if (
             ! $data['target_semua']
@@ -82,7 +117,9 @@ class PengumumanController extends Controller
             }
         });
 
-        return redirect()->route('pengumuman.index')->with('success', 'Pengumuman berhasil disimpan.');
+        return redirect()
+            ->route('pengumuman.index', ['arsip' => $request->boolean('arsip') ? 1 : 0])
+            ->with('success', 'Pengumuman berhasil disimpan.');
     }
 
     public function archive(int $id)

@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\Akademik;
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
 use App\Services\MasterAkademikService;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /** DFD 2.1.2 Kelola Kelas */
@@ -16,9 +18,24 @@ class KelasController extends Controller
 
     public function index(Request $r): JsonResponse
     {
+        $filters = $r->validate([
+            'id_tahun_ajaran' => ['nullable', 'integer', 'exists:tahun_ajaran,id_tahun_ajaran'],
+            'id_tingkat' => ['nullable', 'integer', 'exists:tingkat,id_tingkat'],
+            'arsip' => ['sometimes', 'boolean'],
+        ]);
+        $statusTahun = $r->boolean('arsip')
+            ? TahunAjaranStatus::SELESAI
+            : TahunAjaranStatus::BERJALAN;
+        $tahunAjaran = TahunAjaranStatus::batasiQuery(
+            DB::table('tahun_ajaran')->select('id_tahun_ajaran'),
+            'tahun_ajaran',
+            $statusTahun,
+        );
+
         $q = Kelas::with('tingkat')
-            ->when($r->filled('id_tahun_ajaran'), fn ($q) => $q->where('id_tahun_ajaran', (int) $r->id_tahun_ajaran))
-            ->when($r->filled('id_tingkat'), fn ($q) => $q->where('id_tingkat', (int) $r->id_tingkat))
+            ->whereIn('id_tahun_ajaran', $tahunAjaran)
+            ->when(isset($filters['id_tahun_ajaran']), fn ($q) => $q->where('id_tahun_ajaran', (int) $filters['id_tahun_ajaran']))
+            ->when(isset($filters['id_tingkat']), fn ($q) => $q->where('id_tingkat', (int) $filters['id_tingkat']))
             ->orderBy('id_tingkat')->orderBy('nama_kelas');
 
         return response()->json($q->paginate(20));

@@ -4,8 +4,16 @@
 @section('sub', $manager ? 'Buat pengumuman dan atur sasaran serta masa tayangnya.' : 'Pengumuman aktif yang ditujukan untuk role atau kelas Anda.')
 @section('content')
 @if ($manager)
+    <form method="GET" action="{{ route('pengumuman.index') }}" class="card mb-3 flex items-end gap-3" data-auto-filter>
+        <div><label class="label" for="arsip">Tahun ajaran sasaran kelas</label>
+            <select class="input" id="arsip" name="arsip">
+                <option value="0" @selected(!$arsip)>Berjalan</option>
+                <option value="1" @selected($arsip)>Arsip</option>
+            </select></div>
+    </form>
     <form method="POST" action="{{ route('pengumuman.simpan') }}" class="card mb-5 max-w-4xl space-y-4">
         @csrf
+        <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
         <h2 class="sec-title">Buat pengumuman</h2>
         <div>
             <label class="label" for="judul">Judul</label>

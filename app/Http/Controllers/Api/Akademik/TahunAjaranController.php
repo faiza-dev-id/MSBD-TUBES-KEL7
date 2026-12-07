@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Semester;
 use App\Models\TahunAjaran;
 use App\Services\MasterAkademikService;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -17,9 +18,16 @@ class TahunAjaranController extends Controller
 
     public function index(): JsonResponse
     {
-        return response()->json(
-            TahunAjaran::with('semester')->orderByDesc('tanggal_mulai')->get()
-        );
+        $tahunAjaran = TahunAjaran::with('semester')->orderByDesc('tanggal_mulai')->get();
+
+        $tahunAjaran->each(function (TahunAjaran $tahun): void {
+            $tahun->setAttribute(
+                'status_tahun_ajaran',
+                TahunAjaranStatus::dariRentang($tahun->tanggal_mulai, $tahun->tanggal_selesai),
+            );
+        });
+
+        return response()->json($tahunAjaran);
     }
 
     public function store(Request $r): JsonResponse

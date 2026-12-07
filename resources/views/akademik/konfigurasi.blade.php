@@ -28,7 +28,14 @@
 
 <form method="GET" class="card mb-4 flex flex-wrap items-end gap-3" data-auto-filter>
     <div><label class="label">Cari</label><input class="input !w-64" name="cari" value="{{ $cari }}" placeholder="Ketik untuk mencari"></div>
-    @if ($cari !== '') <a href="{{ route('akademik.konfigurasi', $tab) }}" class="btn btn-ghost">Reset</a> @endif
+    @if ($tab === 'kelas')
+        <div><label class="label" for="arsip">Tahun ajaran</label>
+            <select class="input" id="arsip" name="arsip">
+                <option value="0" @selected(!$arsip)>Berjalan</option>
+                <option value="1" @selected($arsip)>Arsip</option>
+            </select></div>
+    @endif
+    @if ($cari !== '' || ($tab === 'kelas' && $arsip)) <a href="{{ route('akademik.konfigurasi', $tab) }}" class="btn btn-ghost">Reset</a> @endif
 </form>
 
 @if ($tab === 'predikat')
@@ -67,6 +74,7 @@
         <form method="POST" action="{{ route('akademik.konfigurasi.simpan', $tab) }}" class="grid gap-3 sm:grid-cols-2 items-end mt-3">
             @csrf
             <input type="hidden" name="_tambah" value="1">
+            @if ($tab === 'kelas') <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}"> @endif
             @foreach ($sp['fields'] as $f)
                 @include('akademik.konfigurasi-field', ['f' => $f, 'nilai' => old($f['name'], $f['type'] === 'bool' && $f['name'] === 'is_aktif' && in_array($tab, ['kelas', 'mapel'], true) ? true : null), 'opsi' => $opsi, 'edit' => false])
             @endforeach
@@ -94,6 +102,7 @@
                             <button type="button" class="btn btn-ghost !py-1.5 js-ubah">Ubah</button>
                             <form method="POST" action="{{ route('akademik.konfigurasi.hapus', [$tab, $id]) }}" class="inline" onsubmit="return confirm('Hapus data ini?')">
                                 @csrf @method('DELETE')
+                                @if ($tab === 'kelas') <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}"> @endif
                                 <button class="btn btn-ghost !py-1.5 !text-bad">Hapus</button>
                             </form>
                         </td>
@@ -102,6 +111,7 @@
                         <td colspan="{{ count($sp['kolom']) + 1 }}" class="p-3">
                             <form method="POST" action="{{ route('akademik.konfigurasi.ubah', [$tab, $id]) }}" class="grid gap-3 sm:grid-cols-2 items-end">
                                 @csrf @method('PUT')
+                                @if ($tab === 'kelas') <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}"> @endif
                                 @foreach ($sp['fields'] as $f)
                                     @include('akademik.konfigurasi-field', ['f' => $f, 'nilai' => $row->{$f['name']}, 'opsi' => $opsi, 'edit' => true])
                                 @endforeach

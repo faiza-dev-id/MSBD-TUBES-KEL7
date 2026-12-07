@@ -588,6 +588,8 @@ class GuruPenilaianTest extends TestCase
         Schema::create('semester', function (Blueprint $table): void {
             $table->id('id_semester');
             $table->string('nama_semester')->nullable();
+            $table->date('tanggal_mulai');
+            $table->date('tanggal_selesai');
             $table->boolean('is_aktif')->default(true);
         });
 
@@ -806,7 +808,11 @@ class GuruPenilaianTest extends TestCase
             'id_pengguna' => $userId,
             'is_aktif' => true,
         ], 'id_guru');
-        $semesterId = (int) DB::table('semester')->insertGetId(['is_aktif' => true], 'id_semester');
+        $semesterId = (int) DB::table('semester')->insertGetId([
+            'tanggal_mulai' => today()->subDay()->toDateString(),
+            'tanggal_selesai' => today()->addDay()->toDateString(),
+            'is_aktif' => true,
+        ], 'id_semester');
         $classId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII.3'], 'id_kelas');
         $subjectId = (int) DB::table('mata_pelajaran')->insertGetId([
             'nama_mapel' => 'Biologi',
@@ -917,7 +923,11 @@ class GuruPenilaianTest extends TestCase
             'id_pengguna' => $userId,
             'is_aktif' => true,
         ], 'id_guru');
-        $semesterId = (int) DB::table('semester')->insertGetId(['is_aktif' => true], 'id_semester');
+        $semesterId = (int) DB::table('semester')->insertGetId([
+            'tanggal_mulai' => today()->subDay()->toDateString(),
+            'tanggal_selesai' => today()->addDay()->toDateString(),
+            'is_aktif' => true,
+        ], 'id_semester');
         $classId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII.3'], 'id_kelas');
         DB::table('penugasan_wali_kelas')->insert([
             'id_guru' => $guruId,

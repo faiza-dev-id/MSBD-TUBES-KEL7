@@ -61,6 +61,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             $table->unsignedBigInteger('id_tahun_ajaran');
             $table->string('nama_semester', 80);
             $table->date('tanggal_mulai');
+            $table->date('tanggal_selesai');
             $table->boolean('is_aktif')->default(false);
             $table->foreign('id_tahun_ajaran')->references('id_tahun_ajaran')->on('tahun_ajaran');
         });
@@ -159,8 +160,8 @@ class KelasKenaikanKelasFeatureTest extends TestCase
         ]);
 
         DB::table('semester')->insert([
-            ['id_semester' => ($idTahun * 10) + 1, 'id_tahun_ajaran' => $idTahun, 'nama_semester' => 'Ganjil', 'tanggal_mulai' => $mulai, 'is_aktif' => true],
-            ['id_semester' => ($idTahun * 10) + 2, 'id_tahun_ajaran' => $idTahun, 'nama_semester' => 'Genap', 'tanggal_mulai' => $selesai, 'is_aktif' => false],
+            ['id_semester' => ($idTahun * 10) + 1, 'id_tahun_ajaran' => $idTahun, 'nama_semester' => 'Ganjil', 'tanggal_mulai' => $mulai, 'tanggal_selesai' => $selesai, 'is_aktif' => true],
+            ['id_semester' => ($idTahun * 10) + 2, 'id_tahun_ajaran' => $idTahun, 'nama_semester' => 'Genap', 'tanggal_mulai' => $selesai, 'tanggal_selesai' => date('Y-m-d', strtotime($selesai.' +1 year')), 'is_aktif' => false],
         ]);
     }
 
@@ -184,7 +185,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
 
     public function test_kelas_yang_sudah_ada_dapat_diubah_duplikat_ditolak_dan_identitas_berisi_siswa_dikunci(): void
     {
-        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+        $this->seedYear(2025, '2026/2027', '2026-07-01', '2027-06-30');
 
         Schema::create('penugasan_wali_kelas', function (Blueprint $table) {
             $table->id('id_penugasan_wali_kelas');
@@ -267,7 +268,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
 
     public function test_kelas_baru_tidak_dapat_dibuat_melalui_form_manajemen_kelas(): void
     {
-        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+        $this->seedYear(2025, '2026/2027', '2026-07-01', '2027-06-30');
 
         $this->withoutMiddleware([EnsureRole::class, CheckPermission::class])
             ->post(route('akademik.kelas.wali'), [
@@ -286,7 +287,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
 
     public function test_daftar_kelas_dapat_difilter_berdasarkan_tingkat_dan_jurusan(): void
     {
-        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+        $this->seedYear(2025, '2026/2027', '2026-07-01', '2027-06-30');
 
         Schema::create('role', function (Blueprint $table) {
             $table->id('id_role');
@@ -350,7 +351,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
 
     public function test_seluruh_kelas_standar_dibuat_dan_proses_ulang_tidak_menggandakan(): void
     {
-        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+        $this->seedYear(2025, '2026/2027', '2026-07-01', '2027-06-30');
 
         $hasil = (new KelasMassalService)->buat(2025);
 
@@ -678,7 +679,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
 
     public function test_wali_kelas_hanya_menangani_siswa_di_kelas_yang_diampu(): void
     {
-        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+        $this->seedYear(2025, '2026/2027', '2026-07-01', '2027-06-30');
         DB::table('kelas')->insert([
             ['id_kelas' => 50, 'nama_kelas' => 'X MIA 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'is_aktif' => true],
             ['id_kelas' => 51, 'nama_kelas' => 'X IIS 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 2, 'is_aktif' => true],
@@ -706,8 +707,8 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             'id_semester' => 20251,
         ]);
         DB::table('keanggotaan_kelas')->insert([
-            ['id_siswa' => $siswa[0], 'id_kelas' => 50, 'id_semester' => 20251, 'tanggal_mulai' => '2025-07-01', 'status' => 'aktif'],
-            ['id_siswa' => $siswa[1], 'id_kelas' => 51, 'id_semester' => 20251, 'tanggal_mulai' => '2025-07-01', 'status' => 'aktif'],
+            ['id_siswa' => $siswa[0], 'id_kelas' => 50, 'id_semester' => 20251, 'tanggal_mulai' => '2026-07-01', 'status' => 'aktif'],
+            ['id_siswa' => $siswa[1], 'id_kelas' => 51, 'id_semester' => 20251, 'tanggal_mulai' => '2026-07-01', 'status' => 'aktif'],
         ]);
 
         $service = new PengajuanPerubahanService;

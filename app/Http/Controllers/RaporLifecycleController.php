@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\RaporLifecycleService;
 use App\Services\RaporPdfService;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -17,19 +18,26 @@ class RaporLifecycleController extends Controller
     public function index(Request $request)
     {
         $role = (string) session('role_aktif', session('role', ''));
-        $periods = DB::table('periode_penilaian as pp')
+        $arsip = $request->boolean('arsip');
+        $periodQuery = DB::table('periode_penilaian as pp')
             ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
             ->orderBy('sm.tanggal_mulai', 'desc')
-            ->orderBy('pp.urutan')
-            ->get([
-                'pp.id_periode_penilaian',
-                'pp.judul_rapor',
-                'pp.status',
-                'pp.id_semester',
-                'sm.nama_semester',
-                'sm.id_tahun_ajaran',
-                'sm.is_aktif',
-            ]);
+            ->orderBy('pp.urutan');
+        TahunAjaranStatus::batasiQuery(
+            $periodQuery,
+            'ta',
+            $arsip ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+        );
+        $periods = $periodQuery->get([
+            'pp.id_periode_penilaian',
+            'pp.judul_rapor',
+            'pp.status',
+            'pp.id_semester',
+            'sm.nama_semester',
+            'sm.id_tahun_ajaran',
+            'sm.is_aktif',
+        ]);
 
         $requestedPeriodId = $request->integer('id_periode');
         $selectedPeriod = $requestedPeriodId > 0
@@ -181,6 +189,7 @@ class RaporLifecycleController extends Controller
             'selectedPeriod' => $periodId,
             'selectionError' => $selectionError,
             'approvalResults' => session('approval_results', []),
+            'arsip' => $arsip,
         ]);
     }
 
@@ -380,6 +389,7 @@ class RaporLifecycleController extends Controller
         return redirect()->route($this->workflowRoute(), array_filter([
             'id_kelas' => is_array($classId) ? null : ($request->integer('id_kelas') ?: null),
             'id_periode' => $request->integer('id_periode') ?: null,
+            'arsip' => $request->boolean('arsip') ? 1 : null,
         ]));
     }
 

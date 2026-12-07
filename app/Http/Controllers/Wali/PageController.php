@@ -10,6 +10,7 @@ use App\Models\Siswa;
 use App\Services\BerkasPreviewService;
 use App\Services\PengajuanPerubahanService;
 use App\Support\MapelNonAkademik;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -123,11 +124,10 @@ class PageController extends Controller
     public function guruPengajuan(Request $request)
     {
         $guru = $this->guruSesi();
-        $semester = DB::table('semester')
-            ->where('is_aktif', true)
-            ->orderByDesc('tanggal_mulai')
-            ->orderByDesc('id_semester')
-            ->first();
+        $semesterAktifId = TahunAjaranStatus::semesterAktifId();
+        $semester = $semesterAktifId === null
+            ? null
+            : DB::table('semester')->where('id_semester', $semesterAktifId)->first();
         $kelasWali = ($guru && $semester) ? $this->kelasWali((int) $guru->id_guru, (int) $semester->id_semester) : [];
         $idKelas = (int) $request->query('kelas', $kelasWali[0]['id'] ?? 0);
         $kelas = collect($kelasWali)->firstWhere('id', $idKelas) ?? ($kelasWali[0] ?? null);
@@ -288,11 +288,10 @@ class PageController extends Controller
     public function catatan()
     {
         $idGuru = Guru::where('id_pengguna', session('id_pengguna'))->value('id_guru');
-        $semester = DB::table('semester')
-            ->where('is_aktif', true)
-            ->orderByDesc('tanggal_mulai')
-            ->orderByDesc('id_semester')
-            ->first(['id_semester']);
+        $semesterAktifId = TahunAjaranStatus::semesterAktifId();
+        $semester = $semesterAktifId === null
+            ? null
+            : (object) ['id_semester' => $semesterAktifId];
         $kelasWali = $idGuru && $semester
             ? $this->kelasWali((int) $idGuru, (int) $semester->id_semester)
             : [];
