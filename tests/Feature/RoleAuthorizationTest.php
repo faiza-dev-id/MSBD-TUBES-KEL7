@@ -222,7 +222,23 @@ it('renders a dedicated responsive dashboard for each operational role', functio
                 'ikon' => 'home',
                 'warna' => 'blue',
             ]],
-            'bagian' => [],
+            'bagian' => [[
+                'judul' => 'Progres nilai',
+                'baris' => [
+                    [
+                        'judul' => 'X MIA 2 · PJOK',
+                        'keterangan' => '1/1 nilai · Guru: Guru Contoh',
+                        'badge' => '100.0%',
+                        'url' => '/legger',
+                    ],
+                    [
+                        'judul' => 'X MIA 2 · Seni Musik',
+                        'keterangan' => '1/1 nilai · Guru: Guru Contoh',
+                        'badge' => '100.0%',
+                        'url' => '/legger',
+                    ],
+                ],
+            ]],
             'tautan' => [],
             'pengumuman' => collect(),
         ];
@@ -241,7 +257,10 @@ it('renders a dedicated responsive dashboard for each operational role', functio
         ])->get(route($routeName))
             ->assertOk()
             ->assertSeeText($payload['judul'])
-            ->assertSee('grid-cols-1', false);
+            ->assertSee('grid-cols-1', false)
+            ->assertSee('grid-cols-[minmax(0,1fr)_5.5rem_max-content]', false)
+            ->assertSee('col-start-2 justify-self-center', false)
+            ->assertSee('col-start-3 justify-self-end', false);
     }
 });
 

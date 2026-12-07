@@ -55,16 +55,16 @@
             <section class="card min-w-0">
                 <h2 class="sec-title">{{ $bagian['judul'] }}</h2>
                 @forelse ($bagian['baris'] as $baris)
-                    <article class="flex items-start justify-between gap-3 border-b border-line py-3 last:border-0 last:pb-0">
+                    <article class="grid grid-cols-[minmax(0,1fr)_5.5rem_max-content] items-center gap-x-3 border-b border-line py-3 last:border-0 last:pb-0">
                         <div class="min-w-0">
                             <h3 class="break-words text-sm font-semibold">{{ $baris['judul'] }}</h3>
                             <p class="mt-1 break-words text-xs text-mute">{{ $baris['keterangan'] }}</p>
                         </div>
                         @isset($baris['badge'])
-                            <span class="shrink-0 rounded-full bg-tint px-2.5 py-1 text-xs font-semibold text-navy">{{ $baris['badge'] }}</span>
+                            <span class="col-start-2 justify-self-center whitespace-nowrap rounded-full bg-tint px-2.5 py-1 text-xs font-semibold text-navy">{{ $baris['badge'] }}</span>
                         @endisset
                         @isset($baris['url'])
-                            <a class="shrink-0 self-center text-xs font-semibold text-flame underline" href="{{ $baris['url'] }}">Buka Legger</a>
+                            <a class="col-start-3 justify-self-end whitespace-nowrap text-xs font-semibold text-flame underline" href="{{ $baris['url'] }}">Buka Legger</a>
                         @endisset
                     </article>
                 @empty

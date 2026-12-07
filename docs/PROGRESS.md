@@ -660,3 +660,9 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 - Tidak ada perubahan query database, nama variabel controller, atau alur bisnis. Tidak ada perubahan database maupun `.env`.
 - Tes regresi komponen KPI: **1/1 lulus, 8 assertions**. Suite Laravel penuh: **336/336 lulus, 3.901 assertions**. `php artisan view:cache` berhasil dan cache dibersihkan; `git diff --check` bersih.
 - `npm run build` berhasil (324 modul diproses). Build menampilkan peringatan opsional bahwa `fontaine` tidak terpasang; build tetap exit 0.
+
+### Penyelarasan badge progres nilai
+
+- Baris progres pada dashboard bersama memakai kolom tetap untuk persentase dan kolom kanan untuk tautan. Panjang nama kelas/mapel tidak lagi menggeser posisi badge; persentase sejajar antarbaris, termasuk dashboard Wali Kelas.
+- Tes dashboard lintas role diperluas dengan dua baris persentase yang berbeda judul. Tes terarah: **11/11 lulus, 2.044 assertions**; suite penuh: **336/336 lulus, 3.919 assertions**. `php artisan view:cache` berhasil dan cache dibersihkan.
+- `npm run build` berhasil (324 modul diproses); tetap ada peringatan opsional `fontaine` tidak terpasang. `git diff --check` bersih.
