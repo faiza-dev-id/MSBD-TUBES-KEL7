@@ -47,7 +47,7 @@
     />
 @endif
 
-<div class="mb-6 grid gap-3 sm:grid-cols-3">
+<div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <x-stat
         :angka="$siswa['kelas'] ?? '-'"
         label="Kelas saat ini"

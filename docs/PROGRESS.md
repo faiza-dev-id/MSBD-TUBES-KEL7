@@ -652,3 +652,11 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 - Pola PPDB, impor CSV/XLSX, tanda tangan, identitas sekolah, pengajuan, dokumen siswa, dan mutasi diseragamkan. Listener tampilan lama yang mengganti teks kontrol unggah mutasi dilepas agar tidak menimpa nama/ukuran file komponen.
 - Tes komponen baru: **1/1 lulus, 14 assertions**; suite penuh Laravel: **335/335 lulus, 3.893 assertions**. `php artisan view:cache` berhasil dan hasil cache dibersihkan. `npm run build` berhasil; hanya ada peringatan opsional bahwa paket `fontaine` tidak terpasang.
 - Pencarian akhir pada seluruh `resources/views/**/*.blade.php` menemukan satu markup `type="file"`—markup internal komponen reusable. `git diff --check` bersih. Tidak ada perubahan database atau `.env`.
+
+## Standarisasi KPI dashboard lintas role
+
+- Komponen `x-stat` kini memakai kartu putih ringkas dengan radius seragam, ikon 44px, lingkaran dekoratif, aksen bawah, area teks fleksibel `min-w-0`, label dan keterangan singkat. Nilai hingga 10 karakter tetap berukuran tegas; nilai lebih panjang memakai tipografi kecil, pembungkus maksimal dua baris, pemenggalan kata, dan `title` untuk teks lengkap.
+- Grid dashboard bersama dan halaman Kepsek, TU, serta Siswa diseragamkan menjadi `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4` dengan jarak `gap-4`. Grid statistik halaman kelengkapan Guru juga diselaraskan karena menggunakan komponen KPI yang sama.
+- Tidak ada perubahan query database, nama variabel controller, atau alur bisnis. Tidak ada perubahan database maupun `.env`.
+- Tes regresi komponen KPI: **1/1 lulus, 8 assertions**. Suite Laravel penuh: **336/336 lulus, 3.901 assertions**. `php artisan view:cache` berhasil dan cache dibersihkan; `git diff --check` bersih.
+- `npm run build` berhasil (324 modul diproses). Build menampilkan peringatan opsional bahwa `fontaine` tidak terpasang; build tetap exit 0.

@@ -14,7 +14,7 @@
     <a href="{{ route('admin.audit') }}" class="btn !bg-white !text-flame hover:!bg-tint">Lihat jejak audit</a>
 </x-hero>
 
-<div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+<div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <x-stat :angka="$stat['siswa_aktif'] ?? 0" label="Siswa aktif" ikon="users" warna="blue" motion />
     <x-stat :angka="$stat['total_pendaftar'] ?? 0" label="Total pendaftar" ikon="idcard" warna="grape" motion />
     <x-stat :angka="$stat['disahkan'] ?? 0" label="Sudah disahkan" ikon="check" warna="leaf" motion />

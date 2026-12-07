@@ -21,18 +21,26 @@
             if (str_contains(mb_strtolower($label), $kata)) { $ikon = $nama; break; }
         }
     }
+
+    $nilai = (string) $angka;
+    $nilaiPanjang = mb_strlen($nilai) > 10;
+    $kelasNilai = $nilaiPanjang
+        ? 'text-sm sm:text-base font-bold leading-snug text-slate-800 line-clamp-2 break-words'
+        : 'text-2xl font-bold tracking-tight leading-tight text-slate-800';
 @endphp
-<div @if ($motion) data-motion-card @endif class="card card-hover {{ $motion ? '' : 'rise' }} relative overflow-hidden !p-4 sm:!p-5">
-    <div class="absolute -right-6 -top-6 size-24 rounded-full {{ $glow }}"></div>
-    <div class="relative flex items-center gap-3 sm:gap-4">
-        <div class="grid size-11 sm:size-12 shrink-0 place-items-center rounded-2xl {{ $tile }}">
-            <x-icon :name="$ikon" size="w-6 h-6" />
+<div @if ($motion) data-motion-card @endif class="card card-hover {{ $motion ? '' : 'rise' }} relative min-h-28 overflow-hidden !rounded-2xl !bg-white !px-4 !py-3.5">
+    <div aria-hidden="true" class="pointer-events-none absolute -right-6 -top-6 size-24 rounded-full opacity-70 {{ $glow }}"></div>
+    <div class="relative z-10 flex min-h-20 items-center gap-3">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl {{ $tile }}">
+            <x-icon :name="$ikon" size="w-5 h-5" />
         </div>
-        <div class="min-w-0">
-            <div class="text-2xl sm:text-3xl font-bold text-navy leading-none">{{ $angka }}</div>
-            <div class="mt-1.5 text-xs sm:text-sm text-mute">{{ $label }}</div>
-            @if ($ket)<div class="mt-1 text-xs font-semibold text-leaf">{{ $ket }}</div>@endif
+        <div class="min-w-0 flex-1">
+            <div @if ($nilaiPanjang) title="{{ $nilai }}" @endif class="{{ $kelasNilai }}">{{ $angka }}</div>
+            <div class="mt-0.5 text-xs font-medium leading-snug text-slate-500">{{ $label }}</div>
+            @if ($ket)
+                <div title="{{ $ket }}" class="mt-1 truncate text-[11px] font-medium leading-tight text-leaf">{{ $ket }}</div>
+            @endif
         </div>
     </div>
-    <div class="absolute inset-x-0 bottom-0 h-1 bg-linear-to-r {{ $grad }}"></div>
+    <div aria-hidden="true" class="absolute inset-x-0 bottom-0 h-1 bg-linear-to-r {{ $grad }}"></div>
 </div>
