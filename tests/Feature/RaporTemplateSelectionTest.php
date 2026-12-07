@@ -54,6 +54,31 @@ class RaporTemplateSelectionTest extends TestCase
         $this->assertSame(4, $pdf->getDomPDF()->getCanvas()->get_page_count());
     }
 
+    public function test_complete_pdf_applies_watermark_signature_and_fallback_description_adjustments(): void
+    {
+        $content = $this->sampleContent();
+        foreach ([96, 84, 75, 74] as $index => $score) {
+            unset($content['nilai'][$index]['deskripsi']);
+            $content['nilai'][$index]['nilai_pengetahuan'] = $score;
+        }
+
+        $data = $this->pdfViewData($content);
+        $data['logoData'] = 'data:image/png;base64,ZmFrZQ==';
+        $html = view('rapor.pdf-lengkap', $data)->render();
+
+        $this->assertSame(4, substr_count($html, '<img class="watermark-logo"'));
+        $this->assertStringContainsString('width: 340px;', $html);
+        $this->assertStringContainsString('height: 340px;', $html);
+        $this->assertStringContainsString('opacity: 0.07;', $html);
+        $this->assertStringContainsString('.grade-table td {', $html);
+        $this->assertStringContainsString('padding: 3px 5px;', $html);
+        $this->assertStringNotContainsString('parent-line', $html);
+        $this->assertStringContainsString('Menguasai seluruh kompetensi dengan kualitas melebihi yang diharapkan', $html);
+        $this->assertStringContainsString('Menguasai seluruh kompetensi pada tingkat kriteria minimum yang dipersyaratkan', $html);
+        $this->assertStringContainsString('Menguasai sebagian kompetensi, ada satu atau dua kompetensi yang belum dikuasai', $html);
+        $this->assertStringContainsString('Belum menguasai sebagian besar kompetensi dan perlu bimbingan', $html);
+    }
+
     public function test_school_subjects_follow_the_confirmed_group_mapping(): void
     {
         $html = view('rapor.pdf-lengkap', $this->pdfViewData())->render();
