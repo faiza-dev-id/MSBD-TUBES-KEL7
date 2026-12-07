@@ -97,6 +97,14 @@ class PostgresP8DashboardTest extends TestCase
             ]) AS roles(role_name)"
         );
         $this->assertSame(1, (int) $roleScheduleReads->allowed);
+        $scheduleSignatureConstraint = DB::connection('pgsql_owner')->selectOne(
+            "SELECT pg_get_constraintdef(oid) AS definition
+             FROM pg_constraint
+             WHERE conrelid = 'public.tanda_tangan_dokumen'::regclass
+               AND conname = 'tanda_tangan_dokumen_jenis_dokumen_check'"
+        );
+        $this->assertNotNull($scheduleSignatureConstraint);
+        $this->assertStringNotContainsString('jadwal', $scheduleSignatureConstraint->definition);
 
         $accounts = [
             'demo_admin' => ['admin', 'admin.dashboard'],

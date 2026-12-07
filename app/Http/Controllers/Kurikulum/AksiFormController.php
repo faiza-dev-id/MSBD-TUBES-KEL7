@@ -210,7 +210,6 @@ class AksiFormController extends Controller
                     'id_mata_pelajaran' => $row['id_mata_pelajaran'],
                     'id_penugasan_mengajar' => $row['id_penugasan_mengajar'],
                     'id_guru' => $mapel->jenis === 'kegiatan' ? null : $assignment,
-                    'ruang' => null,
                     'hari' => $row['hari'],
                     'jam_ke' => $row['jam_ke'],
                     'jam_mulai' => $row['jam_mulai'],

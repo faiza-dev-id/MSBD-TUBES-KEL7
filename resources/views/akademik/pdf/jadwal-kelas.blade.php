@@ -25,8 +25,6 @@
         .teacher, .room { color: #475569; font-size: 8px; margin-top: 3px; }
         .activity { color: #475569; font-style: italic; }
         .watermark { position: fixed; top: 42%; left: 34%; font-size: 58px; color: #cbd5e1; opacity: .35; transform: rotate(-24deg); }
-        .signatures { margin-top: 20px; width: 100%; }
-        .signatures td { width: 50%; text-align: center; padding-top: 6px; }
     </style>
 </head>
 <body>
@@ -97,16 +95,5 @@
         </tbody>
     </table>
 
-    <table class="signatures">
-        <tr>
-            <td></td>
-            <td>Medan, {{ now()->format('d-m-Y') }}<br>Kepala Sekolah</td>
-        </tr>
-        <tr><td style="height: 55px"></td><td>Cap sekolah</td></tr>
-        <tr>
-            <td></td>
-            <td><strong>{{ $draft ? 'Belum disahkan' : ' ' }}</strong></td>
-        </tr>
-    </table>
 </body>
 </html>
