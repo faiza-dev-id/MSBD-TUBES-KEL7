@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Kurikulum;
 use App\Http\Controllers\Concerns\AksiFormControllerSupport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Kurikulum\SaveScheduleRequest;
+use App\Services\SalinSemesterService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -12,6 +14,26 @@ use Illuminate\Validation\Rule;
 class AksiFormController extends Controller
 {
     use AksiFormControllerSupport;
+
+    public function salinSemester(Request $request, SalinSemesterService $service)
+    {
+        $data = $request->validate([
+            'semester_asal' => ['required', 'integer', 'exists:semester,id_semester'],
+        ]);
+        $hasil = $service->salin((int) $data['semester_asal']);
+
+        if ($hasil['status'] === 'tujuan_sudah_terisi') {
+            return redirect()
+                ->route('akademik.semester.salin', ['semester_asal' => $data['semester_asal']])
+                ->withErrors(['semester_tujuan' => 'Semester tujuan sudah memiliki penugasan atau jadwal. Tidak ada data yang diubah.']);
+        }
+
+        $jumlah = $hasil['jumlah'];
+
+        return redirect()
+            ->route('akademik.semester.salin', ['semester_asal' => $data['semester_asal']])
+            ->with('success', "Data disalin: {$jumlah['mengajar']} penugasan mengajar, {$jumlah['wali']} penugasan wali, dan {$jumlah['jadwal']} jadwal.");
+    }
 
     public function jadwalSimpan(SaveScheduleRequest $request)
     {
@@ -110,6 +132,7 @@ class AksiFormController extends Controller
                 } else {
                     if ($row['id_penugasan_mengajar'] === null) {
                         $validator->errors()->add("jadwal.{$index}.id_penugasan_mengajar", 'Mapel akademik wajib memiliki penugasan guru.');
+
                         continue;
                     }
 
@@ -122,6 +145,7 @@ class AksiFormController extends Controller
 
                     if ($assignment === null) {
                         $validator->errors()->add("jadwal.{$index}.id_penugasan_mengajar", 'Penugasan harus cocok dengan kelas, semester, dan mata pelajaran.');
+
                         continue;
                     }
 

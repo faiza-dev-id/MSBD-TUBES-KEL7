@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Kurikulum;
 use App\Http\Controllers\Concerns\PageControllerSupport;
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
+use App\Services\SalinSemesterService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,22 @@ use Illuminate\Support\Str;
 class PageController extends Controller
 {
     use PageControllerSupport;
+
+    public function salinSemester(Request $request, SalinSemesterService $service)
+    {
+        $data = $request->validate([
+            'semester_asal' => ['nullable', 'integer', 'exists:semester,id_semester'],
+        ]);
+        $semesterList = $service->daftarSemester();
+        $semesterAktif = $semesterList->firstWhere('is_aktif', true);
+        $semesterAsalId = (int) ($data['semester_asal'] ?? $semesterAktif?->id_semester ?? $semesterList->first()?->id_semester ?? 0);
+
+        return view('akademik.salin-semester', [
+            'semesterList' => $semesterList,
+            'semesterAsalId' => $semesterAsalId,
+            'pratinjau' => $semesterAsalId > 0 ? $service->pratinjau($semesterAsalId) : null,
+        ]);
+    }
 
     public function jadwal(Request $request)
     {
