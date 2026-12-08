@@ -120,7 +120,13 @@ class PostgresP7FeatureTest extends TestCase
                 ],
             ]);
             Storage::fake('private');
-            Storage::disk('private')->put($fotoPath, 'fixture-foto-kartu');
+            $fixtureImage = imagecreatetruecolor(1, 1);
+            ob_start();
+            imagepng($fixtureImage);
+            $fotoContents = ob_get_clean();
+            imagedestroy($fixtureImage);
+            $this->assertIsString($fotoContents);
+            Storage::disk('private')->put($fotoPath, $fotoContents);
             $signingAssets = $owner->selectOne(
                 'SELECT * FROM public.fn_data_pengesahan_kartu()'
             );
@@ -234,6 +240,15 @@ class PostgresP7FeatureTest extends TestCase
             );
             $page->assertSeeText(['Kartu Pelajar Digital', 'Nomor kartu', 'Sisi Depan', 'Sisi Belakang']);
             $page->assertSee('Pas foto siswa', false);
+
+            $pdfResponse = $this->withSession([
+                'id_pengguna' => (int) $student->id_pengguna,
+                'username' => 'demo_siswa_rapor',
+                'role' => 'siswa',
+                'role_aktif' => 'siswa',
+            ])->get(route('siswa.kartu.pdf'));
+            $pdfResponse->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF', $pdfResponse->getContent());
 
             $connection->statement('RESET ROLE');
             $pksKurikulum = $owner->table('pengguna')->where('username', 'demo_pks_kurikulum')->first(['id_pengguna']);
