@@ -845,6 +845,14 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 
 ## E2E V2 — status sementara
 
+### R3 — PKS Kurikulum (2026-12-08)
+
+- Browser smoke pada `msbd_scratch_e2e_rerun_20261208_1510` memakai storage klon. Runtime check exit 0 membuktikan `current_database` sama dengan `DB_DATABASE` dan storage path menunjuk klon.
+- Satu browser smoke lengkap exit 0: login invalid ditolak, login valid berhasil, 13 halaman inti HTTP 200, filter GET kenaikan kelas (2 pilihan tahun), pemilih mapel kegiatan non-akademik, form buka kembali rapor menampilkan minlength 10, dan PDF jadwal valid (`application/pdf`, `%PDF`, 979.879 byte). Transkrip sukses: `docs/bukti/e2e/pks-kurikulum-browser-pass.txt`.
+- Tiga pengulangan kemudian gagal menunggu redirect login valid (`page.waitForURL` timeout); penyebab belum dikonfirmasi. Pengulangan terakhir disimpan di `docs/bukti/e2e/pks-kurikulum-browser-result.txt`, sehingga kestabilan pengujian login masih perlu ditindaklanjuti.
+- Tidak ada form bisnis yang disubmit; permintaan PDF jadwal tidak mencatat cetak. R3 tetap **PARTIAL** karena eksekusi kenaikan, CRUD kelas/wali, simpan jadwal/deteksi bentrok, perubahan master/periode/nilai/PPDB, buka kembali rapor, ekspor Legger, dan CRUD pengumuman belum diuji. Screenshot/visual belum diverifikasi.
+- Probe awal `/akun/sandi` memberi HTTP 404 karena di luar checklist R3; probe dikeluarkan dan bukan temuan aplikasi. Laporan: `docs/bukti/e2e/pks_kurikulum.md`.
+
 - Acuan fixture rapor demo mengikuti pilihan terbaru pengguna: SPEC, yaitu XII MIA 7/Fase F. Catatan historis yang menyebut X MIA 2/Fase E sudah disupersesi; data rapor final lama pada clone masih merekam Fase E dan tidak ditulis ulang.
 - Clone E0 `msbd_scratch_e2e` dipulihkan dari dump. Server HTTP E2E dan validasi SQLite/PostgreSQL terbaru memakai cloned storage; pemanggilan artisan sebelumnya tanpa `LARAVEL_STORAGE_PATH` memicu 41 file primary-only, yang sudah dihapus hanya setelah persetujuan pengguna. E0 mencatat 89 tabel, 19 view, 1 materialized view, 77 routine aplikasi, 72 trigger, 81 policy RLS, dan 9 role. Route inventory menghasilkan 245 route. GET `/masuk` pada server E2E memberi HTTP 200; pemeriksaan identitas mengonfirmasi `current_database=msbd_scratch_e2e` dan storage path clone.
 - Browser Playwright headless terbaru: login tidak valid ditolak; 17/17 akun demo membuka dashboard yang diharapkan; **0 gagal, exit 0**. Bukti output: `docs/bukti/e2e/login-smoke-result.txt`. Interaksi halaman per role selain login/dashboard belum lengkap; pemeriksaan visual dropzone, kanvas tanda tangan, pengalih role, tab periode, dan tombol aksi belum diverifikasi.
