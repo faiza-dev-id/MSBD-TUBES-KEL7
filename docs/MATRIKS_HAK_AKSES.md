@@ -104,7 +104,7 @@ Matriks ini merekam permission yang diberikan pada database. Pembatasan route da
 |---|---|---|
 | absensi | `absensi.lihat_sendiri` | Melihat absensi sendiri |
 | jadwal | `jadwal.lihat_sendiri` | Melihat jadwal sendiri |
-| kartu | `kartu.lihat_sendiri` | Melihat kartu sendiri |
+| kartu | `kartu.lihat_sendiri` | Melihat dan mengunduh PDF dua sisi kartu sendiri yang sudah diterbitkan |
 | pengumuman | `pengumuman.lihat` | Melihat pengumuman |
 | rapor | `rapor.lihat_sendiri` | Melihat isi rapor sendiri yang dirilis melalui web (tanpa unduh/cetak PDF) |
 

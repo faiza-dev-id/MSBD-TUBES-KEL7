@@ -10,7 +10,7 @@
 
 ## 1. Melihat rapor yang sudah dirilis sebagai siswa
 
-Fixture rapor periode 1 untuk `demo_siswa_rapor` berada di kelas **XII MIA 7**, Fase F, semester Ganjil 2026/2027.
+Fixture rapor periode 1 untuk `demo_siswa_rapor` berada di kelas **XII MIA 7**, Fase E, semester Ganjil 2026/2027.
 
 1. Pastikan server lokal memakai database scratch yang dimaksud.
 2. Masuk sebagai `demo_siswa_rapor`.
@@ -20,7 +20,7 @@ Fixture rapor periode 1 untuk `demo_siswa_rapor` berada di kelas **XII MIA 7**, 
 
 Halaman siswa hanya-baca. Unduh/cetak PDF tidak tersedia bagi siswa; catatan halaman menjelaskan bahwa rapor resmi diterima langsung dari wali kelas.
 
-> **Catatan data acuan:** data demo yang mereplikasi Lampiran B ditempatkan di XII MIA 7/Fase F. Dokumen memakai nama kelas kanonis; sekolah perlu mengonfirmasi apakah format tersebut cocok dengan dokumen resminya.
+> **Catatan data acuan:** data demo yang mereplikasi Lampiran B ditempatkan di XII MIA 7/Fase E (XII + Ganjil). Dokumen memakai nama kelas kanonis; sekolah perlu mengonfirmasi apakah format tersebut cocok dengan dokumen resminya.
 
 ## 2. Mencetak rapor resmi sebagai Tata Usaha
 
@@ -30,7 +30,7 @@ Halaman siswa hanya-baca. Unduh/cetak PDF tidak tersedia bagi siswa; catatan hal
 4. Pastikan status rapor sudah **Disahkan** atau **Dirilis**.
 5. Gunakan aksi PDF resmi pada baris rapor. PDF resmi hanya tersedia untuk Tata Usaha dan dicatat pada `cetak_dokumen`.
 6. Setelah PDF berhasil dibuka/diunduh, periksa bahwa dokumen resmi memuat tanda tangan wali/Kepsek dan cap yang dirender server.
-7. Untuk UTS atau UAS, periksa PDF terdiri dari empat lembar lengkap; Penilaian Sumatif tetap satu lembar.
+7. Untuk UAS, periksa PDF terdiri dari empat lembar lengkap; Laporan Sumatif 1 dan 2 memakai PDF ringkas satu lembar.
 
 Jangan membuka path berkas cap atau tanda tangan secara langsung. Berkas disimpan privat dan bukan URL publik.
 

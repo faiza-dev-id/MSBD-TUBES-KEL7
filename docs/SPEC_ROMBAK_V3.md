@@ -58,9 +58,9 @@
 |---|---|
 | Role | 9: `admin`, `kepsek`, `pks_kurikulum`, `pks_kesiswaan`, `pks_sarpras`, `tu`, `wali_kelas`, `guru_mapel`, `siswa`. Satu akun boleh punya banyak role (multi-role). |
 | Guru | **Satu guru = satu rumpun mapel** (dipaksa DB). Kepsek, PKS 1/2/3, wali kelas boleh merangkap guru mapel. |
-| Kurikulum | **Kurikulum Merdeka.** KKTP default 75. Fase: kelas X = E, XI dan XII = F. |
+| Kurikulum | **Kurikulum Merdeka dengan pemetaan fase khusus sekolah.** KKTP default 75. Fase ditentukan oleh tingkat dan semester: X = A/B, XI = C/D, XII = E/F (Ganjil/Genap). |
 | Penilaian | Per siswa × mapel × periode: **Nilai Pengetahuan** dan **Nilai Tugas** (+ **Praktikum** untuk Biologi/Kimia/Fisika). Tanpa bobot, tanpa rata-rata, tanpa peringkat di rapor. |
-| Rapor | **6 dokumen per semester**: Penilaian Sumatif 1–4, UTS, UAS. Penilaian Sumatif memakai templat ringkas **1 lembar**; UTS dan UAS memakai templat lengkap **4 lembar**. |
+| Rapor | **3 dokumen per semester**: Laporan Sumatif 1, Laporan Sumatif 2, dan UAS. Laporan Sumatif memakai templat ringkas **1 lembar**; UAS memakai templat lengkap **4 lembar**. |
 | Deskripsi capaian | Otomatis dari **rata-rata Nilai Pengetahuan dan Nilai Tugas**. |
 | Tanda tangan | Wali Kelas dan Kepala Sekolah masing-masing punya tanda tangan digital (gambar langsung **atau** unggah file); tempel otomatis di rapor. Orang tua/wali = garis kosong (tanda tangan basah). Cap sekolah ditempel otomatis. |
 | Alur rapor | Draf → **Final (Wali Kelas, ttd wali)** → **Diajukan (TU)** → **Disahkan (Kepsek, ttd kepsek)** → **Dicetak dan Dirilis (TU)**. Wali Kelas tidak mencetak rapor resmi. |
@@ -94,11 +94,11 @@
 - Ada **Matematika Wajib (W)** dan **Matematika Peminatan/Tingkat Lanjut (P)**, serta *Writing* (rumpun Bahasa Inggris).
 - Tata letak cetak: kop (logo + nama sekolah + alamat), judul **JADWAL PELAJARAN**, **TAHUN AJARAN 2026/2027**, baris `Wali Kelas : …` kiri dan `Kelas : XII MIA 3` kanan, serta tabel (kolom = jam ke-1..8 dengan rentang waktu; baris = hari). PDF jadwal tidak memakai blok tanda tangan atau cap.
 
-### 2.2 Rapor ringkas 1 lembar (Penilaian Sumatif 1–4)
+### 2.2 Rapor ringkas 1 lembar (Laporan Sumatif 1 dan 2)
 Urutan elemen dari atas:
 1. Kop: logo kiri, **SMA SWASTA METHODIST - 2**, **JALAN M. H. THAMRIN NO. 96 MEDAN**, garis bawah.
 2. Judul tengah tebal: **LAPORAN HASIL BELAJAR**, lalu `<judul periode> TAHUN AJARAN 2026 / 2027` (contoh: *PENILAIAN SUMATIF 1*).
-3. Blok identitas dua kolom: kiri `Nama Peserta Didik`, `No. Kelas`, `NIS / NISN` (format `NIS / NISN`); kanan `Kelas` (diambil dari nama kanonis, mis. `XII MIA 7`), `Fase` (`F`), `Semester` (`1`).
+3. Blok identitas dua kolom: kiri `Nama Peserta Didik`, `No. Kelas`, `NIS / NISN` (format `NIS / NISN`); kanan `Kelas` (diambil dari nama kanonis, mis. `XII MIA 7`), `Fase` (hasil pemetaan tingkat dan semester), `Semester` (`1` atau `2`).
 4. Tabel nilai: kolom `No.`, `MATA PELAJARAN`, `KKTP`, `NILAI PENGETAHUAN`, `NILAI TUGAS`, `CAPAIAN PROSES PEMBELAJARAN`. Baris judul kelompok tebal: **MATA PELAJARAN WAJIB** (1..8), **MATA PELAJARAN PILIHAN** (1..6), **Muatan Lokal** (1). Lalu blok **PRAKTIKUM** (label vertikal di kiri; baris `1. Biologi`, `2. Kimia`, `3. Fisika`) yang **hanya punya nilai di kolom Nilai Pengetahuan** dan kolom capaian kosong.
 5. Dua kotak berdampingan: **KEPRIBADIAN** (a. Perilaku, b. Kerajinan, c. Kerapian, d. Kebersihan → huruf, format `a. Perilaku : A`) dan **KETIDAKHADIRAN** (a. Sakit, b. Izin, c. Alpa, d. **Terlambat** → `1 hari`; nilai nol ditampilkan `-`).
 6. Kotak **CATATAN WALI KELAS :** (boleh kosong).
@@ -107,8 +107,8 @@ Urutan elemen dari atas:
 
 Isi contoh kolom capaian: `Sangat baik dan melebihi capaian tujuan pembelajaran` / `Baik dan sudah melebihi capaian tujuan pembelajaran` / `Baik dan sudah mencapai ketuntasan tujuan pembelajaran`.
 
-### 2.3 Rapor lengkap UTS dan UAS (4 lembar)
-Layout UTS/UAS mengikuti empat lembar rapor fisik yang diberikan pengguna. Layout PDF ringkas pada `resources/views/rapor/pdf.blade.php` tetap khusus untuk Penilaian Sumatif 1–4 dan tidak diubah oleh pemisahan template ini.
+### 2.3 Rapor lengkap UAS (4 lembar)
+Layout UAS mengikuti empat lembar rapor fisik yang diberikan pengguna. Layout PDF ringkas pada `resources/views/rapor/pdf.blade.php` dipakai untuk Laporan Sumatif 1 dan 2.
 
 - **Lembar 1 — Pencapaian Kompetensi Peserta Didik / Sikap:** identitas, sikap spiritual dan sosial dengan predikat/deskripsi, serta emblem Tut Wuri Handayani.
 - **Lembar 2 — B. Pengetahuan:** tabel nilai, predikat, deskripsi, dan kelompok mapel A–D.
@@ -251,9 +251,10 @@ Tes wajib: **tes matriks otomatis** — untuk setiap route bermiddleware role, u
 - UI: daftar siswa terisi default **H**, tombol **Simpan** menulis semua baris (status sesi → `selesai`). Tombol **"Terapkan ke jam berikutnya dalam blok yang sama"** menyalin hasil ke slot berurutan mapel+kelas+hari yang sama (blok 2 jam cukup sekali isi).
 
 ### 4.3 Periode penilaian, nilai, dan koreksi
-- **`periode_penilaian`** `(id_periode_penilaian, id_semester, urutan smallint CHECK 1..6, jenis CHECK IN ('harian','uts','uas'), paruh smallint CHECK IN (1,2), label varchar(60), judul_rapor varchar(120), templat CHECK IN ('ringkas','lengkap'), tanggal_mulai_input, tanggal_akhir_input, tanggal_cutoff date, tanggal_rapor date, status CHECK IN ('belum_dibuka','dibuka','ditutup'), UNIQUE (id_semester, urutan))`.
-  - Enam baris standar per semester dibuat oleh **`sp_buat_periode_standar(id_semester)`**: 1 `harian` paruh 1 "Harian 1"; 2 `harian` paruh 1 "Harian 2"; 3 `uts` "UTS"; 4 `harian` paruh 2 "Harian 1"; 5 `harian` paruh 2 "Harian 2"; 6 `uas` "UAS". `templat`: harian = `ringkas`; UTS dan UAS = `lengkap`.
-  - `judul_rapor` default: `Penilaian Sumatif 1..4` untuk empat harian, `Penilaian Tengah Semester` untuk UTS, `Penilaian Akhir Semester` untuk UAS — **editable oleh PKS 1** dan dicatat sebagai asumsi (judul resmi belum dikonfirmasi).
+- **`periode_penilaian`** `(id_periode_penilaian, id_semester, urutan smallint, jenis CHECK IN ('sumatif_1','sumatif_2','uas','arsip'), paruh smallint CHECK IN (1,2), label varchar(60), judul_rapor varchar(120), templat CHECK IN ('ringkas','lengkap'), tanggal_mulai_input, tanggal_akhir_input, tanggal_cutoff date, tanggal_rapor date, status CHECK IN ('belum_dibuka','dibuka','ditutup'), UNIQUE (id_semester, urutan))`.
+  - Tiga baris standar aktif per semester dibuat oleh **`sp_buat_periode_standar(id_semester)`**: 1 `sumatif_1` "Laporan Sumatif 1"; 2 `sumatif_2` "Laporan Sumatif 2"; 3 `uas` "UAS (Semester 1)" untuk Ganjil atau "UAS (Semester 2)" untuk Genap. Periode lama dipertahankan sebagai `arsip`, ditutup dan tidak tersedia untuk input baru.
+  - `templat`: dua laporan sumatif = `ringkas`; UAS = `lengkap`. `judul_rapor` dapat diedit PKS 1 tanpa mengubah jenis/tahap periode.
+  - Fase rapor ditentukan otomatis: X + Ganjil/Genap = A/B; XI + Ganjil/Genap = C/D; XII + Ganjil/Genap = E/F. Tidak memakai pemetaan fase Kurikulum Merdeka standar.
   - Periode bersifat **serentak se-sekolah** (satu baris untuk semua kelas).
   - `tanggal_cutoff` = batas hitung kehadiran untuk rapor periode itu. Asumsi default: hitung **kumulatif dari awal semester sampai cutoff** (catat di asumsi).
 - **`penilaian_mapel`** `(id_penilaian, id_keanggotaan FK, id_penugasan_mengajar FK, id_periode_penilaian FK, nilai_pengetahuan numeric(5,2) CHECK 0..100 NULL, nilai_tugas numeric(5,2) CHECK 0..100 NULL, nilai_praktikum numeric(5,2) CHECK 0..100 NULL, id_penginput, diperbarui_pada, UNIQUE (id_keanggotaan, id_penugasan_mengajar, id_periode_penilaian))`. Guru menginput angka akhir langsung (tanpa bobot). `nilai_praktikum` hanya boleh terisi jika mapelnya `punya_praktikum`.
@@ -392,7 +393,7 @@ Pembubuhan:
 - QR dibuat tanpa jaringan (mis. `endroid/qr-code` → PNG data-URI); dompdf dijalankan dengan `isRemoteEnabled = false`, semua gambar sebagai data-URI atau path lokal.
 
 ### 6.4 Templat PDF
-- `resources/views/rapor/pdf.blade.php` adalah PDF ringkas satu lembar A4 portrait khusus Penilaian Sumatif 1–4 dan tidak diubah oleh pemisahan ini. `resources/views/rapor/pdf-lengkap.blade.php` adalah PDF empat lembar A4 portrait untuk UTS/UAS; masing-masing lembar mengulang logo dan identitas, memakai bingkai ganda dan watermark, dan mengikuti struktur Bagian 2.3. Perutean memakai `periode_penilaian.templat`; UTS/UAS juga diperlakukan lengkap untuk data periode lama yang masih bertanda ringkas.
+- `resources/views/rapor/pdf.blade.php` adalah PDF ringkas satu lembar A4 portrait untuk Laporan Sumatif 1 dan 2. `resources/views/rapor/pdf-lengkap.blade.php` adalah PDF empat lembar A4 portrait untuk UAS; masing-masing lembar mengulang logo dan identitas, memakai bingkai ganda dan watermark, dan mengikuti struktur Bagian 2.3. Perutean memakai `periode_penilaian.templat`; dokumen lama tetap disajikan dari snapshot tersimpan.
 - Judul periode dari `periode_penilaian.judul_rapor`; `Semester` dari semester aktif (1 = Ganjil, 2 = Genap); tanggal `Medan, <tanggal_rapor>` format Indonesia (`30 Oktober 2026`).
 - `jadwal-kelas.blade.php` (kop, `Wali Kelas`, `Kelas`, grid jam 1–8 × Senin–Jumat dengan rentang waktu, kegiatan *UPACARA*/*Kebaktian* ditampilkan; tanpa blok tanda tangan/cap dan memakai watermark DRAF).
 - `kartu-pelajar.blade.php` (CR80 85,6×54 mm: logo, nama sekolah, foto 3×4, nama, NIS/NISN, kelas, berlaku s.d., QR; sisi belakang tata tertib/alamat; cetak massal 8 kartu per A4).
@@ -448,7 +449,7 @@ Tanda: **[ADA]** sudah ada, pakai ulang dan sesuaikan seperlunya; **[UBAH]** ada
 
 ### 7.9 Siswa (`/siswa`)
 - **Dashboard:** status PPDB (sebelum akun aktif), jadwal hari ini, persentase kehadiran (H/S/I/A/T), banner konfirmasi data dan status pengajuan, notifikasi rapor dirilis dan kartu, pengumuman. **[ADA, diperluas]**
-- **Fitur:** PPDB, profil, konfirmasi/pengajuan perubahan data, jadwal, kehadiran **[ADA]**; **rapor dirilis (PDF resmi, per periode)** **[UBAH]**; **kartu pelajar digital** **[BARU]**.
+- **Fitur:** PPDB, profil, konfirmasi/pengajuan perubahan data, jadwal, kehadiran **[ADA]**; rapor yang dirilis ditampilkan melalui web tanpa unduh/cetak PDF **[UBAH]**; **kartu pelajar digital** **[BARU]** (siswa boleh mengunduh PDF dua sisi miliknya sendiri yang sudah diterbitkan).
 - **Tidak ada** fitur pengajuan izin/sakit oleh siswa (hapus klaim ini dari laporan: `docs/` + catat di `PROGRESS.md`).
 
 ---
@@ -507,7 +508,7 @@ Pertahankan username lama (`demo_siswa`, `demo_tu`, `demo_kepsek`, `demo_wali_ke
 Semua nama orang di data demo **fiktif**, kecuali Kepala Sekolah (**Drs. Kusno**) sesuai permintaan pengguna.
 
 ### 10.2 Data akademik demo (`DemoAkademikSeeder`, hanya local)
-Tahun ajaran 2026/2027, semester Ganjil aktif; 6 periode via `sp_buat_periode_standar`; rumpun/mapel/guru/penugasan/`kelas_mapel` lengkap; kelas kanonis **XII MIA 3** (jadwal persis Lampiran A) dan **XII MIA 7** (wali `demo_wali_kelas_2` dan anggota `demo_siswa_rapor`); kelas X.1 kecil untuk uji tingkat/fase E. Daftar mapel rapor Lampiran B dipetakan ke XII MIA 7 agar snapshot kelas/fase mengikuti XII MIA 7/Fase F. Periode urutan 1 `ditutup` dengan nilai lengkap dan rapor `demo_siswa_rapor` berstatus `dirilis`; periode urutan 2 `dibuka` dengan sebagian nilai terisi (agar fitur kelengkapan dan progres bisa dicoba); sisanya `belum_dibuka`. Sertakan beberapa sesi absensi (termasuk status T dan satu anomali) untuk satu minggu.
+Tahun ajaran 2026/2027, semester Ganjil aktif; 3 periode aktif via `sp_buat_periode_standar`; rumpun/mapel/guru/penugasan/`kelas_mapel` lengkap; kelas kanonis **XII MIA 3** (jadwal persis Lampiran A) dan **XII MIA 7** (wali `demo_wali_kelas_2` dan anggota `demo_siswa_rapor`); kelas X.1 kecil untuk uji tingkat/fase A. Daftar mapel rapor Lampiran B dipetakan ke XII MIA 7, sehingga fase untuk XII Ganjil adalah E. Periode urutan 1 `ditutup` dengan nilai lengkap dan rapor `demo_siswa_rapor` berstatus `dirilis`; periode urutan 2 `dibuka` dengan sebagian nilai terisi (agar fitur kelengkapan dan progres bisa dicoba); periode urutan 3 tetap tersedia untuk UAS. Sertakan beberapa sesi absensi (termasuk status T dan satu anomali) untuk satu minggu.
 
 ### 10.3 Data besar untuk bukti optimasi (`php artisan demo:seed-besar`, hanya local, **tidak** dijalankan di tes default)
 ±2.000 siswa, ±60 kelas, ±80 guru, absensi per jam satu semester (±3 juta baris `detail_absensi`), nilai tiga periode. Dipakai untuk `EXPLAIN (ANALYZE, BUFFERS)` sebelum/sesudah index (5.6). Dokumentasikan waktu seed dan ukuran tabel. Gunakan insert bertahap (chunk); jangan menonaktifkan trigger secara permanen.
@@ -563,7 +564,7 @@ Tahun ajaran 2026/2027, semester Ganjil aktif; 6 periode via `sp_buat_periode_st
 
 ## 13. ASUMSI AWAL (SALIN KE `ASUMSI_DAN_KONFIRMASI.md`, JANGAN DIUBAH TANPA PERSETUJUAN PENGGUNA)
 1. Judul resmi tiap periode rapor belum pasti; default di 4.3, dapat diubah PKS 1.
-2. Contoh fisik empat lembar UTS/UAS telah diberikan pengguna. Ringkasan Penilaian Sumatif tetap 1 lembar; UTS dan UAS memakai layout lengkap 4 lembar. Batas nilai predikat fallback memakai KKTP: C mulai KKTP, B mulai KKTP+9, A mulai KKTP+18, dan D di bawah KKTP; sekolah perlu mengonfirmasi rumus predikat serta deskripsi fallback sikap yang disusun dari predikat lama.
+2. Contoh fisik empat lembar UAS telah diberikan pengguna. Laporan Sumatif 1 dan 2 memakai layout ringkas 1 lembar; UAS memakai layout lengkap 4 lembar. Batas nilai predikat fallback memakai KKTP: C mulai KKTP, B mulai KKTP+9, A mulai KKTP+18, dan D di bawah KKTP; sekolah perlu mengonfirmasi rumus predikat serta deskripsi fallback sikap yang disusun dari predikat lama.
 3. Ketidakhadiran rapor dihitung **kumulatif** dari awal semester sampai `tanggal_cutoff` periode itu.
 4. Aturan menghitung "hari" S/I/A/T (5.1) dan "sesi pertama hari itu" untuk terlambat.
 5. Skala kepribadian A–D; teks deskripsi untuk rata-rata < 75.
@@ -620,7 +621,7 @@ Setelah **tiap fase** yang menyentuh DB: uji di `msbd_scratch_fresh` dan `msbd_s
 
 Total 40 jam/minggu. Wali kelas `demo_wali_kelas` bertugas di XII MIA 3; tanggal pengesahan contoh: `13 Juli 2026`.
 
-## LAMPIRAN B — Kasus emas rapor (data **fiktif**, nilai meniru contoh asli; siswa `demo_siswa_rapor`, XII MIA 7, Fase F, Semester 1, KKTP 75)
+## LAMPIRAN B — Kasus emas rapor (data **fiktif**, nilai meniru contoh asli; siswa `demo_siswa_rapor`, XII MIA 7, Fase E, Semester 1/Ganjil, KKTP 75)
 
 | Kelompok | Mapel | Pengetahuan | Tugas | Deskripsi yang HARUS dihasilkan |
 |---|---|---|---|---|

@@ -830,6 +830,7 @@ class AssessmentImportService
         $period = DB::table('periode_penilaian')
             ->where('id_periode_penilaian', $periodId)
             ->where('id_semester', $semesterId)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->first();
         abort_unless($period, 404);
 
@@ -953,6 +954,7 @@ class AssessmentImportService
         $period = DB::table('periode_penilaian')
             ->where('id_periode_penilaian', $periodId)
             ->where('id_semester', $assignment->id_semester)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->first();
         abort_unless($period, 404);
 

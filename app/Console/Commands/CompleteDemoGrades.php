@@ -9,7 +9,7 @@ use RuntimeException;
 
 class CompleteDemoGrades extends Command
 {
-    protected $signature = 'demo:lengkapi-nilai {--kelas= : Nama kelas persis pada semester aktif} {--periode= : Urutan periode 1 sampai 6}';
+    protected $signature = 'demo:lengkapi-nilai {--kelas= : Nama kelas persis pada semester aktif} {--periode= : Urutan periode 1 sampai 3}';
 
     protected $description = 'Lengkapi nilai dan kepribadian fiktif untuk satu kelas pada database scratch lokal';
 
@@ -23,8 +23,8 @@ class CompleteDemoGrades extends Command
 
         $className = trim((string) $this->option('kelas'));
         $periodOrder = filter_var($this->option('periode'), FILTER_VALIDATE_INT);
-        if ($className === '' || $periodOrder === false || $periodOrder < 1 || $periodOrder > 6) {
-            $this->error('Gunakan --kelas=<nama kelas> dan --periode=1..6.');
+        if ($className === '' || $periodOrder === false || $periodOrder < 1 || $periodOrder > 3) {
+            $this->error('Gunakan --kelas=<nama kelas> dan --periode=1..3.');
 
             return self::FAILURE;
         }

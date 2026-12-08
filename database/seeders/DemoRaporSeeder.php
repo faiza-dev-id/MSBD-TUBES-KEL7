@@ -177,7 +177,14 @@ class DemoRaporSeeder extends Seeder
                 'tanggal_rapor',
                 'status',
             ]);
-        $originalPeriod = $period ? [
+        $periodIsConfigured = $period && (
+            $period->tanggal_mulai_input !== null
+            || $period->tanggal_akhir_input !== null
+            || $period->tanggal_cutoff !== null
+            || $period->tanggal_rapor !== null
+            || $period->status !== 'belum_dibuka'
+        );
+        $originalPeriod = $periodIsConfigured ? [
             'tanggal_mulai_input' => $period->tanggal_mulai_input,
             'tanggal_akhir_input' => $period->tanggal_akhir_input,
             'tanggal_cutoff' => $period->tanggal_cutoff,

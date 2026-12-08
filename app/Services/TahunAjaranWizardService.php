@@ -154,15 +154,19 @@ class TahunAjaranWizardService
 
     private function buatPeriodeStandarSqlite(int $idSemester): void
     {
+        $semesterNumber = DB::table('semester')
+            ->where('id_semester', $idSemester)
+            ->value('nama_semester') === 'Ganjil' ? 1 : 2;
         $periode = [
-            ['Harian 1', 'harian', 1, 1, 'ringkas'],
-            ['Harian 2', 'harian', 1, 2, 'ringkas'],
-            ['UTS', 'uts', 1, 3, 'lengkap'],
-            ['Harian 1', 'harian', 2, 4, 'ringkas'],
-            ['Harian 2', 'harian', 2, 5, 'ringkas'],
-            ['UAS', 'uas', 2, 6, 'lengkap'],
+            ['Laporan Sumatif 1', 'sumatif_1', 1, 1, 'ringkas'],
+            ['Laporan Sumatif 2', 'sumatif_2', 1, 2, 'ringkas'],
+            ['UAS', 'uas', 2, 3, 'lengkap'],
         ];
         foreach ($periode as [$label, $jenis, $paruh, $urutan, $templat]) {
+            if ($jenis === 'uas') {
+                $label = 'UAS Semester '.$semesterNumber;
+            }
+
             DB::table('periode_penilaian')->insert([
                 'id_semester' => $idSemester,
                 'urutan' => $urutan,

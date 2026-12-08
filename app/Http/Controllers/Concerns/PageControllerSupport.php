@@ -901,7 +901,7 @@ trait PageControllerSupport
             array_values(array_filter([$tugas], fn ($id) => $id !== null))
         );
         $ujian = $pilih(
-            ['ujian', 'uts', 'pts', 'uas', 'pas'],
+            ['ujian', 'sumatif 1', 'sumatif 2', 'uas'],
             array_values(array_filter([$tugas, $keterampilan], fn ($id) => $id !== null))
         );
 

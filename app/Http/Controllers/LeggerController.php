@@ -18,6 +18,7 @@ class LeggerController extends Controller
         $periodQuery = DB::table('periode_penilaian as pp')
             ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
+            ->whereIn('pp.jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->orderByDesc('sm.tanggal_mulai')
             ->orderBy('pp.urutan');
         TahunAjaranStatus::batasiQuery(

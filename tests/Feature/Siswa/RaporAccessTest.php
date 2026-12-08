@@ -66,6 +66,7 @@ beforeEach(function () {
         $table->id('id_periode_penilaian');
         $table->unsignedBigInteger('id_semester');
         $table->unsignedSmallInteger('urutan');
+        $table->string('jenis');
         $table->string('label');
         $table->string('judul_rapor');
         $table->string('templat')->default('ringkas');
@@ -108,23 +109,26 @@ beforeEach(function () {
     ]);
 
     $periods = [];
-    foreach (range(1, 6) as $order) {
-        $periods[] = [
-            'id_periode_penilaian' => $order,
-            'id_semester' => 1,
-            'urutan' => $order,
-            'label' => 'Harian '.$order,
-            'judul_rapor' => 'PENILAIAN SUMATIF '.$order,
-            'templat' => 'ringkas',
-        ];
-        $periods[] = [
-            'id_periode_penilaian' => $order + 6,
-            'id_semester' => 2,
-            'urutan' => $order,
-            'label' => 'Periode mendatang '.$order,
-            'judul_rapor' => 'PERIODE MENDATANG '.$order,
-            'templat' => 'ringkas',
-        ];
+    $standardPeriods = [
+        ['sumatif_1', 'Laporan Sumatif 1', 'Laporan Sumatif 1', 'ringkas'],
+        ['sumatif_2', 'Laporan Sumatif 2', 'Laporan Sumatif 2', 'ringkas'],
+        ['uas', 'UAS', 'UAS (Semester 1)', 'lengkap'],
+    ];
+    foreach ([1, 2] as $semesterId) {
+        foreach ($standardPeriods as $index => [$jenis, $label, $judul, $templat]) {
+            $periodId = (($semesterId - 1) * 3) + $index + 1;
+            $periods[] = [
+                'id_periode_penilaian' => $periodId,
+                'id_semester' => $semesterId,
+                'urutan' => $index + 1,
+                'jenis' => $jenis,
+                'label' => $label,
+                'judul_rapor' => $semesterId === 2 && $jenis === 'uas'
+                    ? 'UAS (Semester 2)'
+                    : $judul,
+                'templat' => $templat,
+            ];
+        }
     }
     DB::table('periode_penilaian')->insert($periods);
 
@@ -159,7 +163,7 @@ it('shows only its own released report snapshot without averages, predicates, or
                 'nis' => 'NIS-001',
                 'nisn' => 'NISN-001',
                 'nama_kelas' => 'X IPA 1',
-                'fase' => 'E',
+                'fase' => 'A',
                 'nomor_urut' => 1,
             ],
             'nilai' => [
@@ -204,8 +208,9 @@ it('shows only its own released report snapshot without averages, predicates, or
         ->assertOk()
         ->assertSeeText([
             'Siswa Pertama Fiktif',
-            'PENILAIAN SUMATIF 1',
+            'Laporan Sumatif 1',
             'X IPA 1',
+            'Fase A',
             'Matematika',
             'Biologi',
             'KKTP',
@@ -224,7 +229,7 @@ it('shows only its own released report snapshot without averages, predicates, or
         ]);
 });
 
-it('shows six semester periods and disables periods that have not been released', function () {
+it('shows three semester periods and disables periods that have not been released', function () {
     $this->mock(RaporLifecycleService::class)
         ->shouldReceive('content')
         ->once()
@@ -247,14 +252,12 @@ it('shows six semester periods and disables periods that have not been released'
 
     $response->assertOk()
         ->assertSeeText([
-            'Harian 1',
-            'Harian 2',
-            'Harian 3',
-            'Harian 4',
-            'Harian 5',
-            'Harian 6',
+            'Laporan Sumatif 1',
+            'Laporan Sumatif 2',
+            'UAS',
             'Belum dirilis',
         ])
+        ->assertDontSeeText(['Harian', 'UTS'])
         ->assertDontSee('periode=2');
 });
 

@@ -53,19 +53,51 @@ class PostgresP6ReportLifecycleTest extends TestCase
         $this->assertSame('app_owner', $identity->username);
         $this->assertSame($databaseName, $identity->database_name);
 
-        $completePeriods = $connection->table('periode_penilaian')
-            ->whereIn('jenis', ['uts', 'uas'])
-            ->get(['jenis', 'templat']);
-        $this->assertNotEmpty($completePeriods);
+        $standardPeriods = $connection->table('periode_penilaian')
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
+            ->get(['id_semester', 'jenis', 'templat']);
+        foreach ($standardPeriods->groupBy('id_semester') as $semesterPeriods) {
+            $this->assertCount(3, $semesterPeriods);
+            $this->assertSame(
+                ['sumatif_1', 'sumatif_2', 'uas'],
+                $semesterPeriods->sortBy('jenis')->pluck('jenis')->values()->all()
+            );
+        }
         $this->assertSame(
             0,
-            $completePeriods->where('templat', '!=', 'lengkap')->count(),
-            'UTS and UAS periods must use the complete report template.'
+            $connection->table('periode_penilaian')->whereIn('jenis', ['harian', 'uts'])->count(),
+            'Legacy assessment periods must be archived, not active period kinds.'
         );
+        $this->assertSame(
+            $standardPeriods->pluck('id_semester')->unique()->count() * 2,
+            $standardPeriods->whereIn('jenis', ['sumatif_1', 'sumatif_2'])
+                ->where('templat', 'ringkas')->count()
+        );
+        $completePeriods = $standardPeriods->where('jenis', 'uas');
+        $this->assertCount($standardPeriods->pluck('id_semester')->unique()->count(), $completePeriods);
+        $this->assertSame(
+            $completePeriods->count(),
+            $completePeriods->where('templat', 'lengkap')->count(),
+            'UAS periods must use the complete report template.'
+        );
+        $semesterNames = $connection->table('semester')->pluck('nama_semester', 'id_semester');
+        foreach ($completePeriods as $period) {
+            $this->assertSame(
+                $semesterNames[$period->id_semester] === 'Ganjil' ? 'UAS (Semester 1)' : 'UAS (Semester 2)',
+                $connection->table('periode_penilaian')
+                    ->where('id_semester', $period->id_semester)
+                    ->where('jenis', 'uas')
+                    ->value('label')
+            );
+        }
 
         $finalizationDefinition = $connection->selectOne(
             'SELECT pg_get_functiondef(?::regprocedure) AS definition',
             ['public.sp_finalisasi_rapor(bigint,bigint,bigint)']
+        )->definition;
+        $canonicalContentDefinition = $connection->selectOne(
+            'SELECT pg_get_functiondef(?::regprocedure) AS definition',
+            ['public.fn_konten_kanonik_rapor(bigint)']
         )->definition;
         $this->assertStringContainsString(
             'predikat_sikap_spiritual_snapshot = pk.predikat_sikap_spiritual',
@@ -74,6 +106,24 @@ class PostgresP6ReportLifecycleTest extends TestCase
         $this->assertStringContainsString(
             'deskripsi_sikap_sosial_snapshot = pk.deskripsi_sikap_sosial',
             $finalizationDefinition
+        );
+        foreach ([
+            "t.nama_tingkat IN ('X', '10', '10.0') AND v_semester.nama_semester = 'Ganjil' THEN 'A'",
+            "t.nama_tingkat IN ('X', '10', '10.0') AND v_semester.nama_semester = 'Genap' THEN 'B'",
+            "t.nama_tingkat IN ('XI', '11', '11.0') AND v_semester.nama_semester = 'Ganjil' THEN 'C'",
+            "t.nama_tingkat IN ('XI', '11', '11.0') AND v_semester.nama_semester = 'Genap' THEN 'D'",
+            "t.nama_tingkat IN ('XII', '12', '12.0') AND v_semester.nama_semester = 'Ganjil' THEN 'E'",
+            "t.nama_tingkat IN ('XII', '12', '12.0') AND v_semester.nama_semester = 'Genap' THEN 'F'",
+        ] as $phaseMapping) {
+            $this->assertStringContainsString($phaseMapping, $finalizationDefinition);
+            $this->assertStringContainsString(
+                str_replace('v_semester.nama_semester', 'sm.nama_semester', $phaseMapping),
+                $canonicalContentDefinition
+            );
+        }
+        $this->assertStringContainsString(
+            'JOIN public.semester AS sm ON sm.id_semester = r.id_semester',
+            $canonicalContentDefinition
         );
 
         $ppdb = $connection->table('pendaftaran_ppdb as pp')
@@ -118,7 +168,6 @@ class PostgresP6ReportLifecycleTest extends TestCase
 
         $this->assertNotNull($report);
         $this->assertSame('dirilis', $report->status);
-        $this->assertSame('F', $report->fase);
         $this->assertSame('2026-10-30', (string) $report->tanggal_rapor);
         $this->assertSame([1, 0, 0, 0], [
             (int) $report->jumlah_sakit,
@@ -592,11 +641,16 @@ class PostgresP6ReportLifecycleTest extends TestCase
         }
 
         $grade = $connection->table('penilaian_mapel')
-            ->join('penugasan_mengajar as pm', 'pm.id_penugasan_mengajar', '=', 'penilaian_mapel.id_penugasan_mengajar')
+            ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'penilaian_mapel.id_keanggotaan')
+            ->join('penugasan_mengajar as pm', function ($join): void {
+                $join->on('pm.id_penugasan_mengajar', '=', 'penilaian_mapel.id_penugasan_mengajar')
+                    ->on('pm.id_kelas', '=', 'kk.id_kelas')
+                    ->on('pm.id_semester', '=', 'kk.id_semester');
+            })
             ->join('mata_pelajaran as mp', 'mp.id_mata_pelajaran', '=', 'pm.id_mata_pelajaran')
-            ->where('id_keanggotaan', $connection->table('rapor')->where('id_rapor', $report->id_rapor)->value('id_keanggotaan'))
-            ->where('id_periode_penilaian', $report->id_periode_penilaian)
-            ->whereNotNull('nilai_tugas')
+            ->where('penilaian_mapel.id_keanggotaan', $connection->table('rapor')->where('id_rapor', $report->id_rapor)->value('id_keanggotaan'))
+            ->where('penilaian_mapel.id_periode_penilaian', $report->id_periode_penilaian)
+            ->whereNotNull('penilaian_mapel.nilai_tugas')
             ->first(['id_penilaian', 'nilai_tugas', 'id_penginput', 'mp.nama_mapel']);
         $this->assertNotNull($grade);
 
@@ -621,6 +675,7 @@ class PostgresP6ReportLifecycleTest extends TestCase
                     'status' => 'dibuka',
                     'tanggal_mulai_input' => DB::raw('CURRENT_DATE'),
                     'tanggal_akhir_input' => DB::raw('CURRENT_DATE'),
+                    'tanggal_cutoff' => DB::raw('CURRENT_DATE'),
                 ]);
 
             $connection->selectOne(

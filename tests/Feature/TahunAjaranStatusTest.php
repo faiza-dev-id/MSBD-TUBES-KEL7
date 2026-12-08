@@ -50,7 +50,7 @@ beforeEach(function (): void {
         $table->unsignedBigInteger('id_semester');
         $table->string('judul_rapor');
         $table->string('templat')->default('ringkas');
-        $table->string('jenis')->default('harian');
+        $table->string('jenis')->default('sumatif_1');
         $table->string('status')->default('draf');
         $table->unsignedInteger('urutan')->default(1);
     });

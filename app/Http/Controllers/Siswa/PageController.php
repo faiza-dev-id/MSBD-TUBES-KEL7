@@ -373,6 +373,7 @@ class PageController extends Controller
             ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
             ->where('pp.id_semester', $semesterId)
+            ->whereIn('pp.jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->orderBy('pp.urutan')
             ->get([
                 'pp.id_periode_penilaian',
