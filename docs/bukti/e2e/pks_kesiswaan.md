@@ -1,6 +1,6 @@
 # R4 — PKS Kesiswaan
 
-**Status: PARTIAL / FAIL.** Route smoke lulus, tetapi simpan prestasi menghasilkan HTTP 500 pada database klon.
+**Status: PARTIAL / FAIL.** Perbaikan query create lolos tes integrasi terarah, tetapi browser tidak melihat record yang disimpan setelah redirect; alur CRUD belum selesai.
 
 ## Lingkungan dan isolasi
 
@@ -8,6 +8,7 @@
 - Server PHP 8.4.12 berjalan pada `127.0.0.1:8081`; semua browser request menggunakan database dan storage klon.
 - GET `/masuk` awalnya memberi HTTP 503 karena file maintenance tersalin pada cloned storage. Hanya `framework/maintenance.php` dan `framework/down` di cloned storage yang dihapus; setelah itu GET `/masuk` memberi HTTP 200. Storage utama tidak disentuh.
 - Playwright 1.65.2 dijalankan dari direktori sementara session-state; tidak mengubah manifest proyek.
+- Satu probe runtime awal keliru memakai `pgsql_maintenance` ke `msbd_tubes_kel7` karena `DB_DATABASE_MAINTENANCE` tidak dioverride. Probe hanya menjalankan `SELECT current_database()`; tidak ada write/DDL. Server dihentikan, lalu probe berikutnya mencetak dan memverifikasi seluruh nama koneksi scratch.
 
 ## Browser dan route smoke
 
@@ -20,10 +21,12 @@ Satu run baca-saja berakhir **exit 0**: login `demo_pks_kesiswaan` mendapat redi
 
 ## Kegagalan simpan prestasi
 
-Satu submit data uji fiktif untuk membuat prestasi gagal: **exit 1, HTTP 500, SQLSTATE `42501`**, `permission denied for table keanggotaan_kelas`. Tidak ada prestasi yang dibuat karena kegagalan terjadi pada pemeriksaan keanggotaan sebelum insert. Bukti run dan pemeriksaan privilege: [`pks-kesiswaan-browser-result.txt`](./pks-kesiswaan-browser-result.txt), [`pks-kesiswaan-membership-privilege.txt`](./pks-kesiswaan-membership-privilege.txt).
+Run sebelum perbaikan gagal: **exit 1, HTTP 500, SQLSTATE `42501`**, `permission denied for table keanggotaan_kelas`. Bukti privilege menunjukkan role hanya memiliki SELECT kolom. Bukti: [`pks-kesiswaan-browser-result.txt`](./pks-kesiswaan-browser-result.txt), [`pks-kesiswaan-membership-privilege.txt`](./pks-kesiswaan-membership-privilege.txt).
 
-Akar masalah terverifikasi: `role_pks_kesiswaan` hanya memiliki SELECT tingkat kolom untuk `id_keanggotaan`, `id_siswa`, `id_kelas`, `id_semester`, dan `status`; `has_table_privilege(..., 'SELECT')` bernilai false. GET daftar prestasi memilih kolom tertentu sehingga berhasil. `storeAchievement()` memakai Query Builder `exists()`, yang menghasilkan `SELECT *` pada subquery dan memerlukan SELECT tingkat tabel. Perbaikan minimal yang menjaga least privilege ialah membaca `id_keanggotaan` secara eksplisit dengan `first(['id_keanggotaan'])` atau `value('id_keanggotaan')`, lalu menambah tes regresi. Belum diterapkan; tidak ada grant baru atau perubahan kode produksi pada sesi ini.
+Akar masalah: `storeAchievement()` memakai Query Builder `exists()`, yang menghasilkan `SELECT *` dan memerlukan SELECT tingkat tabel. Perbaikan lokal kini membaca hanya `id_keanggotaan` dengan `value('id_keanggotaan')`; tidak ada grant yang diperlebar. Tes regresi PostgreSQL pada klon mengonfirmasi table SELECT tetap false, column SELECT true, POST berhasil, dan GET read-back menampilkan marker dengan konteks database/role/pengguna yang benar: **1/1 lulus, 15 assertion, exit 0**. Transaksi uji di-rollback.
+
+Browser smoke pascaperbaikan tetap gagal pada assertion bahwa record create terlihat setelah redirect (**exit 1**), walaupun baris uji berhasil tercatat di klon. Skrip kini menunggu navigasi dan melakukan GET ulang; kegagalan tetap terjadi. Baris uji fiktif yang tertinggal sudah dihapus secara spesifik dari scratch. Bukti run terakhir: [`pks-kesiswaan-browser-final3.txt`](./pks-kesiswaan-browser-final3.txt).
 
 ## Belum terverifikasi
 
-Belum diuji: simpan koreksi absensi; tambah/ubah/nonaktifkan kegiatan; impor nilai selain unduh templat; CRUD prestasi (terhenti pada create); keputusan rekomendasi mutasi dan cetak ulang (tidak ada antrean); serta CRUD pengumuman. Visual/screenshot tidak diverifikasi. Detail submit gagal disimpan agar akar masalah tidak tertutup oleh retry.
+Belum diuji: simpan koreksi absensi; tambah/ubah/nonaktifkan kegiatan; impor selain unduh templat; update/delete prestasi; keputusan rekomendasi mutasi dan cetak ulang (tidak ada antrean); serta CRUD pengumuman. Browser read-after-write prestasi masih perlu diagnosis; visual/screenshot tidak diverifikasi. Tidak ada perubahan pada `.env`, password, grant, atau data database utama selain probe read-only `current_database()` yang dilaporkan di atas.

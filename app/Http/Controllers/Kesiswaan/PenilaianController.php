@@ -126,14 +126,12 @@ class PenilaianController extends Controller
             'jenis_kegiatan' => ['required', 'string', 'max:150'],
             'keterangan' => ['required', 'string', 'max:5000'],
         ]);
-        abort_unless(
-            DB::table('keanggotaan_kelas')
-                ->where('id_siswa', $data['id_siswa'])
-                ->where('id_semester', $semesterId)
-                ->where('status', 'aktif')
-                ->exists(),
-            404,
-        );
+        $idKeanggotaan = DB::table('keanggotaan_kelas')
+            ->where('id_siswa', $data['id_siswa'])
+            ->where('id_semester', $semesterId)
+            ->where('status', 'aktif')
+            ->value('id_keanggotaan');
+        abort_unless($idKeanggotaan !== null, 404);
 
         DB::table('prestasi_siswa')->insert([
             'id_siswa' => $data['id_siswa'],

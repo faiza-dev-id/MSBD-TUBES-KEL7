@@ -24,8 +24,9 @@ async function submitForm(page, form, actionPath) {
     response.request().method() === 'POST'
     && new URL(response.url()).pathname === actionPath
   );
+  const navigationPromise = page.waitForNavigation({ waitUntil: 'domcontentloaded' });
   await form.locator('button[type="submit"]').first().click();
-  const response = await responsePromise;
+  const [response] = await Promise.all([responsePromise, navigationPromise]);
   assert.equal(response.status(), 302, `${actionPath} returned HTTP ${response.status()}.`);
   await page.waitForURL(`${baseUrl}/kesiswaan/prestasi`);
 }
@@ -45,6 +46,7 @@ async function verifyAchievementCrud(page) {
   await createForm.locator('input[name="jenis_kegiatan"]').fill(marker);
   await createForm.locator('input[name="keterangan"]').fill('Data fiktif untuk uji CRUD E2E; akan dihapus setelah verifikasi.');
   await submitForm(page, createForm, '/kesiswaan/prestasi');
+  await page.goto(`${baseUrl}/kesiswaan/prestasi`, { waitUntil: 'domcontentloaded' });
 
   const record = page.locator('article').filter({ hasText: marker });
   assert.equal(await record.count(), 1, 'Created achievement was not visible after redirect.');
@@ -74,20 +76,15 @@ async function verifyAchievementCrud(page) {
     const loginForm = page.locator('form[data-validasi]');
     await loginForm.locator('input[name="username"]').fill('demo_pks_kesiswaan');
     await loginForm.locator('input[name="password"]').fill(password);
-    const formLengths = await loginForm.evaluate((form) =>
-      Array.from(new FormData(form).entries()).map(([name, value]) => [name, value.length])
-    );
-    assert.ok(formLengths.some(([name, length]) => name === 'username' && length > 0));
-    assert.ok(formLengths.some(([name, length]) => name === 'password' && length > 0));
     const matchesLoginPost = (request) =>
       request.method() === 'POST' && new URL(request.url()).pathname === '/masuk';
     const requestPromise = page.waitForRequest(matchesLoginPost);
     const responsePromise = page.waitForResponse((response) => matchesLoginPost(response.request()));
     await loginForm.locator('button[type="submit"]').click();
     const [loginRequest, loginResponse] = await Promise.all([requestPromise, responsePromise]);
-    const submittedFields = Array.from(new URLSearchParams(loginRequest.postData() || '').keys());
-    assert.ok(submittedFields.includes('username'));
-    assert.ok(submittedFields.includes('password'));
+    const submittedData = new URLSearchParams(loginRequest.postData() || '');
+    assert.ok((submittedData.get('username') || '').length > 0);
+    assert.ok((submittedData.get('password') || '').length > 0);
     console.log('pks-kesiswaan-login-payload=credentials-present; values-hidden');
     await page.waitForLoadState('domcontentloaded');
 

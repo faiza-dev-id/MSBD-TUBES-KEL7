@@ -1,6 +1,6 @@
 # Status E2E V2
 
-Status: **PARTIAL — belum selesai; R1 blocked, R2 dan R3 partial**
+Status: **PARTIAL — belum selesai; R1 blocked, R2/R3/R4 partial**
 
 ## Isolasi dan baseline
 
@@ -8,6 +8,7 @@ Status: **PARTIAL — belum selesai; R1 blocked, R2 dan R3 partial**
 - Clone diagnostik yang sedang dipakai untuk HTTP: `msbd_scratch_e2e_rerun_20261208_1510`, dipulihkan dari dump tersimpan. Inventaris pascarestore: 89 tabel, 77 routine publik, 81 policy RLS, hanya extension `plpgsql`. Migration 18_2, 19_1, 20_1, 22_4, 24_1, 28_2, dan 29_1 berstatus Ran pada clone tersebut.
 - `2026_12_20_000001` pertama gagal saat koneksi `pgsql_owner` karena objek `semester` dimiliki `postgres`; retry `--path` menggunakan `pgsql_maintenance` berhasil. Tidak ada migration dijalankan pada database utama.
 - Server HTTP saat ini diarahkan dengan `DB_DATABASE=msbd_scratch_e2e_rerun_20261208_1510`, koneksi aplikasi `pgsql`, serta cloned storage. `e2e-runtime-check.php` mengonfirmasi database dan storage path yang benar.
+- Satu probe runtime awal keliru memakai koneksi `pgsql_maintenance` ke `msbd_tubes_kel7` karena `DB_DATABASE_MAINTENANCE` tidak dioverride. Hanya `SELECT current_database()` berjalan; tidak ada write/DDL. Server dihentikan dan probe berikutnya mengonfirmasi koneksi scratch secara eksplisit.
 - Server HTTP E2E dan validasi SQLite/PostgreSQL terbaru memakai cloned storage. Pemanggilan artisan sebelumnya tanpa `LARAVEL_STORAGE_PATH` menghasilkan 41 file primary-only; hanya path yang tercantum di `storage-candidates.txt` yang dihapus setelah persetujuan pengguna.
 - Restore clone E0 selesai; struktur yang dicatat: 89 tabel, 19 view, 1 materialized view, 77 routine aplikasi, 72 trigger, 81 policy RLS, dan 9 role.
 - `php artisan route:list --json`: 245 route; daftar mentah ada di `routes.json`.
@@ -66,5 +67,6 @@ Tidak ada perubahan pada `.env`, password role, atau database utama. Rincian tem
 
 - Runtime check mengonfirmasi `DB_DATABASE=current_database=msbd_scratch_e2e_rerun_20261208_1510` dan cloned storage. File maintenance hanya pada clone sempat memberi HTTP 503; kedua flag clone dihapus dan `/masuk` kembali HTTP 200.
 - Browser route smoke exit 0: login redirect 302, dashboard, koreksi absensi, ekstrakurikuler, prestasi, mutasi, kartu, dan pengumuman HTTP 200; templat impor CSV HTTP 200. Form koreksi ada 1, siswa aktif 33, antrean mutasi dan cetak ulang masing-masing 0.
-- Submit create prestasi menghasilkan HTTP 500 / SQLSTATE `42501` pada pemeriksaan `keanggotaan_kelas`. Privilege probe di clone memastikan role hanya punya column SELECT, bukan table SELECT; temuan dan akar masalah tercatat di `TEMUAN.md` serta `pks_kesiswaan.md`. Tidak ada retry atau grant yang diterapkan.
-- R4 **PARTIAL / FAIL**. Alur simpan koreksi, CRUD kegiatan, impor pratinjau/konfirmasi, CRUD prestasi, rekomendasi mutasi, keputusan cetak ulang, dan CRUD pengumuman belum selesai; visual tidak diverifikasi. Bukti: `pks-kesiswaan-browser-pass.txt`, `pks-kesiswaan-browser-result.txt`, `pks-kesiswaan-membership-privilege.txt`.
+- Query pemeriksaan anggota diperbaiki dari `exists()` (`SELECT *`) menjadi pembacaan kolom `id_keanggotaan`; tidak ada grant baru. Tes PostgreSQL terarah di scratch lulus 1/1, 15 assertions, exit 0, termasuk POST dan GET read-back dengan role yang benar.
+- Browser route smoke lulus, tetapi browser pascaperbaikan mencatat row create di scratch tanpa menampilkannya di daftar setelah redirect/GET ulang; browser run terakhir exit 1. Record uji scratch dibersihkan. R4 tetap **PARTIAL / FAIL**; koreksi absensi, CRUD kegiatan/impor, update/delete prestasi, keputusan mutasi/cetak ulang, dan CRUD pengumuman belum selesai. Visual belum diverifikasi. Bukti: `pks-kesiswaan-browser-pass.txt`, `pks-kesiswaan-browser-result.txt`, `pks-kesiswaan-membership-privilege.txt`, `pks-kesiswaan-browser-final3.txt`.
+- Tidak ada write/DDL ke database utama dan tidak ada perubahan `.env`/password. Satu probe read-only yang keliru menuju DB utama tercatat pada `pks_kesiswaan.md`.
