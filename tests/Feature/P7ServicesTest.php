@@ -28,6 +28,7 @@ beforeEach(function () {
         'pengumuman_sasaran_kelas',
         'pengumuman_sasaran_role',
         'pengumuman',
+        'alamat_siswa',
         'siswa',
         'role',
     ] as $table) {
@@ -41,6 +42,14 @@ beforeEach(function () {
         $table->string('nis')->nullable();
         $table->string('nisn')->nullable();
         $table->string('nama_lengkap');
+        $table->string('tempat_lahir')->nullable();
+        $table->date('tanggal_lahir')->nullable();
+        $table->char('jenis_kelamin', 1)->nullable();
+    });
+    Schema::create('alamat_siswa', function (Blueprint $table): void {
+        $table->id('id_alamat');
+        $table->unsignedBigInteger('id_siswa')->unique();
+        $table->text('alamat');
     });
     Schema::create('kelas', function (Blueprint $table): void {
         $table->id('id_kelas');
@@ -156,6 +165,9 @@ it('prints queued cards eight-up with a matching back sheet and records each pri
             'nis' => 'NIS'.$id,
             'nisn' => 'NISN'.$id,
             'nama_lengkap' => 'Siswa '.$id,
+            'tempat_lahir' => $id === 1 ? 'Medan' : null,
+            'tanggal_lahir' => $id === 1 ? '2007-12-25' : null,
+            'jenis_kelamin' => $id === 1 ? 'L' : null,
         ]);
         DB::table('keanggotaan_kelas')->insert([
             'id_siswa' => $id,
@@ -172,6 +184,10 @@ it('prints queued cards eight-up with a matching back sheet and records each pri
             'kode_verifikasi' => str_pad((string) $id, 32, '0', STR_PAD_LEFT),
         ]);
     }
+    DB::table('alamat_siswa')->insert([
+        'id_siswa' => 1,
+        'alamat' => 'Jalan Contoh 1, Medan',
+    ]);
 
     $this->withSession(['id_pengguna' => 10, 'role' => 'tu', 'role_aktif' => 'tu']);
     $response = app(KartuPelajarService::class)->downloadUntukTu(
@@ -195,6 +211,13 @@ it('does not expose digital cards until the physical card is active', function (
         'nis' => 'NIS1',
         'nisn' => 'NISN1',
         'nama_lengkap' => 'Siswa Uji',
+        'tempat_lahir' => 'Medan',
+        'tanggal_lahir' => '2007-12-25',
+        'jenis_kelamin' => 'P',
+    ]);
+    DB::table('alamat_siswa')->insert([
+        'id_siswa' => 1,
+        'alamat' => 'Jalan Uji 2, Medan',
     ]);
     DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII MIA 3']);
     DB::table('semester')->insert(['id_semester' => 1, 'id_tahun_ajaran' => 1, 'nama_semester' => 'Ganjil', 'is_aktif' => true]);
@@ -212,7 +235,25 @@ it('does not expose digital cards until the physical card is active', function (
     expect($service->digitalMilikSiswa(101))->toBeNull();
 
     DB::table('kartu_pelajar')->where('id_kartu', 1)->update(['status' => 'aktif']);
-    expect($service->digitalMilikSiswa(101)['nomor'])->toBe('KARTU-1');
+    $card = $service->digitalMilikSiswa(101);
+    expect($card['nomor'])->toBe('KARTU-1')
+        ->and($card['tempat_tanggal_lahir'])->toBe('Medan, 25 Desember 2007')
+        ->and($card['jenis_kelamin'])->toBe('Perempuan')
+        ->and($card['alamat'])->toBe('Jalan Uji 2, Medan')
+        ->and($card['foto'])->toBeNull()
+        ->and($card['assets']['logoSekolah'])->toStartWith('data:image/png;base64,')
+        ->and($card['assets']['gedungSekolah'])->toStartWith('data:image/jpeg;base64,');
+
+    DB::table('dokumen_siswa')->insert([
+        'id_siswa' => 1,
+        'jenis_dokumen' => 'Pas Foto 3x4',
+        'is_aktif' => true,
+        'diunggah_pada' => now(),
+        'path_file' => 'foto-tidak-ada/berkas-yang-tidak-ada.png',
+    ]);
+
+    expect(fn () => $service->digitalMilikSiswa(101))
+        ->toThrow(RuntimeException::class, 'Berkas pas foto siswa tidak ditemukan.');
 });
 
 it('filters announcements by publication window and assigned role', function () {
