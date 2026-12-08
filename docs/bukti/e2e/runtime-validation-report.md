@@ -68,8 +68,8 @@ overall: FAIL — two Admin failures remain and the R1 checklist is incomplete
 |---|---|---:|---|
 | Startup | PASS | N/A | Scratch clone app; `/masuk` returned 200. |
 | Integration tests | PASS | 0 | `RaporLifecycleWorkflowTest`: 8 passed, 47 assertions, 0 failed, 0 skipped on SQLite `:memory:`. |
-| Browser E2E | PARTIAL | 0 | Nine Kepsek pages returned 200; failed login was logged; signature canvas and local upload preview worked. Approval queue and archive were empty; Legger options missing; no Kepsek PDF preview link. |
+| Browser E2E | FAIL | 1 | Primary clone run exited 0; supplemental `msbd_scratch_e2e` run exited 1 when active-signature preview timed out while using storage prepared for the rerun clone. |
 
-**Overall**: NEEDS_SIGNOFF. The tested flows passed, but approval, savepoint failure isolation on this clone, mutasi decisions, persisted signature upload/PDF appearance, and Legger filters remain unverified. Prior savepoint evidence exists in `docs/bukti/tcl_aplikasi.txt` for `msbd_scratch_e2e`, not the R2 clone.
+**Overall**: FAIL. The primary clone run passed, but a supplemental run against `msbd_scratch_e2e` exited 1 after the active-signature preview timed out. That attempt used storage prepared for the rerun clone, so it is recorded as a mispaired test environment, not as a confirmed application defect. Approval, savepoint failure isolation on the R2 clone, mutasi decisions, persisted signature upload/PDF appearance, and Legger filters remain unverified. Prior savepoint evidence exists in `docs/bukti/tcl_aplikasi.txt` for `msbd_scratch_e2e`, not the R2 clone.
 
 R2 browser evidence and the exact command output are recorded in [`kepsek.md`](./kepsek.md); the runnable check is [`kepsek-browser-smoke.cjs`](./kepsek-browser-smoke.cjs).
