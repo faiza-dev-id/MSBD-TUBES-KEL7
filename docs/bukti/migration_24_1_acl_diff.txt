@@ -1,0 +1,64 @@
+﻿ACL effect of 2026_12_24_000001 after hardening (scratch only)
+DB_DATABASE=msbd_scratch_rollback_v2; current_database=msbd_scratch_rollback_v2
+Rows before=203; after=227; added=39; removed=15
+--- ADDED ---
+R|public.fn_hari_efektif(date)|f|role_guru_mapel|postgres|f
+R|public.fn_hari_efektif(date)|f|role_kepsek|postgres|f
+R|public.fn_hari_efektif(date)|f|role_pks_kesiswaan|postgres|f
+R|public.fn_hari_efektif(date)|f|role_pks_kurikulum|postgres|f
+R|public.fn_hari_efektif(date)|f|role_wali_kelas|postgres|f
+R|public.fn_id_guru_pengguna(bigint)|f|role_pks_kesiswaan|postgres|f
+R|public.fn_id_guru_pengguna(bigint)|f|role_pks_kurikulum|postgres|f
+R|public.fn_verifikasi_dokumen(character varying)|f|app_login|app_owner|f
+R|public.fn_verifikasi_dokumen(character varying)|f|role_admin|app_owner|f
+R|public.fn_verifikasi_dokumen(character varying)|f|role_guru_mapel|app_owner|f
+R|public.fn_verifikasi_dokumen(character varying)|f|role_kepsek|app_owner|f
+R|public.fn_verifikasi_dokumen(character varying)|f|role_pks_kesiswaan|app_owner|f
+R|public.fn_verifikasi_dokumen(character varying)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_verifikasi_dokumen(character varying)|f|role_pks_sarpras|app_owner|f
+R|public.fn_verifikasi_dokumen(character varying)|f|role_siswa|app_owner|f
+R|public.fn_verifikasi_dokumen(character varying)|f|role_tu|app_owner|f
+R|public.fn_verifikasi_dokumen(character varying)|f|role_wali_kelas|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|app_login|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|role_admin|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|role_guru_mapel|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|role_kepsek|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|role_pks_kesiswaan|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|role_pks_sarpras|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|role_siswa|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|role_tu|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|role_wali_kelas|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|app_login|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|role_admin|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|role_guru_mapel|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|role_kepsek|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|role_pks_kesiswaan|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|role_pks_sarpras|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|role_siswa|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|role_tu|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|role_wali_kelas|app_owner|f
+R|public.sp_validasi_dan_sahkan_batch_rapor(bigint[], bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_validasi_dan_sahkan_batch_rapor(bigint[], bigint, bigint)|p|role_kepsek|app_owner|f
+--- REMOVED ---
+R|public.app_role_aktif()|f|PUBLIC|postgres|f
+R|public.app_user_id()|f|PUBLIC|postgres|f
+R|public.fn_guru_memiliki_jadwal(bigint, bigint)|f|PUBLIC|app_owner|f
+R|public.fn_guru_memiliki_sesi(bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_id_guru_pengguna(bigint)|f|PUBLIC|postgres|f
+R|public.fn_id_siswa_pengguna(bigint)|f|PUBLIC|postgres|f
+R|public.fn_kelas_perwalian_pengguna(bigint)|f|PUBLIC|postgres|f
+R|public.fn_siswa_memiliki_rapor(bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_siswa_memiliki_sesi(bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_verifikasi_dokumen(character varying)|f|PUBLIC|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|PUBLIC|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|PUBLIC|app_owner|f
+R|public.fn_wali_memiliki_izin(bigint, bigint, date)|f|PUBLIC|app_owner|f
+R|public.fn_wali_memiliki_rapor(bigint, bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_wali_memiliki_sesi(bigint, bigint)|f|PUBLIC|postgres|f
+--- PROCEDURE VERIFICATION ---
+DB_DATABASE=msbd_scratch_rollback_v2; query columns=current_database|prokind|role_kepsek EXECUTE|body has COMMIT|body has ROLLBACK
+msbd_scratch_rollback_v2|p|t|t|t
+Added/removed D| default-privilege entries: 0; default EXECUTE ACL unchanged.
+Migration 24_1 down() was subsequently run on scratch and completed successfully.
