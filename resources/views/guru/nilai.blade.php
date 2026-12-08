@@ -43,30 +43,36 @@
         <h2 class="sec-title !mb-1">Impor Nilai</h2>
         <p class="text-sm text-mute">Unggah CSV/XLSX dari templat. File hanya dipratinjau dan tidak mengubah nilai sebelum diterapkan.</p>
     </div>
-    <div class="flex flex-wrap items-end gap-3">
-        <a
-            class="btn btn-secondary"
-            href="{{ route('guru.nilai.impor.templat', [
-                'id_penugasan_mengajar' => $assignment->id_penugasan_mengajar,
-                'id_periode_penilaian' => $period->id_periode_penilaian,
-            ]) }}"
-        >Unduh Templat CSV</a>
-        <form method="POST" action="{{ route('guru.nilai.impor.upload') }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3">
-            @csrf
-            <input type="hidden" name="id_penugasan_mengajar" value="{{ $assignment->id_penugasan_mengajar }}">
-            <input type="hidden" name="id_periode_penilaian" value="{{ $period->id_periode_penilaian }}">
-            <x-file-dropzone
-                label="File nilai CSV atau XLSX"
-                hint="Maksimal 2 MB, 5.000 baris."
-                name="file"
-                accept=".csv,.xlsx"
-                required
-                :disabled="! $periodeDibuka"
-                data-nama="File nilai"
-            />
-            <button class="btn btn-primary" type="submit" @disabled(! $periodeDibuka)>Pratinjau Impor</button>
-        </form>
-    </div>
+    <form
+        id="grade-import-form"
+        method="POST"
+        action="{{ route('guru.nilai.impor.upload') }}"
+        enctype="multipart/form-data"
+        class="grid grid-cols-1 items-end gap-3 lg:grid-cols-[minmax(0,1fr)_13rem]"
+    >
+        @csrf
+        <input type="hidden" name="id_penugasan_mengajar" value="{{ $assignment->id_penugasan_mengajar }}">
+        <input type="hidden" name="id_periode_penilaian" value="{{ $period->id_periode_penilaian }}">
+        <x-file-dropzone
+            label="File nilai CSV atau XLSX"
+            hint="Maksimal 2 MB, 5.000 baris."
+            name="file"
+            accept=".csv,.xlsx"
+            required
+            :disabled="! $periodeDibuka"
+            data-nama="File nilai"
+        />
+        <div class="flex flex-col gap-3 lg:w-52">
+            <a
+                class="btn btn-secondary w-full"
+                href="{{ route('guru.nilai.impor.templat', [
+                    'id_penugasan_mengajar' => $assignment->id_penugasan_mengajar,
+                    'id_periode_penilaian' => $period->id_periode_penilaian,
+                ]) }}"
+            >Unduh Templat CSV</a>
+            <button class="btn btn-primary w-full" type="submit" form="grade-import-form" @disabled(! $periodeDibuka)>Pratinjau Impor</button>
+        </div>
+    </form>
 </section>
 @endif
 

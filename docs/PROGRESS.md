@@ -734,3 +734,9 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 - Jadwal ruang hari ini sudah dikueri tanpa `limit` dan ditampilkan dengan iterasi seluruh baris; pengujian PostgreSQL membandingkan jumlah baris dashboard dengan seluruh jadwal aktif hari itu.
 - Tes fitur Sarpras pertama **4/5 lulus** karena assertion baru memeriksa teks nama kelas yang tetap ada di opsi dropdown meskipun tabel sudah terfilter. Assertion diperbaiki agar memeriksa input baris yang benar; hasil akhir **5/5 lulus, 24 assertions**.
 - Harness fresh: SQLite **346/346 lulus, 3.987 assertions, 0 skipped**; PostgreSQL **26/26 lulus, 1.305 assertions, 0 skipped**. Seluruh route dashboard, halaman kondisi, pengumuman PKS Sarpras, dan penyimpanan kondisi melalui role diuji. `npm run build`, `php artisan view:cache`/`view:clear`, Pint `--test`, dan `git diff --check` lulus. Build memberi peringatan opsional `fontaine` tidak terpasang. Tidak ada perubahan database atau `.env`; tidak ada tes dilemahkan.
+
+### Perapihan tombol impor nilai Guru Mapel
+
+- Tombol **Unduh Templat CSV** dan **Pratinjau Impor** kini tersusun vertikal pada kolom aksi di samping dropzone. Pada layar kecil, kolom aksi mengalir di bawah dropzone. Endpoint, CSRF, input tersembunyi, unggahan, dan status disabled ketika periode ditutup tetap dipertahankan.
+- Tes `tests\Feature\GuruPenilaianTest.php`: **17/17 lulus, 91 assertions**. `php artisan view:cache` dan `php artisan view:clear` berhasil.
+- `npm run build` berhasil (324 modul); terdapat peringatan opsional bahwa `fontaine` tidak terpasang. Tidak ada perubahan database atau `.env`.
