@@ -59,6 +59,7 @@
 - **Kartu digital/PDF siswa:** keduanya tersedia setelah kartu berstatus aktif. Penerbitan dan aktivasi awal tetap melalui proses cetak TU; kebijakan cetak ulang fisik oleh siswa perlu dikonfirmasi sekolah.
 - Semua akun, data kartu, dan pengumuman yang dibuat untuk validasi bersifat demo/fiktif. Database utama tidak disentuh pada P7; `.env` aktif tidak berubah.
 - Biodata kartu berasal dari profil siswa dan kelas aktif; foto memakai dokumen pas foto aktif. `role_siswa` hanya membaca metadata dokumen, sementara lokasi berkas foto tetap diakses melalui fungsi PostgreSQL terkontrol.
+- Pengguna mengonfirmasi berkas pas foto PPDB biasanya PDF satu halaman yang hanya berisi foto, dan menyetujui Poppler untuk merender halaman pertama menjadi JPEG. Server aplikasi harus menyediakan `pdftoppm` dan mengatur `PDFTOPPM_BINARY`; berkas sementara hasil render tidak disimpan permanen.
 - Sisi depan memakai tanda tangan aktif Kepala Sekolah dan path stempel sekolah secara otomatis. Bila aset belum dikonfigurasi, tampilan memberi placeholder; path privat tidak dikirim ke HTML. Nama/Kepala Sekolah yang tampil harus mengikuti data aktif sekolah.
 - Verifikasi QR publik hanya menampilkan inisial, kelas aktif, dan masa berlaku untuk kartu VALID; nama lengkap, NIS, alamat, dan nilai tidak dipaparkan. Pilihan privasi ini dipertahankan dari konfirmasi pengguna.
 - Kartu dua sisi mengikuti rincian tertulis. Foto referensi visual tidak tersedia dalam berkas kerja ketika implementasi diverifikasi; hasil tidak diklaim identik piksel dengan foto tersebut.

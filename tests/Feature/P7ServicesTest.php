@@ -3,6 +3,7 @@
 use App\Services\KartuPelajarService;
 use App\Services\LeggerService;
 use App\Services\PengumumanService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -265,7 +266,19 @@ it('does not expose digital cards until the physical card is active', function (
 
     $unsupportedPhotoCard = $service->digitalMilikSiswa(101);
     expect($unsupportedPhotoCard['foto'])->toBeNull()
-        ->and($unsupportedPhotoCard['foto_pesan'])->toContain('bukan gambar JPG atau PNG');
+        ->and($unsupportedPhotoCard['foto_pesan'])->toContain('belum dapat diproses otomatis');
+
+    Storage::disk('private')->put(
+        'foto-ppdb.pdf',
+        Pdf::loadHTML('<html><body><div style="color: #243b8a">Foto PPDB fixture</div></body></html>')->output()
+    );
+    DB::table('dokumen_siswa')->where('id_siswa', 1)->update([
+        'path_file' => 'foto-ppdb.pdf',
+    ]);
+
+    $pdfPhotoCard = $service->digitalMilikSiswa(101);
+    expect($pdfPhotoCard['foto'])->toStartWith('data:image/jpeg;base64,')
+        ->and($pdfPhotoCard['foto_pesan'])->toBeNull();
 });
 
 it('filters announcements by publication window and assigned role', function () {

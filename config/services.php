@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'pdf_to_image' => [
+        'binary' => env('PDFTOPPM_BINARY', 'pdftoppm'),
+    ],
+
 ];

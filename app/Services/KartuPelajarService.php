@@ -8,9 +8,13 @@ use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Process\Exception\ProcessStartFailedException;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
+use Symfony\Component\Process\Process;
 
 class KartuPelajarService
 {
@@ -159,13 +163,16 @@ class KartuPelajarService
             if (! $disk->exists($row->path_foto)) {
                 $photoNotice = 'Foto profil aktif tidak ditemukan pada penyimpanan. Silakan minta Tata Usaha memperbaruinya.';
             } else {
-                $image = @getimagesize($disk->path($row->path_foto));
+                $absolutePath = $disk->path($row->path_foto);
+                $image = @getimagesize($absolutePath);
                 $mime = is_array($image) ? ($image['mime'] ?? '') : '';
 
-                if (! in_array($mime, ['image/png', 'image/jpeg'], true)) {
-                    $photoNotice = 'Dokumen pas foto aktif bukan gambar JPG atau PNG. Silakan minta Tata Usaha menggantinya.';
-                } else {
+                if (in_array($mime, ['image/png', 'image/jpeg'], true)) {
                     $photo = 'data:'.$mime.';base64,'.base64_encode($disk->get($row->path_foto));
+                } elseif (($disk->mimeType($row->path_foto) ?: '') === 'application/pdf') {
+                    [$photo, $photoNotice] = $this->renderPdfPhoto($absolutePath);
+                } else {
+                    $photoNotice = 'Dokumen pas foto aktif tidak didukung. Gunakan foto JPG/PNG atau PDF satu halaman.';
                 }
             }
         }
@@ -216,6 +223,78 @@ class KartuPelajarService
                 $row->kode_verifikasi,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
         ];
+    }
+
+    /**
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function renderPdfPhoto(string $sourcePath): array
+    {
+        $prefix = tempnam(sys_get_temp_dir(), 'msbd-kartu-foto-');
+        if ($prefix === false) {
+            Log::warning('Sistem tidak dapat menyiapkan berkas sementara untuk foto kartu.');
+
+            return [null, 'PDF pas foto belum dapat diproses otomatis. Silakan minta Tata Usaha memeriksa berkas.'];
+        }
+
+        $renderedPath = $prefix.'.jpg';
+
+        try {
+            $process = new Process([
+                (string) config('services.pdf_to_image.binary', 'pdftoppm'),
+                '-f',
+                '1',
+                '-l',
+                '1',
+                '-singlefile',
+                '-jpeg',
+                '-scale-to',
+                '1200',
+                $sourcePath,
+                $prefix,
+            ]);
+            $process->setTimeout(30);
+
+            try {
+                $process->run();
+            } catch (ProcessStartFailedException|ProcessTimedOutException $exception) {
+                Log::warning('Konversi PDF pas foto tidak tersedia atau melewati batas waktu.', [
+                    'exception' => $exception::class,
+                ]);
+
+                return [null, 'PDF pas foto belum dapat diproses otomatis. Silakan minta Tata Usaha memeriksa berkas.'];
+            }
+
+            if (! $process->isSuccessful() || ! is_file($renderedPath)) {
+                Log::warning('Konversi PDF pas foto gagal.', [
+                    'exit_code' => $process->getExitCode(),
+                ]);
+
+                return [null, 'PDF pas foto belum dapat diproses otomatis. Silakan minta Tata Usaha memeriksa berkas.'];
+            }
+
+            $image = @getimagesize($renderedPath);
+            if (! is_array($image) || ($image['mime'] ?? null) !== 'image/jpeg') {
+                Log::warning('Hasil konversi PDF pas foto bukan gambar JPEG yang valid.');
+
+                return [null, 'PDF pas foto belum dapat diproses otomatis. Silakan minta Tata Usaha memeriksa berkas.'];
+            }
+
+            $contents = is_readable($renderedPath) ? file_get_contents($renderedPath) : false;
+            if (! is_string($contents) || $contents === '') {
+                Log::warning('Hasil konversi PDF pas foto tidak dapat dibaca.');
+
+                return [null, 'PDF pas foto belum dapat diproses otomatis. Silakan minta Tata Usaha memeriksa berkas.'];
+            }
+
+            return ['data:image/jpeg;base64,'.base64_encode($contents), null];
+        } finally {
+            foreach ([$renderedPath, $prefix] as $temporaryPath) {
+                if (is_file($temporaryPath) && ! @unlink($temporaryPath)) {
+                    Log::warning('Berkas sementara konversi foto kartu tidak dapat dihapus.');
+                }
+            }
+        }
     }
 
     private function formatTempatTanggalLahir(object $row): string
