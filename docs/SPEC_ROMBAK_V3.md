@@ -350,7 +350,7 @@ Tes integrasi RLS wajib (Bagian 11): guru A tidak bisa membaca/menulis nilai kel
 ### 5.6 Optimasi (bukti untuk rubrik)
 - Index: `detail_absensi (id_siswa, tanggal)`, `(id_sesi)`; `sesi_absensi (id_jadwal, tanggal)`; `penilaian_mapel (id_penugasan_mengajar, id_periode_penilaian)` dan `(id_keanggotaan, id_periode_penilaian)`; indeks parsial untuk `rapor` berstatus aktif; indeks FK lain yang belum ada.
 - Dokumentasikan `EXPLAIN (ANALYZE, BUFFERS)` **sebelum dan sesudah** untuk minimal 4 query berat (rekap kehadiran semester, progres nilai kelas×mapel, kelengkapan rapor, daftar anomali) pada data besar (Bagian 10.3).
-- **Teknologi lanjutan:** kolom `jsonb` (`konteks`, `nilai_lama/baru`, `data`), pencarian teks (`tsvector` + GIN, atau `pg_trgm` bila bisa dipasang — jika `CREATE EXTENSION` ditolak, laporkan dan pakai alternatif) untuk pencarian siswa/guru, **partisi bulanan** untuk `log_audit` dan `log_login` (aman karena append-only dan tanpa FK masuk; lakukan hanya bila tes hijau). Partisi `detail_absensi` **opsional di fase terakhir**, hanya jika aman terhadap FK; jangan dipaksakan.
+- **Teknologi lanjutan:** kolom `jsonb` (`konteks`, `nilai_lama/baru`, `data`), pencarian teks dengan `tsvector` + GIN bawaan untuk pencarian siswa/guru (`pg_trgm` tidak dipakai; seluruh ekstensi contrib PostgreSQL dilarang), **partisi bulanan** untuk `log_audit` dan `log_login` (aman karena append-only dan tanpa FK masuk; lakukan hanya bila tes hijau). Partisi `detail_absensi` **opsional di fase terakhir**, hanya jika aman terhadap FK; jangan dipaksakan.
 
 ---
 
