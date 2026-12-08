@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -192,6 +193,10 @@ it('prints queued cards eight-up with a matching back sheet and records each pri
     ]);
 
     $this->withSession(['id_pengguna' => 10, 'role' => 'tu', 'role_aktif' => 'tu']);
+    $pdfViewData = null;
+    View::composer('kartu.pdf', function ($view) use (&$pdfViewData): void {
+        $pdfViewData = $view->getData();
+    });
     $response = app(KartuPelajarService::class)->downloadUntukTu(
         range(1, 9),
         Request::create('/tu/kartu/cetak', 'POST', [], [], [], ['REMOTE_ADDR' => '127.0.0.1'])
@@ -200,7 +205,43 @@ it('prints queued cards eight-up with a matching back sheet and records each pri
     expect($response->headers->get('Content-Type'))->toBe('application/pdf')
         ->and($response->getContent())->toStartWith('%PDF');
     preg_match_all('/\\/Type\\s*\\/Page\\b/', $response->getContent(), $pages);
-    expect(count($pages[0]))->toBe(4);
+    expect(count($pages[0]))->toBe(3);
+
+    expect($pdfViewData)->toBeArray();
+    $renderedHtml = view('kartu.pdf', $pdfViewData)->render();
+    $previousLibxmlSetting = libxml_use_internal_errors(true);
+    $document = new DOMDocument;
+    $document->loadHTML($renderedHtml);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previousLibxmlSetting);
+    $xpath = new DOMXPath($document);
+    $pageNodes = $xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " sheet ")]');
+    $expectedPairsPerPage = [4, 4, 1];
+    $cardNumber = 1;
+
+    expect($pageNodes)->toHaveCount(3);
+    foreach ($pageNodes as $pageIndex => $pageNode) {
+        $cardNodes = $xpath->query(
+            './article[contains(concat(" ", normalize-space(@class), " "), " card ")]',
+            $pageNode
+        );
+        expect($cardNodes)->toHaveCount($expectedPairsPerPage[$pageIndex] * 2);
+
+        for ($nodeIndex = 0; $nodeIndex < $cardNodes->length; $nodeIndex += 2) {
+            $front = $cardNodes->item($nodeIndex);
+            $back = $cardNodes->item($nodeIndex + 1);
+            $backText = preg_replace('/\s+/', ' ', $back->textContent);
+
+            expect($front->getAttribute('style'))->toContain('left: 0mm')
+                ->and($back->getAttribute('style'))->toContain('left: 90mm')
+                ->and($backText)->toContain('Siswa '.$cardNumber)
+                ->and($backText)->toContain('NIS'.$cardNumber);
+
+            $cardNumber++;
+        }
+    }
+    expect($cardNumber)->toBe(10);
+
     $this->assertSame(9, DB::table('cetak_dokumen')->count());
     $this->assertSame(9, DB::table('kartu_pelajar')->where('status', 'aktif')->count());
     $this->assertSame(9, DB::table('kartu_pelajar')->where('jumlah_cetak', 1)->count());
