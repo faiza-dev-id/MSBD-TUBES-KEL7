@@ -11,7 +11,8 @@
         .front-header { position: absolute; top: 0; left: 0; width: 100%; height: 11.5mm; display: table; background: #243b8a; color: #fff; text-align: center; }
         .front-header-text { display: table-cell; vertical-align: middle; font-size: 9px; font-weight: bold; line-height: 1.35; letter-spacing: 0.3px; }
         .photo { position: absolute; top: 15mm; right: 4.3mm; width: 24mm; height: 32mm; border: 0.66mm solid #243b8a; object-fit: cover; }
-        .photo-placeholder { position: absolute; top: 15mm; right: 4.3mm; box-sizing: border-box; width: 24mm; height: 32mm; border: 0.66mm solid #243b8a; padding-top: 12mm; color: #64748b; font-size: 6px; text-align: center; }
+        .photo-placeholder { position: absolute; top: 15mm; right: 4.3mm; box-sizing: border-box; width: 24mm; height: 32mm; border: 0.66mm solid #243b8a; padding-top: 11mm; color: #64748b; font-size: 6px; line-height: 1.4; text-align: center; }
+        .photo-placeholder small { display: block; font-size: 5px; }
         .signing { position: absolute; left: 4.3mm; bottom: 2.2mm; width: 51mm; font-size: 6px; line-height: 1.25; }
         .signing p { margin: 0 0 0.7mm; }
         .signature-box { position: relative; width: 37mm; height: 12mm; }
@@ -50,7 +51,12 @@
                     @if ($card['foto'])
                         <img class="photo" src="{{ $card['foto'] }}" alt="Pas foto siswa">
                     @else
-                        <div class="photo-placeholder">Foto belum tersedia</div>
+                        <div class="photo-placeholder">
+                            Foto belum tersedia
+                            @if ($card['foto_pesan'])
+                                <small>Foto perlu diperbarui</small>
+                            @endif
+                        </div>
                     @endif
                     <div class="signing">
                         <p>Medan, {{ $card['bulan_tahun_terbit'] }}</p>

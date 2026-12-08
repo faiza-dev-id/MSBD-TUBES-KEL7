@@ -153,19 +153,21 @@ class KartuPelajarService
     private function presentCard(object $row): array
     {
         $photo = null;
+        $photoNotice = null;
         if ($row->path_foto) {
             $disk = Storage::disk('private');
             if (! $disk->exists($row->path_foto)) {
-                throw new RuntimeException('Berkas pas foto siswa tidak ditemukan.');
-            }
+                $photoNotice = 'Foto profil aktif tidak ditemukan pada penyimpanan. Silakan minta Tata Usaha memperbaruinya.';
+            } else {
+                $image = @getimagesize($disk->path($row->path_foto));
+                $mime = is_array($image) ? ($image['mime'] ?? '') : '';
 
-            $mime = $disk->mimeType($row->path_foto) ?: '';
-            if (! in_array($mime, ['image/png', 'image/jpeg'], true)) {
-                throw new RuntimeException('Berkas pas foto siswa harus berupa PNG atau JPEG.');
+                if (! in_array($mime, ['image/png', 'image/jpeg'], true)) {
+                    $photoNotice = 'Dokumen pas foto aktif bukan gambar JPG atau PNG. Silakan minta Tata Usaha menggantinya.';
+                } else {
+                    $photo = 'data:'.$mime.';base64,'.base64_encode($disk->get($row->path_foto));
+                }
             }
-
-            $contents = $disk->get($row->path_foto);
-            $photo = 'data:'.$mime.';base64,'.base64_encode($contents);
         }
 
         $verificationUrl = route('dokumen.verifikasi', ['kode' => $row->kode_verifikasi], true);
@@ -195,6 +197,7 @@ class KartuPelajarService
             },
             'alamat' => $row->alamat ?: '-',
             'foto' => $photo,
+            'foto_pesan' => $photoNotice,
             'qr' => 'data:image/png;base64,'.base64_encode($qr->getString()),
             'bulan_tahun_terbit' => Carbon::parse($row->dicetak_pada ?? now())
                 ->locale('id')

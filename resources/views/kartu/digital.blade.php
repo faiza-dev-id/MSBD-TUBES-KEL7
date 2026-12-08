@@ -15,6 +15,12 @@
         </div>
     </section>
 
+    @if ($card['foto_pesan'])
+        <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+            {{ $card['foto_pesan'] }}
+        </div>
+    @endif
+
     <div class="grid gap-6 xl:grid-cols-2">
         <section>
             <h2 class="mb-2 text-sm font-semibold text-slate-600">Sisi Depan</h2>

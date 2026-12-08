@@ -7,6 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -252,8 +253,19 @@ it('does not expose digital cards until the physical card is active', function (
         'path_file' => 'foto-tidak-ada/berkas-yang-tidak-ada.png',
     ]);
 
-    expect(fn () => $service->digitalMilikSiswa(101))
-        ->toThrow(RuntimeException::class, 'Berkas pas foto siswa tidak ditemukan.');
+    $missingPhotoCard = $service->digitalMilikSiswa(101);
+    expect($missingPhotoCard['foto'])->toBeNull()
+        ->and($missingPhotoCard['foto_pesan'])->toContain('tidak ditemukan');
+
+    Storage::fake('private');
+    Storage::disk('private')->put('foto-bukan-gambar.pdf', "%PDF-1.4\nfixture\n");
+    DB::table('dokumen_siswa')->where('id_siswa', 1)->update([
+        'path_file' => 'foto-bukan-gambar.pdf',
+    ]);
+
+    $unsupportedPhotoCard = $service->digitalMilikSiswa(101);
+    expect($unsupportedPhotoCard['foto'])->toBeNull()
+        ->and($unsupportedPhotoCard['foto_pesan'])->toContain('bukan gambar JPG atau PNG');
 });
 
 it('filters announcements by publication window and assigned role', function () {
