@@ -1,0 +1,49 @@
+# Status E2E V2
+
+Status: **PARTIAL — belum selesai; R1 Admin terhambat dua kegagalan alur**
+
+## Isolasi dan baseline
+
+- Database uji: `msbd_scratch_e2e`; database utama: `msbd_tubes_kel7`.
+- Clone diagnostik yang sedang dipakai untuk HTTP: `msbd_scratch_e2e_rerun_20261208_1510`, dipulihkan dari dump tersimpan. Inventaris pascarestore: 89 tabel, 77 routine publik, 81 policy RLS, hanya extension `plpgsql`. Migration 18_2, 19_1, 20_1, 22_4, 24_1, 28_2, dan 29_1 berstatus Ran pada clone tersebut.
+- `2026_12_20_000001` pertama gagal saat koneksi `pgsql_owner` karena objek `semester` dimiliki `postgres`; retry `--path` menggunakan `pgsql_maintenance` berhasil. Tidak ada migration dijalankan pada database utama.
+- Server HTTP saat ini diarahkan dengan `DB_DATABASE=msbd_scratch_e2e_rerun_20261208_1510`, koneksi aplikasi `pgsql`, serta cloned storage. `e2e-runtime-check.php` mengonfirmasi database dan storage path yang benar.
+- Server HTTP E2E dan validasi SQLite/PostgreSQL terbaru memakai cloned storage. Pemanggilan artisan sebelumnya tanpa `LARAVEL_STORAGE_PATH` menghasilkan 41 file primary-only; hanya path yang tercantum di `storage-candidates.txt` yang dihapus setelah persetujuan pengguna.
+- Restore clone E0 selesai; struktur yang dicatat: 89 tabel, 19 view, 1 materialized view, 77 routine aplikasi, 72 trigger, 81 policy RLS, dan 9 role.
+- `php artisan route:list --json`: 245 route; daftar mentah ada di `routes.json`.
+- GET `/masuk` pada server E2E: HTTP 200.
+- Snapshot akhir database utama dilakukan via `pgsql_maintenance` dalam transaksi read-only. Jumlah baris tabel sama dengan E0 dan migration terakhir tetap sama.
+- Storage private sempat bertambah 41 file primary-only di `ppdb/1` dan `ppdb/2`; semuanya 47 byte, satu hash isi, ditulis pada 15:03:56–15:03:57 dan tidak ada pada klon E0. Setelah persetujuan pengguna, hanya 41 path pada `storage-candidates.txt` yang dihapus. Count, ukuran, dan SHA-256 manifest E0 kini cocok persis untuk `app/private` dan `app/public`; bukti ada di `main-unchanged-check.txt`.
+
+## Hasil validasi
+
+| Lapisan | Hasil |
+|---|---|
+| SQLite | Run terbaru: 347 lulus, 4.045 assertion, 0 gagal, exit 0. Menggunakan `:memory:`, cloned storage, dan maintenance bypass hanya melalui environment proses. |
+| PostgreSQL `msbd_scratch_e2e` | Run terbaru: 30 tes, 25 lulus, 5 gagal, 0 error, 0 skipped, exit 1. |
+| PostgreSQL `msbd_scratch_e2e_clean` | Suite penuh terakhir setelah koreksi fixture pratinjau: 30 tes, 25 lulus, 5 gagal, 0 error, 0 skipped, exit 1. Kegagalan: nilai demo terkunci, fase rapor final E vs F, signature aktif tidak ditemukan oleh satu tes, siklus demo berhenti di `diajukan` pada clone yang telah termutasi, dan fixture batch kekurangan guru wali bebas. |
+| PostgreSQL `msbd_scratch_e2e_rerun_20261208_1510` | Restore dan migration terpilih selesai; belum menjalankan suite PostgreSQL penuh pada clone baru. |
+| Build frontend | `npm run build` exit 0; warning opsional paket `fontaine` tidak terpasang. |
+| Lint | PHP lint dan `vendor/bin/pint --test` pada tes terkait lulus; `node --check` untuk login smoke lulus. |
+| Browser | Run terdahulu: login tidak valid ditolak dan 17/17 akun menuju dashboard, 0 gagal, exit 0. Run clone baru: `/`, `/ppdb`, `/ppdb/status`, dan lookup status fiktif HTTP 200; kode verifikasi fiktif HTTP 404; validasi form PPDB kosong menampilkan 18 pesan. Screenshot form diperiksa. |
+
+## Penghambat
+
+1. `PostgresDemoCompleteGradesTest`: pengisian nilai demo mengenai rapor semester yang terkunci.
+2. `PostgresP6ReportLifecycleTest`: snapshot final `demo_siswa_rapor` berisi Fase E, sedangkan SPEC menetapkan Fase F. Snapshot berstatus dirilis dan tidak ditulis ulang.
+3. `PostgresP6ReportLifecycleTest`: satu tes finalisasi menemukan signature aktif null; akar masalah belum dipastikan.
+4. `PostgresZDemoReportLifecycleTest`: clone diagnostik yang telah dipakai tes sebelumnya menyimpan status `diajukan`; perlu run pada clone baru sebelum simpulan produk.
+5. `PostgresZzzRaporBatchTclTest`: fixture perlu tiga guru wali bebas, sedangkan yang tersedia hanya dua.
+6. Route × role (245 route), alur R0–R9, dan interaksi visual selain halaman publik/login/dashboard belum lengkap. Tes pratinjau absensi yang sempat gagal kini lulus; rinciannya ada di `attendance-preview.md`.
+
+Tes allowlist hardening tidak lagi menganggap procedure batch harus tidak ada. Kini menguji procedure tetap ada tanpa COMMIT/ROLLBACK, PUBLIC EXECUTE, atau EXECUTE untuk Kepsek; tes terarah lulus 1/1 dengan 245 assertion. Tidak ada commit E2E karena pemeriksaan role belum selesai.
+
+Tidak ada perubahan pada `.env`, password role, atau database utama. Rincian temuan ada di `TEMUAN.md`; checklist visual yang belum dilakukan ada di `CHECKLIST_MANUAL.md`.
+
+## R1 — Admin (2026-12-08)
+
+- Browser login: kredensial invalid ditolak; 17/17 akun demo berhasil membuka dashboard (exit 0). Sebelas halaman Admin yang diuji mengembalikan HTTP 200.
+- Suite terarah: 32/32 tes lulus, 3.013 assertions, 0 skipped. Detail dan output diringkas dalam `admin.md`.
+- Buat/baca kembali akun `uji_` dan nonaktifkan akun lulus. Reset sandi gagal HTTP 404 karena form Admin mengirim ke route TU. Hapus akun gagal HTTP 500 dengan SQLSTATE `42501` ketika role aplikasi membaca `mutasi_siswa`.
+- Akun uji id 166 masih ada di clone, berstatus nonaktif, token count 0. Penghapusan langsung gagal dan transaksi di-rollback; tidak ada perubahan privilege atau data akun demo.
+- R1 **BLOCKED/FAIL**, bukan lulus. Belum diuji penuh: impor unggah, semua pencarian/filter, seluruh pengaturan dan CRUD pengumuman melalui browser, route negatif Admin untuk rapor/nilai/cap/tanda tangan, serta matriks route × role. Belum ada perubahan produksi; perlu keputusan apakah memperbaiki blocker atau melanjutkan role berikutnya sambil mempertahankan status R1.
