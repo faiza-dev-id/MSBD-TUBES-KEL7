@@ -1,0 +1,10 @@
+SCRATCH=msbd_scratch_execaudit_20261208_0901
+FIXTURES|own_user=16|own_student=1|other_user=17|other_student=2|other_report=1
+ATTENDANCE|own_student|{"sakit":0,"izin":0,"alpa":0,"terlambat":1}
+ATTENDANCE|other_student|{"sakit":0,"izin":0,"alpa":0,"terlambat":0}
+REPORT_CONTENT|own_report|NO_VALUE
+REPORT_CONTENT|other_report|NO_VALUE
+PHOTO_PATH|other_student|NO_VALUE
+DOCUMENT_PATH|stempel_path|DENIED|SQLSTATE=42501
+REPORT_FIXTURE|id=1|status=dirilis
+REPORT_CONTENT|owner_context|VALUE_RETURNED

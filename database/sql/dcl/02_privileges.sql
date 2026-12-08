@@ -10,6 +10,13 @@
 -- maupun password.
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
 REVOKE EXECUTE ON ALL PROCEDURES IN SCHEMA public FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE app_owner
+    REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.sp_sinkron_role_pengguna(bigint),
+    public.sp_sinkron_role_penugasan()
+    FROM PUBLIC, app_login, role_admin, role_pks_kurikulum, role_pks_kesiswaan,
+         role_pks_sarpras, role_guru_mapel, role_siswa, role_tu, role_kepsek,
+         role_wali_kelas;
 
 REVOKE ALL ON SCHEMA public FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
@@ -59,7 +66,6 @@ REVOKE ALL (id_pengguna, id_staf, is_aktif, jabatan, nama_staf, no_telepon) ON T
 REVOKE ALL (id_status_siswa, nama_status) ON TABLE public.status_siswa FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (id_tahun_ajaran, is_aktif, nama_tahun_ajaran, tanggal_mulai, tanggal_selesai, dibuat_via_wizard) ON TABLE public.tahun_ajaran FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL (catatan, hasil, id_alasan, id_pendaftaran, id_petugas, tgl_verifikasi) ON TABLE public.verifikasi_pendaftaran FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
-REVOKE ALL ON FUNCTION public.fn_predikat_nilai(numeric) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON FUNCTION public.fn_rata_nilai_siswa(bigint) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 REVOKE ALL ON TABLE public.vw_nilai_rata_siswa FROM PUBLIC, role_siswa;
 REVOKE ALL ON FUNCTION public.fn_persen_kehadiran(bigint) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
@@ -80,9 +86,6 @@ REVOKE ALL ON PROCEDURE public.sp_proses_mutasi(bigint,bigint,bigint) FROM PUBLI
 REVOKE ALL ON PROCEDURE public.sp_finalisasi_rapor(bigint,character varying) FROM PUBLIC, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_login, app_owner;
 ALTER FUNCTION app_owner.fn_buat_pengajuan_perubahan(bigint,bigint,text) OWNER TO app_owner;
 GRANT EXECUTE ON FUNCTION app_owner.fn_buat_pengajuan_perubahan(bigint,bigint,text) TO role_siswa;
-GRANT EXECUTE ON FUNCTION public.fn_predikat_nilai(numeric) TO role_kepsek;
-GRANT EXECUTE ON FUNCTION public.fn_predikat_nilai(numeric) TO role_tu;
-GRANT EXECUTE ON FUNCTION public.fn_predikat_nilai(numeric) TO role_wali_kelas;
 ALTER PROCEDURE public.sp_setujui_pengajuan(bigint,bigint,text) OWNER TO app_owner;
 GRANT EXECUTE ON PROCEDURE public.sp_setujui_pengajuan(bigint,bigint,text) TO role_wali_kelas;
 GRANT SELECT, USAGE ON ALL SEQUENCES IN SCHEMA public TO app_owner;
@@ -643,9 +646,10 @@ GRANT SELECT ON public.vw_progres_nilai
 GRANT SELECT (id_kelas, id_semester, id_guru)
     ON TABLE public.penugasan_wali_kelas TO role_guru_mapel;
 GRANT EXECUTE ON FUNCTION public.fn_deskripsi_capaian(numeric, numeric)
-    TO role_guru_mapel, role_wali_kelas, role_pks_kurikulum, role_kepsek, role_tu, role_siswa;
+    TO role_guru_mapel, role_wali_kelas, role_pks_kurikulum, role_kepsek, role_tu;
 
 REVOKE ALL ON FUNCTION public.fn_deskripsi_capaian(numeric, numeric) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.fn_deskripsi_capaian(numeric, numeric) FROM role_siswa;
 REVOKE ALL ON PROCEDURE public.sp_buat_periode_standar(bigint) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.fn_penilaian_validasi() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.fn_koreksi_nilai_validasi() FROM PUBLIC;
@@ -745,8 +749,6 @@ GRANT EXECUTE ON PROCEDURE public.sp_tandai_draf_rapor_diperbarui(bigint, bigint
 GRANT EXECUTE ON PROCEDURE public.sp_finalisasi_rapor(bigint, bigint, bigint) TO role_wali_kelas;
 GRANT EXECUTE ON PROCEDURE public.sp_ajukan_rapor(bigint, bigint, bigint) TO role_tu;
 GRANT EXECUTE ON PROCEDURE public.sp_sahkan_rapor(bigint, bigint, bigint) TO role_kepsek;
-GRANT EXECUTE ON PROCEDURE public.sp_validasi_dan_sahkan_batch_rapor(bigint[], bigint, bigint)
-    TO role_kepsek;
 GRANT EXECUTE ON FUNCTION public.fn_id_guru_pengguna(bigint)
     TO role_guru_mapel, role_wali_kelas, role_pks_kurikulum, role_pks_kesiswaan;
 GRANT EXECUTE ON PROCEDURE public.sp_rilis_rapor(bigint, bigint, bigint) TO role_tu;
@@ -766,7 +768,26 @@ GRANT EXECUTE ON FUNCTION public.fn_verifikasi_dokumen(character varying),
        role_pks_sarpras, role_siswa;
 
 GRANT EXECUTE ON FUNCTION public.fn_hari_efektif(date)
-    TO role_guru_mapel, role_wali_kelas, role_pks_kesiswaan, role_pks_kurikulum, role_kepsek;
+    TO app_owner, role_guru_mapel, role_wali_kelas, role_pks_kesiswaan,
+       role_pks_kurikulum, role_kepsek;
+GRANT EXECUTE ON FUNCTION public.fn_rekap_kehadiran(bigint, date, date) TO app_owner;
+
+GRANT EXECUTE ON FUNCTION public.app_user_id(),
+    public.app_role_aktif(),
+    public.fn_id_guru_pengguna(bigint),
+    public.fn_id_siswa_pengguna(bigint),
+    public.fn_kelas_perwalian_pengguna(bigint),
+    public.fn_guru_memiliki_sesi(bigint, bigint),
+    public.fn_wali_memiliki_sesi(bigint, bigint),
+    public.fn_siswa_memiliki_sesi(bigint, bigint),
+    public.fn_wali_memiliki_rapor(bigint, bigint, bigint),
+    public.fn_siswa_memiliki_rapor(bigint, bigint),
+    public.fn_guru_memiliki_jadwal(bigint, bigint),
+    public.fn_wali_memiliki_izin(bigint, bigint, date),
+    public.fn_verifikasi_dokumen(character varying),
+    public.fn_verifikasi_kartu(character varying),
+    public.fn_verifikasi_rapor(character varying)
+    TO PUBLIC;
 
 -- Contoh hibah kolom: berikan hanya kolom yang dipakai oleh alur masing-masing.
 -- GRANT SELECT (id_siswa, nama_lengkap, nis) ON public.siswa TO role_guru_mapel;

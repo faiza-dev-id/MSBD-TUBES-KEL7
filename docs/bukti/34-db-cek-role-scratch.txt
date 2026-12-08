@@ -1,0 +1,17 @@
++---------------------+--------------------+-----------------------------------+----------+-------------+-----------+---------------+-------------+--------+
+| koneksi | current_user | database | rolsuper | rolcanlogin | bypassrls | probe_izinkan | probe_tolak | status |
++---------------------+--------------------+-----------------------------------+----------+-------------+-----------+---------------+-------------+--------+
+| pgsql | app_login | msbd_scratch_exec_tcl_20261208_01 | false | true | false | YA | YA | PASS |
+| pgsql_login | app_login | msbd_scratch_exec_tcl_20261208_01 | false | true | false | YA | YA | PASS |
+| pgsql_owner | app_owner | msbd_scratch_exec_tcl_20261208_01 | false | true | false | YA | YA | PASS |
+| pgsql_siswa | role_siswa | msbd_scratch_exec_tcl_20261208_01 | false | true | false | YA | YA | PASS |
+| pgsql_tu | role_tu | msbd_scratch_exec_tcl_20261208_01 | false | true | false | YA | YA | PASS |
+| pgsql_kepsek | role_kepsek | msbd_scratch_exec_tcl_20261208_01 | false | true | false | YA | YA | PASS |
+| pgsql_wali_kelas | role_wali_kelas | msbd_scratch_exec_tcl_20261208_01 | false | true | false | YA | YA | PASS |
+| pgsql_admin | role_admin | msbd_scratch_exec_tcl_20261208_01 | false | false | false | YA | YA | PASS |
+| pgsql_pks_kurikulum | role_pks_kurikulum | msbd_scratch_exec_tcl_20261208_01 | false | false | false | YA | YA | PASS |
+| pgsql_pks_kesiswaan | role_pks_kesiswaan | msbd_scratch_exec_tcl_20261208_01 | false | false | false | YA | YA | PASS |
+| pgsql_pks_sarpras | role_pks_sarpras | msbd_scratch_exec_tcl_20261208_01 | false | false | false | YA | YA | PASS |
+| pgsql_guru_mapel | role_guru_mapel | msbd_scratch_exec_tcl_20261208_01 | false | false | false | YA | YA | PASS |
++---------------------+--------------------+-----------------------------------+----------+-------------+-----------+---------------+-------------+--------+
+Semua koneksi role lolos pemeriksaan role PostgreSQL dan hak akses baca-saja.

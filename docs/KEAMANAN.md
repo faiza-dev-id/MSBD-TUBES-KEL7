@@ -4,12 +4,13 @@
 
 - Koneksi aplikasi menggunakan role database terpisah; `app_owner` menjalankan perubahan skema, role login aplikasi memiliki privilege minimum, dan koneksi maintenance dibatasi pada operasi administratif.
 - Role aplikasi database tidak boleh memiliki `SUPERUSER` atau `BYPASSRLS`. Jalankan `php artisan db:cek-role` pada scratch untuk memverifikasi koneksi dan atribut role.
+- `role_siswa`, `role_tu`, `role_kepsek`, dan `role_wali_kelas` memang dikonfigurasi sebagai koneksi login langsung dan dipakai oleh tes lintas-role; `db:cek-role` mengonfirmasi status LOGIN. Role fungsional lain tetap NOLOGIN dan dipakai melalui `app_login` serta `SET ROLE`. Bukti pemeriksaan 12/12 koneksi ada di `docs/bukti/34-db-cek-role-scratch.txt`.
 - Jangan menaruh password PostgreSQL, `APP_KEY`, atau nilai rahasia lain dalam dokumentasi, command line, log, maupun commit. Isi `.env` tetap lokal.
 - Semua uji penulisan P9 dijalankan pada database dengan nama `msbd_scratch_*`.
 
 ## SET ROLE dan row-level security
 
-Middleware memilih role aplikasi yang aktif dan menetapkan konteks transaksi `app.user_id`, `app.username`, dan `app.role`. Prosedur PostgreSQL memeriksa konteks tersebut sebelum menjalankan perubahan. Policy RLS membatasi baris absensi dan rapor sesuai pengguna/kelas; jangan melewati middleware atau mengandalkan parameter ID dari browser sebagai otorisasi.
+Middleware memilih role aplikasi yang aktif dan menetapkan konteks transaksi `app.user_id`, `app.username`, dan `app.role`. Policy RLS dan routine membaca konteks tersebut untuk membatasi baris sesuai pengguna/kelas; jangan melewati middleware atau mengandalkan parameter ID dari browser sebagai otorisasi. RLS bergantung pada konteks sesi `app.user_id` yang diisi aplikasi tepercaya: custom setting PostgreSQL bukan bukti identitas dengan sendirinya. Karena itu kredensial database tidak boleh diberikan langsung kepada pengguna akhir, dan setiap koneksi aplikasi harus mengisi konteks dari sesi autentikasi yang sudah diverifikasi.
 
 Halaman rapor siswa hanya membaca snapshot rapor berstatus `dirilis` milik siswa tersebut melalui `fn_konten_kanonik_rapor`. Endpoint PDF rapor menolak role siswa. Role siswa tidak mendapat `SELECT` atas `tanda_tangan_dokumen`, akses `fn_path_dokumen`, atau hak mencatat cetak rapor; policy `cetak_dokumen` hanya mengizinkan pencatatan kartu pelajar milik sendiri.
 
@@ -21,6 +22,12 @@ php artisan test
 ```
 
 Tes PostgreSQL opt-in berada pada `tests/Integration`. Jalankan hanya setelah `DB_DATABASE` dan semua koneksi role menunjuk ke scratch.
+
+## Hak EXECUTE routine dan batas kepercayaan
+
+Migration hardening dan `database/sql/dcl/02_privileges.sql` mencabut `EXECUTE` dari `PUBLIC` secara umum lalu memberi grant eksplisit sesuai kebutuhan. Pengecualian `PUBLIC` yang tersisa disengaja: 12 helper RLS diperlukan saat policy mengevaluasi kepemilikan/relasi sesi; tiga fungsi verifikasi dokumen, kartu, dan rapor diperlukan untuk pemeriksaan QR publik tanpa login dan mengembalikan hasil verifikasi terbatas. Routine lain hanya dapat dipanggil role yang memiliki grant eksplisit. Matriks role-routine dan uji penolakan disimpan di `docs/bukti/31-routine-execution-matrix-post-hardening.txt`.
+
+`app_owner` adalah principal tepercaya untuk migrasi dan pemeliharaan; tabel ber-RLS tidak memakai `FORCE ROW LEVEL SECURITY` agar pemeliharaan terkontrol dan routine `SECURITY DEFINER` dapat bekerja tanpa tersaring oleh policy pemanggil. Akun ini tidak untuk trafik pengguna dan harus dijaga lebih ketat daripada role aplikasi. Grant internal `EXECUTE` diberikan hanya pada dependency yang memang diperlukan, termasuk fungsi yang dipakai untuk me-refresh materialized view rekap kehadiran.
 
 ## GRANT per tabel/kolom
 

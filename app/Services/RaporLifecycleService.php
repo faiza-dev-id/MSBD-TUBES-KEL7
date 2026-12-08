@@ -135,100 +135,129 @@ class RaporLifecycleService
             throw new RuntimeException('Pengesahan batch rapor memerlukan koneksi PostgreSQL.');
         }
 
-        if ($connection->transactionLevel() !== 0) {
-            throw new RuntimeException('Pengesahan batch tidak dapat dimulai di dalam transaksi yang sudah berjalan.');
-        }
+        $outerTransactionLevel = $connection->transactionLevel();
+        $retryCount = 0;
 
-        $paths = [];
-        $transactionOpen = false;
+        while (true) {
+            $paths = [];
 
-        try {
-            $connection->unprepared('BEGIN');
-            $transactionOpen = true;
-            $connection->unprepared('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+            try {
+                return $connection->transaction(function () use (
+                    $connection,
+                    $classIds,
+                    $idPeriode,
+                    $idPengguna,
+                    $outerTransactionLevel,
+                    &$paths
+                ): array {
+                    if ($outerTransactionLevel === 0) {
+                        $connection->statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+                    } else {
+                        $isolation = $connection->selectOne(
+                            'SHOW transaction_isolation'
+                        )->transaction_isolation;
+                        if ($isolation !== 'repeatable read') {
+                            throw new RuntimeException(
+                                'Transaksi pemanggil harus menggunakan isolasi REPEATABLE READ untuk pengesahan batch.'
+                            );
+                        }
+                    }
 
-            $context = $connection->selectOne(<<<'SQL'
-                SELECT current_setting('app.user_id', true) AS user_id,
-                       current_setting('app.username', true) AS username,
-                       current_setting('app.role', true) AS active_role
-                SQL);
+                    $context = $connection->selectOne(<<<'SQL'
+                        SELECT current_setting('app.user_id', true) AS user_id,
+                               current_setting('app.username', true) AS username,
+                               current_setting('app.role', true) AS active_role
+                        SQL);
 
-            if (
-                (string) ($context->user_id ?? '') !== (string) $idPengguna
-                || ! is_string($context->username ?? null)
-                || ($context->active_role ?? null) !== 'kepsek'
-            ) {
-                throw new RuntimeException('Konteks pengguna Kepala Sekolah tidak aktif pada koneksi PostgreSQL.');
-            }
+                    if (
+                        (string) ($context->user_id ?? '') !== (string) $idPengguna
+                        || ! is_string($context->username ?? null)
+                        || ($context->active_role ?? null) !== 'kepsek'
+                    ) {
+                        throw new RuntimeException('Konteks pengguna Kepala Sekolah tidak aktif pada koneksi PostgreSQL.');
+                    }
 
-            $connection->selectOne(
-                "SELECT set_config('app.user_id', ?, true),
-                        set_config('app.username', ?, true),
-                        set_config('app.role', ?, true)",
-                [(string) $context->user_id, $context->username, $context->active_role]
-            );
-
-            $signature = $this->activeSignature($idPengguna);
-            $principalName = DB::table('staf')
-                ->where('id_pengguna', $idPengguna)
-                ->where('is_aktif', true)
-                ->value('nama_staf');
-
-            if (! is_string($principalName) || trim($principalName) === '') {
-                throw new RuntimeException('Nama Kepala Sekolah aktif tidak ditemukan.');
-            }
-
-            $results = [];
-            foreach ($classIds as $idKelas) {
-                $savepoint = "sp_kelas_{$idKelas}";
-                $connection->unprepared("SAVEPOINT {$savepoint}");
-                $pathCount = count($paths);
-
-                try {
-                    $count = $this->approveClass(
-                        $idKelas,
-                        $idPeriode,
-                        $idPengguna,
-                        $principalName,
-                        $signature->path_berkas,
-                        $paths
+                    $connection->selectOne(
+                        "SELECT set_config('app.user_id', ?, true),
+                                set_config('app.username', ?, true),
+                                set_config('app.role', ?, true)",
+                        [(string) $context->user_id, $context->username, $context->active_role]
                     );
-                    $connection->unprepared("RELEASE SAVEPOINT {$savepoint}");
-                    $results[] = [
-                        'class_id' => $idKelas,
-                        'success' => true,
-                        'count' => $count,
-                        'exception' => null,
-                    ];
-                } catch (Throwable $exception) {
-                    $connection->unprepared("ROLLBACK TO SAVEPOINT {$savepoint}");
-                    $connection->unprepared("RELEASE SAVEPOINT {$savepoint}");
-                    $this->removeUncommittedCopies(array_slice($paths, $pathCount));
-                    $paths = array_slice($paths, 0, $pathCount);
-                    $results[] = [
-                        'class_id' => $idKelas,
-                        'success' => false,
-                        'count' => 0,
-                        'exception' => $exception,
-                    ];
+
+                    $signature = $this->activeSignature($idPengguna);
+                    $principalName = DB::table('staf')
+                        ->where('id_pengguna', $idPengguna)
+                        ->where('is_aktif', true)
+                        ->value('nama_staf');
+
+                    if (! is_string($principalName) || trim($principalName) === '') {
+                        throw new RuntimeException('Nama Kepala Sekolah aktif tidak ditemukan.');
+                    }
+
+                    $results = [];
+                    foreach ($classIds as $idKelas) {
+                        $classPaths = [];
+
+                        try {
+                            $count = $connection->transaction(function () use (
+                                $idKelas,
+                                $idPeriode,
+                                $idPengguna,
+                                $principalName,
+                                $signature,
+                                &$classPaths
+                            ): int {
+                                return $this->approveClass(
+                                    $idKelas,
+                                    $idPeriode,
+                                    $idPengguna,
+                                    $principalName,
+                                    $signature->path_berkas,
+                                    $classPaths
+                                );
+                            });
+
+                            $paths = array_merge($paths, $classPaths);
+                            $connection->afterRollBack(
+                                fn () => $this->removeUncommittedCopies($classPaths)
+                            );
+                            $results[] = [
+                                'class_id' => $idKelas,
+                                'success' => true,
+                                'count' => $count,
+                                'exception' => null,
+                            ];
+                        } catch (Throwable $exception) {
+                            $this->removeUncommittedCopies($classPaths);
+
+                            if ($this->isRetryableTransactionError($exception)) {
+                                throw $exception;
+                            }
+
+                            $results[] = [
+                                'class_id' => $idKelas,
+                                'success' => false,
+                                'count' => 0,
+                                'exception' => $exception,
+                            ];
+                        }
+                    }
+
+                    return $results;
+                }, 1);
+            } catch (Throwable $exception) {
+                $this->removeUncommittedCopies($paths);
+
+                if (
+                    $outerTransactionLevel > 0
+                    || ! $this->isRetryableTransactionError($exception)
+                    || $retryCount >= 3
+                ) {
+                    throw $exception;
                 }
+
+                $retryCount++;
             }
-
-            $connection->unprepared('COMMIT');
-            $transactionOpen = false;
-
-            return $results;
-        } catch (Throwable $exception) {
-            if ($transactionOpen) {
-                try {
-                    $connection->unprepared('ROLLBACK');
-                } catch (Throwable $rollbackException) {
-                    report($rollbackException);
-                }
-            }
-
-            $this->removeUncommittedCopies($paths);
-            throw $exception;
         }
     }
 
@@ -585,5 +614,21 @@ class RaporLifecycleService
                 report(new RuntimeException("Gagal membersihkan salinan tanda tangan {$path}."));
             }
         }
+    }
+
+    private function isRetryableTransactionError(Throwable $exception): bool
+    {
+        for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {
+            if (! $cause instanceof \PDOException) {
+                continue;
+            }
+
+            $sqlState = $cause->errorInfo[0] ?? $cause->getCode();
+            if (in_array((string) $sqlState, ['40001', '40P01'], true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
