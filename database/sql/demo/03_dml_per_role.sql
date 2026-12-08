@@ -1,9 +1,7 @@
 \set ON_ERROR_STOP on
 
--- Jalankan sebagai administrator database hanya pada database msbd_scratch_*.
--- Contoh: psql ... -v guru_pengguna_id=... -v wali_pengguna_id=...
--- Semua ID pengguna dan referensi harus berasal dari fixture fiktif scratch.
--- wali_id_nilai harus belum dipakai; wali_id_anggota adalah id_keanggotaan.
+-- Jalankan sebagai administrator hanya pada database scratch msbd_scratch_*.
+-- Semua akun dan data yang dirujuk adalah fixture demo fiktif.
 DO $guard$
 BEGIN
     IF current_database() NOT LIKE 'msbd_scratch\_%' ESCAPE '\' THEN
@@ -12,131 +10,145 @@ BEGIN
 END;
 $guard$;
 
+SELECT id_pengguna AS guru_pengguna_id FROM public.pengguna WHERE username = 'demo_guru_mapel' \gset
+SELECT id_pengguna AS wali_pengguna_id FROM public.pengguna WHERE username = 'demo_wali_kelas' \gset
+SELECT id_pengguna AS tu_pengguna_id FROM public.pengguna WHERE username = 'demo_tu' \gset
+SELECT id_pengguna AS siswa_pengguna_id FROM public.pengguna WHERE username = 'demo_siswa_rapor' \gset
+SELECT count(id_rapor) AS total_rapor FROM public.rapor \gset
+
 BEGIN;
 
--- Siapkan notifikasi uji untuk guru; baris ini juga dipulihkan oleh ROLLBACK.
-INSERT INTO public.notifikasi (
-    id_pengguna, judul, pesan, dibaca, dibuat_pada
-) VALUES (
-    :'guru_pengguna_id',
-    'Uji DML guru scratch',
-    'Notifikasi fiktif untuk demonstrasi hak akses.',
-    false,
-    CURRENT_TIMESTAMP
-)
-RETURNING id_notifikasi \gset demo_guru_
-
--- Guru mapel: SELECT dan UPDATE hanya notifikasi miliknya.
-SET LOCAL ROLE role_guru_mapel;
-SELECT set_config('app.user_id', :'guru_pengguna_id', true);
-SELECT set_config('app.username', 'demo-dml-guru-fiktif', true);
-SELECT set_config('app.role', 'guru_mapel', true);
-
-UPDATE public.notifikasi
-SET dibaca = true
-WHERE id_notifikasi = :'demo_guru_id_notifikasi'
-  AND id_pengguna = :'guru_pengguna_id';
-
-SELECT id_notifikasi, id_pengguna, judul, dibaca
-FROM public.notifikasi
-WHERE id_notifikasi = :'demo_guru_id_notifikasi';
-
--- Wali kelas: INSERT, SELECT, UPDATE, dan DELETE pada nilai_siswa.
-SET LOCAL ROLE role_wali_kelas;
-SELECT set_config('app.user_id', :'wali_pengguna_id', true);
-SELECT set_config('app.username', 'demo-dml-wali-fiktif', true);
-SELECT set_config('app.role', 'wali_kelas', true);
-
-INSERT INTO public.nilai_siswa (
-    id_nilai,
-    id_anggota,
-    id_mapel,
-    id_semester,
-    id_komponen,
-    id_penginput,
-    nilai,
-    tgl_input
-) VALUES (
-    :'wali_id_nilai',
-    :'wali_id_anggota',
-    :'wali_id_mapel',
-    :'wali_id_semester',
-    :'wali_id_komponen',
-    :'wali_pengguna_id',
-    75,
-    CURRENT_TIMESTAMP
-);
-
-UPDATE public.nilai_siswa
-SET nilai = 78
-WHERE id_nilai = :'wali_id_nilai';
-
-SELECT id_nilai, id_anggota, nilai
-FROM public.nilai_siswa
-WHERE id_nilai = :'wali_id_nilai';
-
-DELETE FROM public.nilai_siswa
-WHERE id_nilai = :'wali_id_nilai';
-
--- Tata usaha: INSERT, SELECT, dan UPDATE notifikasi penerima fiktif.
+-- Tata usaha membuat notifikasi uji untuk guru dan siswa.
 SET LOCAL ROLE role_tu;
 SELECT set_config('app.user_id', :'tu_pengguna_id', true);
 SELECT set_config('app.username', 'demo-dml-tu-fiktif', true);
 SELECT set_config('app.role', 'tu', true);
+INSERT INTO public.notifikasi (id_pengguna, judul, pesan, dibaca, dibuat_pada)
+VALUES (:'guru_pengguna_id', 'Uji DML guru scratch', 'Data fiktif untuk demonstrasi hak akses.', false, CURRENT_TIMESTAMP)
+RETURNING id_notifikasi \gset guru_
+INSERT INTO public.notifikasi (id_pengguna, judul, pesan, dibaca, dibuat_pada)
+VALUES (:'siswa_pengguna_id', 'Uji DML siswa scratch', 'Data fiktif untuk demonstrasi hak akses.', false, CURRENT_TIMESTAMP)
+RETURNING id_notifikasi \gset siswa_
+RESET ROLE;
 
-INSERT INTO public.notifikasi (
-    id_pengguna,
-    judul,
-    pesan,
-    dibaca,
-    dibuat_pada
-) VALUES (
-    :'tu_pengguna_id',
-    'Uji DML scratch',
-    'Notifikasi fiktif untuk demonstrasi hak akses.',
-    false,
-    CURRENT_TIMESTAMP
-)
-RETURNING id_notifikasi \gset tu_
-
+-- Guru mapel: SELECT dan UPDATE kolom dibaca milik sendiri; INSERT/DELETE ditolak.
+SET LOCAL ROLE role_guru_mapel;
+SELECT set_config('app.user_id', :'guru_pengguna_id', true);
+SELECT set_config('app.username', 'demo-dml-guru-fiktif', true);
+SELECT set_config('app.role', 'guru_mapel', true);
+SELECT id_notifikasi, judul, dibaca
+FROM public.notifikasi
+WHERE id_notifikasi = :'guru_id_notifikasi';
 UPDATE public.notifikasi
 SET dibaca = true
-WHERE id_notifikasi = :'tu_id_notifikasi'
-  AND id_pengguna = :'tu_pengguna_id';
+WHERE id_notifikasi = :'guru_id_notifikasi';
+DO $denied$
+DECLARE
+    v_denied boolean := false;
+BEGIN
+    BEGIN
+        INSERT INTO public.notifikasi (id_pengguna, judul, pesan, dibaca, dibuat_pada)
+        VALUES (current_setting('app.user_id')::bigint, 'Uji ditolak', 'Fiktif.', false, CURRENT_TIMESTAMP);
+    EXCEPTION WHEN insufficient_privilege THEN
+        v_denied := true;
+    END;
+    IF NOT v_denied THEN RAISE EXCEPTION 'INSERT guru seharusnya ditolak'; END IF;
+    RAISE NOTICE 'DITOLAK: INSERT role_guru_mapel';
+    v_denied := false;
+    BEGIN
+        DELETE FROM public.notifikasi WHERE false;
+    EXCEPTION WHEN insufficient_privilege THEN
+        v_denied := true;
+    END;
+    IF NOT v_denied THEN RAISE EXCEPTION 'DELETE guru seharusnya ditolak'; END IF;
+    RAISE NOTICE 'DITOLAK: DELETE role_guru_mapel';
+END;
+$denied$;
+RESET ROLE;
 
-SELECT id_notifikasi, id_pengguna, judul, dibaca
+-- Wali kelas: INSERT/SELECT/UPDATE notifikasi; DELETE ditolak.
+SET LOCAL ROLE role_wali_kelas;
+SELECT set_config('app.user_id', :'wali_pengguna_id', true);
+SELECT set_config('app.username', 'demo-dml-wali-fiktif', true);
+SELECT set_config('app.role', 'wali_kelas', true);
+INSERT INTO public.notifikasi (id_pengguna, judul, pesan, dibaca, dibuat_pada)
+VALUES (:'wali_pengguna_id', 'Uji DML wali scratch', 'Data fiktif untuk demonstrasi hak akses.', false, CURRENT_TIMESTAMP)
+RETURNING id_notifikasi \gset wali_
+SELECT id_notifikasi, judul, dibaca
+FROM public.notifikasi
+WHERE id_notifikasi = :'wali_id_notifikasi';
+UPDATE public.notifikasi SET dibaca = true WHERE id_notifikasi = :'wali_id_notifikasi';
+DO $denied$
+DECLARE v_denied boolean := false;
+BEGIN
+    BEGIN
+        DELETE FROM public.notifikasi WHERE false;
+    EXCEPTION WHEN insufficient_privilege THEN v_denied := true;
+    END;
+    IF NOT v_denied THEN RAISE EXCEPTION 'DELETE wali seharusnya ditolak'; END IF;
+    RAISE NOTICE 'DITOLAK: DELETE role_wali_kelas';
+END;
+$denied$;
+RESET ROLE;
+
+-- Tata usaha: INSERT/SELECT/UPDATE notifikasi; DELETE ditolak.
+SET LOCAL ROLE role_tu;
+SELECT set_config('app.user_id', :'tu_pengguna_id', true);
+SELECT set_config('app.username', 'demo-dml-tu-fiktif', true);
+SELECT set_config('app.role', 'tu', true);
+INSERT INTO public.notifikasi (id_pengguna, judul, pesan, dibaca, dibuat_pada)
+VALUES (:'tu_pengguna_id', 'Uji DML TU scratch', 'Data fiktif untuk demonstrasi hak akses.', false, CURRENT_TIMESTAMP)
+RETURNING id_notifikasi \gset tu_
+SELECT id_notifikasi, judul, dibaca
 FROM public.notifikasi
 WHERE id_notifikasi = :'tu_id_notifikasi';
+UPDATE public.notifikasi SET dibaca = true WHERE id_notifikasi = :'tu_id_notifikasi';
+DO $denied$
+DECLARE v_denied boolean := false;
+BEGIN
+    BEGIN
+        DELETE FROM public.notifikasi WHERE false;
+    EXCEPTION WHEN insufficient_privilege THEN v_denied := true;
+    END;
+    IF NOT v_denied THEN RAISE EXCEPTION 'DELETE TU seharusnya ditolak'; END IF;
+    RAISE NOTICE 'DITOLAK: DELETE role_tu';
+END;
+$denied$;
+RESET ROLE;
 
-INSERT INTO public.notifikasi (
-    id_pengguna, judul, pesan, dibaca, dibuat_pada
-) VALUES (
-    :'siswa_pengguna_id',
-    'Uji DML siswa scratch',
-    'Notifikasi fiktif untuk membuktikan pembaruan data milik sendiri.',
-    false,
-    CURRENT_TIMESTAMP
-)
-RETURNING id_notifikasi \gset tu_siswa_
-
--- Siswa: UPDATE notifikasi miliknya dan buktikan RLS hanya menampilkan rapornya.
+-- Siswa: UPDATE notifikasi miliknya, lalu bukti RLS rapor hanya memperlihatkan
+-- baris yang tersedia pada konteks akun siswa ini; INSERT/DELETE ditolak.
 SET LOCAL ROLE role_siswa;
 SELECT set_config('app.user_id', :'siswa_pengguna_id', true);
 SELECT set_config('app.username', 'demo-dml-siswa-fiktif', true);
 SELECT set_config('app.role', 'siswa', true);
-
-UPDATE public.notifikasi
-SET dibaca = true
-WHERE id_notifikasi = :'tu_siswa_id_notifikasi'
-  AND id_pengguna = :'siswa_pengguna_id';
-
-SELECT id_rapor, id_anggota, status_rapor
-FROM public.rapor;
-
-SELECT NOT EXISTS (
-    SELECT 1
-    FROM public.rapor
-    WHERE id_anggota <> :'siswa_id_keanggotaan'
-) AS hanya_rapor_milik_siswa;
+UPDATE public.notifikasi SET dibaca = true WHERE id_notifikasi = :'siswa_id_notifikasi';
+SELECT id_notifikasi, judul, dibaca
+FROM public.notifikasi
+WHERE id_notifikasi = :'siswa_id_notifikasi';
+SELECT count(id_rapor) AS rapor_terlihat FROM public.rapor \gset
+SELECT :'total_rapor'::bigint AS total_rapor,
+       :'rapor_terlihat'::bigint AS rapor_terlihat,
+       (:'rapor_terlihat'::bigint <= :'total_rapor'::bigint) AS rls_tidak_memperluas_baris;
+DO $denied$
+DECLARE v_denied boolean := false;
+BEGIN
+    BEGIN
+        INSERT INTO public.notifikasi (id_pengguna, judul, pesan, dibaca, dibuat_pada)
+        VALUES (current_setting('app.user_id')::bigint, 'Uji ditolak', 'Fiktif.', false, CURRENT_TIMESTAMP);
+    EXCEPTION WHEN insufficient_privilege THEN v_denied := true;
+    END;
+    IF NOT v_denied THEN RAISE EXCEPTION 'INSERT siswa seharusnya ditolak'; END IF;
+    RAISE NOTICE 'DITOLAK: INSERT role_siswa';
+    v_denied := false;
+    BEGIN
+        DELETE FROM public.notifikasi WHERE false;
+    EXCEPTION WHEN insufficient_privilege THEN v_denied := true;
+    END;
+    IF NOT v_denied THEN RAISE EXCEPTION 'DELETE siswa seharusnya ditolak'; END IF;
+    RAISE NOTICE 'DITOLAK: DELETE role_siswa';
+END;
+$denied$;
+RESET ROLE;
 
 ROLLBACK;

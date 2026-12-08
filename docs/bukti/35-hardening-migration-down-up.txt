@@ -1,0 +1,43 @@
+SCRATCH=msbd_scratch_exec_tcl_20261208_01
+UPGRADE_SCRATCH=msbd_scratch_exec_tcl_upgrade_20261208_02
+SCRATCH_BACKUP=msbd_msbd_scratch_exec_tcl_20261208_01_20261208_092248.dump
+BACKUP_SIZE_BYTES=881940
+
+The source scratch migration was rolled back before creating the backup:
+verified_before_backup_rollback=msbd_scratch_exec_tcl_20261208_01
+2026_12_28_000002_harden_routine_execute_privileges ... DONE
+
+The first standard restore attempt stopped at:
+ERROR: ijin ditolak untuk fungsi fn_rekap_kehadiran
+Command: REFRESH MATERIALIZED VIEW public.mv_rekap_kehadiran_harian
+SQLSTATE=42501
+
+For the upgrade check, the restore TOC omitted only MATERIALIZED VIEW DATA
+public.mv_rekap_kehadiran_harian; all other backup entries restored successfully.
+verified_before_upgrade_migrate=msbd_scratch_exec_tcl_upgrade_20261208_02
+2026_12_28_000002_harden_routine_execute_privileges ... DONE
+Migration status: [15] Ran
+
+After adding the narrowly required app_owner EXECUTE grant for the materialized
+view dependency, the migration was rolled back and reapplied on the restored
+scratch database. The revised DCL was then applied with psql ON_ERROR_STOP=1:
+verified_before_dcl=msbd_scratch_exec_tcl_upgrade_20261208_02
+dcl_apply=PASS (exit code 0)
+
+Final regression after migration and DCL:
+verified_before_dcl_regression_test=msbd_scratch_exec_tcl_upgrade_20261208_02
+PostgresRoutineExecutionHardeningTest: 2 passed, 244 assertions, 0 skipped
+The test refreshed mv_rekap_kehadiran_harian successfully as app_owner.
+
+Final full PostgreSQL integration suite on fresh scratch:
+verified_before_full_pg_suite=msbd_scratch_exec_tcl_final_20261208_02
+30 passed, 1,615 assertions, 0 skipped
+
+SQLite suite with sqlite::memory: and explicit PostgreSQL role connections
+pinned to scratch:
+verified_sqlite=:memory:, explicit_pg_role_connections=msbd_scratch_exec_tcl_final_20261208_02
+347 tests, 346 passed, 1 failed, 4,000 assertions, 0 skipped
+Failure: P7ServicesTest expected 4 printed card pages but received 3.
+
+All databases named above are msbd_scratch_* databases. No operation in this
+evidence was run against the primary database.
