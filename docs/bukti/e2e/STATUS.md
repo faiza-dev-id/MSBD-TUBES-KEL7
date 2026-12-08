@@ -1,6 +1,6 @@
 # Status E2E V2
 
-Status: **PARTIAL — belum selesai; R1 Admin terhambat dua kegagalan alur**
+Status: **PARTIAL — belum selesai; R1 blocked, R2 dan R3 partial**
 
 ## Isolasi dan baseline
 
@@ -54,3 +54,10 @@ Tidak ada perubahan pada `.env`, password role, atau database utama. Rincian tem
 - Tidak ada kelas menunggu pengesahan pada periode berjalan dan tidak ada periode arsip di clone. Karena itu pencarian/select-all/cancel dan persetujuan batch tidak dijalankan. Legger tidak memiliki opsi kelas/periode. Tidak ditemukan tautan maupun route PDF pratinjau pada grup Kepsek.
 - Suite SQLite `RaporLifecycleWorkflowTest`: 8/8 lulus, 47 assertions, 0 skipped. Bukti Tcl `docs/bukti/tcl_aplikasi.txt` adalah hasil run lama di `msbd_scratch_e2e`, bukan run clone R2.
 - R2 **PARTIAL / FAIL**. Run utama pada clone yang benar exit 0, tetapi percobaan tambahan pada `msbd_scratch_e2e` berakhir exit 1 karena storage clone tidak berpasangan dan pratinjau tanda tangan timeout. Mutasi setuju/tolak, perubahan sandi, unggah tanda tangan persisten, pemunculan tanda tangan pada PDF, pratinjau PDF, dan pengesahan nyata belum diverifikasi. Detail: `kepsek.md`; skrip: `kepsek-browser-smoke.cjs`.
+
+## R3 — PKS Kurikulum (2026-12-08)
+
+- Runtime check exit 0: `DB_DATABASE` dan `current_database` sama-sama `msbd_scratch_e2e_rerun_20261208_1510`; storage path menunjuk klon. Server `/masuk` HTTP 200.
+- Satu browser smoke lengkap exit **0**: login invalid ditolak, akun `demo_pks_kurikulum` berhasil, 13 halaman inti HTTP 200, filter GET kenaikan kelas PASS (2 tahun), pemilih mapel kegiatan non-akademik PASS, PDF jadwal valid (`application/pdf`, `%PDF`, 979.879 byte), dan form buka kembali rapor menampilkan minlength 10. Tiga pengulangan berikutnya gagal menunggu redirect login valid (`page.waitForURL` timeout); penyebab tidak dipastikan, jadi hasil belum stabil. Transkrip run sukses: `pks-kurikulum-browser-pass.txt`; kegagalan terakhir: `pks-kurikulum-browser-result.txt`.
+- Percobaan awal gagal hanya karena probe tambahan `/akun/sandi` di luar checklist R3 memberi 404; probe itu dikeluarkan. Ini bukan temuan produk R3.
+- R3 **PARTIAL**, bukan selesai: CRUD, penyimpanan jadwal dan deteksi bentrok, eksekusi kenaikan, perubahan konfigurasi/periode/nilai/PPDB, buka kembali rapor, ekspor Legger, dan CRUD pengumuman belum diuji. Screenshot dan rendering visual belum diverifikasi. Detail: `pks_kurikulum.md`.
