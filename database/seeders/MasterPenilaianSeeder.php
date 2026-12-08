@@ -13,8 +13,8 @@ class MasterPenilaianSeeder extends Seeder
         if (KomponenPenilaian::query()->doesntExist()) {
             foreach ([
                 ['nama_komponen' => 'Tugas', 'bobot_persen' => 20],
-                ['nama_komponen' => 'UH', 'bobot_persen' => 30],
-                ['nama_komponen' => 'UTS', 'bobot_persen' => 25],
+                ['nama_komponen' => 'Laporan Sumatif 1', 'bobot_persen' => 30],
+                ['nama_komponen' => 'Laporan Sumatif 2', 'bobot_persen' => 25],
                 ['nama_komponen' => 'UAS', 'bobot_persen' => 25],
             ] as $komponen) {
                 KomponenPenilaian::create($komponen);

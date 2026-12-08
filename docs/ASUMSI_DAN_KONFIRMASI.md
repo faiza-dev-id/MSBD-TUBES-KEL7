@@ -40,7 +40,7 @@
 ## Konfirmasi P5
 
 - Skala kepribadian dan nilai ekstrakurikuler memakai A–D sesuai Lampiran A; sekolah perlu mengonfirmasi skala huruf dan deskripsi resminya.
-- Enam judul periode default mengikuti Bagian 4.3 (`Penilaian Sumatif 1..4`, `Penilaian Tengah Semester`, `Penilaian Akhir Semester`). Judul ini dapat diedit PKS Kurikulum dan masih perlu dikonfirmasi sebagai istilah resmi sekolah.
+- Catatan historis: enam judul periode awal sudah digantikan oleh tiga tahap aktif sesuai aturan terbaru di bagian akhir dokumen ini.
 - `tanggal_cutoff` dimaksudkan menghitung kehadiran kumulatif sejak awal semester sampai tanggal cutoff, sesuai asumsi Bagian 4.3; sekolah perlu mengonfirmasi kebijakan tersebut.
 - Impor data master Admin tidak membuat/mengubah akun login, role, atau penempatan kelas. Guru dicocokkan berdasarkan NIP; siswa berdasarkan NISN, lalu NIS. Rumpun/agama/status hanya mengacu pada referensi yang sudah ada. Saat update, nilai opsional kosong berarti pertahankan nilai tersimpan; mohon konfirmasi kebijakan ini ke sekolah.
 - Tanggal numerik dalam berkas Excel diperlakukan sebagai serial tanggal Excel dan dinormalisasi ke `YYYY-MM-DD`; CSV sebaiknya menggunakan format `YYYY-MM-DD`.
@@ -84,13 +84,19 @@
 - Kelas yang tidak memiliki seluruh relasi tersebut tetap disimpan dan hanya ditampilkan pada pengelolaan kelas saat filter “Semua kelas” dipilih. Filter berlaku pada daftar dan pilihan operasional, bukan pada daftar tujuan PPDB, mutasi, atau kenaikan kelas.
 - PKS Sarpras mendapat hak baca kolom `id_kelas` saja pada keanggotaan dan penugasan wali agar sasaran pengumuman dapat difilter; tidak ada hak baca isi data anggota atau identitas wali yang ditambahkan.
 
-## Konfirmasi layout rapor UTS/UAS
+## Konfirmasi layout rapor UAS
 
 - Pengguna mengonfirmasi pemetaan kelompok mapel: A (Umum) mencakup Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila dan Kewarganegaraan, Bahasa Indonesia, Matematika, Sejarah, dan Bahasa Inggris; B (Umum) mencakup Seni Budaya, PJOK, Prakarya dan Kewirausahaan, serta Informatika; C (Peminatan) mencakup Biologi, Fisika, Kimia, dan Matematika Tingkat Lanjut; D (Lintas Minat) mencakup Bahasa Mandarin dan Bahasa Inggris Tingkat Lanjut.
 - Nama katalog `Pend. Agama & Budi Pekerti` dipetakan ke Pendidikan Agama dan Budi Pekerti; `Pendidikan Pancasila` ke Pendidikan Pancasila dan Kewarganegaraan; `Seni Musik` ke Seni Budaya; `Matematika Tingkat Lanjut` dan `Bahasa Inggris Tingkat Lanjut` membedakan peminatan/lintas minat dari mapel reguler. Informatika ditempatkan di Kelompok B sesuai koreksi pengguna. Katalog demo saat ini belum memuat mapel Prakarya dan Kewirausahaan; pemetaan akan berlaku bila mapel itu tersedia.
 - Bila nilai predikat belum ada pada snapshot rapor, PDF menghitung fallback relatif terhadap KKTP: A mulai KKTP+18, B mulai KKTP+9, C mulai KKTP, dan D di bawah KKTP. Ini mengikuti batas deskripsi capaian 93/84/75 saat KKTP=75; sekolah perlu mengonfirmasi bahwa rumus ini adalah skala predikat resmi.
-- Pada rapor lama tanpa data sikap baru, fallback predikat mengambil `perilaku` sebagai spiritual dan `kerajinan` sebagai sosial, lalu memberi deskripsi generik berdasarkan predikat. Keterkaitan field lama dan redaksi generik ini belum dikonfirmasi sekolah; rapor UTS/UAS baru tetap meminta predikat serta deskripsi sikap eksplisit sebelum finalisasi.
-- Tata letak empat lembar UTS/UAS mengikuti empat foto fisik yang diberikan pengguna. Penilaian Sumatif 1–4 tetap memakai PDF ringkas satu lembar.
+- Pada rapor lama tanpa data sikap baru, fallback predikat mengambil `perilaku` sebagai spiritual dan `kerajinan` sebagai sosial, lalu memberi deskripsi generik berdasarkan predikat. Keterkaitan field lama dan redaksi generik ini belum dikonfirmasi sekolah; rapor lengkap UAS tetap meminta predikat serta deskripsi sikap eksplisit sebelum finalisasi.
+- Tata letak empat lembar UAS mengikuti empat foto fisik yang diberikan pengguna. Aturan terbaru pengguna menetapkan dua Laporan Sumatif memakai PDF ringkas satu lembar dan UAS memakai PDF lengkap empat lembar. Tidak ada tahap UTS.
+
+## Aturan periode dan pemetaan fase (konfirmasi pengguna)
+
+- Setiap semester hanya memiliki tiga tahap aktif berurutan: Laporan Sumatif 1, Laporan Sumatif 2, dan UAS.
+- Pemetaan fase khusus sekolah: X Ganjil/Genap = A/B, XI = C/D, XII = E/F. Ini menggantikan pemetaan lama di dokumen ini.
+- Data periode lama tidak dihapus: jenis historis diarsipkan dan ditutup; snapshot rapor final tidak ditulis ulang agar hash dan tanda tangan historis tetap konsisten.
 
 ## Konfirmasi kapasitas dan kondisi fasilitas kelas
 

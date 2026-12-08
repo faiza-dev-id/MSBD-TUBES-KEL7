@@ -30,7 +30,7 @@ class RaporTemplateSelectionTest extends TestCase
     {
         $html = view('rapor.partials.isi', [
             'period' => (object) [
-                'judul_rapor' => 'UTS',
+                'judul_rapor' => 'UAS (Semester 1)',
                 'nama_tahun_ajaran' => '2026/2027',
                 'nama_semester' => 'Ganjil',
                 'templat' => 'lengkap',
@@ -41,6 +41,7 @@ class RaporTemplateSelectionTest extends TestCase
 
         $this->assertStringContainsString('KEGIATAN RINGKAS TEST', $html);
         $this->assertStringContainsString('PRESTASI RINGKAS TEST', $html);
+        $this->assertStringContainsString('Fase E', $html);
     }
 
     public function test_complete_pdf_template_renders_exactly_four_pages_without_missing_fields(): void
@@ -150,7 +151,7 @@ class RaporTemplateSelectionTest extends TestCase
         return [
             'content' => $content ?? $this->sampleContent(),
             'period' => (object) [
-                'judul_rapor' => 'UTS',
+                'judul_rapor' => 'UAS (Semester 1)',
                 'nama_tahun_ajaran' => '2026/2027',
                 'nama_semester' => 'Ganjil',
                 'tanggal_rapor' => '2026-10-30',
@@ -188,7 +189,7 @@ class RaporTemplateSelectionTest extends TestCase
                 'nis' => 'DEMO-001',
                 'nisn' => 'DEMO-0001',
                 'nama_wali' => 'Guru Contoh',
-                'fase' => 'F',
+                'fase' => 'E',
             ],
             'nilai' => [
                 [

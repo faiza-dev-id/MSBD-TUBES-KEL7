@@ -1370,7 +1370,7 @@ Catatan: kunci `ppdb.tahun_ajaran_target` menyimpan ID tahun ajaran tujuan PPDB.
 - `periode_penilaian_id_periode_penilaian_not_null` (n): `NOT NULL id_periode_penilaian`
 - `periode_penilaian_id_semester_fkey` (f): `FOREIGN KEY (id_semester) REFERENCES semester(id_semester) ON DELETE RESTRICT`
 - `periode_penilaian_id_semester_not_null` (n): `NOT NULL id_semester`
-- `periode_penilaian_jenis_check` (c): `CHECK (((jenis)::text = ANY ((ARRAY['harian'::character varying, 'uts'::character varying, 'uas'::character varying])::text[])))`
+- `periode_penilaian_jenis_check` (c): baseline lama membatasi jenis pada `harian`/`uts`/`uas`; migration `2026_12_29_000002_align_assessment_periods_and_report_phases.php` menggantinya dengan `sumatif_1`/`sumatif_2`/`uas`/`arsip`.
 - `periode_penilaian_jenis_not_null` (n): `NOT NULL jenis`
 - `periode_penilaian_judul_rapor_not_null` (n): `NOT NULL judul_rapor`
 - `periode_penilaian_label_not_null` (n): `NOT NULL label`

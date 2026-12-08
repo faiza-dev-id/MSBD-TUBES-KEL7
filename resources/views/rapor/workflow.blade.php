@@ -51,6 +51,9 @@
                 <option value="0" @selected(!$arsip)>Berjalan</option>
                 <option value="1" @selected($arsip)>Arsip</option>
             </select>
+            @if ($fase)
+                <p class="mt-1 text-xs text-mute">Fase: <span class="font-semibold text-ink">{{ $fase }}</span></p>
+            @endif
         </div>
         <div>
             <label class="label" for="id_kelas">Kelas{{ $role === 'kepsek' ? ' (opsional)' : '' }}</label>

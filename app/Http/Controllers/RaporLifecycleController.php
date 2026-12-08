@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\RaporLifecycleService;
 use App\Services\RaporPdfService;
+use App\Support\FaseRapor;
 use App\Support\KelasOperasional;
 use App\Support\TahunAjaranStatus;
 use Illuminate\Database\QueryException;
@@ -23,6 +24,7 @@ class RaporLifecycleController extends Controller
         $periodQuery = DB::table('periode_penilaian as pp')
             ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
+            ->whereIn('pp.jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->orderBy('sm.tanggal_mulai', 'desc')
             ->orderBy('pp.urutan');
         TahunAjaranStatus::batasiQuery(
@@ -185,6 +187,11 @@ class RaporLifecycleController extends Controller
             $approvalClasses = $this->kelasDenganRaporDiajukan($periodId);
         }
 
+        $selectedClass = $classes->firstWhere('id_kelas', $classId);
+        $fase = $selectedPeriod && $selectedClass
+            ? FaseRapor::label($selectedClass->nama_kelas, $selectedPeriod->nama_semester)
+            : null;
+
         return view('rapor.workflow', [
             'role' => $role,
             'classes' => $classes,
@@ -198,6 +205,7 @@ class RaporLifecycleController extends Controller
             'draftNeedsUpdate' => $draftNeedsUpdate,
             'selectedClass' => $classId,
             'selectedPeriod' => $periodId,
+            'fase' => $fase,
             'selectionError' => $selectionError,
             'approvalResults' => session('approval_results', []),
             'arsip' => $arsip,

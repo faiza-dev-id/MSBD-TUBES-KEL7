@@ -485,7 +485,7 @@
         <tr><td class="label">Nama Sekolah</td><td class="colon">:</td><td class="value"><strong>SMA SWASTA METHODIST - 2 MEDAN</strong></td><td class="right-label"></td><td class="colon"></td><td class="right-value"></td></tr>
         <tr><td class="label">Alamat</td><td class="colon">:</td><td class="value">Jalan M. H. Thamrin No. 96 Medan</td><td class="right-label"></td><td class="colon"></td><td class="right-value"></td></tr>
         <tr><td class="label">Nama</td><td class="colon">:</td><td class="value"><strong>{{ mb_strtoupper((string) ($identitas['nama_siswa'] ?? '-')) }}</strong></td><td class="right-label">Semester</td><td class="colon">:</td><td class="right-value">{{ $semesterNumber }}</td></tr>
-        <tr><td class="label">Kelas</td><td class="colon">:</td><td class="value">{{ $identitas['nama_kelas'] ?? '-' }}</td><td class="right-label">Tahun Ajaran</td><td class="colon">:</td><td class="right-value">{{ $schoolYear }}</td></tr>
+        <tr><td class="label">Kelas</td><td class="colon">:</td><td class="value">{{ $identitas['nama_kelas'] ?? '-' }}</td><td class="right-label">Fase</td><td class="colon">:</td><td class="right-value">{{ \App\Support\FaseRapor::labelDariKode($identitas['fase'] ?? null) ?? '-' }}</td></tr>
         <tr><td class="label">No. / NIS</td><td class="colon">:</td><td class="value">{{ $identitas['nomor_urut'] ?? '-' }} / {{ $identitas['nis'] ?? '-' }}</td><td></td><td></td><td></td></tr>
         <tr><td class="label">NISN</td><td class="colon">:</td><td class="value">{{ $identitas['nisn'] ?? '-' }}</td><td></td><td></td><td></td></tr>
     </table>
@@ -537,13 +537,14 @@
             <tr><th style="width: 11%;">Nilai</th><th style="width: 12%;">Predikat</th><th style="width: 35%;">Deskripsi</th></tr>
         </thead>
         <tbody>
-            <?php foreach (array_keys($groups) as $groupCode): $rows = $groups[$groupCode]; ?>
+            <?php foreach (array_keys($groups) as $groupCode) {
+                $rows = $groups[$groupCode]; ?>
                 <tr class="group-row"><td colspan="5">{{ $groupTitles[$groupCode] }}</td></tr>
-                <?php foreach ($rows as $rowIndex => $row):
+                <?php foreach ($rows as $rowIndex => $row) {
                     $score = $row['nilai_pengetahuan'] ?? null;
                     $kktp = $row['kktp'] ?? 75;
                     $predicate = $row['predikat_pengetahuan'] ?? $row['predikat'] ?? $predicateFor($score, $kktp);
-                ?>
+                    ?>
                     <tr>
                         <td class="number">{{ $rowIndex + 1 }}.</td>
                         <td>{{ $row['nama_mapel'] ?? '-' }}</td>
@@ -551,8 +552,8 @@
                         <td class="predicate">{{ $predicate }}</td>
                         <td class="description">{{ $row['deskripsi'] ?? $descriptionFor($score, $kktp) }}</td>
                     </tr>
-                <?php endforeach; ?>
-            <?php endforeach; ?>
+                <?php } ?>
+            <?php } ?>
         </tbody>
     </table>
 </section>
@@ -586,9 +587,10 @@
             <tr><th style="width: 11%;">Nilai</th><th style="width: 12%;">Predikat</th><th style="width: 35%;">Deskripsi</th></tr>
         </thead>
         <tbody>
-            <?php foreach (array_keys($groups) as $groupCode): $rows = $groups[$groupCode]; ?>
+            <?php foreach (array_keys($groups) as $groupCode) {
+                $rows = $groups[$groupCode]; ?>
                 <tr class="group-row"><td colspan="5">{{ $groupTitles[$groupCode] }}</td></tr>
-                <?php foreach ($rows as $rowIndex => $row):
+                <?php foreach ($rows as $rowIndex => $row) {
                     $kktp = $row['kktp'] ?? 75;
                     $practicalRow = $praktikum->firstWhere('nama_mapel', $row['nama_mapel'] ?? null);
                     $skillComponents = array_filter([
@@ -599,7 +601,7 @@
                         ? round(array_sum(array_map('floatval', $skillComponents)) / count($skillComponents), 2)
                         : null;
                     $skillPredicate = $row['predikat_keterampilan'] ?? $predicateFor($skillScore, $kktp);
-                ?>
+                    ?>
                     <tr>
                         <td class="number">{{ $rowIndex + 1 }}.</td>
                         <td>{{ $row['nama_mapel'] ?? '-' }}</td>
@@ -607,8 +609,8 @@
                         <td class="predicate">{{ $skillPredicate }}</td>
                         <td class="description">{{ $descriptionFor($skillScore, $kktp) }}</td>
                     </tr>
-                <?php endforeach; ?>
-            <?php endforeach; ?>
+                <?php } ?>
+            <?php } ?>
         </tbody>
     </table>
 </section>

@@ -33,7 +33,7 @@
     <div class="mb-5 grid gap-4 lg:grid-cols-2">
         <section class="card">
             <h2 class="sec-title">Impor Kepribadian</h2>
-            <p class="mb-3 text-sm text-mute">Unduh templat berisi siswa kelas ini, isi empat nilai A–D, lalu pratinjau sebelum menerapkan. Sikap spiritual dan sosial diisi langsung di tabel khusus UTS/UAS.</p>
+            <p class="mb-3 text-sm text-mute">Unduh templat berisi siswa kelas ini, isi empat nilai A–D, lalu pratinjau sebelum menerapkan. Sikap spiritual dan sosial dilengkapi pada periode UAS.</p>
             <a class="btn btn-secondary mb-4" href="{{ route('wali.penilaian-impor.kepribadian.template', ['id_kelas' => $class->id_kelas, 'id_periode_penilaian' => $period->id_periode_penilaian]) }}">Unduh Templat</a>
             <form method="POST" action="{{ route('wali.penilaian-impor.kepribadian.upload') }}" enctype="multipart/form-data" class="space-y-3">
                 @csrf

@@ -51,6 +51,7 @@ class PenilaianController extends Controller
 
         $periods = DB::table('periode_penilaian')
             ->where('id_semester', $class->id_semester)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->orderBy('urutan')
             ->get();
         $period = $periods->firstWhere('status', 'dibuka') ?? $periods->first();
@@ -115,6 +116,7 @@ class PenilaianController extends Controller
         $period = DB::table('periode_penilaian')
             ->where('id_periode_penilaian', $data['id_periode_penilaian'])
             ->where('id_semester', $class->id_semester)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->first();
         abort_unless($period, 404);
 
@@ -142,7 +144,7 @@ class PenilaianController extends Controller
             ]);
         }
 
-        $completeTemplate = $period->templat === 'lengkap';
+        $completeTemplate = $period->jenis === 'uas';
         $rows = [];
         foreach ($data['nilai'] as $membershipId => $scores) {
             $row = [
@@ -164,7 +166,7 @@ class PenilaianController extends Controller
                 ] as $field) {
                     if (! isset($scores[$field]) || trim((string) $scores[$field]) === '') {
                         throw ValidationException::withMessages([
-                            'nilai.'.$membershipId.'.'.$field => 'Predikat dan deskripsi sikap spiritual serta sosial wajib diisi untuk UTS/UAS.',
+                            'nilai.'.$membershipId.'.'.$field => 'Predikat dan deskripsi sikap spiritual serta sosial wajib diisi untuk UAS.',
                         ]);
                     }
 
@@ -220,6 +222,7 @@ class PenilaianController extends Controller
                 $data['id_periode_tujuan'],
             ])
             ->where('id_semester', $class->id_semester)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->count();
         abort_unless($periods === 2, 404);
 

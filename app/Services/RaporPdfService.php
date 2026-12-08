@@ -58,8 +58,7 @@ class RaporPdfService
             throw new RuntimeException('Periode rapor tidak ditemukan.');
         }
 
-        $completeTemplate = $period->templat === 'lengkap'
-            || in_array(strtolower((string) $period->jenis), ['uts', 'uas'], true);
+        $completeTemplate = $period->jenis === 'uas';
         $content = $completeTemplate
             ? $this->raporLifecycle->presentationContent($idRapor)
             : $this->raporLifecycle->content($idRapor);

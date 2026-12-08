@@ -573,8 +573,8 @@ class GuruPenilaianTest extends TestCase
     {
         [$session, $classId, $periodId, $membershipId] = $this->createHomeroomFixture();
         DB::table('periode_penilaian')->where('id_periode_penilaian', $periodId)->update([
-            'jenis' => 'uts',
-            'label' => 'UTS',
+            'jenis' => 'uas',
+            'label' => 'UAS',
             'templat' => 'lengkap',
         ]);
 
@@ -825,7 +825,7 @@ class GuruPenilaianTest extends TestCase
         DB::statement(<<<'SQL'
             CREATE VIEW vw_progres_nilai AS
             SELECT 1 AS id_guru, 'XII MIA 3' AS nama_kelas, 'Biologi' AS nama_mapel,
-                   1 AS id_periode_penilaian, 'Harian 1' AS label,
+                   1 AS id_periode_penilaian, 'Laporan Sumatif 1' AS label,
                    5 AS jumlah_siswa, 3 AS terisi, 60.00 AS persen
             SQL);
     }
@@ -880,8 +880,8 @@ class GuruPenilaianTest extends TestCase
         $periodId = (int) DB::table('periode_penilaian')->insertGetId([
             'id_semester' => $semesterId,
             'urutan' => 1,
-            'jenis' => 'harian',
-            'label' => 'Harian 1',
+            'jenis' => 'sumatif_1',
+            'label' => 'Laporan Sumatif 1',
             'judul_rapor' => 'Penilaian Sumatif 1',
             'status' => 'dibuka',
             'tanggal_mulai_input' => today()->subDay()->toDateString(),
@@ -989,8 +989,8 @@ class GuruPenilaianTest extends TestCase
         $periodId = (int) DB::table('periode_penilaian')->insertGetId([
             'id_semester' => $semesterId,
             'urutan' => 1,
-            'jenis' => 'harian',
-            'label' => 'Harian 1',
+            'jenis' => 'sumatif_1',
+            'label' => 'Laporan Sumatif 1',
             'judul_rapor' => 'Penilaian Sumatif 1',
             'status' => 'dibuka',
             'tanggal_mulai_input' => today()->subDay()->toDateString(),

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\FaseRapor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use JsonException;
@@ -355,6 +356,7 @@ class RaporLifecycleService
 
         $draft = DB::table('rapor as r')
             ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+            ->join('kelas as k', 'k.id_kelas', '=', 'kk.id_kelas')
             ->join('periode_penilaian as pp', 'pp.id_periode_penilaian', '=', 'r.id_periode_penilaian')
             ->join('semester as sm', 'sm.id_semester', '=', 'r.id_semester')
             ->where('r.id_rapor', $idRapor)
@@ -363,11 +365,18 @@ class RaporLifecycleService
                 'kk.id_keanggotaan',
                 'kk.id_siswa',
                 'r.id_periode_penilaian',
+                'k.nama_kelas',
+                'sm.nama_semester',
                 'sm.tanggal_mulai',
                 'pp.tanggal_cutoff',
             ]);
 
         if ($draft) {
+            $fase = FaseRapor::kode($draft->nama_kelas, $draft->nama_semester);
+            if ($fase !== null && isset($content['identitas']) && is_array($content['identitas'])) {
+                $content['identitas']['fase'] = $fase;
+            }
+
             $personality = DB::table('penilaian_kepribadian')
                 ->where('id_keanggotaan', $draft->id_keanggotaan)
                 ->where('id_periode_penilaian', $draft->id_periode_penilaian)

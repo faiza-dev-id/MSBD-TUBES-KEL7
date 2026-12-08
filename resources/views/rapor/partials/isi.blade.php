@@ -33,7 +33,7 @@
                     <th class="p-1 text-left">No. Kelas</th>
                     <td class="p-1">{{ $identitas['nomor_urut'] ?? '-' }}</td>
                     <th class="p-1 text-left">Fase</th>
-                    <td class="p-1">{{ $identitas['fase'] ?? '-' }}</td>
+                    <td class="p-1">{{ \App\Support\FaseRapor::labelDariKode($identitas['fase'] ?? null) ?? '-' }}</td>
                 </tr>
                 <tr>
                     <th class="p-1 text-left">NIS / NISN</th>

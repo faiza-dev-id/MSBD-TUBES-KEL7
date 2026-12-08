@@ -21,7 +21,6 @@ class UpdateAssessmentPeriodRequest extends FormRequest
         return [
             'id_periode_penilaian' => ['required', 'integer', 'min:1'],
             'judul_rapor' => ['required', 'string', 'max:120'],
-            'templat' => ['required', 'in:ringkas,lengkap'],
             'status' => ['required', 'in:belum_dibuka,dibuka,ditutup'],
             'tanggal_mulai_input' => ['nullable', 'date'],
             'tanggal_akhir_input' => $tanggalAkhirRules,

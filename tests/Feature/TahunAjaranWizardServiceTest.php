@@ -90,13 +90,21 @@ class TahunAjaranWizardServiceTest extends TestCase
         ]);
     }
 
-    public function test_wizard_membuat_dua_semester_enam_periode_dan_kelas(): void
+    public function test_wizard_membuat_dua_semester_tiga_periode_dan_kelas(): void
     {
         $hasil = app(TahunAjaranWizardService::class)->buat($this->data());
 
         $this->assertSame(6, $hasil['dibuat_kelas']);
         $this->assertSame(2, DB::table('semester')->where('id_tahun_ajaran', $hasil['id_tahun_ajaran'])->count());
-        $this->assertSame(12, DB::table('periode_penilaian')->count());
+        $this->assertSame(6, DB::table('periode_penilaian')->count());
+        $this->assertSame(
+            ['sumatif_1', 'sumatif_2', 'uas'],
+            DB::table('periode_penilaian')->where('id_semester', 1)->orderBy('urutan')->pluck('jenis')->all()
+        );
+        $this->assertSame(
+            ['sumatif_1', 'sumatif_2', 'uas'],
+            DB::table('periode_penilaian')->where('id_semester', 2)->orderBy('urutan')->pluck('jenis')->all()
+        );
         $this->assertSame(6, DB::table('kelas')->where('id_tahun_ajaran', $hasil['id_tahun_ajaran'])->count());
         $this->assertTrue((bool) DB::table('tahun_ajaran')->where('id_tahun_ajaran', $hasil['id_tahun_ajaran'])->value('dibuat_via_wizard'));
     }

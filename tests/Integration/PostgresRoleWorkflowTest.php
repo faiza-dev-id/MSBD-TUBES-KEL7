@@ -110,6 +110,13 @@ class PostgresRoleWorkflowTest extends TestCase
             ->whereNull('j.id_jadwal')
             ->where('k.is_aktif', true)
             ->where('k.id_tahun_ajaran', $semester->id_tahun_ajaran)
+            ->whereNotExists(function ($query) use ($semester): void {
+                $query->selectRaw('1')
+                    ->from('keanggotaan_kelas as kk')
+                    ->whereColumn('kk.id_kelas', 'k.id_kelas')
+                    ->where('kk.id_semester', $semester->id_semester)
+                    ->where('kk.status', 'aktif');
+            })
             ->orderBy('k.id_kelas')
             ->first(['k.id_kelas']);
 

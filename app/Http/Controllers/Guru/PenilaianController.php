@@ -65,6 +65,7 @@ class PenilaianController extends Controller
 
         $periods = DB::table('periode_penilaian')
             ->where('id_semester', $semesterId)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->orderBy('urutan')
             ->get();
 
@@ -172,6 +173,7 @@ class PenilaianController extends Controller
 
         $period = DB::table('periode_penilaian')
             ->where('id_periode_penilaian', $data['id_periode_penilaian'])
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->where('id_semester', $assignment->id_semester)
             ->first();
         abort_unless($period, 404);

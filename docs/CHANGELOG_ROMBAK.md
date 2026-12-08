@@ -21,4 +21,5 @@ Ringkasan ini mengikuti fase pada `SPEC_ROMBAK_V3.md`. Rincian perubahan, valida
 | B8 | Target tahun ajaran PPDB terkonfigurasi; fallback ke tahun aktif dicegah. |
 | B9 | Wizard PKS 1 untuk membuat tahun ajaran, dua semester, periode standar, dan kelas paralel. |
 | B5 (penyederhanaan) | Menghapus label cetak khusus kelas; daftar, kartu, jadwal, dan rapor memakai nama kelas kanonis. |
+| Aturan penilaian terbaru | Mengganti enam tahap lama menjadi tiga tahap aktif per semester (dua Laporan Sumatif dan UAS), mengarsipkan periode lama, dan menerapkan pemetaan fase sekolah X=A/B, XI=C/D, XII=E/F untuk Ganjil/Genap. |
 

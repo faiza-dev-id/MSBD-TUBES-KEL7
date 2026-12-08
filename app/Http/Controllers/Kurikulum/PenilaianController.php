@@ -31,6 +31,7 @@ class PenilaianController extends Controller
 
         $periods = DB::table('periode_penilaian')
             ->where('id_semester', $semester->id_semester)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->orderBy('urutan')
             ->get();
 
@@ -53,6 +54,7 @@ class PenilaianController extends Controller
             ->join('guru as g', 'g.id_guru', '=', 'pm.id_guru')
             ->join('periode_penilaian as pp', 'pp.id_periode_penilaian', '=', 'n.id_periode_penilaian')
             ->where('kn.status', 'menunggu')
+            ->whereIn('pp.jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->where('pp.id_semester', $semester->id_semester)
             ->orderBy('kn.diajukan_pada')
             ->get([
@@ -84,7 +86,7 @@ class PenilaianController extends Controller
 
         DB::statement('CALL public.sp_buat_periode_standar(?)', [$semesterId]);
 
-        return redirect()->route('akademik.penilaian.index')->with('success', 'Enam periode standar tersedia untuk semester aktif.');
+        return redirect()->route('akademik.penilaian.index')->with('success', 'Tiga periode standar tersedia untuk semester aktif.');
     }
 
     public function updatePeriod(UpdateAssessmentPeriodRequest $request): RedirectResponse
@@ -92,7 +94,8 @@ class PenilaianController extends Controller
         $data = $request->validated();
         $period = DB::table('periode_penilaian')
             ->where('id_periode_penilaian', $data['id_periode_penilaian'])
-            ->first(['id_periode_penilaian', 'id_semester']);
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
+            ->first(['id_periode_penilaian', 'id_semester', 'jenis']);
         abort_unless($period, 404);
 
         if (TahunAjaranStatus::semesterAktifId() !== (int) $period->id_semester) {
@@ -105,7 +108,7 @@ class PenilaianController extends Controller
             ->where('id_periode_penilaian', $period->id_periode_penilaian)
             ->update([
                 'judul_rapor' => $data['judul_rapor'],
-                'templat' => $data['templat'],
+                'templat' => $period->jenis === 'uas' ? 'lengkap' : 'ringkas',
                 'status' => $data['status'],
                 'tanggal_mulai_input' => $data['tanggal_mulai_input'] ?? null,
                 'tanggal_akhir_input' => $data['tanggal_akhir_input'] ?? null,
