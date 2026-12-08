@@ -905,6 +905,122 @@ class PostgresP8DashboardTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_pks_kesiswaan_can_create_achievement_with_column_only_membership_access(): void
+    {
+        if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
+            $this->markTestSkipped('Set RUN_LIVE_PGSQL_P8_TEST=1 to opt in to the PostgreSQL P8 dashboard test.');
+        }
+
+        $databaseName = getenv('LIVE_PGSQL_DATABASE');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
+        }
+
+        $storagePath = getenv('LARAVEL_STORAGE_PATH');
+        if (! is_string($storagePath) || ! is_dir($storagePath)) {
+            throw new RuntimeException('LARAVEL_STORAGE_PATH must point to the cloned E2E storage directory.');
+        }
+        $this->app->useStoragePath($storagePath);
+
+        $loginConfig = config('database.connections.pgsql_login');
+        $loginConfig['database'] = $databaseName;
+        config([
+            'database.default' => 'pgsql_p8_test',
+            'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_login.database' => $databaseName,
+            'database.connections.pgsql_owner.database' => $databaseName,
+            'database.connections.pgsql_p8_test' => $loginConfig,
+        ]);
+        DB::setDefaultConnection('pgsql_p8_test');
+        DB::purge('pgsql');
+        DB::purge('pgsql_owner');
+        DB::purge('pgsql_p8_test');
+
+        $owner = DB::connection('pgsql_owner');
+        $connection = DB::connection('pgsql_p8_test');
+        $pks = $owner->table('pengguna')
+            ->where('username', 'demo_pks_kesiswaan')
+            ->first(['id_pengguna']);
+        $semester = $owner->table('semester')
+            ->where('is_aktif', true)
+            ->first(['id_semester']);
+        $studentId = $semester
+            ? $owner->table('keanggotaan_kelas')
+                ->where('id_semester', $semester->id_semester)
+                ->where('status', 'aktif')
+                ->value('id_siswa')
+            : null;
+
+        $this->assertNotNull($pks, 'Missing demo account demo_pks_kesiswaan.');
+        $this->assertNotNull($semester, 'The scratch database must contain an active semester.');
+        $this->assertNotNull($studentId, 'The active semester must contain an active student membership.');
+
+        $membershipPrivileges = $owner->selectOne(
+            "SELECT has_table_privilege('role_pks_kesiswaan', 'public.keanggotaan_kelas', 'SELECT') AS table_select,
+                    has_column_privilege('role_pks_kesiswaan', 'public.keanggotaan_kelas', 'id_keanggotaan', 'SELECT') AS membership_id_select"
+        );
+        $this->assertFalse((bool) $membershipPrivileges->table_select);
+        $this->assertTrue((bool) $membershipPrivileges->membership_id_select);
+
+        $activity = 'Uji prestasi '.\Illuminate\Support\Str::uuid();
+        $session = [
+            'id_pengguna' => (int) $pks->id_pengguna,
+            'username' => 'demo_pks_kesiswaan',
+            'role' => 'pks_kesiswaan',
+            'role_aktif' => 'pks_kesiswaan',
+        ];
+        $connection->beginTransaction();
+
+        try {
+            $this->withSession($session)->post(route('kesiswaan.prestasi.simpan'), [
+                'id_siswa' => (int) $studentId,
+                'jenis_kegiatan' => $activity,
+                'keterangan' => 'Data fiktif untuk tes integrasi dan akan di-rollback.',
+            ])
+                ->assertRedirect(route('kesiswaan.prestasi'))
+                ->assertSessionHas('success', 'Prestasi siswa berhasil dicatat.');
+
+            $achievementReadContext = null;
+            DB::listen(function ($query) use (&$achievementReadContext): void {
+                if (stripos($query->sql, 'from "prestasi_siswa" as "p"') === false) {
+                    return;
+                }
+
+                $achievementReadContext = DB::connection($query->connectionName)->selectOne(
+                    "SELECT current_database() AS database_name, current_user AS role_name, public.app_user_id()::text AS user_id"
+                );
+            });
+            $listResponse = $this->withSession($session)->get(route('kesiswaan.prestasi'));
+            $listResponse->assertOk();
+            $this->assertNotNull($achievementReadContext, 'The achievement list query must run during the GET request.');
+            $this->assertSame($databaseName, $achievementReadContext->database_name);
+            $this->assertSame('role_pks_kesiswaan', $achievementReadContext->role_name);
+            $this->assertSame((string) $pks->id_pengguna, $achievementReadContext->user_id);
+            $this->assertStringContainsString(
+                $activity,
+                $listResponse->getContent(),
+                'The active kesiswaan role could not render the created achievement.'
+            );
+
+            $connection->statement('SET LOCAL ROLE role_pks_kesiswaan');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', ?, true), set_config('app.username', ?, true), set_config('app.role', ?, true)",
+                [(string) $pks->id_pengguna, 'demo_pks_kesiswaan', 'pks_kesiswaan']
+            );
+            $achievement = $connection->table('prestasi_siswa')
+                ->where('id_siswa', $studentId)
+                ->where('id_semester', $semester->id_semester)
+                ->where('jenis_kegiatan', $activity)
+                ->first(['id_prestasi']);
+
+            $this->assertNotNull($achievement, 'Created achievement must be visible after the redirect.');
+        } finally {
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
+            }
+        }
+    }
+
     public function test_role_dashboards_query_their_authorized_postgresql_sources(): void
     {
         if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
