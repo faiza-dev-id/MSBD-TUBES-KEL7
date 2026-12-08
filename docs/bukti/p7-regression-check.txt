@@ -1,0 +1,33 @@
+Test: tests/Feature/P7ServicesTest.php
+Test database: SQLite :memory: (the Laravel feature-test base class rejects
+any default database other than SQLite :memory:); PostgreSQL environment
+variables were set to msbd_scratch_restore.
+
+Pre-hardening commit:
+  commit da13c0f
+  php artisan test tests/Feature/P7ServicesTest.php --compact
+  result: 5 tests passed, 29 assertions, 0 skipped
+
+Hardening commit, clean worktree:
+  commit 23d69db
+  php artisan test tests/Feature/P7ServicesTest.php --compact
+  result: 5 tests passed, 29 assertions, 0 skipped
+
+Current worktree with pre-existing, uncommitted card PDF view changes:
+  php artisan test tests/Feature/P7ServicesTest.php --compact
+  result: 5 tests, 4 passed, 1 failed, 26 assertions, 0 skipped
+  failure: P7ServicesTest.php:203 expected 4 pages; received 3
+
+Cause:
+- The card PDF view modification is not part of commit 23d69db:
+  git diff HEAD -- resources/views/kartu/pdf.blade.php shows it is modified.
+- The committed view emits front and matching back sheets, each with a page
+  break, so 9 cards produce 2 front pages + 2 back pages = 4 pages.
+- The uncommitted view flattens all cards and chunks them in groups of four,
+  rendering one combined front/back pair per card on one sheet. Nine cards
+  therefore produce three sheets/pages, matching the observed count of 3.
+- The test source itself is unchanged between da13c0f and 23d69db.
+
+Conclusion: not caused by hardening commit 23d69db. It is caused by the
+uncommitted resources/views/kartu/pdf.blade.php modification in the current
+worktree. No code or test was changed as part of this investigation.
