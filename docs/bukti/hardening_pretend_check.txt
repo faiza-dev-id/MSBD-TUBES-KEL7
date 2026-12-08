@@ -1,0 +1,18 @@
+Database preflight:
+  DB_DATABASE=msbd_scratch_restore
+  current_database=msbd_scratch_restore
+
+Command:
+  php artisan migrate --database=pgsql_owner --path=database/migrations/2026_12_28_000002_harden_routine_execute_privileges.php --pretend
+Exit code: 0
+
+Post-command read-only check:
+  DB_DATABASE=msbd_scratch_restore
+  current_database=msbd_scratch_restore
+  routine_execute_acl_snapshot_20261228=NULL
+  routine_default_execute_acl_snapshot_20261228=NULL
+  batch_procedure_present=0
+  hardening_migration_applied=false
+
+Result: SQL was emitted by Laravel; no snapshot objects were created and the target
+migration remains Pending on the restored scratch database.

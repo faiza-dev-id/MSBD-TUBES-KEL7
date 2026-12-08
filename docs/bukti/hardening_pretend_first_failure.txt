@@ -1,0 +1,16 @@
+Database preflight:
+  DB_DATABASE=msbd_scratch_restore
+  current_database=msbd_scratch_restore
+
+Command:
+  php artisan migrate --database=pgsql_owner --path=database/migrations/2026_12_28_000002_harden_routine_execute_privileges.php --pretend
+Exit code: 1
+
+Observed failure:
+  ErrorException: Attempt to read property "name" on null
+  database/migrations/2026_12_28_000002_harden_routine_execute_privileges.php:20
+  $migrationConnection->selectOne('SELECT current_database() AS name')->name
+
+Cause: Laravel pretend mode returns no query row for the migration connection. This was fixed by
+using connection configuration while pretending, preserving runtime current_database() checks,
+and routing dry-run SQL through the migration connection so Laravel captures it.

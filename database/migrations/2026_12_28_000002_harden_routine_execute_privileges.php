@@ -16,11 +16,10 @@ return new class extends Migration
             return;
         }
 
-        $maintenance = DB::connection('pgsql_maintenance');
-        $databaseName = $migrationConnection->selectOne('SELECT current_database() AS name')->name;
-        if ($maintenance->selectOne('SELECT current_database() AS name')->name !== $databaseName) {
-            throw new RuntimeException('Koneksi maintenance harus menunjuk ke database migrasi yang sama.');
-        }
+        $maintenance = $migrationConnection->pretending()
+            ? $migrationConnection
+            : DB::connection('pgsql_maintenance');
+        $this->assertSameDatabase($migrationConnection, $maintenance);
 
         $maintenance->transaction(function () use ($maintenance): void {
             $maintenance->unprepared(<<<'SQL'
@@ -133,11 +132,10 @@ return new class extends Migration
             return;
         }
 
-        $maintenance = DB::connection('pgsql_maintenance');
-        $databaseName = $migrationConnection->selectOne('SELECT current_database() AS name')->name;
-        if ($maintenance->selectOne('SELECT current_database() AS name')->name !== $databaseName) {
-            throw new RuntimeException('Koneksi maintenance harus menunjuk ke database migrasi yang sama.');
-        }
+        $maintenance = $migrationConnection->pretending()
+            ? $migrationConnection
+            : DB::connection('pgsql_maintenance');
+        $this->assertSameDatabase($migrationConnection, $maintenance);
 
         $maintenance->transaction(function () use ($maintenance): void {
             $maintenance->unprepared(<<<'SQL'
@@ -251,5 +249,29 @@ return new class extends Migration
                 'DROP TABLE app_owner.routine_default_execute_acl_snapshot_20261228'
             );
         });
+    }
+
+    private function assertSameDatabase(
+        \Illuminate\Database\Connection $migrationConnection,
+        \Illuminate\Database\Connection $maintenance
+    ): void {
+        $databaseName = $migrationConnection->getDatabaseName();
+        if ($maintenance->getDatabaseName() !== $databaseName) {
+            throw new RuntimeException('Koneksi maintenance harus menunjuk ke database migrasi yang sama.');
+        }
+
+        if ($migrationConnection->pretending() || $maintenance->pretending()) {
+            return;
+        }
+
+        $actualMigrationDatabase = $migrationConnection
+            ->selectOne('SELECT current_database() AS name')
+            ->name;
+        $actualMaintenanceDatabase = $maintenance
+            ->selectOne('SELECT current_database() AS name')
+            ->name;
+        if ($actualMaintenanceDatabase !== $actualMigrationDatabase) {
+            throw new RuntimeException('Koneksi maintenance harus menunjuk ke database migrasi yang sama.');
+        }
     }
 };
