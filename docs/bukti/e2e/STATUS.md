@@ -47,3 +47,10 @@ Tidak ada perubahan pada `.env`, password role, atau database utama. Rincian tem
 - Buat/baca kembali akun `uji_` dan nonaktifkan akun lulus. Reset sandi gagal HTTP 404 karena form Admin mengirim ke route TU. Hapus akun gagal HTTP 500 dengan SQLSTATE `42501` ketika role aplikasi membaca `mutasi_siswa`.
 - Akun uji id 166 masih ada di clone, berstatus nonaktif, token count 0. Penghapusan langsung gagal dan transaksi di-rollback; tidak ada perubahan privilege atau data akun demo.
 - R1 **BLOCKED/FAIL**, bukan lulus. Belum diuji penuh: impor unggah, semua pencarian/filter, seluruh pengaturan dan CRUD pengumuman melalui browser, route negatif Admin untuk rapor/nilai/cap/tanda tangan, serta matriks route × role. Belum ada perubahan produksi; perlu keputusan apakah memperbaiki blocker atau melanjutkan role berikutnya sambil mempertahankan status R1.
+
+## R2 — Kepala Sekolah (2026-12-08)
+
+- Browser pada scratch clone: login gagal ditolak dan dicatat; login valid berhasil; 9 halaman Kepsek/menu HTTP 200. Filter periode aktif berfungsi (12 pilihan), tanda tangan aktif tampil, gambar kanvas/Urung dan pratinjau unggah lokal lulus tanpa mengirim perubahan.
+- Tidak ada kelas menunggu pengesahan pada periode berjalan dan tidak ada periode arsip di clone. Karena itu pencarian/select-all/cancel dan persetujuan batch tidak dijalankan. Legger tidak memiliki opsi kelas/periode. Tidak ditemukan tautan maupun route PDF pratinjau pada grup Kepsek.
+- Suite SQLite `RaporLifecycleWorkflowTest`: 8/8 lulus, 47 assertions, 0 skipped. Bukti Tcl `docs/bukti/tcl_aplikasi.txt` adalah hasil run lama di `msbd_scratch_e2e`, bukan run clone R2.
+- R2 **PARTIAL / NEEDS_SIGNOFF**. Mutasi setuju/tolak, perubahan sandi, unggah tanda tangan persisten, pemunculan tanda tangan pada PDF, pratinjau PDF, dan pengesahan nyata belum diverifikasi. Detail: `kepsek.md`; skrip: `kepsek-browser-smoke.cjs`.

@@ -61,3 +61,15 @@ integration: PASS — exit_code: 0, passed: 32, failed: 0, skipped: 0
 e2e: FAIL — exit_code: 1 for reset and delete probes; other listed flows passed
 overall: FAIL — two Admin failures remain and the R1 checklist is incomplete
 ```
+
+## R2 — Kepala Sekolah
+
+| Step | Status | Exit Code | Details |
+|---|---|---:|---|
+| Startup | PASS | N/A | Scratch clone app; `/masuk` returned 200. |
+| Integration tests | PASS | 0 | `RaporLifecycleWorkflowTest`: 8 passed, 47 assertions, 0 failed, 0 skipped on SQLite `:memory:`. |
+| Browser E2E | PARTIAL | 0 | Nine Kepsek pages returned 200; failed login was logged; signature canvas and local upload preview worked. Approval queue and archive were empty; Legger options missing; no Kepsek PDF preview link. |
+
+**Overall**: NEEDS_SIGNOFF. The tested flows passed, but approval, savepoint failure isolation on this clone, mutasi decisions, persisted signature upload/PDF appearance, and Legger filters remain unverified. Prior savepoint evidence exists in `docs/bukti/tcl_aplikasi.txt` for `msbd_scratch_e2e`, not the R2 clone.
+
+R2 browser evidence and the exact command output are recorded in [`kepsek.md`](./kepsek.md); the runnable check is [`kepsek-browser-smoke.cjs`](./kepsek-browser-smoke.cjs).
