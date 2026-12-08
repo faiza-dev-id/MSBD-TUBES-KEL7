@@ -1,0 +1,11 @@
+DB_DATABASE=msbd_scratch_e2e_rerun_20261208_1510; connection=pgsql
+SET ROLE role_pks_kesiswaan inside BEGIN READ ONLY
+
+current_role=role_pks_kesiswaan
+has_table_privilege(keanggotaan_kelas, SELECT)=false
+has_column_privilege(id_siswa, SELECT)=true
+has_column_privilege(id_semester, SELECT)=true
+has_column_privilege(status, SELECT)=true
+
+SQLSTATE from browser POST: 42501, permission denied for table keanggotaan_kelas
+No production code, database grants, or primary database were changed.
