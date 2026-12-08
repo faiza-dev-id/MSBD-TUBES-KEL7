@@ -30,7 +30,7 @@
         'guru_mapel' => [['Guru Mapel', [['Dashboard', 'guru.dashboard'], ['Absensi per Jam', 'guru.absensi'], ['Input Nilai', 'guru.nilai']]], $pengumumanMenu, $akun],
         'pks_kesiswaan' => [['Kesiswaan', [['Dashboard', 'kesiswaan.dashboard'], ['Koreksi Absensi', 'absensi.koreksi'], ['Ekstrakurikuler', 'kesiswaan.ekstrakurikuler'], ['Prestasi Siswa', 'kesiswaan.prestasi'], ['Rekomendasi Mutasi', 'kesiswaan.mutasi'], ['Kartu Pelajar', 'kesiswaan.kartu']]], $pengumumanMenu, $akun],
         'pks_kurikulum' => [['Utama', [['Dashboard', 'kurikulum.dashboard']]], $kelasMenu, $akademikMenu, ['Rapor', [['Buka Kembali Rapor', 'akademik.rapor.alur'], ['Legger', 'legger.index']]], $pengumumanMenu, $akun],
-        'pks_sarpras' => [['Utama', [['Dashboard', 'sarpras.dashboard']]], $pengumumanMenu],
+        'pks_sarpras' => [['Utama', [['Dashboard', 'sarpras.dashboard'], ['Kondisi & Fasilitas Kelas', 'sarpras.kondisi-kelas']]], $pengumumanMenu],
         default  => [],
     };
 
@@ -52,7 +52,7 @@
         'akademik.kelas' => 'cap', 'akademik.kenaikan' => 'trend',
         'akademik.konfigurasi' => 'sliders', 'akademik.ppdb-target' => 'calendar', 'akademik.jadwal' => 'grid', 'akademik.penilaian.index' => 'chart',
         'kepsek.dashboard' => 'chart', 'kepsek.rapor.alur' => 'book', 'akademik.rapor.alur' => 'book',
-        'admin.dashboard' => 'home', 'kurikulum.dashboard' => 'home', 'kesiswaan.dashboard' => 'home', 'sarpras.dashboard' => 'home', 'wali.dashboard' => 'home', 'guru.dashboard' => 'home',
+        'admin.dashboard' => 'home', 'kurikulum.dashboard' => 'home', 'kesiswaan.dashboard' => 'home', 'sarpras.dashboard' => 'home', 'sarpras.kondisi-kelas' => 'sliders', 'wali.dashboard' => 'home', 'guru.dashboard' => 'home',
         'admin.pengguna' => 'user', 'admin.staf' => 'briefcase', 'admin.reset-sandi' => 'key', 'admin.log' => 'key',
         'admin.audit' => 'file', 'admin.pengaturan' => 'gear', 'admin.referensi' => 'database', 'admin.impor-data-master' => 'database',
         'akun.sandi' => 'lock',

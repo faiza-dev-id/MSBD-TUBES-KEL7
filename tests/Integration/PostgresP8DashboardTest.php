@@ -157,6 +157,9 @@ class PostgresP8DashboardTest extends TestCase
                     ->assertDontSeeText('Kelola pengguna')
                     ->assertDontSee(route('admin.pengguna'));
             }
+            if ($username === 'demo_pks_sarpras') {
+                $response->assertDontSeeText('Jenis Masalah / Kondisi');
+            }
         }
 
         $rolePages = [
@@ -177,7 +180,7 @@ class PostgresP8DashboardTest extends TestCase
                 'absensi.koreksi', 'kesiswaan.ekstrakurikuler', 'kesiswaan.prestasi',
                 'kesiswaan.mutasi', 'kesiswaan.kartu', 'pengumuman.index',
             ],
-            'pks_sarpras' => ['pengumuman.index'],
+            'pks_sarpras' => ['sarpras.kondisi-kelas', 'pengumuman.index'],
             'tu' => [
                 'tu.antrean', 'tu.siswa', 'tu.periode', 'tu.rapor.alur', 'tu.kartu',
                 'legger.index', 'tu.reset', 'tu.mutasi', 'tu.identitas-dokumen', 'tu.ppdb-target',
@@ -223,6 +226,10 @@ class PostgresP8DashboardTest extends TestCase
                 if ($username === 'demo_pks_sarpras' && $route === 'pengumuman.index') {
                     $response->assertSeeText('Sasaran kelas');
                 }
+                if ($username === 'demo_pks_sarpras' && $route === 'sarpras.kondisi-kelas') {
+                    $response->assertSeeText('Jenis Masalah / Kondisi')
+                        ->assertSee('data-searchable', false);
+                }
                 if (in_array($route, ['akademik.ppdb-target', 'tu.ppdb-target'], true)) {
                     $response->assertSeeText('Tahun ajaran tujuan')
                         ->assertSee('name="id_tahun_ajaran"', false);
@@ -230,6 +237,51 @@ class PostgresP8DashboardTest extends TestCase
                 if ($username === 'demo_kepsek' && $route === 'kepsek.tanda-tangan.index') {
                     $response->assertSeeText('Tanda Tangan Saya');
                 }
+            }
+        }
+
+        $sarprasUser = DB::connection('pgsql_p8_test')
+            ->table('pengguna')
+            ->where('username', 'demo_pks_sarpras')
+            ->first(['id_pengguna']);
+        $classForUpdate = DB::connection('pgsql_owner')
+            ->table('kelas as k')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+            ->where('k.is_aktif', true)
+            ->whereDate('ta.tanggal_mulai', '<=', today()->toDateString())
+            ->whereDate('ta.tanggal_selesai', '>=', today()->toDateString())
+            ->orderBy('k.id_kelas')
+            ->first(['k.id_kelas']);
+        $this->assertNotNull($sarprasUser);
+        $this->assertNotNull($classForUpdate, 'The scratch database must contain an active class for Sarpras.');
+
+        $connection = DB::connection('pgsql_p8_test');
+        $connection->beginTransaction();
+        try {
+            $response = $this->withSession([
+                'id_pengguna' => (int) $sarprasUser->id_pengguna,
+                'username' => 'demo_pks_sarpras',
+                'role' => 'pks_sarpras',
+                'role_aktif' => 'pks_sarpras',
+            ])->put(route('sarpras.kelas.kondisi.update', $classForUpdate->id_kelas), [
+                'kapasitas' => 99,
+                'kondisi_ruang' => 'kerusakan',
+                'keterangan_kondisi' => 'Uji simpan kondisi Sarpras.',
+            ]);
+            $response->assertRedirect(route('sarpras.kondisi-kelas'))
+                ->assertSessionHas('success', 'Kondisi dan kapasitas kelas berhasil disimpan.');
+
+            $connection->statement('SET LOCAL ROLE role_pks_sarpras');
+            $saved = $connection->table('kelas')
+                ->where('id_kelas', $classForUpdate->id_kelas)
+                ->first(['kapasitas', 'kondisi_ruang', 'keterangan_kondisi']);
+            $this->assertNotNull($saved);
+            $this->assertSame(99, (int) $saved->kapasitas);
+            $this->assertSame('kerusakan', $saved->kondisi_ruang);
+            $this->assertSame('Uji simpan kondisi Sarpras.', $saved->keterangan_kondisi);
+        } finally {
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
             }
         }
 
@@ -1001,11 +1053,29 @@ class PostgresP8DashboardTest extends TestCase
                         $expectedRoomSlotsToday,
                         $sections->get('Jadwal ruang hari ini')['baris']
                     );
-                    $this->assertCount(
-                        $expectedActiveClasses,
-                        $dashboard['pengelolaan_sarpras']['kelas']
-                    );
                     $this->assertArrayHasKey('Ruang perlu perhatian', $sections->all());
+
+                    $classForUpdate = $currentYearClasses()->first(['k.id_kelas']);
+                    $this->assertNotNull($classForUpdate);
+                    $activeClassQuery = $connection->table('kelas as k')
+                        ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+                        ->where('k.id_kelas', $classForUpdate->id_kelas)
+                        ->where('k.is_aktif', true)
+                        ->whereDate('ta.tanggal_mulai', '<=', $now->toDateString())
+                        ->whereDate('ta.tanggal_selesai', '>=', $now->toDateString())
+                        ->select('k.id_kelas');
+                    $this->assertTrue($activeClassQuery->exists());
+
+                    $this->assertSame(
+                        1,
+                        $connection->table('kelas')
+                            ->where('id_kelas', $classForUpdate->id_kelas)
+                            ->update([
+                                'kapasitas' => 99,
+                                'kondisi_ruang' => 'perbaikan',
+                                'keterangan_kondisi' => 'Uji update role Sarpras.',
+                            ])
+                    );
                 }
 
                 if ($role === 'wali_kelas') {

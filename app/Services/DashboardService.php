@@ -320,7 +320,7 @@ class DashboardService
 
         return [
             'judul' => 'Dashboard PKS Sarpras dan Humas',
-            'keterangan' => 'Kelola kapasitas, kondisi, dan kebutuhan fasilitas ruang langsung pada kelas aktif tahun ajaran berjalan.',
+            'keterangan' => 'Pantau kondisi kelas dan seluruh jadwal pelajaran hari ini pada tahun ajaran berjalan.',
             'statistik' => [
                 $this->stat('Ruang aktif', $kelasAktif->count(), 'Kelas aktif tahun ajaran berjalan', 'home', 'blue'),
                 $this->stat('Jadwal ruang hari ini', $jadwalHariIni->count(), 'Slot pelajaran pada kelas aktif', 'calendar', 'grape'),
@@ -347,9 +347,6 @@ class DashboardService
             ],
             'tautan' => [
                 $this->tautan('Pengumuman', 'pengumuman.index', 'Tampilkan informasi sesuai sasaran dan masa tayang.'),
-            ],
-            'pengelolaan_sarpras' => [
-                'kelas' => $kelasAktif,
             ],
         ];
     }
