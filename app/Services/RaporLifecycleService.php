@@ -255,7 +255,7 @@ class RaporLifecycleService
     /**
      * Verifikasi publik dokumen (rapor maupun kartu pelajar) berdasarkan kode.
      *
-     * @return array{status: string, jenis: string|null}
+     * @return array{status: string, jenis: string|null, kartu: array{inisial: string, kelas: string, berlaku_sampai: ?string}|null}
      */
     public function verifyDocument(string $kode): array
     {
@@ -264,10 +264,31 @@ class RaporLifecycleService
                 'SELECT * FROM public.fn_verifikasi_dokumen(?)',
                 [$kode]
             );
+            $status = $result?->status ?? 'TIDAK DITEMUKAN';
+            $jenis = $result?->jenis_dokumen ?? null;
+            $kartu = null;
+
+            if ($jenis === 'kartu_pelajar' && $status === 'VALID') {
+                $summary = DB::selectOne(
+                    'SELECT * FROM public.fn_ringkasan_kartu_verifikasi(?)',
+                    [$kode]
+                );
+
+                if (! $summary) {
+                    throw new RuntimeException('Ringkasan aman kartu pelajar tidak ditemukan.');
+                }
+
+                $kartu = [
+                    'inisial' => $summary->inisial,
+                    'kelas' => $summary->nama_kelas ?: '-',
+                    'berlaku_sampai' => $summary->berlaku_sampai,
+                ];
+            }
 
             return [
-                'status' => $result?->status ?? 'TIDAK DITEMUKAN',
-                'jenis' => $result?->jenis_dokumen ?? null,
+                'status' => $status,
+                'jenis' => $jenis,
+                'kartu' => $kartu,
             ];
         }
 
@@ -276,6 +297,7 @@ class RaporLifecycleService
         return [
             'status' => $result?->status ?? 'TIDAK DITEMUKAN',
             'jenis' => $result ? 'rapor' : null,
+            'kartu' => null,
         ];
     }
 

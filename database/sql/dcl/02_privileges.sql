@@ -132,9 +132,22 @@ GRANT SELECT (id_rapor, id_mapel, id_predikat, nilai_akhir) ON TABLE public.deta
 GRANT DELETE, INSERT, UPDATE ON TABLE public.detail_rapor TO role_wali_kelas;
 GRANT SELECT (id_rapor, id_mapel, nilai_akhir) ON TABLE public.detail_rapor TO role_wali_kelas;
 GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public.dokumen_siswa TO app_login;
-GRANT SELECT (id_siswa, id_pendaftaran, jenis_dokumen, nama_file_asli, status_verifikasi, catatan, diunggah_pada) ON TABLE public.dokumen_siswa TO role_siswa;
+GRANT SELECT (id_siswa, id_pendaftaran, jenis_dokumen, nama_file_asli, status_verifikasi, catatan, diunggah_pada, is_aktif) ON TABLE public.dokumen_siswa TO role_siswa;
 GRANT SELECT ON TABLE public.dokumen_siswa TO role_tu;
 GRANT SELECT (id_siswa, jenis_dokumen, is_aktif, diunggah_pada, path_file) ON TABLE public.dokumen_siswa TO app_owner;
+GRANT SELECT (id_pengguna, is_aktif) ON TABLE public.pengguna TO app_owner;
+GRANT SELECT (id_pengguna, id_role) ON TABLE public.pengguna_role TO app_owner;
+GRANT SELECT (id_role, nama_role) ON TABLE public.role TO app_owner;
+GRANT SELECT (id_pengguna, is_aktif, nama_staf) ON TABLE public.staf TO app_owner;
+GRANT SELECT (id_pengguna, is_aktif, path_berkas, dibuat_pada)
+    ON TABLE public.tanda_tangan_pengguna TO app_owner;
+GRANT SELECT (id_kartu, id_siswa, kode_verifikasi, status, berlaku_sampai)
+    ON TABLE public.kartu_pelajar TO app_owner;
+GRANT SELECT (id_siswa, nama_lengkap) ON TABLE public.siswa TO app_owner;
+GRANT SELECT (id_siswa, id_kelas, id_semester, status, id_keanggotaan)
+    ON TABLE public.keanggotaan_kelas TO app_owner;
+GRANT SELECT (id_kelas, nama_kelas) ON TABLE public.kelas TO app_owner;
+GRANT SELECT (id_semester, is_aktif) ON TABLE public.semester TO app_owner;
 GRANT INSERT (id_siswa, jenis_dokumen, nama_file_asli, path_file, status_verifikasi, catatan, is_aktif, diunggah_pada) ON TABLE public.dokumen_siswa TO role_tu;
 GRANT UPDATE (catatan, id_siswa, is_aktif, status_verifikasi) ON TABLE public.dokumen_siswa TO role_tu;
 GRANT SELECT (id_pengguna, nama_guru) ON TABLE public.guru TO app_login;
@@ -713,6 +726,17 @@ REVOKE ALL ON FUNCTION public.fn_path_foto_kartu_siswa(bigint)
     FROM PUBLIC, role_admin, role_pks_kurikulum, role_pks_kesiswaan,
          role_pks_sarpras, role_guru_mapel, role_kepsek, role_wali_kelas;
 GRANT EXECUTE ON FUNCTION public.fn_path_foto_kartu_siswa(bigint) TO role_siswa, role_tu;
+REVOKE ALL ON FUNCTION public.fn_data_pengesahan_kartu()
+    FROM PUBLIC, role_admin, role_pks_kurikulum, role_pks_kesiswaan,
+         role_pks_sarpras, role_guru_mapel, role_kepsek, role_wali_kelas;
+GRANT EXECUTE ON FUNCTION public.fn_data_pengesahan_kartu()
+    TO role_siswa, role_tu, app_login;
+REVOKE ALL ON FUNCTION public.fn_ringkasan_kartu_verifikasi(character varying)
+    FROM PUBLIC, role_admin, role_pks_kurikulum, role_pks_kesiswaan,
+         role_pks_sarpras, role_guru_mapel, role_kepsek, role_wali_kelas,
+         role_tu, role_siswa;
+GRANT EXECUTE ON FUNCTION public.fn_ringkasan_kartu_verifikasi(character varying)
+    TO app_login;
 REVOKE ALL ON FUNCTION public.fn_audit_pengaturan_sistem() FROM PUBLIC;
 GRANT EXECUTE ON PROCEDURE public.sp_generate_rapor(bigint, bigint)
     TO role_wali_kelas, role_pks_kurikulum;

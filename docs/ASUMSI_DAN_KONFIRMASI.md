@@ -55,9 +55,13 @@
 ## Konfirmasi P7
 
 - **Masa berlaku kartu:** migration menyediakan `berlaku_sampai`, tetapi belum ada masa berlaku yang ditetapkan. Mohon sekolah mengonfirmasi durasi dan aturan kedaluwarsa sebelum tanggal berlaku diisi untuk kartu nyata.
-- **Alamat pada kartu:** sisi belakang PDF mengambil alamat dari `config('sekolah.alamat')` dan memakai placeholder bila konfigurasi belum tersedia. Alamat resmi harus dikonfirmasi sebelum penerbitan kartu nyata.
-- **Kartu digital:** implementasi hanya menampilkan kartu digital setelah kartu fisik berstatus aktif; kartu aktif tidak dapat dicetak ulang tanpa melalui antrean persetujuan. Konfirmasi sekolah diperlukan bila kebijakan penerbitan/ketersediaan digital berbeda.
+- **Alamat pada kartu:** sisi belakang mengambil alamat dari profil siswa (`alamat_siswa.alamat`); bila belum ada, kartu menampilkan tanda `-`. Data alamat nyata perlu diperiksa sebelum penerbitan.
+- **Kartu digital/PDF siswa:** keduanya tersedia setelah kartu berstatus aktif. Penerbitan dan aktivasi awal tetap melalui proses cetak TU; kebijakan cetak ulang fisik oleh siswa perlu dikonfirmasi sekolah.
 - Semua akun, data kartu, dan pengumuman yang dibuat untuk validasi bersifat demo/fiktif. Database utama tidak disentuh pada P7; `.env` aktif tidak berubah.
+- Biodata kartu berasal dari profil siswa dan kelas aktif; foto memakai dokumen pas foto aktif. `role_siswa` hanya membaca metadata dokumen, sementara lokasi berkas foto tetap diakses melalui fungsi PostgreSQL terkontrol.
+- Sisi depan memakai tanda tangan aktif Kepala Sekolah dan path stempel sekolah secara otomatis. Bila aset belum dikonfigurasi, tampilan memberi placeholder; path privat tidak dikirim ke HTML. Nama/Kepala Sekolah yang tampil harus mengikuti data aktif sekolah.
+- Verifikasi QR publik hanya menampilkan inisial, kelas aktif, dan masa berlaku untuk kartu VALID; nama lengkap, NIS, alamat, dan nilai tidak dipaparkan. Pilihan privasi ini dipertahankan dari konfirmasi pengguna.
+- Kartu dua sisi mengikuti rincian tertulis. Foto referensi visual tidak tersedia dalam berkas kerja ketika implementasi diverifikasi; hasil tidak diklaim identik piksel dengan foto tersebut.
 
 ## Konfirmasi B1/B8/B9
 

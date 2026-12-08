@@ -384,6 +384,7 @@ class RaporLifecycleController extends Controller
         return view('rapor.verifikasi', [
             'status' => $result['status'],
             'jenisDokumen' => $result['jenis'],
+            'kartu' => $result['kartu'] ?? null,
         ]);
     }
 
