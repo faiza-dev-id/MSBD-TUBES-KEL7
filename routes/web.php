@@ -89,6 +89,8 @@ Route::get('/sarpras', [RoleDashboardController::class, 'show'])
     ->name('sarpras.dashboard');
 
 Route::middleware(['role:pks_sarpras', 'permission:ruang.kelola'])->prefix('/sarpras')->name('sarpras.')->group(function () {
+    Route::get('/kondisi-kelas', [SarprasController::class, 'kondisiKelas'])
+        ->name('kondisi-kelas');
     Route::put('/kelas/{idKelas}/kondisi', [SarprasController::class, 'updateClassCondition'])
         ->name('kelas.kondisi.update');
 });
