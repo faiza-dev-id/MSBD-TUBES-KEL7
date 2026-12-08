@@ -29,7 +29,6 @@ return new class extends Migration
             AS $procedure$
             DECLARE
                 v_id_kelas bigint;
-                v_pesan_gagal text;
             BEGIN
                 IF current_user <> 'role_kepsek'
                     OR current_setting('app.role', true) IS DISTINCT FROM 'kepsek'
@@ -53,21 +52,8 @@ return new class extends Migration
 
                 FOREACH v_id_kelas IN ARRAY p_id_kelas
                 LOOP
-                    v_pesan_gagal := NULL;
-
-                    BEGIN
-                        CALL public.sp_sahkan_rapor(v_id_kelas, p_id_periode, p_id_pengguna);
-                    EXCEPTION WHEN OTHERS THEN
-                        v_pesan_gagal := SQLERRM;
-                    END;
-
-                    IF v_pesan_gagal IS NULL THEN
-                        COMMIT;
-                        RAISE NOTICE 'Kelas % berhasil disahkan.', v_id_kelas;
-                    ELSE
-                        ROLLBACK;
-                        RAISE NOTICE 'Kelas % gagal disahkan: %', v_id_kelas, v_pesan_gagal;
-                    END IF;
+                    CALL public.sp_sahkan_rapor(v_id_kelas, p_id_periode, p_id_pengguna);
+                    RAISE NOTICE 'Kelas % berhasil disahkan.', v_id_kelas;
                 END LOOP;
             END;
             $procedure$;
@@ -76,23 +62,12 @@ return new class extends Migration
         $maintenance->statement(
             'ALTER PROCEDURE public.sp_validasi_dan_sahkan_batch_rapor(bigint[], bigint, bigint) OWNER TO app_owner'
         );
-        $maintenance->unprepared('REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC');
-        $maintenance->unprepared('REVOKE EXECUTE ON ALL PROCEDURES IN SCHEMA public FROM PUBLIC');
+        $maintenance->unprepared(
+            'REVOKE EXECUTE ON PROCEDURE public.sp_validasi_dan_sahkan_batch_rapor(bigint[], bigint, bigint) FROM PUBLIC'
+        );
 
         $maintenance->unprepared(<<<'SQL'
             GRANT SELECT, UPDATE (id_komponen) ON TABLE public.komponen_penilaian TO app_owner;
-            GRANT EXECUTE ON FUNCTION public.fn_verifikasi_dokumen(character varying),
-                public.fn_verifikasi_kartu(character varying),
-                public.fn_verifikasi_rapor(character varying)
-                TO app_login, app_owner, role_admin, role_guru_mapel, role_wali_kelas,
-                   role_tu, role_kepsek, role_pks_kurikulum, role_pks_kesiswaan,
-                   role_pks_sarpras, role_siswa;
-            GRANT EXECUTE ON FUNCTION public.fn_id_guru_pengguna(bigint)
-                TO role_pks_kurikulum, role_pks_kesiswaan;
-            GRANT EXECUTE ON FUNCTION public.fn_hari_efektif(date)
-                TO role_guru_mapel, role_wali_kelas, role_pks_kesiswaan, role_pks_kurikulum, role_kepsek;
-            GRANT EXECUTE ON PROCEDURE public.sp_validasi_dan_sahkan_batch_rapor(bigint[], bigint, bigint)
-                TO role_kepsek;
             SQL);
     }
 

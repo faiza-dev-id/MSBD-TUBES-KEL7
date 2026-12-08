@@ -1,0 +1,43 @@
+Backup: backup/msbd_msbd_tubes_kel7_20261208_093731.dump
+Primary database: msbd_tubes_kel7 (SELECT count(*) only; read-only)
+Restored database: msbd_scratch_restore
+Archive: custom format, 1,721 TOC entries, 993,525 bytes
+
+Restore notes:
+- A standard restore was blocked because Windows Application Control prevents
+  loading btree_gist.dll. No contrib extension was installed.
+- The successful retry excluded only the btree_gist EXTENSION and COMMENT TOC
+  entries. All other schema, data, ownership, and constraint entries restored.
+- Restore ran as the maintenance user to preserve original object owners.
+- The three EXCLUDE constraints use PostgreSQL built-in numrange/daterange GiST
+  range operators. They restored successfully without btree_gist.
+
+DB_DATABASE=msbd_tubes_kel7 (primary, read-only counts)
+current_database=msbd_tubes_kel7
+siswa=35
+pengguna=51
+penilaian_mapel=464
+rapor=37
+kelas=240
+tahun_ajaran=3
+guru=13
+semester=2
+detail_rapor=567
+keanggotaan_kelas=34
+penilaian_kepribadian=33
+
+DB_DATABASE=msbd_scratch_restore
+current_database=msbd_scratch_restore
+siswa=35
+pengguna=51
+penilaian_mapel=464
+rapor=37
+kelas=240
+tahun_ajaran=3
+guru=13
+semester=2
+detail_rapor=567
+keanggotaan_kelas=34
+penilaian_kepribadian=33
+
+Comparison: all 11 table counts match. No row-count discrepancy detected.

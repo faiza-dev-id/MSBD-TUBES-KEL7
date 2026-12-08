@@ -1,0 +1,440 @@
+﻿Rollback ACL verification: up -> down
+DB_DATABASE=msbd_scratch_rollback_v2; current_database=msbd_scratch_rollback_v2
+Routine + app_owner default EXECUTE ACL row counts: baseline=212, after_down=212
+--- BASELINE SNAPSHOT ---
+D|app_owner|f|app_owner|app_owner|f
+D|app_owner|f|PUBLIC|app_owner|f
+R|public.app_role_aktif()|f|postgres|postgres|f
+R|public.app_role_aktif()|f|PUBLIC|postgres|f
+R|public.app_role_aktif()|f|role_admin|postgres|f
+R|public.app_role_aktif()|f|role_guru_mapel|postgres|f
+R|public.app_role_aktif()|f|role_kepsek|postgres|f
+R|public.app_role_aktif()|f|role_pks_kesiswaan|postgres|f
+R|public.app_role_aktif()|f|role_pks_kurikulum|postgres|f
+R|public.app_role_aktif()|f|role_pks_sarpras|postgres|f
+R|public.app_role_aktif()|f|role_siswa|postgres|f
+R|public.app_role_aktif()|f|role_tu|postgres|f
+R|public.app_role_aktif()|f|role_wali_kelas|postgres|f
+R|public.app_user_id()|f|postgres|postgres|f
+R|public.app_user_id()|f|PUBLIC|postgres|f
+R|public.app_user_id()|f|role_admin|postgres|f
+R|public.app_user_id()|f|role_guru_mapel|postgres|f
+R|public.app_user_id()|f|role_kepsek|postgres|f
+R|public.app_user_id()|f|role_pks_kesiswaan|postgres|f
+R|public.app_user_id()|f|role_pks_kurikulum|postgres|f
+R|public.app_user_id()|f|role_pks_sarpras|postgres|f
+R|public.app_user_id()|f|role_siswa|postgres|f
+R|public.app_user_id()|f|role_tu|postgres|f
+R|public.app_user_id()|f|role_wali_kelas|postgres|f
+R|public.fn_absensi_validasi_detail()|f|app_owner|app_owner|f
+R|public.fn_absensi_validasi_izin()|f|app_owner|app_owner|f
+R|public.fn_absensi_validasi_sesi()|f|app_owner|app_owner|f
+R|public.fn_audit_absensi_trail()|f|app_owner|app_owner|f
+R|public.fn_audit_pengaturan_sistem()|f|app_owner|app_owner|f
+R|public.fn_audit_trail()|f|app_owner|app_owner|f
+R|public.fn_blokir_ubah_log()|f|postgres|postgres|f
+R|public.fn_buat_konfirmasi_data()|f|postgres|postgres|f
+R|public.fn_cek_kelengkapan_rapor(bigint, bigint)|f|app_owner|app_owner|f
+R|public.fn_cek_kelengkapan_rapor(bigint, bigint)|f|role_kepsek|app_owner|f
+R|public.fn_cek_kelengkapan_rapor(bigint, bigint)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_cek_kelengkapan_rapor(bigint, bigint)|f|role_tu|app_owner|f
+R|public.fn_cek_kelengkapan_rapor(bigint, bigint)|f|role_wali_kelas|app_owner|f
+R|public.fn_cek_penginput_wali_kelas()|f|postgres|postgres|f
+R|public.fn_dashboard_progres_guru(bigint)|f|app_owner|app_owner|f
+R|public.fn_dashboard_progres_guru(bigint)|f|role_guru_mapel|app_owner|f
+R|public.fn_dashboard_progres_wali(bigint)|f|app_owner|app_owner|f
+R|public.fn_dashboard_progres_wali(bigint)|f|role_wali_kelas|app_owner|f
+R|public.fn_data_pengesahan_kartu()|f|app_login|app_owner|f
+R|public.fn_data_pengesahan_kartu()|f|app_owner|app_owner|f
+R|public.fn_data_pengesahan_kartu()|f|role_siswa|app_owner|f
+R|public.fn_data_pengesahan_kartu()|f|role_tu|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|app_owner|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|role_guru_mapel|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|role_kepsek|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|role_siswa|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|role_tu|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|role_wali_kelas|app_owner|f
+R|public.fn_guru_memiliki_jadwal(bigint, bigint)|f|app_owner|app_owner|f
+R|public.fn_guru_memiliki_jadwal(bigint, bigint)|f|role_guru_mapel|app_owner|f
+R|public.fn_guru_memiliki_jadwal(bigint, bigint)|f|role_pks_kesiswaan|app_owner|f
+R|public.fn_guru_memiliki_jadwal(bigint, bigint)|f|role_wali_kelas|app_owner|f
+R|public.fn_guru_memiliki_sesi(bigint, bigint)|f|postgres|postgres|f
+R|public.fn_guru_memiliki_sesi(bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_guru_memiliki_sesi(bigint, bigint)|f|role_guru_mapel|postgres|f
+R|public.fn_hari_efektif(date)|f|postgres|postgres|f
+R|public.fn_hari_efektif(date)|f|PUBLIC|postgres|f
+R|public.fn_id_guru_pengguna(bigint)|f|postgres|postgres|f
+R|public.fn_id_guru_pengguna(bigint)|f|PUBLIC|postgres|f
+R|public.fn_id_guru_pengguna(bigint)|f|role_guru_mapel|postgres|f
+R|public.fn_id_guru_pengguna(bigint)|f|role_wali_kelas|postgres|f
+R|public.fn_id_siswa_pengguna(bigint)|f|postgres|postgres|f
+R|public.fn_id_siswa_pengguna(bigint)|f|PUBLIC|postgres|f
+R|public.fn_id_siswa_pengguna(bigint)|f|role_siswa|postgres|f
+R|public.fn_jumlah_siswa_kelas(bigint)|f|postgres|postgres|f
+R|public.fn_kelas_perwalian_pengguna(bigint)|f|postgres|postgres|f
+R|public.fn_kelas_perwalian_pengguna(bigint)|f|PUBLIC|postgres|f
+R|public.fn_kelas_perwalian_pengguna(bigint)|f|role_wali_kelas|postgres|f
+R|public.fn_kelas_sinkron_identitas()|f|postgres|postgres|f
+R|public.fn_kelas_sinkron_identitas()|f|PUBLIC|postgres|f
+R|public.fn_kepribadian_validasi()|f|app_owner|app_owner|f
+R|public.fn_kode_verifikasi()|f|app_owner|app_owner|f
+R|public.fn_konfirmasi_terbuka()|f|postgres|postgres|f
+R|public.fn_konten_kanonik_rapor(bigint)|f|app_owner|app_owner|f
+R|public.fn_konten_kanonik_rapor(bigint)|f|role_kepsek|app_owner|f
+R|public.fn_konten_kanonik_rapor(bigint)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_konten_kanonik_rapor(bigint)|f|role_siswa|app_owner|f
+R|public.fn_konten_kanonik_rapor(bigint)|f|role_tu|app_owner|f
+R|public.fn_konten_kanonik_rapor(bigint)|f|role_wali_kelas|app_owner|f
+R|public.fn_koreksi_nilai_validasi()|f|app_owner|app_owner|f
+R|public.fn_kunci_nilai_rapor()|f|app_owner|app_owner|f
+R|public.fn_kunci_rapor_final()|f|app_owner|app_owner|f
+R|public.fn_kunci_sumber_rapor()|f|app_owner|app_owner|f
+R|public.fn_legger_data(bigint, bigint)|f|app_owner|app_owner|f
+R|public.fn_legger_data(bigint, bigint)|f|role_kepsek|app_owner|f
+R|public.fn_legger_data(bigint, bigint)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_legger_data(bigint, bigint)|f|role_tu|app_owner|f
+R|public.fn_legger_data(bigint, bigint)|f|role_wali_kelas|app_owner|f
+R|public.fn_nilai_ekskul_validasi()|f|app_owner|app_owner|f
+R|public.fn_nomor_dokumen(character varying, integer)|f|app_owner|app_owner|f
+R|public.fn_path_dokumen(character varying)|f|app_owner|app_owner|f
+R|public.fn_path_dokumen(character varying)|f|role_kepsek|app_owner|f
+R|public.fn_path_dokumen(character varying)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_path_dokumen(character varying)|f|role_tu|app_owner|f
+R|public.fn_path_dokumen(character varying)|f|role_wali_kelas|app_owner|f
+R|public.fn_path_foto_kartu_siswa(bigint)|f|app_owner|app_owner|f
+R|public.fn_path_foto_kartu_siswa(bigint)|f|role_siswa|app_owner|f
+R|public.fn_path_foto_kartu_siswa(bigint)|f|role_tu|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|app_owner|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|PUBLIC|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_admin|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_guru_mapel|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_kepsek|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_pks_kesiswaan|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_pks_sarpras|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_siswa|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_tu|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_wali_kelas|app_owner|f
+R|public.fn_penilaian_kepribadian_tandai_pembaruan()|f|app_owner|app_owner|f
+R|public.fn_penilaian_validasi()|f|app_owner|app_owner|f
+R|public.fn_persen_kehadiran(bigint)|f|role_siswa|app_owner|f
+R|public.fn_persen_konfirmasi_periode(bigint)|f|postgres|postgres|f
+R|public.fn_persen_konfirmasi_periode(bigint)|f|role_tu|postgres|f
+R|public.fn_predikat_nilai(numeric)|f|postgres|postgres|f
+R|public.fn_predikat_nilai(numeric)|f|role_kepsek|postgres|f
+R|public.fn_predikat_nilai(numeric)|f|role_tu|postgres|f
+R|public.fn_predikat_nilai(numeric)|f|role_wali_kelas|postgres|f
+R|public.fn_rata_nilai_siswa(bigint)|f|postgres|postgres|f
+R|public.fn_record_verifikasi_pendaftaran(bigint, bigint, character varying, text, timestamp with time zone)|f|role_tu|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|app_owner|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|role_guru_mapel|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|role_kepsek|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|role_pks_kesiswaan|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|role_siswa|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|role_wali_kelas|app_owner|f
+R|public.fn_ringkasan_kartu_verifikasi(character varying)|f|app_login|app_owner|f
+R|public.fn_ringkasan_kartu_verifikasi(character varying)|f|app_owner|app_owner|f
+R|public.fn_semester_aktif()|f|app_login|postgres|f
+R|public.fn_semester_aktif()|f|postgres|postgres|f
+R|public.fn_semester_aktif()|f|role_admin|postgres|f
+R|public.fn_semester_aktif()|f|role_guru_mapel|postgres|f
+R|public.fn_semester_aktif()|f|role_kepsek|postgres|f
+R|public.fn_semester_aktif()|f|role_pks_kesiswaan|postgres|f
+R|public.fn_semester_aktif()|f|role_pks_kurikulum|postgres|f
+R|public.fn_semester_aktif()|f|role_pks_sarpras|postgres|f
+R|public.fn_semester_aktif()|f|role_siswa|postgres|f
+R|public.fn_semester_aktif()|f|role_tu|postgres|f
+R|public.fn_semester_aktif()|f|role_wali_kelas|postgres|f
+R|public.fn_siswa_memiliki_rapor(bigint, bigint)|f|postgres|postgres|f
+R|public.fn_siswa_memiliki_rapor(bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_siswa_memiliki_rapor(bigint, bigint)|f|role_siswa|postgres|f
+R|public.fn_siswa_memiliki_sesi(bigint, bigint)|f|postgres|postgres|f
+R|public.fn_siswa_memiliki_sesi(bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_siswa_memiliki_sesi(bigint, bigint)|f|role_siswa|postgres|f
+R|public.fn_verifikasi_dokumen(character varying)|f|app_owner|app_owner|f
+R|public.fn_verifikasi_dokumen(character varying)|f|PUBLIC|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|app_owner|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|PUBLIC|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|app_owner|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|PUBLIC|app_owner|f
+R|public.fn_wali_memiliki_izin(bigint, bigint, date)|f|app_owner|app_owner|f
+R|public.fn_wali_memiliki_izin(bigint, bigint, date)|f|role_wali_kelas|app_owner|f
+R|public.fn_wali_memiliki_rapor(bigint, bigint, bigint)|f|postgres|postgres|f
+R|public.fn_wali_memiliki_rapor(bigint, bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_wali_memiliki_rapor(bigint, bigint, bigint)|f|role_wali_kelas|postgres|f
+R|public.fn_wali_memiliki_sesi(bigint, bigint)|f|postgres|postgres|f
+R|public.fn_wali_memiliki_sesi(bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_wali_memiliki_sesi(bigint, bigint)|f|role_wali_kelas|postgres|f
+R|public.sp_ajukan_rapor(bigint, bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_ajukan_rapor(bigint, bigint, bigint)|p|role_tu|app_owner|f
+R|public.sp_buat_periode_standar(bigint)|p|app_owner|app_owner|f
+R|public.sp_buat_periode_standar(bigint)|p|role_pks_kurikulum|app_owner|f
+R|public.sp_buka_kembali_rapor(bigint, bigint, text, bigint)|p|app_owner|app_owner|f
+R|public.sp_buka_kembali_rapor(bigint, bigint, text, bigint)|p|role_pks_kurikulum|app_owner|f
+R|public.sp_finalisasi_rapor(bigint, bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_finalisasi_rapor(bigint, bigint, bigint)|p|role_wali_kelas|app_owner|f
+R|public.sp_finalisasi_rapor(bigint, character varying)|p|postgres|postgres|f
+R|public.sp_generate_rapor(bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_generate_rapor(bigint, bigint)|p|role_pks_kurikulum|app_owner|f
+R|public.sp_generate_rapor(bigint, bigint)|p|role_wali_kelas|app_owner|f
+R|public.sp_koreksi_absensi(bigint, character varying, time without time zone, text)|f|app_owner|app_owner|f
+R|public.sp_koreksi_absensi(bigint, character varying, time without time zone, text)|f|role_pks_kesiswaan|app_owner|f
+R|public.sp_naik_kelas(bigint, bigint)|p|postgres|postgres|f
+R|public.sp_proses_mutasi(bigint, bigint, bigint)|p|postgres|postgres|f
+R|public.sp_rilis_rapor(bigint, bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_rilis_rapor(bigint, bigint, bigint)|p|role_tu|app_owner|f
+R|public.sp_sahkan_rapor(bigint, bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_sahkan_rapor(bigint, bigint, bigint)|p|role_kepsek|app_owner|f
+R|public.sp_salin_kepribadian(bigint, bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_salin_kepribadian(bigint, bigint, bigint)|p|role_wali_kelas|app_owner|f
+R|public.sp_setujui_pengajuan(bigint, bigint, text)|p|role_wali_kelas|app_owner|f
+R|public.sp_simpan_detail_absensi(bigint, bigint, character varying, time without time zone, text)|f|app_owner|app_owner|f
+R|public.sp_simpan_detail_absensi(bigint, bigint, character varying, time without time zone, text)|f|role_guru_mapel|app_owner|f
+R|public.sp_simpan_detail_absensi(bigint, bigint, character varying, time without time zone, text)|f|role_wali_kelas|app_owner|f
+R|public.sp_simpan_hash_rapor(bigint, text, bigint)|p|app_owner|app_owner|f
+R|public.sp_simpan_hash_rapor(bigint, text, bigint)|p|role_kepsek|app_owner|f
+R|public.sp_simpan_hash_rapor(bigint, text, bigint)|p|role_wali_kelas|app_owner|f
+R|public.sp_sinkron_role_pengguna(bigint)|f|postgres|postgres|f
+R|public.sp_sinkron_role_pengguna(bigint)|f|PUBLIC|postgres|f
+R|public.sp_sinkron_role_penugasan()|f|postgres|postgres|f
+R|public.sp_sinkron_role_penugasan()|f|PUBLIC|postgres|f
+R|public.sp_tandai_draf_rapor_diperbarui(bigint, bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_tandai_draf_rapor_diperbarui(bigint, bigint, bigint)|p|role_pks_kurikulum|app_owner|f
+R|public.sp_tandai_draf_rapor_diperbarui(bigint, bigint, bigint)|p|role_wali_kelas|app_owner|f
+R|public.sp_terapkan_impor(bigint, boolean)|p|app_owner|app_owner|f
+R|public.sp_terapkan_impor(bigint, boolean)|p|role_admin|app_owner|f
+R|public.sp_terapkan_impor(bigint, boolean)|p|role_guru_mapel|app_owner|f
+R|public.sp_terapkan_impor(bigint, boolean)|p|role_pks_kesiswaan|app_owner|f
+R|public.sp_terapkan_impor(bigint, boolean)|p|role_wali_kelas|app_owner|f
+R|public.sp_terapkan_koreksi_nilai(bigint, bigint)|f|app_owner|app_owner|f
+R|public.sp_terapkan_koreksi_nilai(bigint, bigint)|f|role_pks_kurikulum|app_owner|f
+R|public.sp_terbitkan_kartu(bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_terbitkan_kartu(bigint, bigint)|p|role_tu|app_owner|f
+R|public.trg_jadwal_validasi()|f|postgres|postgres|f
+R|public.trg_jadwal_validasi()|f|PUBLIC|postgres|f
+--- AFTER DOWN SNAPSHOT ---
+D|app_owner|f|app_owner|app_owner|f
+D|app_owner|f|PUBLIC|app_owner|f
+R|public.app_role_aktif()|f|postgres|postgres|f
+R|public.app_role_aktif()|f|PUBLIC|postgres|f
+R|public.app_role_aktif()|f|role_admin|postgres|f
+R|public.app_role_aktif()|f|role_guru_mapel|postgres|f
+R|public.app_role_aktif()|f|role_kepsek|postgres|f
+R|public.app_role_aktif()|f|role_pks_kesiswaan|postgres|f
+R|public.app_role_aktif()|f|role_pks_kurikulum|postgres|f
+R|public.app_role_aktif()|f|role_pks_sarpras|postgres|f
+R|public.app_role_aktif()|f|role_siswa|postgres|f
+R|public.app_role_aktif()|f|role_tu|postgres|f
+R|public.app_role_aktif()|f|role_wali_kelas|postgres|f
+R|public.app_user_id()|f|postgres|postgres|f
+R|public.app_user_id()|f|PUBLIC|postgres|f
+R|public.app_user_id()|f|role_admin|postgres|f
+R|public.app_user_id()|f|role_guru_mapel|postgres|f
+R|public.app_user_id()|f|role_kepsek|postgres|f
+R|public.app_user_id()|f|role_pks_kesiswaan|postgres|f
+R|public.app_user_id()|f|role_pks_kurikulum|postgres|f
+R|public.app_user_id()|f|role_pks_sarpras|postgres|f
+R|public.app_user_id()|f|role_siswa|postgres|f
+R|public.app_user_id()|f|role_tu|postgres|f
+R|public.app_user_id()|f|role_wali_kelas|postgres|f
+R|public.fn_absensi_validasi_detail()|f|app_owner|app_owner|f
+R|public.fn_absensi_validasi_izin()|f|app_owner|app_owner|f
+R|public.fn_absensi_validasi_sesi()|f|app_owner|app_owner|f
+R|public.fn_audit_absensi_trail()|f|app_owner|app_owner|f
+R|public.fn_audit_pengaturan_sistem()|f|app_owner|app_owner|f
+R|public.fn_audit_trail()|f|app_owner|app_owner|f
+R|public.fn_blokir_ubah_log()|f|postgres|postgres|f
+R|public.fn_buat_konfirmasi_data()|f|postgres|postgres|f
+R|public.fn_cek_kelengkapan_rapor(bigint, bigint)|f|app_owner|app_owner|f
+R|public.fn_cek_kelengkapan_rapor(bigint, bigint)|f|role_kepsek|app_owner|f
+R|public.fn_cek_kelengkapan_rapor(bigint, bigint)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_cek_kelengkapan_rapor(bigint, bigint)|f|role_tu|app_owner|f
+R|public.fn_cek_kelengkapan_rapor(bigint, bigint)|f|role_wali_kelas|app_owner|f
+R|public.fn_cek_penginput_wali_kelas()|f|postgres|postgres|f
+R|public.fn_dashboard_progres_guru(bigint)|f|app_owner|app_owner|f
+R|public.fn_dashboard_progres_guru(bigint)|f|role_guru_mapel|app_owner|f
+R|public.fn_dashboard_progres_wali(bigint)|f|app_owner|app_owner|f
+R|public.fn_dashboard_progres_wali(bigint)|f|role_wali_kelas|app_owner|f
+R|public.fn_data_pengesahan_kartu()|f|app_login|app_owner|f
+R|public.fn_data_pengesahan_kartu()|f|app_owner|app_owner|f
+R|public.fn_data_pengesahan_kartu()|f|role_siswa|app_owner|f
+R|public.fn_data_pengesahan_kartu()|f|role_tu|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|app_owner|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|role_guru_mapel|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|role_kepsek|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|role_siswa|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|role_tu|app_owner|f
+R|public.fn_deskripsi_capaian(numeric, numeric)|f|role_wali_kelas|app_owner|f
+R|public.fn_guru_memiliki_jadwal(bigint, bigint)|f|app_owner|app_owner|f
+R|public.fn_guru_memiliki_jadwal(bigint, bigint)|f|role_guru_mapel|app_owner|f
+R|public.fn_guru_memiliki_jadwal(bigint, bigint)|f|role_pks_kesiswaan|app_owner|f
+R|public.fn_guru_memiliki_jadwal(bigint, bigint)|f|role_wali_kelas|app_owner|f
+R|public.fn_guru_memiliki_sesi(bigint, bigint)|f|postgres|postgres|f
+R|public.fn_guru_memiliki_sesi(bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_guru_memiliki_sesi(bigint, bigint)|f|role_guru_mapel|postgres|f
+R|public.fn_hari_efektif(date)|f|postgres|postgres|f
+R|public.fn_hari_efektif(date)|f|PUBLIC|postgres|f
+R|public.fn_id_guru_pengguna(bigint)|f|postgres|postgres|f
+R|public.fn_id_guru_pengguna(bigint)|f|PUBLIC|postgres|f
+R|public.fn_id_guru_pengguna(bigint)|f|role_guru_mapel|postgres|f
+R|public.fn_id_guru_pengguna(bigint)|f|role_wali_kelas|postgres|f
+R|public.fn_id_siswa_pengguna(bigint)|f|postgres|postgres|f
+R|public.fn_id_siswa_pengguna(bigint)|f|PUBLIC|postgres|f
+R|public.fn_id_siswa_pengguna(bigint)|f|role_siswa|postgres|f
+R|public.fn_jumlah_siswa_kelas(bigint)|f|postgres|postgres|f
+R|public.fn_kelas_perwalian_pengguna(bigint)|f|postgres|postgres|f
+R|public.fn_kelas_perwalian_pengguna(bigint)|f|PUBLIC|postgres|f
+R|public.fn_kelas_perwalian_pengguna(bigint)|f|role_wali_kelas|postgres|f
+R|public.fn_kelas_sinkron_identitas()|f|postgres|postgres|f
+R|public.fn_kelas_sinkron_identitas()|f|PUBLIC|postgres|f
+R|public.fn_kepribadian_validasi()|f|app_owner|app_owner|f
+R|public.fn_kode_verifikasi()|f|app_owner|app_owner|f
+R|public.fn_konfirmasi_terbuka()|f|postgres|postgres|f
+R|public.fn_konten_kanonik_rapor(bigint)|f|app_owner|app_owner|f
+R|public.fn_konten_kanonik_rapor(bigint)|f|role_kepsek|app_owner|f
+R|public.fn_konten_kanonik_rapor(bigint)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_konten_kanonik_rapor(bigint)|f|role_siswa|app_owner|f
+R|public.fn_konten_kanonik_rapor(bigint)|f|role_tu|app_owner|f
+R|public.fn_konten_kanonik_rapor(bigint)|f|role_wali_kelas|app_owner|f
+R|public.fn_koreksi_nilai_validasi()|f|app_owner|app_owner|f
+R|public.fn_kunci_nilai_rapor()|f|app_owner|app_owner|f
+R|public.fn_kunci_rapor_final()|f|app_owner|app_owner|f
+R|public.fn_kunci_sumber_rapor()|f|app_owner|app_owner|f
+R|public.fn_legger_data(bigint, bigint)|f|app_owner|app_owner|f
+R|public.fn_legger_data(bigint, bigint)|f|role_kepsek|app_owner|f
+R|public.fn_legger_data(bigint, bigint)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_legger_data(bigint, bigint)|f|role_tu|app_owner|f
+R|public.fn_legger_data(bigint, bigint)|f|role_wali_kelas|app_owner|f
+R|public.fn_nilai_ekskul_validasi()|f|app_owner|app_owner|f
+R|public.fn_nomor_dokumen(character varying, integer)|f|app_owner|app_owner|f
+R|public.fn_path_dokumen(character varying)|f|app_owner|app_owner|f
+R|public.fn_path_dokumen(character varying)|f|role_kepsek|app_owner|f
+R|public.fn_path_dokumen(character varying)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_path_dokumen(character varying)|f|role_tu|app_owner|f
+R|public.fn_path_dokumen(character varying)|f|role_wali_kelas|app_owner|f
+R|public.fn_path_foto_kartu_siswa(bigint)|f|app_owner|app_owner|f
+R|public.fn_path_foto_kartu_siswa(bigint)|f|role_siswa|app_owner|f
+R|public.fn_path_foto_kartu_siswa(bigint)|f|role_tu|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|app_owner|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|PUBLIC|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_admin|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_guru_mapel|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_kepsek|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_pks_kesiswaan|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_pks_sarpras|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_siswa|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_tu|app_owner|f
+R|public.fn_pengumuman_terlihat(bigint)|f|role_wali_kelas|app_owner|f
+R|public.fn_penilaian_kepribadian_tandai_pembaruan()|f|app_owner|app_owner|f
+R|public.fn_penilaian_validasi()|f|app_owner|app_owner|f
+R|public.fn_persen_kehadiran(bigint)|f|role_siswa|app_owner|f
+R|public.fn_persen_konfirmasi_periode(bigint)|f|postgres|postgres|f
+R|public.fn_persen_konfirmasi_periode(bigint)|f|role_tu|postgres|f
+R|public.fn_predikat_nilai(numeric)|f|postgres|postgres|f
+R|public.fn_predikat_nilai(numeric)|f|role_kepsek|postgres|f
+R|public.fn_predikat_nilai(numeric)|f|role_tu|postgres|f
+R|public.fn_predikat_nilai(numeric)|f|role_wali_kelas|postgres|f
+R|public.fn_rata_nilai_siswa(bigint)|f|postgres|postgres|f
+R|public.fn_record_verifikasi_pendaftaran(bigint, bigint, character varying, text, timestamp with time zone)|f|role_tu|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|app_owner|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|role_guru_mapel|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|role_kepsek|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|role_pks_kesiswaan|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|role_pks_kurikulum|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|role_siswa|app_owner|f
+R|public.fn_rekap_kehadiran(bigint, date, date)|f|role_wali_kelas|app_owner|f
+R|public.fn_ringkasan_kartu_verifikasi(character varying)|f|app_login|app_owner|f
+R|public.fn_ringkasan_kartu_verifikasi(character varying)|f|app_owner|app_owner|f
+R|public.fn_semester_aktif()|f|app_login|postgres|f
+R|public.fn_semester_aktif()|f|postgres|postgres|f
+R|public.fn_semester_aktif()|f|role_admin|postgres|f
+R|public.fn_semester_aktif()|f|role_guru_mapel|postgres|f
+R|public.fn_semester_aktif()|f|role_kepsek|postgres|f
+R|public.fn_semester_aktif()|f|role_pks_kesiswaan|postgres|f
+R|public.fn_semester_aktif()|f|role_pks_kurikulum|postgres|f
+R|public.fn_semester_aktif()|f|role_pks_sarpras|postgres|f
+R|public.fn_semester_aktif()|f|role_siswa|postgres|f
+R|public.fn_semester_aktif()|f|role_tu|postgres|f
+R|public.fn_semester_aktif()|f|role_wali_kelas|postgres|f
+R|public.fn_siswa_memiliki_rapor(bigint, bigint)|f|postgres|postgres|f
+R|public.fn_siswa_memiliki_rapor(bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_siswa_memiliki_rapor(bigint, bigint)|f|role_siswa|postgres|f
+R|public.fn_siswa_memiliki_sesi(bigint, bigint)|f|postgres|postgres|f
+R|public.fn_siswa_memiliki_sesi(bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_siswa_memiliki_sesi(bigint, bigint)|f|role_siswa|postgres|f
+R|public.fn_verifikasi_dokumen(character varying)|f|app_owner|app_owner|f
+R|public.fn_verifikasi_dokumen(character varying)|f|PUBLIC|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|app_owner|app_owner|f
+R|public.fn_verifikasi_kartu(character varying)|f|PUBLIC|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|app_owner|app_owner|f
+R|public.fn_verifikasi_rapor(character varying)|f|PUBLIC|app_owner|f
+R|public.fn_wali_memiliki_izin(bigint, bigint, date)|f|app_owner|app_owner|f
+R|public.fn_wali_memiliki_izin(bigint, bigint, date)|f|role_wali_kelas|app_owner|f
+R|public.fn_wali_memiliki_rapor(bigint, bigint, bigint)|f|postgres|postgres|f
+R|public.fn_wali_memiliki_rapor(bigint, bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_wali_memiliki_rapor(bigint, bigint, bigint)|f|role_wali_kelas|postgres|f
+R|public.fn_wali_memiliki_sesi(bigint, bigint)|f|postgres|postgres|f
+R|public.fn_wali_memiliki_sesi(bigint, bigint)|f|PUBLIC|postgres|f
+R|public.fn_wali_memiliki_sesi(bigint, bigint)|f|role_wali_kelas|postgres|f
+R|public.sp_ajukan_rapor(bigint, bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_ajukan_rapor(bigint, bigint, bigint)|p|role_tu|app_owner|f
+R|public.sp_buat_periode_standar(bigint)|p|app_owner|app_owner|f
+R|public.sp_buat_periode_standar(bigint)|p|role_pks_kurikulum|app_owner|f
+R|public.sp_buka_kembali_rapor(bigint, bigint, text, bigint)|p|app_owner|app_owner|f
+R|public.sp_buka_kembali_rapor(bigint, bigint, text, bigint)|p|role_pks_kurikulum|app_owner|f
+R|public.sp_finalisasi_rapor(bigint, bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_finalisasi_rapor(bigint, bigint, bigint)|p|role_wali_kelas|app_owner|f
+R|public.sp_finalisasi_rapor(bigint, character varying)|p|postgres|postgres|f
+R|public.sp_generate_rapor(bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_generate_rapor(bigint, bigint)|p|role_pks_kurikulum|app_owner|f
+R|public.sp_generate_rapor(bigint, bigint)|p|role_wali_kelas|app_owner|f
+R|public.sp_koreksi_absensi(bigint, character varying, time without time zone, text)|f|app_owner|app_owner|f
+R|public.sp_koreksi_absensi(bigint, character varying, time without time zone, text)|f|role_pks_kesiswaan|app_owner|f
+R|public.sp_naik_kelas(bigint, bigint)|p|postgres|postgres|f
+R|public.sp_proses_mutasi(bigint, bigint, bigint)|p|postgres|postgres|f
+R|public.sp_rilis_rapor(bigint, bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_rilis_rapor(bigint, bigint, bigint)|p|role_tu|app_owner|f
+R|public.sp_sahkan_rapor(bigint, bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_sahkan_rapor(bigint, bigint, bigint)|p|role_kepsek|app_owner|f
+R|public.sp_salin_kepribadian(bigint, bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_salin_kepribadian(bigint, bigint, bigint)|p|role_wali_kelas|app_owner|f
+R|public.sp_setujui_pengajuan(bigint, bigint, text)|p|role_wali_kelas|app_owner|f
+R|public.sp_simpan_detail_absensi(bigint, bigint, character varying, time without time zone, text)|f|app_owner|app_owner|f
+R|public.sp_simpan_detail_absensi(bigint, bigint, character varying, time without time zone, text)|f|role_guru_mapel|app_owner|f
+R|public.sp_simpan_detail_absensi(bigint, bigint, character varying, time without time zone, text)|f|role_wali_kelas|app_owner|f
+R|public.sp_simpan_hash_rapor(bigint, text, bigint)|p|app_owner|app_owner|f
+R|public.sp_simpan_hash_rapor(bigint, text, bigint)|p|role_kepsek|app_owner|f
+R|public.sp_simpan_hash_rapor(bigint, text, bigint)|p|role_wali_kelas|app_owner|f
+R|public.sp_sinkron_role_pengguna(bigint)|f|postgres|postgres|f
+R|public.sp_sinkron_role_pengguna(bigint)|f|PUBLIC|postgres|f
+R|public.sp_sinkron_role_penugasan()|f|postgres|postgres|f
+R|public.sp_sinkron_role_penugasan()|f|PUBLIC|postgres|f
+R|public.sp_tandai_draf_rapor_diperbarui(bigint, bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_tandai_draf_rapor_diperbarui(bigint, bigint, bigint)|p|role_pks_kurikulum|app_owner|f
+R|public.sp_tandai_draf_rapor_diperbarui(bigint, bigint, bigint)|p|role_wali_kelas|app_owner|f
+R|public.sp_terapkan_impor(bigint, boolean)|p|app_owner|app_owner|f
+R|public.sp_terapkan_impor(bigint, boolean)|p|role_admin|app_owner|f
+R|public.sp_terapkan_impor(bigint, boolean)|p|role_guru_mapel|app_owner|f
+R|public.sp_terapkan_impor(bigint, boolean)|p|role_pks_kesiswaan|app_owner|f
+R|public.sp_terapkan_impor(bigint, boolean)|p|role_wali_kelas|app_owner|f
+R|public.sp_terapkan_koreksi_nilai(bigint, bigint)|f|app_owner|app_owner|f
+R|public.sp_terapkan_koreksi_nilai(bigint, bigint)|f|role_pks_kurikulum|app_owner|f
+R|public.sp_terbitkan_kartu(bigint, bigint)|p|app_owner|app_owner|f
+R|public.sp_terbitkan_kartu(bigint, bigint)|p|role_tu|app_owner|f
+R|public.trg_jadwal_validasi()|f|postgres|postgres|f
+R|public.trg_jadwal_validasi()|f|PUBLIC|postgres|f
+--- DIFF (0 rows) ---
+--- RESTORE ASSERTIONS ---
+After rolling back 24_1 then hardening: msbd_scratch_rollback_v2|t
+Routine/default ACL rows baseline=212, after=212, diff=0
+--- MIGRATION EXECUTION OUTPUTS ---
+DB_DATABASE=msbd_scratch_rollback_v2; all migration commands used explicit --path.
+up 2026_12_28_000002: DONE (45.17ms)
+down 2026_12_28_000002: DONE (149.04ms)
+up again 2026_12_28_000002: DONE (43.09ms)
+After scratch-only 24_1 test: down 24_1 DONE (34.38ms); down 28_2 DONE (160.79ms).
+Final baseline verification: procedure absent; ACL/default diff 0.

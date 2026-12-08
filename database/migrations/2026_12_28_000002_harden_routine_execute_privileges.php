@@ -9,6 +9,8 @@ return new class extends Migration
 
     private const DEFAULT_PRIVILEGES_SNAPSHOT_TABLE = 'app_owner.routine_default_execute_acl_snapshot_20261228';
 
+    private const ROUTINE_DEFINITION_SNAPSHOT_TABLE = 'app_owner.routine_definition_snapshot_20261228';
+
     public function up(): void
     {
         $migrationConnection = DB::connection();
@@ -27,8 +29,9 @@ return new class extends Migration
                     routine_identity text NOT NULL,
                     routine_kind character(1) NOT NULL,
                     grantee name NOT NULL,
+                    grantor name NOT NULL,
                     is_grantable boolean NOT NULL,
-                    PRIMARY KEY (routine_identity, routine_kind, grantee)
+                    PRIMARY KEY (routine_identity, routine_kind, grantee, grantor)
                 );
                 ALTER TABLE app_owner.routine_execute_acl_snapshot_20261228 OWNER TO app_owner;
                 DELETE FROM app_owner.routine_execute_acl_snapshot_20261228;
@@ -39,6 +42,15 @@ return new class extends Migration
                 );
                 ALTER TABLE app_owner.routine_default_execute_acl_snapshot_20261228 OWNER TO app_owner;
                 DELETE FROM app_owner.routine_default_execute_acl_snapshot_20261228;
+                CREATE TABLE IF NOT EXISTS app_owner.routine_definition_snapshot_20261228 (
+                    routine_identity text PRIMARY KEY,
+                    routine_kind character(1) NOT NULL,
+                    routine_definition text NOT NULL,
+                    routine_owner name NOT NULL
+                );
+                ALTER TABLE app_owner.routine_definition_snapshot_20261228 OWNER TO app_owner;
+                DELETE FROM app_owner.routine_definition_snapshot_20261228;
+
                 INSERT INTO app_owner.routine_default_execute_acl_snapshot_20261228 (public_execute)
                 SELECT EXISTS (
                     SELECT 1
@@ -56,12 +68,35 @@ return new class extends Migration
                       AND acl.privilege_type = 'EXECUTE'
                 );
 
+                INSERT INTO app_owner.routine_definition_snapshot_20261228 (
+                    routine_identity, routine_kind, routine_definition, routine_owner
+                )
+                SELECT format('%I.%I(%s)', n.nspname, p.proname, argument_types.types),
+                       p.prokind,
+                       pg_get_functiondef(p.oid),
+                       pg_get_userbyid(p.proowner)
+                FROM pg_proc AS p
+                JOIN pg_namespace AS n ON n.oid = p.pronamespace
+                CROSS JOIN LATERAL (
+                    SELECT COALESCE(
+                        string_agg(format_type(argument_type.oid, NULL), ', ' ORDER BY argument_type.ordinality),
+                        ''
+                    ) AS types
+                    FROM unnest(p.proargtypes) WITH ORDINALITY
+                        AS argument_type(oid, ordinality)
+                ) AS argument_types
+                WHERE p.oid IN (
+                    to_regprocedure('public.fn_predikat_nilai(numeric)'),
+                    to_regprocedure('public.sp_validasi_dan_sahkan_batch_rapor(bigint[], bigint, bigint)')
+                );
+
                 INSERT INTO app_owner.routine_execute_acl_snapshot_20261228 (
-                    routine_identity, routine_kind, grantee, is_grantable
+                    routine_identity, routine_kind, grantee, grantor, is_grantable
                 )
                 SELECT format('%I.%I(%s)', n.nspname, p.proname, argument_types.types),
                        p.prokind,
                        CASE WHEN acl.grantee = 0 THEN 'PUBLIC'::name ELSE grantee.rolname END,
+                       grantor.rolname,
                        acl.is_grantable
                 FROM pg_proc AS p
                 JOIN pg_namespace AS n ON n.oid = p.pronamespace
@@ -77,9 +112,9 @@ return new class extends Migration
                     COALESCE(p.proacl, acldefault('f', p.proowner))
                 ) AS acl
                 LEFT JOIN pg_roles AS grantee ON grantee.oid = acl.grantee
+                JOIN pg_roles AS grantor ON grantor.oid = acl.grantor
                 WHERE n.nspname = 'public'
-                  AND acl.privilege_type = 'EXECUTE'
-                  AND acl.grantee <> p.proowner;
+                  AND acl.privilege_type = 'EXECUTE';
 
                 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
                 REVOKE EXECUTE ON ALL PROCEDURES IN SCHEMA public FROM PUBLIC;
@@ -138,81 +173,61 @@ return new class extends Migration
         $this->assertSameDatabase($migrationConnection, $maintenance);
 
         $maintenance->transaction(function () use ($maintenance): void {
-            $maintenance->unprepared(<<<'SQL'
-                CREATE OR REPLACE FUNCTION public.fn_predikat_nilai(p_nilai numeric)
-                RETURNS character varying
-                LANGUAGE sql
-                STABLE
-                AS $function$
-                    SELECT sp.huruf
-                    FROM public.skala_predikat AS sp
-                    WHERE p_nilai BETWEEN sp.nilai_min AND sp.nilai_maks
-                    ORDER BY sp.nilai_min
-                    LIMIT 1
-                $function$;
-                ALTER FUNCTION public.fn_predikat_nilai(numeric) OWNER TO app_owner;
+            $definitions = $maintenance->table(self::ROUTINE_DEFINITION_SNAPSHOT_TABLE)
+                ->orderBy('routine_identity')
+                ->get();
 
-                CREATE OR REPLACE PROCEDURE public.sp_validasi_dan_sahkan_batch_rapor(
-                    p_id_kelas bigint[],
-                    p_id_periode bigint,
-                    p_id_pengguna bigint
-                )
-                LANGUAGE plpgsql
-                AS $procedure$
-                DECLARE
-                    v_id_kelas bigint;
-                    v_pesan_gagal text;
-                BEGIN
-                    IF current_user <> 'role_kepsek'
-                        OR current_setting('app.role', true) IS DISTINCT FROM 'kepsek'
-                        OR current_setting('app.user_id', true) IS DISTINCT FROM p_id_pengguna::text
-                    THEN
-                        RAISE EXCEPTION 'Pengesahan batch hanya dapat dijalankan oleh Kepala Sekolah aktif.';
-                    END IF;
+            foreach ($definitions as $routine) {
+                $kind = $routine->routine_kind === 'p' ? 'PROCEDURE' : 'FUNCTION';
+                $maintenance->unprepared($routine->routine_definition);
+                $quotedOwner = $maintenance->getQueryGrammar()->wrap($routine->routine_owner);
+                $maintenance->statement(
+                    "ALTER {$kind} {$routine->routine_identity} OWNER TO {$quotedOwner}"
+                );
+            }
 
-                    IF p_id_kelas IS NULL
-                        OR cardinality(p_id_kelas) = 0
-                        OR p_id_periode IS NULL
-                        OR p_id_pengguna IS NULL
-                        OR EXISTS (
-                            SELECT 1
-                            FROM unnest(p_id_kelas) AS kelas(id_kelas)
-                            WHERE kelas.id_kelas IS NULL OR kelas.id_kelas <= 0
-                        )
-                    THEN
-                        RAISE EXCEPTION 'Kelas, periode, dan pengguna pengesah harus diisi dengan nilai yang valid.';
-                    END IF;
-
-                    FOREACH v_id_kelas IN ARRAY p_id_kelas
-                    LOOP
-                        v_pesan_gagal := NULL;
-
-                        BEGIN
-                            CALL public.sp_sahkan_rapor(v_id_kelas, p_id_periode, p_id_pengguna);
-                        EXCEPTION WHEN OTHERS THEN
-                            v_pesan_gagal := SQLERRM;
-                        END;
-
-                        IF v_pesan_gagal IS NULL THEN
-                            COMMIT;
-                            RAISE NOTICE 'Kelas % berhasil disahkan.', v_id_kelas;
-                        ELSE
-                            ROLLBACK;
-                            RAISE NOTICE 'Kelas % gagal disahkan: %', v_id_kelas, v_pesan_gagal;
-                        END IF;
-                    END LOOP;
-                END;
-                $procedure$;
-                ALTER PROCEDURE public.sp_validasi_dan_sahkan_batch_rapor(bigint[], bigint, bigint)
-                    OWNER TO app_owner;
-
-                REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, app_login,
-                    role_admin, role_pks_kurikulum, role_pks_kesiswaan, role_pks_sarpras,
-                    role_guru_mapel, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_owner;
-                REVOKE EXECUTE ON ALL PROCEDURES IN SCHEMA public FROM PUBLIC, app_login,
-                    role_admin, role_pks_kurikulum, role_pks_kesiswaan, role_pks_sarpras,
-                    role_guru_mapel, role_siswa, role_tu, role_kepsek, role_wali_kelas, app_owner;
+            $currentAcl = $maintenance->select(<<<'SQL'
+                SELECT format('%I.%I(%s)', n.nspname, p.proname, argument_types.types)
+                           AS routine_identity,
+                       p.prokind AS routine_kind,
+                       CASE WHEN acl.grantee = 0 THEN 'PUBLIC'::name ELSE grantee.rolname END AS grantee,
+                       grantor.rolname AS grantor
+                FROM pg_proc AS p
+                JOIN pg_namespace AS n ON n.oid = p.pronamespace
+                CROSS JOIN LATERAL (
+                    SELECT COALESCE(
+                        string_agg(format_type(argument_type.oid, NULL), ', ' ORDER BY argument_type.ordinality),
+                        ''
+                    ) AS types
+                    FROM unnest(p.proargtypes) WITH ORDINALITY
+                        AS argument_type(oid, ordinality)
+                ) AS argument_types
+                CROSS JOIN LATERAL aclexplode(
+                    COALESCE(p.proacl, acldefault('f', p.proowner))
+                ) AS acl
+                LEFT JOIN pg_roles AS grantee ON grantee.oid = acl.grantee
+                JOIN pg_roles AS grantor ON grantor.oid = acl.grantor
+                WHERE n.nspname = 'public'
+                  AND acl.privilege_type = 'EXECUTE'
+                ORDER BY routine_identity, routine_kind, grantee, grantor
                 SQL);
+
+            foreach ($currentAcl as $grant) {
+                $kind = $grant->routine_kind === 'p' ? 'PROCEDURE' : 'FUNCTION';
+                $grantee = $grant->grantee === 'PUBLIC'
+                    ? 'PUBLIC'
+                    : '"'.str_replace('"', '""', $grant->grantee).'"';
+                $grantor = $maintenance->getQueryGrammar()->wrap($grant->grantor);
+
+                $maintenance->statement("SET ROLE {$grantor}");
+                try {
+                    $maintenance->statement(
+                        "REVOKE EXECUTE ON {$kind} {$grant->routine_identity} FROM {$grantee}"
+                    );
+                } finally {
+                    $maintenance->statement('RESET ROLE');
+                }
+            }
 
             $grants = $maintenance->table('app_owner.routine_execute_acl_snapshot_20261228')
                 ->orderBy('routine_identity')
@@ -223,17 +238,24 @@ return new class extends Migration
                 $grantee = $grant->grantee === 'PUBLIC'
                     ? 'PUBLIC'
                     : '"'.str_replace('"', '""', $grant->grantee).'"';
+                $grantor = $maintenance->getQueryGrammar()->wrap($grant->grantor);
                 $grantOption = $grant->is_grantable ? ' WITH GRANT OPTION' : '';
 
-                $maintenance->statement(
-                    "GRANT EXECUTE ON {$kind} {$grant->routine_identity} TO {$grantee}{$grantOption}"
-                );
+                $maintenance->statement("SET ROLE {$grantor}");
+                try {
+                    $maintenance->statement(
+                        "GRANT EXECUTE ON {$kind} {$grant->routine_identity} TO {$grantee}{$grantOption}"
+                    );
+                } finally {
+                    $maintenance->statement('RESET ROLE');
+                }
             }
 
             $maintenance->unprepared(<<<'SQL'
                 ALTER DEFAULT PRIVILEGES FOR ROLE app_owner
                     GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
                 DROP TABLE app_owner.routine_execute_acl_snapshot_20261228;
+                DROP TABLE app_owner.routine_definition_snapshot_20261228;
                 SQL);
 
             $defaultPrivilege = $maintenance->table('app_owner.routine_default_execute_acl_snapshot_20261228')
