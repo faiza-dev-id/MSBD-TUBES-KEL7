@@ -21,6 +21,11 @@ Status: **PARTIAL — beberapa alur inti tidak dapat diverifikasi pada clone**
 - `php artisan test tests\Feature\RaporLifecycleWorkflowTest.php --compact` dengan SQLite `:memory:`: **8 lulus, 47 assertions, 0 gagal, 0 skipped, exit 0**.
 - Bukti `docs/bukti/tcl_aplikasi.txt` dari run sebelumnya mencatat uji batch pada `msbd_scratch_e2e`: dua kelas berhasil, satu kelas dipaksa gagal; kelas gagal tetap `diajukan`, tidak ada tanda tangan yatim, dan log memuat `REPEATABLE READ`, `SAVEPOINT`, `ROLLBACK TO SAVEPOINT`, serta `COMMIT`. Bukti ini **bukan** run pada clone R2 saat ini; test tersebut tidak diulang karena membuat fixture persisten dan menulis berkas bukti yang sedang berubah di worktree.
 
+## Percobaan tambahan pada clone lama
+
+- Database `msbd_scratch_e2e` dikonfirmasi scratch melalui `db:show`; seluruh halaman yang diuji tetap HTTP 200 dan antrean tetap kosong.
+- Skrip berakhir **exit 1** setelah menunggu pratinjau tanda tangan aktif selama 30 detik. Run ini memakai `storage-e2e-r1-ready-20261208`, yang disiapkan untuk database `msbd_scratch_e2e_rerun_20261208_1510`, bukan pasangan storage yang diverifikasi untuk clone lama. Karena pasangan clone tidak cocok, hasil ini dicatat sebagai kegagalan setup dan bukan bukti kegagalan aplikasi; tidak ada aksi bisnis tulis, sementara autentikasi menghasilkan catatan login pada database scratch.
+
 ## Keluaran browser R2
 
 ```text
@@ -57,8 +62,8 @@ environment:
   browser-tier: PRIMARY — Playwright
 startup: PASS — PHP server; GET /masuk HTTP 200
 integration: PASS — exit_code: 0, passed: 8, failed: 0, skipped: 0, SQLite :memory:
-e2e: PARTIAL — exit_code: 0; halaman dan interaksi tanda tangan lulus, antrian/Legger/PDF belum terverifikasi
-overall: NEEDS_SIGNOFF — antrian kosong, Legger tanpa opsi, dan pratinjau PDF Kepsek tidak ditemukan
+e2e: FAIL — primary clone exit_code: 0; supplemental clone run exit_code: 1 karena storage tidak berpasangan dan pratinjau tanda tangan timeout
+overall: FAIL — alur utama belum lengkap; antrean kosong, Legger tanpa opsi, dan pratinjau PDF Kepsek tidak ditemukan
 ```
 
 Tidak ada perubahan kode produksi, `.env`, password role, privilege, database utama, atau storage utama.
