@@ -264,7 +264,20 @@ it('renders a dedicated responsive dashboard for each operational role', functio
                     ],
                 ],
             ]],
-            'tautan' => [],
+            'tautan' => [
+                [
+                    'judul' => 'Buka dashboard utama',
+                    'keterangan' => 'Aksi utama yang tersedia.',
+                    'rute' => 'role.dashboard',
+                    'ikon' => 'arrow',
+                ],
+                [
+                    'judul' => 'Aksi rute tidak tersedia',
+                    'keterangan' => 'Rute uji tidak terdaftar.',
+                    'rute' => 'dashboard.rute.tidak.ada',
+                    'ikon' => 'arrow',
+                ],
+            ],
             'pengumuman' => collect(),
         ];
 
@@ -282,6 +295,12 @@ it('renders a dedicated responsive dashboard for each operational role', functio
         ])->get(route($routeName))
             ->assertOk()
             ->assertSeeText($payload['judul'])
+            ->assertSeeText('Ringkasan uji dashboard.')
+            ->assertSeeText('Buka dashboard utama')
+            ->assertSee(route('role.dashboard'))
+            ->assertDontSeeText('Aksi rute tidak tersedia')
+            ->assertSee('data-latar-foto', false)
+            ->assertSee('images/sekolah.jpeg', false)
             ->assertSee('grid-cols-1', false)
             ->assertSee('grid-cols-[minmax(0,1fr)_5.5rem_max-content]', false)
             ->assertSee('col-start-2 justify-self-center', false)

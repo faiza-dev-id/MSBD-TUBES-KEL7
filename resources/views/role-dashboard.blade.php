@@ -1,14 +1,33 @@
 @extends('layouts.app')
 
-@section('title', $dashboard['judul'])
-@section('heading', $dashboard['judul'])
-@section('sub', $dashboard['keterangan'])
+@section('title', $dashboard['judul'] ?? 'Dashboard')
+@section('heading', $dashboard['judul'] ?? 'Dashboard')
+@section('sub', $dashboard['keterangan'] ?? '')
 
 @section('content')
-    <x-dashboard-pengumuman :pengumuman="$dashboard['pengumuman']" />
+    @php
+        $tautanDashboard = collect($dashboard['tautan'] ?? [])
+            ->filter(fn ($tautan) => is_array($tautan)
+                && filled($tautan['rute'] ?? null)
+                && \Illuminate\Support\Facades\Route::has($tautan['rute']))
+            ->values();
+    @endphp
+
+    <x-dashboard-pengumuman :pengumuman="$dashboard['pengumuman'] ?? collect()" />
+    <x-hero
+        :judul="$dashboard['judul'] ?? 'Dashboard'"
+        :sub="$dashboard['keterangan'] ?? 'Ringkasan aktivitas sekolah.'"
+    >
+        @if ($tautanDashboard->isNotEmpty())
+            @php($aksiUtama = $tautanDashboard->first())
+            <a href="{{ route($aksiUtama['rute']) }}" class="btn !bg-white !text-flame hover:!bg-tint">
+                {{ $aksiUtama['judul'] ?? 'Buka menu utama' }}
+            </a>
+        @endif
+    </x-hero>
 
     <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        @foreach ($dashboard['statistik'] as $statistik)
+        @foreach ($dashboard['statistik'] ?? [] as $statistik)
             <x-stat
                 :angka="$statistik['nilai']"
                 :label="$statistik['label']"
@@ -23,21 +42,21 @@
     @if (!empty($dashboard['peringatan_semester']))
         <section class="mb-6 rounded-xl border border-warn/40 bg-warn/10 px-4 py-4" role="alert">
             <h2 class="font-semibold text-warn">Hari ini berada di luar semester aktif</h2>
-            <p class="mt-1 text-sm text-mute">{{ $dashboard['peringatan_semester']['pesan'] }}</p>
-            @if ($dashboard['peringatan_semester']['id_semester'] !== null)
+            <p class="mt-1 text-sm text-mute">{{ $dashboard['peringatan_semester']['pesan'] ?? '' }}</p>
+            @if (!empty($dashboard['peringatan_semester']['id_semester']) && \Illuminate\Support\Facades\Route::has('akademik.semester.aktifkan'))
                 <form method="POST" action="{{ route('akademik.semester.aktifkan', $dashboard['peringatan_semester']['id_semester']) }}" class="mt-3">
                     @csrf
                     <button class="btn btn-flame">
-                        Aktifkan semester berikutnya ({{ $dashboard['peringatan_semester']['label'] }})
+                        Aktifkan semester berikutnya ({{ $dashboard['peringatan_semester']['label'] ?? '' }})
                     </button>
                 </form>
             @endif
         </section>
     @endif
 
-    @if ($dashboard['tautan'] !== [])
+    @if ($tautanDashboard->isNotEmpty())
         <div class="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            @foreach ($dashboard['tautan'] as $tautan)
+            @foreach ($tautanDashboard as $tautan)
                 <x-tile
                     :href="route($tautan['rute'])"
                     :judul="$tautan['judul']"
@@ -51,7 +70,7 @@
     @endif
 
     <div class="grid items-start gap-4 lg:grid-cols-2">
-        @foreach ($dashboard['bagian'] as $bagian)
+        @foreach ($dashboard['bagian'] ?? [] as $bagian)
             <section class="card min-w-0">
                 <h2 class="sec-title">{{ $bagian['judul'] }}</h2>
                 @forelse ($bagian['baris'] as $baris)

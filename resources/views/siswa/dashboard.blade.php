@@ -27,7 +27,7 @@
     <x-hero
         judul="Periode update data tahunan sedang dibuka"
         :sub="'Sampai ' . ($periode['tutup'] ?? '-') . '. Konfirmasi bahwa datamu tidak berubah, atau ajukan perubahan.'"
-        :gambar="$fotoSekolah"
+        :gambar="$fotoSekolah ?? 'images/sekolah.jpeg'"
     >
         <a href="{{ route('siswa.konfirmasi') }}"
            class="btn !bg-white !text-flame hover:!bg-tint">

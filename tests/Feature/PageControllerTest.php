@@ -214,11 +214,36 @@ class PageControllerTest extends TestCase
         $this->withSession($session)
             ->get(route('siswa.dashboard'))
             ->assertOk()
+            ->assertSee('data-latar-foto', false)
+            ->assertSee('images/sekolah.jpeg', false)
             ->assertSee('/siswa/rapor');
 
         $this->withSession($session)
             ->get(route('siswa.rapor'))
             ->assertNotFound();
+    }
+
+    public function test_tu_dashboard_shows_a_valid_primary_action_when_the_queue_is_empty(): void
+    {
+        $this->withoutVite();
+        view()->share('errors', new ViewErrorBag);
+
+        $html = view('tu.dashboard', [
+            'antrean' => collect(),
+            'statistik' => [
+                'menunggu' => 0,
+                'perlu_perbaikan' => 0,
+                'disahkan' => 0,
+                'pengajuan' => 0,
+            ],
+            'pengumumanAktif' => collect(),
+            'kelas' => collect(),
+            'periode' => false,
+        ])->render();
+
+        $this->assertStringContainsString('Atur periode update', $html);
+        $this->assertStringContainsString(route('tu.periode'), $html);
+        $this->assertStringContainsString('data-latar-foto', $html);
     }
 
     public function test_student_profile_renders_database_backed_data_without_a_linked_ppdb_record(): void

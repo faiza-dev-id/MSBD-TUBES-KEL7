@@ -13,6 +13,8 @@
         <a href="{{ route('tu.verifikasi', $pertama['id']) }}" class="btn !bg-white !text-flame hover:!bg-tint">Mulai periksa</a>
     @elseif ($statistik['menunggu'] > 0)
         <a href="{{ route('tu.antrean', ['status' => 'menunggu']) }}" class="btn !bg-white !text-flame hover:!bg-tint">Lihat antrean</a>
+    @else
+        <a href="{{ route('tu.periode') }}" class="btn !bg-white !text-flame hover:!bg-tint">Atur periode update</a>
     @endif
 </x-hero>
 
