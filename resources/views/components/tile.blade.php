@@ -7,8 +7,8 @@
     ][$warna] ?? 'bg-flame/10 text-flame';
 @endphp
 <a href="{{ $href }}" @if ($motion) data-motion-card @endif class="card card-hover {{ $motion ? '' : 'rise' }} group flex items-center gap-4 !p-4">
-    <div class="grid size-12 shrink-0 place-items-center rounded-2xl {{ $tile }} transition group-hover:scale-110">
-        <x-icon :name="$ikon" size="w-6 h-6" />
+    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl {{ $tile }} transition group-hover:scale-110">
+        <x-icon :name="$ikon" size="w-5 h-5" />
     </div>
     <div class="min-w-0 flex-1">
         <div class="truncate font-semibold text-navy">{{ $judul }}</div>

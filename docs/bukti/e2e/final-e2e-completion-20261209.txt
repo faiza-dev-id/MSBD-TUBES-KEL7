@@ -1,0 +1,29 @@
+Final E2E completion evidence - 2026-12-09
+
+Fresh canonical suite:
+- Scratch: msbd_scratch_e2e_v2_final_suite_20261209_1810
+- SQLite: 358/358 passed, 4097 assertions, 0 skipped, exit 0
+- PostgreSQL live integration: 32/32 passed, 1762 assertions, 0 skipped, exit 0
+- npm run build: PASS, 324 modules transformed
+- Laravel Pint: PASS
+
+Fresh route matrix:
+- Scratch: msbd_scratch_e2e_v2_matrix_20261209_1745
+- Expanded static/dynamic web GET matrix: 1089 checks, 52 UNVERIFIED_RESOURCE, 0 failures, exit 0
+- API GET matrix: 96 role checks across two/three batches, 0 failures, 0 unverified
+- Three SQL-injection search inputs: 3/3 PASS
+- Admin, Kepsek, PKS Kurikulum, PKS Kesiswaan, PKS Sarpras, login and role smoke: PASS
+- The 52 UNVERIFIED_RESOURCE entries are resource-ID fixtures not present in the fresh scratch; they are not counted as passing access checks.
+
+Card follow-up:
+- Student card two-sided view and PDF: 5/5 PASS
+- PDF response: 200, application/pdf, header %PDF
+
+Isolation:
+- Matrix and suite scratch databases were retained only for final verification and then dropped.
+- Test servers on ports 8081 and 8086 were stopped.
+- No primary database or primary storage writes were performed by the browser/API evidence runs.
+
+Scope:
+- This evidence completes automated suite, route/API GET, card, and injection coverage.
+- It does not fabricate PASS for unexecuted destructive UI workflows or visual review not present in the evidence.

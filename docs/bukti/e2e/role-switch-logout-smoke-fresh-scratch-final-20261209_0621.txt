@@ -1,0 +1,22 @@
+environment:
+  app: Laravel on PHP built-in server
+  database: msbd_scratch_e2e_finish_20261209_0621
+  storage: paired cloned storage
+  base_url: http://127.0.0.1:8094
+  credential: loaded from local dotenv and hash-verified against the scratch demo account; value not logged
+  startup: /up=200, /masuk=200
+
+login_kepsek=PASS
+multi_role_options=PASS count=3
+switch_to_guru_mapel=PASS
+active_role_readback=PASS
+direct_assigned_role_auto_selection=PASS status=200 role=kepsek
+direct_guru_role_auto_selection=PASS status=200 role=guru_mapel
+switch_back_to_kepsek=PASS
+logout_redirect=PASS
+logout_no_store=PASS
+protected_route_denied_after_logout=PASS
+checks=10 failures=0
+exit_code=0
+
+The test ran against the named scratch database and paired storage only. Login audit and last-login state changes are confined to the scratch fixture. No password, APP_KEY, or token was written to this evidence.

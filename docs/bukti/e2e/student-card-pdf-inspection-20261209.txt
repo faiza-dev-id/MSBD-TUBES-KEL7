@@ -1,0 +1,7 @@
+﻿database=msbd_scratch_e2e_cardflow_20261209_0418 verification_function=VALID public_qr_route_http=200 page_valid=True
+student_card_pdf_pages=1 front_text=True back_labels=True embedded_images=6
+student_download_audit_rows=2 recorded_pages=1
+scope=scratch database and cloned storage only; no production grants or source changes
+scratch_drop=PASS database=msbd_scratch_e2e_cardflow_20261209_0418
+scratch_storage_cleanup=PASS
+temporary_fixture_cleanup=PASS

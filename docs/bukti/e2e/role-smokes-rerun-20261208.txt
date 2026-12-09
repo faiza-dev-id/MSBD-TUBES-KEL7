@@ -1,0 +1,26 @@
+Lingkungan: msbd_scratch_e2e_rerun_20261208_2050, PostgreSQL 18.6, server 127.0.0.1:8081, storage clone.
+Semua kredensial diambil dari konfigurasi lokal dan tidak dicatat.
+
+Run invalid login dan dashboard:
+invalid-login=PASS expected rejection
+17 akun demo=PASS pada dashboard masing-masing; failures=0, exit code=0.
+
+Kepala Sekolah:
+Run awal gagal menunggu image tanda tangan aktif. Pemeriksaan scratch menunjukkan satu signature aktif demo_kepsek tetapi file gambar pada cloned storage tidak ada.
+Tes browser baru menggambar tanda tangan sintetis melalui canvas, menyimpan, memuat ulang preview privat (HTTP 200, MIME image/png, PNG magic bytes), mencabut, memverifikasi tidak aktif, lalu menyimpan ulang signature sintetis untuk fixture.
+kepsek-signature-persistence=PASS, exit code=0.
+Rerun route smoke: 9 halaman Kepsek HTTP 200; invalid login/log read-back PASS; periode aktif 6; filter periode PASS; active signature preview PASS; canvas draw/undo PASS; local upload preview PASS; exit code=0.
+Antrean kelas kosong, periode arsip 0, Legger tanpa opsi, PDF preview link 0: tindakan tersebut UNVERIFIED, bukan PASS.
+
+PKS Kurikulum:
+Login invalid ditolak; 13 halaman HTTP 200.
+Filter kenaikan kelas PASS; pemilih kegiatan nonakademik jadwal PASS; PDF jadwal application/pdf dengan magic bytes %PDF, 979873 byte; form buka kembali rapor menampilkan minlength 10.
+Eksekusi kenaikan, simpan jadwal, dan buka kembali rapor tidak dilakukan; exit code=0 untuk smoke non-destruktif.
+
+PKS Kesiswaan:
+Login PASS; 7 halaman HTTP 200; koreksi absensi menampilkan 3 form.
+Template ekstrakurikuler HTTP 200, text/csv; create/update/delete prestasi PASS dan record uji dihapus; antrean rekomendasi mutasi dan keputusan cetak ulang kosong.
+Run awal melaporkan record tidak ditemukan karena test harness mencari teks dalam article, padahal nilai tersimpan di input. Query scratch dan exact role/RLS join membuktikan row ada/terlihat; harness diperbaiki untuk memeriksa atribut input dan flash success, tanpa perubahan aplikasi.
+Record orphan dari run awal yang memakai prefix uji dihapus melalui UI. Rerun lengkap PASS, exit code=0.
+
+E2E sembilan role lengkap, API dan alur lintas-role belum selesai.

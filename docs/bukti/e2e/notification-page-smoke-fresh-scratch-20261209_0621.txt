@@ -1,0 +1,21 @@
+environment:
+  app: Laravel on PHP built-in server
+  database: msbd_scratch_e2e_finish_20261209_0621
+  storage: paired cloned storage
+  base_url: http://127.0.0.1:8094
+  credential: loaded from local dotenv; value not logged
+  startup: /masuk=200
+
+login_kepsek=PASS
+notifications_page=PASS
+notification_state_present=PASS
+unread_count_matches_items=PASS unread=1 badges=1
+mark_all_available_when_unread=PASS
+checks=5 failures=0
+exit_code=0
+
+The browser only read the notification page; no notification was changed. Login audit and last-login state are confined to the scratch fixture. No password, APP_KEY, or token was written to this evidence.
+
+The later mark-all action and all-read read-back are recorded separately in `notification-mark-all-browser-smoke-fresh-scratch-20261209_0621.txt`.
+
+An exploratory read-only count query using the application database connection outside a web session returned SQLSTATE 42501 for `notifikasi`. It made no changes and did not reproduce through the authenticated browser route, which rendered the user's unread state successfully. No privilege was changed.

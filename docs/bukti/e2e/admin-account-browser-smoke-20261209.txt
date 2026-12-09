@@ -1,0 +1,16 @@
+{"name":"admin-account-workflow-error","result":"FAIL","message":"Create account POST returned HTTP 500.","username":"uji_e2e_1796767096562_03f4a0"}
+{"name":"cleanup-test-account","result":"PASS","username":"uji_e2e_1796767096562_03f4a0","accountWasPresent":false}
+{"summary":true,"database":"msbd_scratch_e2e_route_matrix_20261208_2310","tests":2,"passed":1,"failures":1,"accountDeleted":true,"exit_code":1}
+
+Additional observed evidence:
+startup: GET /masuk HTTP 200
+scratch_preflight: 13/13 configured PostgreSQL connections and paired cloned storage verified
+create_response: HTTP 500
+laravel_error: SQLSTATE 42501, permission denied for table staf
+failed_insert_columns: id_pengguna, nama_staf, jabatan, no_telepon, is_aktif
+read_only_privilege_probe: role_admin INSERT no_telepon=false; role_admin UPDATE no_telepon=false; app_login INSERT no_telepon=false
+migration_history: 2026_12_02_000001_add_multi_role_authorization_and_rls is recorded as applied
+cleanup_readback: exact synthetic username has 0 rows in pengguna
+server_cleanup: port_8087_not_listening
+account_write: failed transaction left no pengguna row; authentication/audit records may be present in scratch
+scope: scratch database/storage only; no production database, storage, source, or migration changes

@@ -17,3 +17,19 @@ it('uses compact typography for short KPI values and wraps long values safely', 
         ->toContain('rounded-2xl')
         ->toContain('h-11 w-11');
 });
+
+it('matches quick navigation tile icon sizing and outline style with stat cards', function (): void {
+    $users = Blade::render('<x-tile href="/admin/pengguna" judul="Kelola pengguna" ket="Akun, peran, dan status pengguna." ikon="users" />');
+    $lock = Blade::render('<x-tile href="/kepsek/log-login" judul="Log login" ket="Tinjau percobaan masuk." ikon="lock" />');
+    $audit = Blade::render('<x-tile href="/kepsek/audit" judul="Jejak audit" ket="Perubahan yang tercatat pada sistem." ikon="clipboard-check" />');
+    $arrow = Blade::render('<x-tile href="/contoh" judul="Pintasan" ikon="arrow" />');
+
+    foreach ([$users, $lock, $audit, $arrow] as $html) {
+        expect($html)
+            ->toContain('h-11 w-11')
+            ->toContain('rounded-xl')
+            ->toContain('w-5 h-5')
+            ->toContain('stroke-width="2"')
+            ->not->toContain('<circle cx="12" cy="12" r="3"/>');
+    }
+});

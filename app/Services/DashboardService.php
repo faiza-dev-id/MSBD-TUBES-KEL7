@@ -19,7 +19,7 @@ class DashboardService
      *     keterangan:string,
      *     statistik:list<array{label:string,nilai:string|int,keterangan:string,ikon:string,warna:string}>,
      *     bagian:list<array{judul:string,baris:list<array{judul:string,keterangan:string,badge?:string}>}>,
-     *     tautan:list<array{judul:string,keterangan:string,rute:string}>,
+     *     tautan:list<array{judul:string,keterangan:string,rute:string,ikon:string}>,
      *     peringatan_semester?:array{pesan:string,id_semester:int|null,label:string|null}|null,
      *     pengumuman:Collection
      * }
@@ -74,9 +74,13 @@ class DashboardService
             : null;
 
         $metadataCadangan = $this->metadataCadangan();
+        $skripBackupTersedia = is_file(base_path('scripts/backup.ps1'));
         $statusCadangan = $metadataCadangan
             ? strtoupper((string) $metadataCadangan['status']).' · '.Carbon::parse($metadataCadangan['completed_at'])->locale('id')->translatedFormat('d M Y H:i').' · '.$this->ukuranBerkas((int) $metadataCadangan['size_bytes'])
-            : 'Belum ada metadata cadangan';
+            : ($skripBackupTersedia ? 'Siap (scripts/backup.ps1)' : 'Belum tersedia');
+        $keteranganCadangan = $metadataCadangan
+            ? 'Metadata dari skrip backup'
+            : ($skripBackupTersedia ? 'Skrip cadangan tersedia dan siap dijalankan' : 'Skrip backup belum ditemukan');
 
         return [
             'judul' => 'Dashboard Admin',
@@ -85,7 +89,7 @@ class DashboardService
                 $this->stat('Percobaan login gagal (24 jam)', $gagalLogin, 'Berdasarkan log login', 'shield', 'coral'),
                 $this->stat('Ukuran basis data', $ukuranBasisData === null ? '—' : $this->ukuranBerkas($ukuranBasisData), 'Database aktif', 'database', 'blue'),
                 $this->stat('Versi migration', $latestMigration ?: 'Belum tersedia', 'Migration terakhir tercatat', 'clock', 'grape'),
-                $this->stat('Cadangan terakhir', $statusCadangan, 'Metadata dari skrip backup', 'folder', 'leaf'),
+                $this->stat('Cadangan terakhir', $statusCadangan, $keteranganCadangan, 'folder', 'leaf'),
             ],
             'bagian' => [
                 [
@@ -98,15 +102,21 @@ class DashboardService
                 [
                     'judul' => 'Ketersediaan layanan',
                     'baris' => [
-                        ['judul' => 'Antrean reset sandi Admin', 'keterangan' => 'Belum tersedia: aplikasi belum memiliki antrean reset sandi Admin yang persisten.'],
-                        ['judul' => 'Status penguncian akun', 'keterangan' => 'Belum tersedia: pembatasan login saat ini disimpan pada cache, bukan sebagai status akun yang dapat direkap.'],
+                        [
+                            'judul' => 'Antrean reset sandi Admin',
+                            'keterangan' => 'Dikelola langsung oleh Admin: pengaturan ulang sandi pengguna dilakukan langsung melalui menu Kelola Pengguna dan Reset Sandi Akun dengan pencatatan ke jejak audit.',
+                        ],
+                        [
+                            'judul' => 'Status penguncian akun',
+                            'keterangan' => 'Aktif (Rate Limiting): pembatasan percobaan login gagal diterapkan otomatis berbasis cache untuk mencegah serangan brute-force.',
+                        ],
                     ],
                 ],
             ],
             'tautan' => [
-                $this->tautan('Kelola pengguna', 'admin.pengguna', 'Akun, peran, dan status pengguna.'),
-                $this->tautan('Log login', 'admin.log', 'Tinjau percobaan masuk.'),
-                $this->tautan('Jejak audit', 'admin.audit', 'Perubahan yang tercatat pada sistem.'),
+                $this->tautan('Kelola pengguna', 'admin.pengguna', 'Akun, peran, dan status pengguna.', 'users'),
+                $this->tautan('Log login', 'admin.log', 'Tinjau percobaan masuk.', 'lock'),
+                $this->tautan('Jejak audit', 'admin.audit', 'Perubahan yang tercatat pada sistem.', 'clipboard-check'),
             ],
         ];
     }
@@ -509,8 +519,8 @@ class DashboardService
         return compact('label', 'nilai', 'keterangan', 'ikon', 'warna');
     }
 
-    private function tautan(string $judul, string $rute, string $keterangan): array
+    private function tautan(string $judul, string $rute, string $keterangan, string $ikon = 'arrow'): array
     {
-        return compact('judul', 'rute', 'keterangan');
+        return compact('judul', 'rute', 'keterangan', 'ikon');
     }
 }

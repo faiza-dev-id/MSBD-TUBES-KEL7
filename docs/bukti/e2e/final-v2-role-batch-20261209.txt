@@ -1,0 +1,47 @@
+Rerun role dan siswa E2E V2 - 2026-12-09
+
+Fresh scratch: msbd_scratch_e2e_v2_final_20261209_1715
+Scratch final role: msbd_scratch_e2e_v2_role_20261209_1705
+Storage: isolated cloned storage
+Server ports used: 8081, 8087, 8086
+
+Canonical:
+- SQLite: 358/358, 4097 assertions, 0 skipped, exit 0
+- PostgreSQL: 32/32, 1762 assertions, 0 skipped, exit 0
+- npm build: PASS
+
+R2 Kepsek:
+- 9 pages HTTP 200
+- invalid login and log read-back PASS
+- active signature preview FAIL NOT LOADED
+- canvas draw/undo PASS
+- local PNG preview PASS
+- submit/activation NOT PERFORMED
+- approval and Legger queue fixtures empty/UNVERIFIED
+
+R3 PKS Kurikulum:
+- focused pages HTTP 200
+- promotion filter PASS
+- subject/assignment schedule behavior PASS
+- schedule PDF PASS, %PDF
+- report reopen form PASS, submit NOT PERFORMED
+
+R4 PKS Kesiswaan:
+- routes HTTP 200
+- extracurricular template CSV 200
+- attendance correction form read-only
+- achievement CRUD PASS and cleaned
+- mutation and card decision queues empty
+
+Siswa:
+- profile guest/TU denial PASS
+- own profile PASS
+- photo upload control GAP (0 file inputs/actions)
+- route matrix 108/108 PASS, 0 failures
+
+Card flow:
+- TU login and card setup runner reached the identity/cap form
+- runner timed out waiting for the success toast after uploading a synthetic PNG
+- card issuance/printing and digital card download are therefore UNVERIFIED in this run
+
+No primary database or primary storage writes were performed by these browser runners.

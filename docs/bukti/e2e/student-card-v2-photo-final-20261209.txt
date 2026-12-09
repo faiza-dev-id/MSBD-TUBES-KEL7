@@ -1,0 +1,2 @@
+student-card-pdf-browser-smoke=FAIL reason=Tidak ada kartu antrean tunggal untuk rerun cetak.
+successVisible":true,"validationVisible":false}

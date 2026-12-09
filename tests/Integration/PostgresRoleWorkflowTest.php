@@ -531,6 +531,13 @@ class PostgresRoleWorkflowTest extends TestCase
             )->allowed, "role_admin cannot create reference data in {$table}.");
         }
 
+        $staffPhonePrivileges = $connection->selectOne(
+            "SELECT has_column_privilege('role_admin', 'public.staf', 'no_telepon', 'INSERT') AS can_insert_phone,
+                    has_column_privilege('role_admin', 'public.staf', 'no_telepon', 'UPDATE') AS can_update_phone"
+        );
+        $this->assertTrue((bool) $staffPhonePrivileges->can_insert_phone);
+        $this->assertTrue((bool) $staffPhonePrivileges->can_update_phone);
+
         $this->assertTrue((bool) $connection->selectOne(
             "SELECT has_table_privilege('role_pks_kurikulum', 'public.kelas', 'INSERT') AS allowed"
         )->allowed);
@@ -1050,9 +1057,34 @@ class PostgresRoleWorkflowTest extends TestCase
     {
         foreach ($fixture['sessions'] as $role => $session) {
             $idNotifikasi = $fixture['notification_ids'][$role][0];
+            $unreadCount = $connection->table('notifikasi')
+                ->where('id_pengguna', $session['id_pengguna'])
+                ->where('dibaca', false)
+                ->count();
+            $this->assertGreaterThan(0, $unreadCount);
+            $this->callAs($session, 'GET', 'notifikasi')
+                ->assertOk()
+                ->assertSee('aria-label="Notifikasi ('.$unreadCount.' belum dibaca)"', false);
+
             $this->callAs($session, 'POST', 'notifikasi.baca', ['id' => $idNotifikasi])
                 ->assertRedirect()
                 ->assertSessionHas('success', 'Notifikasi ditandai sudah dibaca.');
+            $this->assertTrue(
+                $connection->table('notifikasi')
+                    ->where('id_notifikasi', $idNotifikasi)
+                    ->where('id_pengguna', $session['id_pengguna'])
+                    ->where('dibaca', true)
+                    ->exists()
+            );
+            $remainingUnread = $connection->table('notifikasi')
+                ->where('id_pengguna', $session['id_pengguna'])
+                ->where('dibaca', false)
+                ->count();
+            $this->assertSame($unreadCount - 1, $remainingUnread);
+            $this->callAs($session, 'GET', 'notifikasi')
+                ->assertOk()
+                ->assertSee('aria-label="Notifikasi ('.$remainingUnread.' belum dibaca)"', false);
+
             $this->callAs($session, 'POST', 'notifikasi.baca-semua')
                 ->assertRedirect()
                 ->assertSessionHas('success');

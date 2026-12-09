@@ -1,0 +1,5 @@
+﻿database=msbd_scratch_e2e_route_matrix_20261208_2310
+route=/api/kabupaten/1
+status=200
+returned_items=1
+result=PASS

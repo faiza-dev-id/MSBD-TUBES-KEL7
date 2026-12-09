@@ -1,0 +1,43 @@
+Security review follow-up and approved migration
+Date: 2026-12-08
+
+Primary database preflight
+DB_DATABASE=msbd_tubes_kel7
+Connection: pgsql_maintenance for migrate:status; pgsql_owner for db:show and migration.
+Before migration: six Pending, including only target 2026_12_29_000002_align_assessment_periods_and_report_phases.
+No other Pending migration was approved.
+
+Backup
+Command: .\scripts\backup.ps1 -Database msbd_tubes_kel7 -Connection pgsql_maintenance -OutputDirectory .\backup\preapply -RetainCount 1000
+File: backup\preapply\msbd_msbd_tubes_kel7_20261208_183807.dump
+Size: 1,060,772 bytes
+SHA-256: F079C2CAE1064D0B7848BBEE9330F08834E6745696C22D58118706F28BBF4105
+Backup command reported validation success; pg_restore --list succeeded.
+
+Scratch upgrade
+DB_DATABASE=msbd_tubes_kel7 for read-only source preflight; restore target=msbd_scratch_security_review_upgrade_20261208.
+Restore source: the new backup above. Restore used a filtered TOC excluding one EXTENSION entry, one COMMENT entry, and 212 ACL entries for btree_gist member functions. No contrib extension was created.
+Restore command exit code: 0. Target had 92 tables before migration and six Pending migrations matching the primary preflight.
+Command: php artisan migrate --database=pgsql_owner --path=database/migrations/2026_12_29_000002_align_assessment_periods_and_report_phases.php --force
+Scratch result: DONE, Batch 69. Post-status: target Ran; five older Pending remain.
+Scratch db:cek-role: 12/12 PASS.
+Scratch PostgresRoutineExecutionHardeningTest: 2/2 passed, 247 assertions, exit 0.
+Scratch P6 test_homeroom_finalization_requires_an_active_signature_and_complete_report_data: 1/1 passed, 49 assertions, exit 0, cloned storage configured.
+Scratch P6 test_released_demo_report_is_verifiable_and_source_scores_are_locked: failed at its fixed demo-date assertion: expected 2026-10-30, actual 2026-12-07 (35 assertions, 1 failed, exit 1). The migration does not update tanggal_rapor; the test was not weakened.
+On the canonical seeded scratch msbd_scratch_raporv3_verify_20261208 with cloned storage, the two selected P6 tests passed 2/2, 267 assertions, exit 0.
+
+Primary migration
+Pre-apply db:show confirmed Connection=pgsql_owner, Database=msbd_tubes_kel7, Username=app_owner.
+Command: php artisan migrate --database=pgsql_owner --path=database/migrations/2026_12_29_000002_align_assessment_periods_and_report_phases.php --force
+Result: DONE, Batch 69, exit code 0.
+Post-status on msbd_tubes_kel7: target Ran; five older Pending remain (18_2, 19_1, 20_1, 22_4, 24_1).
+Post-apply db:cek-role: 12/12 PASS.
+Read-only period check: two semesters, each with one sumatif_1, sumatif_2, and uas; zero active harian/uts; both UAS labels match semester; psql exit code 0.
+No rollback, other migration, .env change, or PostgreSQL password change was performed.
+
+Read-only btree_gist dependency audit
+DB_DATABASE=msbd_tubes_kel7; connection=pgsql_maintenance; current_database confirmed msbd_tubes_kel7; psql exit code 0 with BEGIN READ ONLY/ROLLBACK.
+Installed extension: btree_gist 1.8, owner postgres.
+Extension members: 212 pg_proc, 26 pg_opclass, 12 pg_operator, 26 pg_opfamily, 12 pg_type.
+Non-extension dependents by catalog: pg_amop=168 and pg_amproc=269; no application table, constraint, or trigger catalog entries appeared. These operator-family catalog entries were not treated as authorization to remove the extension.
+Extension was not altered or dropped; separate approval remains required.

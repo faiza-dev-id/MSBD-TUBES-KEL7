@@ -77,11 +77,26 @@ class PostgresRoutineExecutionHardeningTest extends TestCase
             'fn_wali_memiliki_sesi',
         ];
         $this->assertSame($expectedPublicRoutines, $actualPublicRoutines);
+        $batchProcedure = $owner->selectOne(
+            <<<'SQL'
+                SELECT p.oid,
+                       p.prosrc AS body
+                FROM pg_proc AS p
+                JOIN pg_namespace AS n ON n.oid = p.pronamespace
+                WHERE n.nspname = 'public'
+                  AND p.prokind = 'p'
+                  AND p.oid = to_regprocedure(
+                      'public.sp_validasi_dan_sahkan_batch_rapor(bigint[],bigint,bigint)'
+                  )::oid
+                SQL
+        );
+        $this->assertNull(
+            $batchProcedure,
+            'Batch transaction control belongs to RaporLifecycleService; the deprecated procedure must remain absent.'
+        );
+        $this->assertNotContains('sp_validasi_dan_sahkan_batch_rapor', $actualPublicRoutines);
         $this->assertTrue($owner->selectOne(
             "SELECT to_regprocedure('public.fn_predikat_nilai(numeric)') IS NULL AS absent"
-        )->absent);
-        $this->assertTrue($owner->selectOne(
-            "SELECT to_regprocedure('public.sp_validasi_dan_sahkan_batch_rapor(bigint[],bigint,bigint)') IS NULL AS absent"
         )->absent);
         $this->assertTrue($owner->selectOne(
             "SELECT has_function_privilege('app_owner', 'public.fn_rekap_kehadiran(bigint,date,date)', 'EXECUTE') AS allowed"
@@ -168,12 +183,25 @@ class PostgresRoutineExecutionHardeningTest extends TestCase
             }
         }
 
+        $kepsekProcedureGrants = array_keys(array_filter(
+            $matrixLines,
+            static fn (array $roles, string $routine): bool => str_starts_with($routine, 'sp_')
+                && in_array('role_kepsek', $roles, true),
+            ARRAY_FILTER_USE_BOTH
+        ));
+        $this->assertSame(
+            ['sp_sahkan_rapor', 'sp_simpan_hash_rapor'],
+            $kepsekProcedureGrants,
+            'Kepsek may execute only the report-approval and report-hash procedures.'
+        );
+
         $this->assertGreaterThan(0, $deniedPairs);
         $evidence = [
             'DATABASE='.$databaseName,
             'ROUTINES_TESTED='.count($routines),
             'ROLE_CONNECTIONS_TESTED='.count(self::ROLE_CONNECTIONS),
             'UNAUTHORIZED_ROLE_ROUTINE_PAIRS_DENIED='.$deniedPairs,
+            'KEPSEK_PROCEDURE_EXECUTE_ALLOWLIST='.implode(',', $kepsekProcedureGrants),
             'PUBLIC_EXECUTE_ALLOWLIST='.implode(',', $actualPublicRoutines),
         ];
         foreach ($matrixLines as $routine => $roles) {
@@ -198,9 +226,17 @@ class PostgresRoutineExecutionHardeningTest extends TestCase
             throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
         }
 
+        foreach (array_keys(config('database.connections')) as $connectionName) {
+            if (str_starts_with($connectionName, 'pgsql')) {
+                config(['database.connections.'.$connectionName.'.database' => $databaseName]);
+                DB::purge($connectionName);
+            }
+        }
+
         $owner = DB::connection('pgsql_owner');
         $student = DB::connection('pgsql_siswa');
         $this->assertSame($databaseName, $owner->selectOne('SELECT current_database() AS name')->name);
+        $this->assertSame($databaseName, $student->selectOne('SELECT current_database() AS name')->name);
         $this->assertSame('role_siswa', $student->selectOne('SELECT current_user AS name')->name);
 
         $requestingStudent = $owner->selectOne(

@@ -349,6 +349,12 @@ class GuruPenilaianTest extends TestCase
             'baris_valid' => 1,
             'baris_gagal' => 1,
         ]);
+        $context = json_decode(
+            (string) DB::table('impor_batch')->where('id_impor_batch', $batchId)->value('konteks'),
+            flags: JSON_THROW_ON_ERROR,
+        );
+        $this->assertIsObject($context);
+        $this->assertSame([], get_object_vars($context));
         $this->assertDatabaseCount('guru', 0);
         $this->assertDatabaseCount('pengguna', 0);
         $this->assertSame(
@@ -460,6 +466,21 @@ class GuruPenilaianTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Type', 'text/csv; charset=UTF-8')
             ->assertSee('"Jenis Kelamin"', escape: false);
+    }
+
+    public function test_admin_master_import_displays_invalid_header_feedback(): void
+    {
+        $session = $this->createPermissionSession('admin', 'impor.data_master');
+        $file = UploadedFile::fake()->createWithContent('guru.csv', implode("\n", [
+            'Kode,Nama,Email,Telepon,Rumpun',
+            'NIP-FAKE-1,Guru Fiktif,guru@example.test,081200000001,Rumpun Fiktif',
+        ]));
+
+        $this->followingRedirects()
+            ->withSession($session)
+            ->post(route('admin.impor-data-master.upload', 'data_guru'), ['file' => $file])
+            ->assertOk()
+            ->assertSee('Susunan kolom tidak sesuai dengan templat impor yang dipilih.');
     }
 
     public function test_kesiswaan_can_manage_extracurricular_master(): void

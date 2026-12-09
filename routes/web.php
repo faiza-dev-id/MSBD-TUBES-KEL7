@@ -780,6 +780,7 @@ Route::prefix('kepsek')
             });
 
         Route::get('/', [KepsekPageController::class, 'kepsekDashboard'])
+            ->middleware('role:kepsek')
             ->name('kepsek.dashboard');
 
         Route::prefix('pengguna')

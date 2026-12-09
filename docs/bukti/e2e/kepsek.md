@@ -67,3 +67,18 @@ overall: FAIL — alur utama belum lengkap; antrean kosong, Legger tanpa opsi, d
 ```
 
 Tidak ada perubahan kode produksi, `.env`, password role, privilege, database utama, atau storage utama.
+
+## Follow-up visual topbar responsif — 2026-12-09
+
+- Database `msbd_scratch_qrcardfresh_20261209_0745`; cloned storage `msbd-e2e-runall-finish-storage-20261209-0621`; 13/13 koneksi aplikasi terarah ke scratch dan storage path cocok.
+- Playwright 1.65.2 menguji login/logout dan header pada desktop 1440×900 serta mobile 390×844, tanpa overflow/overlap; menu seluler terbuka. **8/8 checks, 0 gagal, exit 0**.
+- Screenshot penuh ditinjau: desktop menampilkan selector role, lonceng, identitas, avatar, dan jam; mobile menyembunyikan selector role/nama penuh namun mempertahankan tombol menu/notifikasi/avatar. Bukti: `kepsek-topbar-responsive-smoke-20261209.txt` dan tiga screenshot `kepsek-topbar-*-20261209.png`.
+- Percobaan awal 7/8 mengukur sidebar sebelum transisi CSS selesai; skrip menunggu transisi dan rerun lulus. Server dihentikan, port 8096 tertutup. Login/logout hanya memengaruhi audit dan `terakhir_login` scratch; tidak ada perubahan bisnis.
+- Hanya Kepsek yang diperiksa visual; role lain dan keseluruhan R0–R9 tetap belum lengkap. Tidak ada perubahan produksi, `.env`, database utama, atau storage utama.
+
+## Rerun fresh scratch V2 — 2026-12-09
+
+- `msbd_scratch_e2e_v2_role_20261209_1705` dibangun ulang penuh dan DCL applied. Runner login/halaman lulus untuk sembilan route Kepala Sekolah. Filter periode aktif lulus; antrean berjalan/arsip tetap kosong sehingga PILIH semua dan BATALKAN tidak bisa mengassert baris nyata.
+- Kanvas tanda tangan, Urung, dan pratinjau PNG lokal lulus. Pratinjau gambar tanda tangan aktif pada fresh scratch **gagal dimuat** (`active-signature-preview=FAIL not-loaded`). Pengiriman unggah dan aktivasi tidak dilakukan agar data demo tidak berubah.
+- Legger tidak punya opsi kelas/periode pada fixture sehingga filter tetap UNVERIFIED. PDF preview antrean tidak tersedia.
+- Bukti: `kepsek-v2-fresh-scratch-rerun-20261209.txt`.

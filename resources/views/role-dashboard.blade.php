@@ -42,7 +42,7 @@
                     :href="route($tautan['rute'])"
                     :judul="$tautan['judul']"
                     :ket="$tautan['keterangan']"
-                    ikon="arrow"
+                    :ikon="$tautan['ikon'] ?? 'arrow'"
                     warna="blue"
                     motion
                 />

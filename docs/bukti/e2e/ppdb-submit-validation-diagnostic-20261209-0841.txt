@@ -1,0 +1,20 @@
+﻿=== stdout ===
+operator_login_page=PASS http=200
+target_setting_page_and_initially_empty=PASS http=200 target=NULL
+target_year_saved_in_scratch=PASS year_id=3
+public_form_loads=PASS http=200
+target_year_classes_available=PASS classes=120
+province_and_city_selected=PASS
+step_one_validation_passes=PASS
+step_two_validation_passes=PASS
+four_fictitious_pdf_files_selected=PASS
+review_step_reached=PASS
+review_consents_and_fictitious_parent=PASS
+=== stderr ===
+submission_debug url=http://127.0.0.1:8097/ppdb step=3 label=Langkah 4 dari 4 Â· Periksa & kirim validation_errors=[] alerts=[] requests=POST /_boost/browser-logs|POST /ppdb|POST /_boost/browser-logs responses=POST /ppdb http=302 post_redirect=/ppdb submitted_fields=_token|agama|alasan_pip|anak_ke|beasiswa_dikelola|berat_badan|berkas_0|berkas_1|berkas_2|berkas_3|berkebutuhan_khusus|cita_cita|dusun|email|gol_darah|hobi|jalan|jarak|jarak_km|jenjang_tujuan|jumlah_saudara|kec|kel|kelas_tujuan|kewarganegaraan|kode_pos|kota|langkah_terakhir|layak_pip|moda_transportasi|nama_lengkap|nama_ortu_wali|negara|nik|nis|nisn|no_hp|no_hp_alamat|no_kk|no_kps|no_peserta_ujian|no_seri_ijazah|no_seri_skhun|nomor_dokumen_1|nomor_dokumen_2|ortu_alamat_0|ortu_alamat_1|ortu_alamat_2|ortu_hp_0|ortu_hp_1|ortu_hp_2|ortu_kebutuhan_0|ortu_kebutuhan_1|ortu_kebutuhan_2|ortu_kerja_0|ortu_kerja_1|ortu_kerja_2|ortu_nama_0|ortu_nama_1|ortu_nama_2|ortu_nik_0|ortu_nik_1|ortu_nik_2|ortu_pendidikan_0|ortu_pendidikan_1|ortu_pendidikan_2|ortu_penghasilan_0|ortu_penghasilan_1|ortu_penghasilan_2|ortu_tanggal_lahir_0|ortu_tanggal_lahir_1|ortu_tanggal_lahir_2|ortu_tempat_lahir_0|ortu_tempat_lahir_1|ortu_tempat_lahir_2|password|password_confirmation|pendaftaran_untuk|penerima_kps|pernyataan|persetujuan_ortu|prestasi_dikelola|prov|rt|rw|sekolah_asal|status_keluarga|tahun_ijazah|tahun_pelajaran|tahun_skhun|tanggal|tanggal_lahir|telp|tempat_lahir|tempat_tinggal|tinggi_badan|token_draf|waktu_jam|waktu_menit
+ppdb-valid-submit-browser-smoke=FAIL reason=Submission did not reach the status page: page.waitForURL: Timeout 12000ms exceeded.
+=========================== logs ===========================
+waiting for navigation until "load"
+  navigated to "http://127.0.0.1:8097/ppdb"
+============================================================
+runner_exit_code=1

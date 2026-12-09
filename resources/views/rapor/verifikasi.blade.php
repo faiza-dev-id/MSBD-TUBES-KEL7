@@ -17,7 +17,7 @@
             @if ($valid)
                 {{ $isKartu ? 'Kartu pelajar aktif dan masih dalam masa berlaku.' : 'Dokumen memiliki nomor dan tanda tangan digital yang masih berlaku.' }}
             @elseif ($cancelled)
-                Dokumen ini telah dibatalkan dan tidak lagi berlaku.
+                {{ $isKartu ? 'Kartu pelajar ini telah dicabut atau dilaporkan hilang dan tidak lagi berlaku.' : 'Dokumen ini telah dibatalkan dan tidak lagi berlaku.' }}
             @elseif ($status === 'KEDALUWARSA')
                 Masa berlaku kartu pelajar ini telah berakhir.
             @elseif ($status === 'BELUM AKTIF')

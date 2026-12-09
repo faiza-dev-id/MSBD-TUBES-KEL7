@@ -1,0 +1,43 @@
+# Bukti E2E — Wizard PPDB sampai halaman pemeriksaan (2026-12-09)
+
+## Lingkungan dan isolasi
+
+- Database: `msbd_scratch_qrcardfresh_20261209_0745`; `current_database()` cocok sebelum tes.
+- Seluruh 13 koneksi PostgreSQL aplikasi menunjuk ke database scratch, dan `storagePath` menunjuk ke cloned storage pasangan.
+- Target PPDB awal bernilai `NULL`. Operator PKS Kurikulum menyimpan target uji tahun ajaran 2026/2027 (ID 3) melalui UI; halaman publik kemudian menampilkan 120 pilihan kelas. Setelah tes, satu baris target sementara dihapus dari scratch dan read-back memastikan target kembali `NULL`.
+- Server lokal: `php artisan serve --host=127.0.0.1 --port=8096`; `/up` dan `/ppdb` merespons HTTP 200. Server dihentikan dengan PID yang terverifikasi; port 8096 tertutup.
+- Node.js `v25.6.1`; Playwright `1.65.2`; Chromium headless.
+- Tidak ada perubahan `.env`, database utama, atau storage utama.
+
+## Eksekusi
+
+Perintah browser: `node docs/bukti/e2e/ppdb-wizard-browser-smoke.cjs`
+
+```text
+preflight_database=msbd_scratch_qrcardfresh_20261209_0745 target_before=NULL
+operator_login_page=PASS http=200
+target_setting_page_and_initially_empty=PASS http=200 target=NULL
+target_year_saved_in_scratch=PASS year_id=3
+public_form_loads=PASS http=200
+target_year_classes_available=PASS classes=120
+step_one_validation_passes=PASS []
+step_two_validation_passes=PASS []
+four_fictitious_files_selected=PASS
+review_step_reached=PASS Langkah 4 dari 4 · Periksa & kirim
+review_consents_and_fictitious_parent=PASS
+no_ppdb_submission_or_persistence=PASS non_get_requests=0
+no_unhandled_page_errors=PASS errors=0
+checks=12 failures=0
+target_cleanup_deleted_rows=1
+target_after=NULL database=msbd_scratch_qrcardfresh_20261209_0745
+```
+
+Exit code runner: `0`.
+
+## Batas cakupan dan percobaan awal
+
+- Form diuji dari langkah data diri melalui orang tua, data periodik/berkas, hingga halaman pemeriksaan. Nilai form dan empat berkas (PDF/JPG/PNG) fiktif hanya berada di memori browser.
+- Tombol kirim tidak ditekan; tidak ada POST/unggah berkas PPDB dan tidak ada pendaftaran tersimpan. Ini bukan pengganti validasi persistensi/submit dan review TU yang tercatat pada `ppdb-valid-submit-followup-20261208.txt`.
+- Tiga percobaan awal berhenti pada kesalahan harness (dropdown kota dependen, pencocokan password konfirmasi fixture, dan pemeriksaan atribut telepon boolean). Tidak ada perubahan aplikasi; setiap percobaan memulihkan target scratch ke `NULL`. Rerun akhir di atas lulus.
+- Screenshot halaman pemeriksaan: `ppdb-wizard-review-20261209.png`. Screenshot menunjukkan pernyataan dan data orang tua fiktif; branding tidak dinilai.
+- Status E2E global tetap **PARTIAL/FAIL** karena alur R0–R9 dan matriks route-role belum lengkap.

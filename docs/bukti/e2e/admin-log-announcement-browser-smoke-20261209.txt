@@ -1,0 +1,15 @@
+{"step":"admin-login","result":"PASS","status":200}
+{"step":"admin-dashboard-kpi-sections-and-quick-links","result":"PASS","requiredContentVisible":true}
+{"step":"login-log-page-loads","result":"PASS","status":200}
+{"step":"login-log-filters-by-user-and-result","result":"PASS","status":200,"matches":10}
+{"step":"login-log-quoted-search-does-not-expand-results","result":"PASS","status":200,"rows":1,"emptyState":true}
+{"step":"audit-log-page-loads","result":"PASS","status":200}
+{"step":"technical-settings-page-loads-read-only","result":"PASS","status":200,"settingsFieldVisible":true}
+{"step":"reference-data-default-tab-loads-read-only","result":"PASS","status":200}
+{"step":"reference-data-province-tab-loads-read-only","result":"PASS","status":200}
+{"step":"reference-add-synthetic-row","result":"PASS","status":302,"redirectPath":"/admin/master/referensi/agama","matchingRows":1}
+{"step":"reference-update-synthetic-row","result":"PASS","status":302,"matchingRows":1}
+{"step":"reference-delete-synthetic-row","result":"PASS","deletedRows":1,"remainingRows":0}
+{"step":"announcement-page-loads-read-only-for-admin","result":"PASS","status":200,"headingVisible":true,"managementForms":0}
+{"step":"browser-page-errors","result":"PASS","count":0}
+{"summary":true,"database":"msbd_scratch_e2e_final_20261209_1500","tests":14,"passed":14,"failures":0,"exit_code":0}

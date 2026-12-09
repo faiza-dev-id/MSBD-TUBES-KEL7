@@ -1,0 +1,3 @@
+sarpras_responsive_desktop=PASS {"viewportWidth":1440,"documentWidth":1440,"containerWidth":1046,"containerScrollWidth":1050,"containerOverflowX":"auto","tableWidth":1050,"rows":124}
+sarpras_responsive_mobile=PASS {"viewportWidth":390,"documentWidth":390,"containerWidth":316,"containerScrollWidth":1050,"containerOverflowX":"auto","tableWidth":1050,"rows":124}
+sarpras_responsive_smoke=PASS checks=2

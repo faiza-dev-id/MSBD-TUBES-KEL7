@@ -1,0 +1,21 @@
+Notification topbar and single-read integration verification
+Date: 2026-12-09
+
+The PostgresRoleWorkflowTest fixture creates two unread notifications for each of its nine role sessions. The test now:
+- Reads /notifikasi and checks the topbar aria-label count equals the unread rows for that user.
+- Posts the mark-one route and reads the notification row back as read.
+- Confirms the remaining unread count and rendered topbar count both decrease by one.
+- Posts the mark-all route and confirms no unread rows remain.
+- Runs these assertions for every role fixture; test fixture/data changes are rolled back and cleanup assertions remain in place.
+
+Canonical command: scripts/run-all-tests.ps1 -ScratchDatabase msbd_scratch_notif_e2e_20261209_070036 -DropDatabase
+Database and storage: fresh msbd_scratch_* database and isolated matching storage clone.
+
+Observed output:
+- SQLite: 357/357 tests, 4,093 assertions, 0 skipped.
+- PostgreSQL integration: 32/32 tests, 1,749 assertions, 0 skipped.
+- Migration check: Nothing to migrate.
+- Harness exit code: 0.
+- The named scratch database was dropped by the harness. No primary database, .env, or primary storage was changed.
+
+This is rendered-response and database integration evidence, not screenshot-based browser verification. Browser visual verification of the topbar and browser mark-one interaction remain open; the browser mark-all flow has separate evidence.

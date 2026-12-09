@@ -59,6 +59,8 @@ class PenggunaController extends Controller
         if ($roleBaru->nama_role === 'wali_kelas' && ! $idRumpun) {
             return $this->tolak('id_rumpun', 'Rumpun mapel wajib dipilih untuk akun Wali Kelas.');
         }
+        $roleLamaId = (int) $user->id_role;
+        $roleBaruId = (int) $roleBaru->id_role;
 
         $peranGuru = ['wali_kelas'];
         if (in_array($roleLama, $peranGuru, true)
@@ -68,12 +70,30 @@ class PenggunaController extends Controller
             return $this->tolak('id_role', 'Wali Kelas ini masih punya jadwal atau tugas sebagai wali kelas. Pindahkan dulu sebelum mengubah perannya.');
         }
 
-        DB::transaction(function () use ($user, $data, $roleBaru, $idRumpun) {
+        DB::transaction(function () use ($user, $data, $roleBaru, $roleLamaId, $roleBaruId, $idRumpun) {
             $user->update([
-                'id_role' => $roleBaru->id_role,
+                'id_role' => $roleBaruId,
                 'username' => $data['username'],
                 'diubah_pada' => now(),
             ]);
+
+            if ($roleLamaId !== $roleBaruId) {
+                DB::table('pengguna_role')
+                    ->where('id_pengguna', $user->id_pengguna)
+                    ->where('id_role', $roleLamaId)
+                    ->where('sumber', 'manual')
+                    ->delete();
+            }
+
+            DB::table('pengguna_role')->upsert(
+                [[
+                    'id_pengguna' => $user->id_pengguna,
+                    'id_role' => $roleBaruId,
+                    'sumber' => 'manual',
+                ]],
+                ['id_pengguna', 'id_role'],
+                ['sumber']
+            );
 
             if ($roleBaru->nama_role === 'wali_kelas') {
                 Staf::where('id_pengguna', $user->id_pengguna)->get()->each->update(['is_aktif' => false]);
@@ -144,7 +164,7 @@ class PenggunaController extends Controller
             'rapor' => 'id_penyusun',
             'verifikasi_pendaftaran' => 'id_petugas',
         ] as $table => $column) {
-            if (DB::table($table)->where($column, $user->id_pengguna)->exists()) {
+            if (DB::table($table)->where($column, $user->id_pengguna)->value($column) !== null) {
                 return back()->withErrors([
                     'pengguna' => 'Akun ini masih tercatat pada riwayat yang harus dipertahankan dan tidak dapat dihapus.',
                 ]);
@@ -152,6 +172,12 @@ class PenggunaController extends Controller
         }
 
         DB::transaction(function () use ($user) {
+            if (DB::connection()->getDriverName() === 'pgsql') {
+                DB::selectOne('SELECT public.sp_hapus_pengguna(?)', [$user->id_pengguna]);
+
+                return;
+            }
+
             $user->tokens()->delete();
             $user->delete();
         });

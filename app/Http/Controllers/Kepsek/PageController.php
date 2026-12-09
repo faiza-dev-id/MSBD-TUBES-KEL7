@@ -266,6 +266,16 @@ class PageController extends Controller
                 'diubah_pada' => now(),
             ]);
 
+            DB::table('pengguna_role')->upsert(
+                [[
+                    'id_pengguna' => $pengguna->id_pengguna,
+                    'id_role' => $role->id_role,
+                    'sumber' => 'manual',
+                ]],
+                ['id_pengguna', 'id_role'],
+                ['sumber']
+            );
+
             if ($role->nama_role === 'wali_kelas') {
                 Guru::create([
                     'id_pengguna' => $pengguna->id_pengguna,

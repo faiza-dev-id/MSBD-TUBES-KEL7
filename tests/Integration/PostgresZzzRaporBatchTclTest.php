@@ -40,10 +40,34 @@ class PostgresZzzRaporBatchTclTest extends TestCase
         DB::setDefaultConnection('pgsql_owner');
 
         $owner = DB::connection('pgsql_owner');
+        $maintenance = DB::connection('pgsql_maintenance');
         $this->assertSame($databaseName, $owner->selectOne('SELECT current_database() AS name')->name);
 
+        $sourceClassId = (int) $owner->table('kelas')->where('nama_kelas', 'XII MIA 3')->value('id_kelas');
+        $sourceClass = $owner->table('kelas')
+            ->where('id_kelas', $sourceClassId)
+            ->first(['id_tingkat', 'id_tahun_ajaran', 'id_jurusan']);
+        $this->assertNotNull($sourceClass);
+
+        $fixtureTag = bin2hex(random_bytes(5));
+        $classNames = [
+            'uji_tcl_'.$fixtureTag.'_1',
+            'uji_tcl_'.$fixtureTag.'_2',
+            'uji_tcl_'.$fixtureTag.'_3',
+        ];
+        foreach ($classNames as $className) {
+            $maintenance->table('kelas')->insert([
+                'id_tingkat' => $sourceClass->id_tingkat,
+                'nama_kelas' => $className,
+                'kapasitas' => 40,
+                'is_aktif' => true,
+                'id_tahun_ajaran' => $sourceClass->id_tahun_ajaran,
+                'id_jurusan' => $sourceClass->id_jurusan,
+            ]);
+        }
+
         $classes = $owner->table('kelas')
-            ->whereIn('nama_kelas', ['XII MIA 8', 'XII MIA 9', 'XII MIA 10'])
+            ->whereIn('nama_kelas', $classNames)
             ->orderBy('nama_kelas')
             ->get(['id_kelas', 'nama_kelas']);
         $this->assertCount(3, $classes);
@@ -69,8 +93,6 @@ class PostgresZzzRaporBatchTclTest extends TestCase
             ->where('r.id_periode_penilaian', $period->id_periode_penilaian)
             ->count());
 
-        $maintenance = DB::connection('pgsql_maintenance');
-        $sourceClassId = (int) $owner->table('kelas')->where('nama_kelas', 'XII MIA 3')->value('id_kelas');
         $this->prepareTestClasses($maintenance, $sourceClassId, $classIds, (int) $period->id_semester);
         $originalEnvironment = app()->environment();
         app()->instance('env', 'local');
@@ -165,7 +187,7 @@ class PostgresZzzRaporBatchTclTest extends TestCase
                 $this->assertNotEmpty($reportsByClass[$classId]);
             }
 
-            $failedClassId = (int) $classIdsByName['XII MIA 9'];
+            $failedClassId = (int) $classIdsByName[$classNames[1]];
             $failedReportId = $reportsByClass[$failedClassId][0];
             $owner->unprepared('DROP TRIGGER IF EXISTS tcl_test_reject_report_approval ON public.rapor');
             $owner->unprepared('DROP FUNCTION IF EXISTS public.tcl_test_reject_report_approval()');
@@ -253,8 +275,8 @@ class PostgresZzzRaporBatchTclTest extends TestCase
             $signedCopies = $owner->table('tanda_tangan_dokumen')
                 ->where('jenis_dokumen', 'rapor')
                 ->whereIn('id_dokumen', array_merge(
-                    $reportsByClass[(int) $classIdsByName['XII MIA 8']],
-                    $reportsByClass[(int) $classIdsByName['XII MIA 10']]
+                    $reportsByClass[(int) $classIdsByName[$classNames[0]]],
+                    $reportsByClass[(int) $classIdsByName[$classNames[2]]]
                 ))
                 ->where('peran', 'kepsek')
                 ->where('status', 'berlaku')
@@ -274,13 +296,150 @@ class PostgresZzzRaporBatchTclTest extends TestCase
             $this->assertContains('SAVEPOINT trans2', $controlLog);
             $this->assertContains('ROLLBACK TO SAVEPOINT trans2', $controlLog);
             $this->assertContains('COMMIT', $controlLog);
+            $partialControlLog = $controlLog;
+
+            $owner->unprepared('DROP TRIGGER IF EXISTS tcl_test_reject_report_approval ON public.rapor');
+            $owner->unprepared('DROP FUNCTION IF EXISTS public.tcl_test_reject_report_approval()');
+            $owner->unprepared(<<<SQL
+                CREATE FUNCTION public.tcl_test_fatal_report_approval()
+                RETURNS trigger
+                LANGUAGE plpgsql
+                AS \$function\$
+                BEGIN
+                    IF NEW.id_rapor = {$failedReportId} AND NEW.status = 'disahkan' THEN
+                        RAISE EXCEPTION 'intentional fatal TCL integration failure';
+                    END IF;
+                    RETURN NEW;
+                END
+                \$function\$;
+                CREATE CONSTRAINT TRIGGER tcl_test_fatal_report_approval
+                    AFTER UPDATE ON public.rapor
+                    DEFERRABLE INITIALLY DEFERRED
+                    FOR EACH ROW EXECUTE FUNCTION public.tcl_test_fatal_report_approval();
+                SQL);
+
+            $fatalFilesBefore = Storage::disk('private')->allFiles();
+            $controlLog = [];
+            $fatalException = null;
+            try {
+                $lifecycle->approveBatch(
+                    [$failedClassId],
+                    (int) $period->id_periode_penilaian,
+                    (int) $users['demo_kepsek']
+                );
+            } catch (\Throwable $exception) {
+                $fatalException = $exception;
+            }
+
+            $this->assertNotNull($fatalException, 'A deferred fatal error must abort the complete batch transaction.');
+            $this->assertStringContainsString('intentional fatal TCL integration failure', $fatalException->getMessage());
+            $this->assertContains('BEGIN', $controlLog);
+            $this->assertContains('SAVEPOINT trans2', $controlLog);
+            $this->assertNotContains('COMMIT', $controlLog);
+            $this->assertSame(0, $owner->transactionLevel());
+            $this->assertFalse($owner->getPdo()->inTransaction(), 'PostgreSQL must end the failed COMMIT transaction.');
+            $this->assertSame(
+                ['diajukan'],
+                $owner->table('rapor')
+                    ->whereIn('id_rapor', $reportsByClass[$failedClassId])
+                    ->pluck('status')
+                    ->unique()
+                    ->values()
+                    ->all()
+            );
+            $this->assertSame(0, $owner->table('tanda_tangan_dokumen')
+                ->where('jenis_dokumen', 'rapor')
+                ->whereIn('id_dokumen', $reportsByClass[$failedClassId])
+                ->where('peran', 'kepsek')
+                ->where('status', 'berlaku')
+                ->count());
+            $this->assertEqualsCanonicalizing($fatalFilesBefore, Storage::disk('private')->allFiles());
+            $fatalControlLog = $controlLog;
+
+            $owner->unprepared('DROP TRIGGER IF EXISTS tcl_test_fatal_report_approval ON public.rapor');
+            $owner->unprepared('DROP FUNCTION IF EXISTS public.tcl_test_fatal_report_approval()');
+            $owner->unprepared('CREATE SEQUENCE public.tcl_test_retry_attempt_seq START WITH 1');
+            $owner->unprepared(<<<SQL
+                CREATE FUNCTION public.tcl_test_retry_report_approval()
+                RETURNS trigger
+                LANGUAGE plpgsql
+                AS \$function\$
+                DECLARE
+                    attempt integer;
+                BEGIN
+                    IF NEW.id_rapor = {$failedReportId} AND NEW.status = 'disahkan' THEN
+                        attempt := nextval('public.tcl_test_retry_attempt_seq');
+                        IF attempt = 1 THEN
+                            RAISE EXCEPTION 'intentional serialization retry'
+                                USING ERRCODE = '40001';
+                        ELSIF attempt = 2 THEN
+                            RAISE EXCEPTION 'intentional deadlock retry'
+                                USING ERRCODE = '40P01';
+                        END IF;
+                    END IF;
+                    RETURN NEW;
+                END
+                \$function\$;
+                CREATE TRIGGER tcl_test_retry_report_approval
+                    BEFORE UPDATE OF status ON public.rapor
+                    FOR EACH ROW EXECUTE FUNCTION public.tcl_test_retry_report_approval();
+                SQL);
+
+            $controlLog = [];
+            $retryResults = $lifecycle->approveBatch(
+                [$failedClassId],
+                (int) $period->id_periode_penilaian,
+                (int) $users['demo_kepsek']
+            );
+            $retrySequenceValue = (int) $owner->selectOne(
+                'SELECT last_value FROM public.tcl_test_retry_attempt_seq'
+            )->last_value;
+            $retrySignatures = $owner->table('tanda_tangan_dokumen')
+                ->where('jenis_dokumen', 'rapor')
+                ->whereIn('id_dokumen', $reportsByClass[$failedClassId])
+                ->where('peran', 'kepsek')
+                ->where('status', 'berlaku')
+                ->pluck('path_berkas_salinan')
+                ->all();
+
+            $this->assertSame([true], array_column($retryResults, 'success'));
+            $this->assertSame(3, $retrySequenceValue, 'Serialization and deadlock conflicts should each trigger one retry.');
+            $this->assertSame(3, count(array_filter($controlLog, static fn (string $statement): bool => $statement === 'BEGIN')));
+            $this->assertSame(2, count(array_filter($controlLog, static fn (string $statement): bool => $statement === 'ROLLBACK')));
+            $this->assertSame(1, count(array_filter($controlLog, static fn (string $statement): bool => $statement === 'COMMIT')));
+            $this->assertSame(
+                ['disahkan'],
+                $owner->table('rapor')
+                    ->whereIn('id_rapor', $reportsByClass[$failedClassId])
+                    ->pluck('status')
+                    ->unique()
+                    ->values()
+                    ->all()
+            );
+            $this->assertCount(1, $retrySignatures);
+            $this->assertTrue(Storage::disk('private')->exists($retrySignatures[0]));
+            $this->assertEqualsCanonicalizing(
+                array_merge($fatalFilesBefore, $retrySignatures),
+                Storage::disk('private')->allFiles()
+            );
+
             $evidence = [
                 'DATABASE='.$databaseName,
-                'CLASS_RESULTS='.json_encode($results, JSON_THROW_ON_ERROR),
-                'FAILED_CLASS_STATUS=diajukan',
+                'PARTIAL_CLASS_RESULTS='.json_encode($results, JSON_THROW_ON_ERROR),
+                'FAILED_CLASS_STATUS_AFTER_PARTIAL=diajukan',
                 'SIGNED_SUCCESSFUL_REPORTS='.count($signedCopies),
                 'FAILED_CLASS_ORPHAN_SIGNATURES='.$failedCopies,
-                'SQL_TRANSACTION_LOG:',
+                'PARTIAL_SQL_TRANSACTION_LOG:',
+                ...$partialControlLog,
+                'FATAL_ROLLBACK_EXCEPTION='.$fatalException->getMessage(),
+                'FATAL_CLASS_STATUS_AFTER_ROLLBACK=diajukan',
+                'FATAL_ORPHAN_SIGNATURES=0',
+                'FATAL_SQL_TRANSACTION_LOG:',
+                ...$fatalControlLog,
+                'RETRY_SEQUENCE_ATTEMPTS='.$retrySequenceValue,
+                'RETRY_CLASS_STATUS=disahkan',
+                'RETRY_SIGNATURES='.count($retrySignatures),
+                'RETRY_SQL_TRANSACTION_LOG:',
                 ...$controlLog,
             ];
             $this->assertNotFalse(file_put_contents(
@@ -290,6 +449,11 @@ class PostgresZzzRaporBatchTclTest extends TestCase
         } finally {
             $owner->unprepared('DROP TRIGGER IF EXISTS tcl_test_reject_report_approval ON public.rapor');
             $owner->unprepared('DROP FUNCTION IF EXISTS public.tcl_test_reject_report_approval()');
+            $owner->unprepared('DROP TRIGGER IF EXISTS tcl_test_fatal_report_approval ON public.rapor');
+            $owner->unprepared('DROP FUNCTION IF EXISTS public.tcl_test_fatal_report_approval()');
+            $owner->unprepared('DROP TRIGGER IF EXISTS tcl_test_retry_report_approval ON public.rapor');
+            $owner->unprepared('DROP FUNCTION IF EXISTS public.tcl_test_retry_report_approval()');
+            $owner->unprepared('DROP SEQUENCE IF EXISTS public.tcl_test_retry_attempt_seq');
             $maintenance->table('periode_penilaian')
                 ->where('id_periode_penilaian', $period->id_periode_penilaian)
                 ->update([
@@ -377,7 +541,7 @@ class PostgresZzzRaporBatchTclTest extends TestCase
             $suffix = bin2hex(random_bytes(5));
             $newUserId = (int) $owner->table('pengguna')->insertGetId([
                 'id_role' => $sourceUser->id_role,
-                'username' => 'tcl_siswa_'.$suffix,
+                'username' => 'uji_tcl_siswa_'.$suffix,
                 'password_hash' => $sourceUser->password_hash,
                 'is_aktif' => true,
             ], 'id_pengguna');
@@ -394,7 +558,7 @@ class PostgresZzzRaporBatchTclTest extends TestCase
                 'id_status_siswa' => $sourceStudent->id_status_siswa,
                 'id_agama' => $sourceStudent->id_agama,
                 'id_sekolah_asal' => $sourceStudent->id_sekolah_asal,
-                'nis' => 'TCL-'.$suffix,
+                'nis' => 'UJI-TCL-'.$suffix,
                 'nisn' => '9'.str_pad((string) random_int(0, 99999999999), 11, '0', STR_PAD_LEFT),
                 'nama_lengkap' => 'Siswa Fiktif Uji TCL',
                 'jenis_kelamin' => 'L',

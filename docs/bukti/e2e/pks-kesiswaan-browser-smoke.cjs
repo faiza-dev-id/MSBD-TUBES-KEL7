@@ -19,7 +19,7 @@ const routes = [
   ['/pengumuman', 'Pengumuman'],
 ];
 
-async function submitForm(page, form, actionPath) {
+async function submitForm(page, form, actionPath, expectedMessage) {
   const responsePromise = page.waitForResponse((response) =>
     response.request().method() === 'POST'
     && new URL(response.url()).pathname === actionPath
@@ -29,6 +29,28 @@ async function submitForm(page, form, actionPath) {
   const [response] = await Promise.all([responsePromise, navigationPromise]);
   assert.equal(response.status(), 302, `${actionPath} returned HTTP ${response.status()}.`);
   await page.waitForURL(`${baseUrl}/kesiswaan/prestasi`);
+  const toastPayload = JSON.parse((await page.locator('script[x-ref="initialToasts"]').textContent()) || '[]');
+  assert.ok(
+    toastPayload.some((toast) => toast.message === expectedMessage),
+    `${actionPath} did not return the expected success toast: ${JSON.stringify(toastPayload)}.`,
+  );
+  await page.getByText(expectedMessage, { exact: true }).waitFor({ state: 'visible', timeout: 5000 });
+}
+
+async function cleanupPreviousTestAchievements(page) {
+  const testRecords = page.locator('article').filter({
+    has: page.locator('input[name="jenis_kegiatan"][value^="uji_e2e_r4_"]'),
+  });
+  let removed = 0;
+
+  while (await testRecords.count()) {
+    const form = testRecords.first().locator('form').nth(1);
+    const deletePath = new URL(await form.getAttribute('action')).pathname;
+    await submitForm(page, form, deletePath, 'Prestasi siswa berhasil dihapus.');
+    removed++;
+  }
+
+  console.log(`achievement-test-fixture-cleanup=PASS removed=${removed}`);
 }
 
 async function verifyAchievementCrud(page) {
@@ -45,23 +67,27 @@ async function verifyAchievementCrud(page) {
   await createForm.locator('select[name="id_siswa"]').selectOption(studentId);
   await createForm.locator('input[name="jenis_kegiatan"]').fill(marker);
   await createForm.locator('input[name="keterangan"]').fill('Data fiktif untuk uji CRUD E2E; akan dihapus setelah verifikasi.');
-  await submitForm(page, createForm, '/kesiswaan/prestasi');
+  await submitForm(page, createForm, '/kesiswaan/prestasi', 'Prestasi siswa berhasil dicatat.');
   await page.goto(`${baseUrl}/kesiswaan/prestasi`, { waitUntil: 'domcontentloaded' });
 
-  const record = page.locator('article').filter({ hasText: marker });
+  const record = page.locator('article').filter({
+    has: page.locator(`input[name="jenis_kegiatan"][value="${marker}"]`),
+  });
   assert.equal(await record.count(), 1, 'Created achievement was not visible after redirect.');
 
   const updateForm = record.locator('form').first();
   await updateForm.locator('input[name="jenis_kegiatan"]').fill(updatedMarker);
   await updateForm.locator('input[name="keterangan"]').fill('Perubahan fiktif terverifikasi pada klon.');
-  await submitForm(page, updateForm, `${await updateForm.getAttribute('action')}`.replace(baseUrl, ''));
+  await submitForm(page, updateForm, `${await updateForm.getAttribute('action')}`.replace(baseUrl, ''), 'Prestasi siswa berhasil diperbarui.');
 
-  const updatedRecord = page.locator('article').filter({ hasText: updatedMarker });
+  const updatedRecord = page.locator('article').filter({
+    has: page.locator(`input[name="jenis_kegiatan"][value="${updatedMarker}"]`),
+  });
   assert.equal(await updatedRecord.count(), 1, 'Updated achievement was not visible after redirect.');
   const deleteForm = updatedRecord.locator('form').nth(1);
   const deletePath = new URL(await deleteForm.getAttribute('action')).pathname;
-  await submitForm(page, deleteForm, deletePath);
-  assert.equal(await page.locator('article').filter({ hasText: updatedMarker }).count(), 0, 'Deleted achievement remained visible.');
+  await submitForm(page, deleteForm, deletePath, 'Prestasi siswa berhasil dihapus.');
+  assert.equal(await page.locator(`article input[name="jenis_kegiatan"][value="${updatedMarker}"]`).count(), 0, 'Deleted achievement remained visible.');
   console.log('achievement-crud=PASS create/update/delete; test record removed');
 }
 
@@ -126,6 +152,7 @@ async function verifyAchievementCrud(page) {
         const studentOptions = await page.locator('select[name="id_siswa"] option:not([value=""])').count();
         console.log(`achievement-form=READ_ONLY student_options=${studentOptions}`);
         if (studentOptions > 0) {
+          await cleanupPreviousTestAchievements(page);
           await verifyAchievementCrud(page);
         }
       }

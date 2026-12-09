@@ -1,0 +1,26 @@
+kepsek-invalid-login=PASS rejected
+kepsek-login=PASS route=/kepsek
+kepsek-page=PASS route=/kepsek status=200 marker=Ringkasan Kepala Sekolah
+kepsek-page=PASS route=/kepsek/rapor/alur status=200 marker=Pilih kelas dan periode
+kepsek-page=PASS route=/kepsek/tanda-tangan status=200 marker=Tanda Tangan Saya
+kepsek-page=PASS route=/kepsek/mutasi status=200 marker=Mutasi
+kepsek-page=PASS route=/legger status=200 marker=Legger Penilaian
+kepsek-page=PASS route=/kepsek/log-login status=200 marker=Log Login
+kepsek-page=PASS route=/kepsek/audit status=200 marker=Jejak Audit
+kepsek-page=PASS route=/pengumuman status=200 marker=Pengumuman
+kepsek-page=PASS route=/akun/sandi status=200 marker=Ganti Kata Sandi
+kepsek-invalid-login-log-readback=PASS
+approval-period-options-berjalan=6
+approval-queue-classes-berjalan=0
+approval-queue-filter-select-cancel-berjalan=UNVERIFIED empty queue
+approval-period-filter-berjalan=PASS
+approval-period-options-arsip=0
+approval-queue-classes-arsip=0
+approval-queue-filter-select-cancel-arsip=UNVERIFIED empty queue
+approval-period-filter-arsip=UNVERIFIED insufficient options
+kepsek-report-pdf-preview-links=0
+legger-class-period-filter=UNVERIFIED missing options
+active-signature-preview=FAIL not-loaded
+signature-canvas-draw-preview-undo=PASS
+signature-upload-local-preview=PASS; submit=NOT PERFORMED
+kepsek-browser=PASS read-only workflow checks complete

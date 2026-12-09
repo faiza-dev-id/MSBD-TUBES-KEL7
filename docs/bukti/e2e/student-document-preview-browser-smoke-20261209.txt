@@ -1,0 +1,36 @@
+UJI PRIVASI PREVIEW DOKUMEN SISWA — 2026-12-09
+
+Route: GET /siswa/dokumen/{idDokumen}/preview
+Target: http://127.0.0.1:8087
+Database: msbd_scratch_e2e_route_matrix_20261208_2310
+Storage: clone pasangan msbd-e2e-route-matrix-storage-20261208-2310
+Browser: Playwright 1.65.2, Chromium headless
+Fixture: one synthetic PDF attached to demo_siswa; no real student document.
+Credential: DEMO_ROLE_PASSWORD from local .env; value intentionally not recorded.
+
+Preflight: 13/13 application connections were verified against the named
+scratch database and paired storage clone. GET /masuk returned HTTP 200.
+
+Fixture setup output:
+{"id_dokumen":3,"path":"e2e/student-preview-cbc376e2a466422c8b7fb56ba5be8d08.pdf","bytes":1145,"scratch":"msbd_scratch_e2e_route_matrix_20261208_2310"}
+
+Command:
+node docs\bukti\e2e\student-document-preview-browser-smoke.cjs
+
+Actual output:
+{"name":"guest-cannot-preview-student-document","result":"PASS","status":404}
+{"name":"owner-profile-lists-own-synthetic-document","result":"PASS","status":200,"filenameVisible":true}
+{"name":"owner-can-preview-own-private-pdf","result":"PASS","status":200,"contentType":"application/pdf","bytes":1145,"disposition":"inline"}
+{"name":"owner-can-download-own-private-pdf","result":"PASS","status":200,"contentType":"application/pdf","bytes":1145,"disposition":"attachment"}
+{"name":"other-student-cannot-preview-private-document","result":"PASS","status":403,"expected":"403 or 404"}
+{"name":"tu-cannot-use-student-only-preview-route","result":"PASS","status":404}
+{"summary":true,"database":"msbd_scratch_e2e_route_matrix_20261208_2310","tests":6,"passed":6,"failures":0,"exit_code":0}
+
+Cleanup read-back:
+{"database":"msbd_scratch_e2e_route_matrix_20261208_2310","rows_deleted":1,"remaining_rows":0,"storage_file_deleted":true,"storage_file_exists":false}
+
+The test demonstrates that a student can preview/download their own private
+document while a different student is denied; guest and TU are denied by the
+student-only route. The synthetic row and file were removed and verified.
+No production source, migration, .env, main database, or primary storage changed.
+This focused route test does not complete the global route-role matrix.

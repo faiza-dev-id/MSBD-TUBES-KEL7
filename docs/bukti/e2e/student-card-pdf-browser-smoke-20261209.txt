@@ -1,0 +1,7 @@
+﻿{"name":"tu-uploaded-synthetic-school-stamp","result":"PASS","scratchOnly":true}
+{"name":"tu-issued-student-card","result":"PASS","queueItems":1}
+{"name":"tu-printed-card-pdf","result":"PASS","filename":"kartu-pelajar.pdf","bytes":157286,"pdfHeader":"%PDF"}
+{"name":"student-digital-card-renders-two-sides","result":"PASS","status":200,"frontPhoto":1,"schoolStamp":1,"principalSignature":1,"verificationQr":1}
+{"name":"student-downloads-own-card-pdf","result":"PASS","status":200,"contentType":"application/pdf","bytes":157286,"pdfHeader":"%PDF"}
+{"name":"student-without-card-cannot-download-another-card","result":"PASS","status":404}
+{"summary":true,"database":"msbd_scratch_e2e_cardflow_20261209_0418","tests":6,"failures":0}

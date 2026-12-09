@@ -1,0 +1,7 @@
+﻿startup=/up HTTP 200; scratch isolation 13/13; cloned storage verified
+=== stdout ===
+sarpras_responsive_desktop=PASS {"viewportWidth":1440,"documentWidth":1440,"containerWidth":1046,"containerScrollWidth":1050,"containerOverflowX":"auto","tableWidth":1050,"rows":124}
+sarpras_responsive_mobile=PASS {"viewportWidth":390,"documentWidth":390,"containerWidth":316,"containerScrollWidth":1050,"containerOverflowX":"auto","tableWidth":1050,"rows":124}
+sarpras_responsive_smoke=PASS checks=2
+=== stderr ===
+runner_exit_code=0

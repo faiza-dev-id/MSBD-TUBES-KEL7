@@ -1,13 +1,38 @@
-DATABASE=msbd_scratch_raporcomplete_20261207_232131
-CLASS_RESULTS=[{"class_id":90,"success":true,"count":1,"exception":null},{"class_id":88,"success":true,"count":1,"exception":null},{"class_id":89,"success":false,"count":0,"exception":{"errorInfo":["P0001",7,"ERROR:  intentional TCL integration failure\nCONTEXT:  PL\/pgSQL function tcl_test_reject_report_approval() line 4 at RAISE\npernyataan SQL \u00ab UPDATE public.rapor\n        SET status = 'disahkan',\n            status_rapor = 'disahkan',\n            disahkan_oleh = p_id_pengesah,\n            disahkan_pada = CURRENT_TIMESTAMP,\n            nomor_dokumen = v_nomor,\n            kode_verifikasi = v_kode,\n            hash_dokumen = v_hash\n        WHERE id_rapor = v_report.id_rapor \u00bb\nPL\/pgSQL function sp_sahkan_rapor(bigint,bigint,bigint) line 75 at SQL statement"],"connectionName":"pgsql_owner","readWriteType":"write"}}]
-FAILED_CLASS_STATUS=diajukan
+DATABASE=msbd_scratch_announcement_browser_20261209
+PARTIAL_CLASS_RESULTS=[{"class_id":129,"success":true,"count":1,"exception":null},{"class_id":130,"success":false,"count":0,"exception":{"errorInfo":["P0001",7,"ERROR:  intentional TCL integration failure\nCONTEXT:  PL\/pgSQL function tcl_test_reject_report_approval() line 4 at RAISE\npernyataan SQL \u00ab UPDATE public.rapor\n        SET status = 'disahkan',\n            status_rapor = 'disahkan',\n            disahkan_oleh = p_id_pengesah,\n            disahkan_pada = CURRENT_TIMESTAMP,\n            nomor_dokumen = v_nomor,\n            kode_verifikasi = v_kode,\n            hash_dokumen = v_hash\n        WHERE id_rapor = v_report.id_rapor \u00bb\nPL\/pgSQL function sp_sahkan_rapor(bigint,bigint,bigint) line 75 at SQL statement"],"connectionName":"pgsql_owner","readWriteType":"write"}},{"class_id":131,"success":true,"count":1,"exception":null}]
+FAILED_CLASS_STATUS_AFTER_PARTIAL=diajukan
 SIGNED_SUCCESSFUL_REPORTS=2
 FAILED_CLASS_ORPHAN_SIGNATURES=0
-SQL_TRANSACTION_LOG:
+PARTIAL_SQL_TRANSACTION_LOG:
 BEGIN
 SET TRANSACTION ISOLATION LEVEL REPEATABLE READ
 SAVEPOINT trans2
 SAVEPOINT trans2
+ROLLBACK TO SAVEPOINT trans2
+SAVEPOINT trans2
+COMMIT
+FATAL_ROLLBACK_EXCEPTION=SQLSTATE[P0001]: Raise exception: 7 ERROR:  intentional fatal TCL integration failure
+CONTEXT:  PL/pgSQL function tcl_test_fatal_report_approval() line 4 at RAISE
+FATAL_CLASS_STATUS_AFTER_ROLLBACK=diajukan
+FATAL_ORPHAN_SIGNATURES=0
+FATAL_SQL_TRANSACTION_LOG:
+BEGIN
+SET TRANSACTION ISOLATION LEVEL REPEATABLE READ
+SAVEPOINT trans2
+RETRY_SEQUENCE_ATTEMPTS=3
+RETRY_CLASS_STATUS=disahkan
+RETRY_SIGNATURES=1
+RETRY_SQL_TRANSACTION_LOG:
+BEGIN
+SET TRANSACTION ISOLATION LEVEL REPEATABLE READ
+SAVEPOINT trans2
+ROLLBACK
+BEGIN
+SET TRANSACTION ISOLATION LEVEL REPEATABLE READ
 SAVEPOINT trans2
 ROLLBACK TO SAVEPOINT trans2
+ROLLBACK
+BEGIN
+SET TRANSACTION ISOLATION LEVEL REPEATABLE READ
+SAVEPOINT trans2
 COMMIT

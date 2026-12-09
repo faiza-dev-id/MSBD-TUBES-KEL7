@@ -22,62 +22,98 @@
     @endif
 
     <div class="grid gap-6 xl:grid-cols-2">
+        {{-- SISI DEPAN --}}
         <section>
             <h2 class="mb-2 text-sm font-semibold text-slate-600">Sisi Depan</h2>
             <article
-                class="relative w-full overflow-hidden rounded-xl border border-slate-200 shadow-sm"
-                style="aspect-ratio:85.6 / 54;background:#eef2f7;color:#172554;font-family:Arial,sans-serif;"
+                class="relative w-full overflow-hidden rounded-xl border border-slate-300 shadow-sm"
+                style="aspect-ratio:85.6 / 54;background:#e8edf3;color:#111827;font-family:Arial,Helvetica,sans-serif;"
             >
-                <header style="position:absolute;top:0;left:0;width:100%;height:21%;display:flex;align-items:center;justify-content:center;background:#243b8a;color:#fff;text-align:center;line-height:1.2;">
-                    <div style="font-size:clamp(11px,2.1vw,20px);font-weight:800;letter-spacing:.04em;">
-                        <div>KARTU TANDA PELAJAR</div>
-                        <div>SMA METHODIST - 2 MEDAN</div>
+                {{-- Header Biru Tua --}}
+                <header style="position:absolute;top:0;left:0;width:100%;height:23.5%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#263c8a;color:#ffffff;text-align:center;padding:0 12px;box-sizing:border-box;">
+                    <div style="font-size:clamp(15px,2.05vw,24px);font-weight:800;letter-spacing:.04em;line-height:1.15;">
+                        KARTU TANDA PELAJAR
+                    </div>
+                    <div style="font-size:clamp(13px,1.8vw,21px);font-weight:800;letter-spacing:.03em;line-height:1.2;margin-top:2px;">
+                        SMA METHODIST - 2 MEDAN
                     </div>
                 </header>
 
-                <div style="position:absolute;top:29%;right:5%;width:24%;height:60%;box-sizing:border-box;border:2.5px solid #243b8a;background:#fff;">
+                {{-- Pas Foto 3x4 Kanan --}}
+                <div style="position:absolute;top:28.5%;right:4.5%;width:26%;height:63.5%;box-sizing:border-box;border:3px solid #263c8a;background:#ffffff;overflow:hidden;">
                     @if ($card['foto'])
-                        <img src="{{ $card['foto'] }}" alt="Pas foto siswa" style="width:100%;height:100%;object-fit:cover;">
+                        <img src="{{ $card['foto'] }}" alt="Pas foto siswa" style="width:100%;height:100%;object-fit:cover;display:block;">
                     @else
-                        <div style="display:grid;width:100%;height:100%;place-items:center;padding:4px;box-sizing:border-box;color:#64748b;font-size:clamp(7px,1vw,11px);text-align:center;">Foto belum tersedia</div>
+                        <div style="display:grid;width:100%;height:100%;place-items:center;padding:6px;box-sizing:border-box;color:#64748b;font-size:clamp(9px,1.1vw,12px);text-align:center;">
+                            Foto belum tersedia
+                        </div>
                     @endif
                 </div>
 
-                <div style="position:absolute;left:5%;bottom:5%;width:62%;font-size:clamp(7px,1.15vw,12px);line-height:1.25;">
-                    <p style="margin:0 0 1.5%;">Medan, {{ $card['bulan_tahun_terbit'] }}</p>
-                    <p style="margin:0 0 1%;">Kepala Sekolah</p>
-                    <div style="position:relative;width:68%;height:24%;min-height:32px;">
-                        @if ($card['assets']['ttdKepsek'])
-                            <img src="{{ $card['assets']['ttdKepsek'] }}" alt="Tanda tangan Kepala Sekolah" style="position:absolute;left:15%;bottom:0;width:80%;height:100%;object-fit:contain;">
-                        @else
-                            <span style="position:absolute;left:16%;bottom:2px;color:#64748b;font-size:clamp(6px,.8vw,9px);">Tanda tangan belum tersedia</span>
-                        @endif
+                {{-- Blok Tanda Tangan & Stempel Kepala Sekolah --}}
+                <div style="position:absolute;left:4%;top:41%;width:59%;text-align:center;color:#1e293b;">
+                    <p style="margin:0;font-size:clamp(11px,1.35vw,16px);font-weight:600;line-height:1.25;">
+                        Medan, {{ $card['bulan_tahun_terbit'] }}
+                    </p>
+                    <p style="margin:1px 0 0;font-size:clamp(11px,1.35vw,16px);font-weight:600;line-height:1.25;">
+                        Kepala Sekolah
+                    </p>
+
+                    <div style="position:relative;width:100%;aspect-ratio:3.1 / 1;margin:2px 0;">
                         @if ($card['assets']['stempelSekolah'])
-                            <img src="{{ $card['assets']['stempelSekolah'] }}" alt="Stempel sekolah" style="position:absolute;left:0;bottom:0;width:36%;height:100%;object-fit:contain;opacity:.85;">
+                            <img
+                                src="{{ $card['assets']['stempelSekolah'] }}"
+                                alt="Stempel sekolah"
+                                style="position:absolute;left:3%;top:-6%;width:33%;height:112%;object-fit:contain;opacity:.85;pointer-events:none;"
+                            >
+                        @endif
+
+                        @if ($card['assets']['ttdKepsek'])
+                            <img
+                                src="{{ $card['assets']['ttdKepsek'] }}"
+                                alt="Tanda tangan Kepala Sekolah"
+                                style="position:absolute;left:22%;top:2%;width:58%;height:96%;object-fit:contain;pointer-events:none;"
+                            >
                         @else
-                            <span style="position:absolute;left:0;bottom:0;color:#64748b;font-size:clamp(6px,.8vw,9px);">Stempel belum tersedia</span>
+                            <span style="position:absolute;inset:0;display:grid;place-items:center;color:#64748b;font-size:clamp(8px,.95vw,11px);">
+                                Tanda tangan belum tersedia
+                            </span>
                         @endif
                     </div>
-                    <p style="margin:0;font-weight:800;">{{ $card['assets']['namaKepsek'] ?: 'Kepala Sekolah belum dikonfigurasi' }}</p>
+
+                    <p style="margin:0;font-size:clamp(12px,1.5vw,18px);font-weight:800;color:#0f172a;line-height:1.2;">
+                        {{ $card['assets']['namaKepsek'] ?: 'Kepala Sekolah belum dikonfigurasi' }}
+                    </p>
                 </div>
             </article>
         </section>
 
+        {{-- SISI BELAKANG --}}
         <section>
             <h2 class="mb-2 text-sm font-semibold text-slate-600">Sisi Belakang</h2>
             <article
-                class="relative w-full overflow-hidden rounded-xl border border-slate-200 shadow-sm"
-                style="aspect-ratio:85.6 / 54;background:#eef2f7;color:#172554;font-family:Arial,sans-serif;"
+                class="relative w-full overflow-hidden rounded-xl border border-slate-300 shadow-sm"
+                style="aspect-ratio:85.6 / 54;background:#e8edf3;color:#111827;font-family:Arial,Helvetica,sans-serif;"
             >
-                <header style="position:absolute;top:0;left:0;width:100%;height:34%;background-image:linear-gradient(to bottom,rgba(238,242,247,0) 0%,#eef2f7 100%),url({{ $card['assets']['gedungSekolah'] }});background-position:center right;background-size:cover;">
-                    <img src="{{ $card['assets']['logoSekolah'] }}" alt="Logo sekolah" style="position:absolute;top:11%;left:5%;width:13%;height:60%;object-fit:contain;">
-                    <div style="position:absolute;top:17%;left:21%;right:4%;font-size:clamp(8px,1.4vw,14px);line-height:1.25;">
-                        <strong style="display:block;">SMA METHODIST - 2</strong>
-                        <span>Jalan. M.H. Thamrin No. 96 Medan</span>
+                {{-- Header Gedung Sekolah & Logo --}}
+                <header style="position:absolute;top:0;left:0;width:100%;height:32%;background-image:linear-gradient(to bottom,rgba(232,237,243,.06) 0%,rgba(232,237,243,.18) 65%,#e8edf3 100%),url('{{ $card['assets']['gedungSekolah'] }}');background-position:right center;background-size:cover;background-repeat:no-repeat;">
+                    <img
+                        src="{{ $card['assets']['logoSekolah'] }}"
+                        alt="Logo sekolah"
+                        style="position:absolute;top:13%;left:3.5%;width:10.5%;height:62%;object-fit:contain;"
+                    >
+                    <div style="position:absolute;top:16%;left:15.5%;right:4%;color:#111827;line-height:1.22;">
+                        <strong style="display:block;font-size:clamp(12px,1.55vw,18px);font-weight:800;letter-spacing:.02em;">
+                            SMA METHODIST - 2
+                        </strong>
+                        <span style="display:block;font-size:clamp(9px,1.1vw,13px);font-weight:600;color:#1f2937;margin-top:1px;">
+                            Jalan. M.H. Thamrin No. 96 Medan
+                        </span>
                     </div>
                 </header>
 
-                <div style="position:absolute;top:32%;left:5%;width:76%;font-size:clamp(7px,1.15vw,12px);line-height:1.32;">
+                {{-- Biodata 7 Baris --}}
+                <div style="position:absolute;top:32%;left:4%;width:79%;font-size:clamp(10.5px,1.32vw,15.5px);font-weight:600;line-height:1.38;color:#111827;">
                     @foreach ([
                         'Nama' => $card['nama'],
                         'No. Induk' => $card['nis'] ?: '-',
@@ -87,16 +123,25 @@
                         'Kelas' => $card['kelas'],
                         'Alamat' => $card['alamat'],
                     ] as $label => $value)
-                        <div style="display:grid;grid-template-columns:37% 4% 59%;align-items:start;">
-                            <span>{{ $label }}</span><span>:</span><span style="overflow-wrap:anywhere;">{{ $value }}</span>
+                        <div style="display:grid;grid-template-columns:35% 3% 62%;align-items:start;">
+                            <span>{{ $label }}</span>
+                            <span>:</span>
+                            <span style="overflow-wrap:anywhere;">{{ $value }}</span>
                         </div>
                     @endforeach
                 </div>
 
-                <img src="{{ $card['qr'] }}" alt="QR verifikasi kartu" style="position:absolute;right:4%;bottom:15%;width:48px;height:48px;">
-                <footer style="position:absolute;right:3%;bottom:2%;left:3%;font-size:clamp(5px,.9vw,9px);line-height:1.2;text-align:center;">
-                    <div>Apabila kartu ini ditemukan, mohon dikembalikan kepada :</div>
-                    <strong>YAYASAN METHODIST-2 MEDAN | Tel. (061) 4565281</strong>
+                {{-- QR Verifikasi --}}
+                <img
+                    src="{{ $card['qr'] }}"
+                    alt="QR verifikasi kartu"
+                    style="position:absolute;right:3.5%;bottom:13.5%;width:clamp(44px,5.2vw,62px);height:clamp(44px,5.2vw,62px);background:#ffffff;padding:2px;border-radius:4px;"
+                >
+
+                {{-- Footer Pengembalian Kartu --}}
+                <footer style="position:absolute;left:3%;right:3%;bottom:2.5%;text-align:center;color:#111827;font-size:clamp(9px,1.12vw,13px);line-height:1.25;">
+                    <div style="font-weight:600;">Apabila kartu ini ditemukan, mohon dikembalikan kepada :</div>
+                    <strong style="display:block;font-weight:800;">YAYASAN METHODIST-2 MEDAN | Tel. (061) 4565281</strong>
                 </footer>
             </article>
         </section>

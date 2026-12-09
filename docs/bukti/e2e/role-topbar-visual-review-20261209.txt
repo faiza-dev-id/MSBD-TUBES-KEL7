@@ -1,0 +1,52 @@
+# Bukti E2E — Tinjauan visual topbar sembilan role (2026-12-09)
+
+## Lingkungan dan isolasi
+
+- Database `msbd_scratch_qrcardfresh_20261209_0745`; seluruh 13 koneksi aplikasi lulus preflight dan storage menunjuk ke clone pasangan.
+- `php artisan serve --host=127.0.0.1 --port=8096`; `/up` HTTP 200.
+- Node.js `v25.6.1`, Playwright `1.65.2`, Chromium headless.
+- Server dihentikan menggunakan PID listener yang diperiksa; port 8096 tertutup. Login/audit hanya berdampak pada scratch.
+- Tidak ada perubahan `.env`, database utama, storage utama, atau kode aplikasi.
+
+## Hasil aktual
+
+Perintah: `node docs/bukti/e2e/role-topbar-visual-review.cjs`
+
+```text
+admin_desktop=PASS
+admin_mobile=PASS
+admin_no_page_errors=PASS errors=0
+kepsek_desktop=PASS
+kepsek_mobile=PASS
+kepsek_no_page_errors=PASS errors=0
+pks-kurikulum_desktop=PASS
+pks-kurikulum_mobile=PASS
+pks-kurikulum_no_page_errors=PASS errors=0
+pks-kesiswaan_desktop=PASS
+pks-kesiswaan_mobile=PASS
+pks-kesiswaan_no_page_errors=PASS errors=0
+pks-sarpras_desktop=PASS
+pks-sarpras_mobile=PASS
+pks-sarpras_no_page_errors=PASS errors=0
+tu_desktop=PASS
+tu_mobile=PASS
+tu_no_page_errors=PASS errors=0
+wali-kelas_desktop=PASS
+wali-kelas_mobile=PASS
+wali-kelas_no_page_errors=PASS errors=0
+guru-mapel_desktop=PASS
+guru-mapel_mobile=PASS
+guru-mapel_no_page_errors=PASS errors=0
+siswa_desktop=PASS
+siswa_mobile=PASS
+siswa_no_page_errors=PASS errors=0
+roles=9 checks=27 failures=0
+```
+
+Exit code runner: `0`.
+
+## Tinjauan screenshot dan batas cakupan
+
+- Delapan belas screenshot crop topbar (desktop 1440×900 dan mobile 390×844) ditinjau pada `role-topbar-visual-20261209/`.
+- Desktop: brand, pemilih role (untuk akun multi-role), notifikasi, nama pengguna, dan avatar tidak bertumpuk. Mobile: brand dan label role/nama lengkap terpotong/disembunyikan sesuai breakpoint; menu, lonceng notifikasi, dan avatar tetap terlihat tanpa overflow.
+- Ini hanya tinjauan topbar, bukan review visual dashboard penuh atau seluruh menu tiap role. Workflow R0–R9 dan matriks route-role tetap **PARTIAL/FAIL**.

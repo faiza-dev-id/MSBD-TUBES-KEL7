@@ -1,0 +1,40 @@
+UJI BROWSER PROFIL SISWA — 2026-12-09
+
+Target: http://127.0.0.1:8087
+Database: msbd_scratch_e2e_route_matrix_20261208_2310
+Storage: clone pasangan msbd-e2e-route-matrix-storage-20261208-2310
+Browser: Playwright 1.65.2, Chromium headless
+Fixture account: demo_siswa_rapor
+Credential: DEMO_ROLE_PASSWORD from local .env; value intentionally not recorded.
+
+Preflight:
+- 13/13 PostgreSQL application connections resolved to the named scratch
+  database and expected database roles.
+- Laravel storage path matched the paired scratch clone.
+- GET /masuk returned HTTP 200 after server startup.
+
+Command:
+node docs\bukti\e2e\student-profile-browser-smoke.cjs
+
+Actual final output:
+{"name":"guest-cannot-view-student-profile","result":"PASS","status":404,"denied":true}
+{"name":"student-profile-page-renders-own-profile-sections","result":"PASS","status":200,"expectedSectionsPresent":true}
+{"name":"tu-cannot-view-student-profile-route","result":"PASS","status":404}
+{"name":"student-profile-photo-upload-control","result":"GAP","fileInputs":0,"uploadActions":0,"detail":"No photo-upload control is present on the student profile page."}
+{"summary":true,"database":"msbd_scratch_e2e_route_matrix_20261208_2310","checks":4,"failures":0,"gaps":1,"exit_code":0}
+
+The first attempt expected an unauthenticated request to redirect to /masuk and
+exited 1 when the middleware returned 404. The observed 404 is a valid hidden
+denial for this role-protected route; the assertion was corrected to accept
+that denial (or a login redirect), then rerun successfully. This was a test
+expectation correction, not an application failure.
+
+An additional role-denial check confirmed that a logged-in Tata Usaha account
+also receives HTTP 404 from the student-only profile route.
+
+No file upload or database write was performed. The student profile route
+renders the profile and PPDB document archive, but exposes no photo-upload
+control. The manual checklist asks about photo upload; the main SPEC does not
+define a self-service photo-upload flow. This remains a scope/feature gap,
+not a passing upload test. Production code, .env, main database, and primary
+storage were not changed.

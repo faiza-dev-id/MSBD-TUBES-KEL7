@@ -18,61 +18,68 @@ class EnsureRole
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $roleFromParent = $request->attributes->get('role_aktif');
-
-        if (
-            is_string($roleFromParent)
-            && in_array($roleFromParent, $roles, true)
-            && $request->user()
-        ) {
-            return $next($request);
-        }
-
-        $sessionId = $request->hasSession() ? $request->session()->get('id_pengguna') : null;
-        $username = $request->hasSession() ? $request->session()->get('username') : null;
         $authenticatedUser = $request->user();
-        $idPengguna = $sessionId ?: $authenticatedUser?->id_pengguna;
 
-        // Belum login
-        abort_unless($idPengguna, 404);
-
-        // Cocokkan identitas sesi selain ID agar sesi usang tidak mengambil akun lain.
-        $query = Pengguna::with(['role', 'roles'])->where('id_pengguna', $idPengguna);
-
-        if ($username) {
-            $query->where('username', $username);
-        }
-
-        $user = $query->first();
-
-        // Akun sudah dihapus atau dinonaktifkan setelah login: keluarkan dengan pesan
-        if (! $user || ! $user->is_aktif || ! $user->role) {
-            if ($sessionId) {
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-            } else {
-                abort(404);
+        if (is_string($roleFromParent) && $authenticatedUser instanceof Pengguna) {
+            if (in_array($roleFromParent, $roles, true)) {
+                return $next($request);
             }
 
-            return redirect()
-                ->route('login')
-                ->withErrors(['username' => 'Akun tidak ditemukan atau tidak aktif. Silakan login kembali.']);
-        }
-
-        if ($user->roles->isEmpty()) {
-            $user->setRelation('roles', collect([$user->role]));
-        }
-
-        $assignedRoles = $user->roleCodes();
-        $activeRole = $request->hasSession()
-            ? $request->session()->get('role_aktif') ?? $request->session()->get('role')
-            : null;
-
-        if (! in_array($activeRole, $roles, true) || ! in_array($activeRole, $assignedRoles, true)) {
+            $user = $authenticatedUser;
+            $assignedRoles = $user->relationLoaded('roles')
+                ? $user->roleCodes()
+                : [];
             $activeRole = collect($roles)
                 ->first(fn (string $role): bool => in_array($role, $assignedRoles, true));
-        }
 
-        abort_unless(is_string($activeRole), 404);
+            abort_unless(is_string($activeRole), 404);
+        } else {
+            $sessionId = $request->hasSession() ? $request->session()->get('id_pengguna') : null;
+            $username = $request->hasSession() ? $request->session()->get('username') : null;
+            $idPengguna = $sessionId ?: $authenticatedUser?->id_pengguna;
+
+            // Belum login
+            abort_unless($idPengguna, 404);
+
+            // Cocokkan identitas sesi selain ID agar sesi usang tidak mengambil akun lain.
+            $query = Pengguna::with(['role', 'roles'])->where('id_pengguna', $idPengguna);
+
+            if ($username) {
+                $query->where('username', $username);
+            }
+
+            $user = $query->first();
+
+            // Akun sudah dihapus atau dinonaktifkan setelah login: keluarkan dengan pesan
+            if (! $user || ! $user->is_aktif || ! $user->role) {
+                if ($sessionId) {
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+                } else {
+                    abort(404);
+                }
+
+                return redirect()
+                    ->route('login')
+                    ->withErrors(['username' => 'Akun tidak ditemukan atau tidak aktif. Silakan login kembali.']);
+            }
+
+            if ($user->roles->isEmpty()) {
+                $user->setRelation('roles', collect([$user->role]));
+            }
+
+            $assignedRoles = $user->roleCodes();
+            $activeRole = $request->hasSession()
+                ? $request->session()->get('role_aktif') ?? $request->session()->get('role')
+                : null;
+
+            if (! in_array($activeRole, $roles, true) || ! in_array($activeRole, $assignedRoles, true)) {
+                $activeRole = collect($roles)
+                    ->first(fn (string $role): bool => in_array($role, $assignedRoles, true));
+            }
+
+            abort_unless(is_string($activeRole), 404);
+        }
 
         $databaseRole = config("sekolah.role_database.{$activeRole}");
 
