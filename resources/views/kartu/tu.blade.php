@@ -3,10 +3,25 @@
 @section('heading', 'Kartu Pelajar')
 @section('sub', 'Terbitkan kartu siswa aktif, pantau antrean, dan ajukan cetak ulang untuk persetujuan PKS 2.')
 @section('content')
-<form method="POST" action="{{ route('tu.kartu.terbitkan') }}" class="card mb-5 space-y-4">
-    @csrf
+<section class="card mb-5 space-y-4">
     <h2 class="sec-title">Terbitkan kartu</h2>
     <p class="text-sm text-mute">Siswa tanpa foto Pas Foto 3x4 aktif akan masuk antrean dengan placeholder; lengkapi fotonya sebelum pencetakan fisik.</p>
+
+    <form method="GET" action="{{ route('tu.kartu') }}" class="flex flex-wrap items-end gap-3">
+        <label class="min-w-52 flex-1">
+            <span class="label">Filter kelas</span>
+            <select class="input" name="id_kelas">
+                <option value="">Semua Kelas</option>
+                @foreach ($kelas as $item)
+                    <option value="{{ $item->id_kelas }}" @selected($selectedClassId === (int) $item->id_kelas)>{{ $item->nama_kelas }}</option>
+                @endforeach
+            </select>
+        </label>
+        <button class="btn" type="submit">Tampilkan siswa</button>
+    </form>
+
+    <form method="POST" action="{{ route('tu.kartu.terbitkan') }}" class="space-y-4">
+        @csrf
     @if ($students->isNotEmpty())
         <div class="max-h-72 space-y-2 overflow-y-auto rounded-xl border border-line p-3">
             @foreach ($students as $student)
@@ -26,7 +41,8 @@
     @else
         <p class="text-sm text-mute">Semua siswa aktif sudah memiliki kartu atau antrean kartu.</p>
     @endif
-</form>
+    </form>
+</section>
 
 <section class="card mb-5">
     <h2 class="sec-title mb-3">Antrean cetak</h2>

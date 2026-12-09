@@ -221,10 +221,74 @@ it('menerima nomor HP dengan format beda dan NIK siswa sebagai verifikasi', func
 
     $response->assertRedirect(route('password.reset', lupaSandiTokenDariRedirect($response)))
         ->assertSessionHas('success', 'Identitas terverifikasi. Silakan buat kata sandi baru.');
+
+    $this->get(route('password.reset', lupaSandiTokenDariRedirect($response)))
+        ->assertOk()
+        ->assertSee('Identitas terverifikasi. Silakan buat kata sandi baru.');
 })->with([
     'HP dengan kode negara dan tanda baca' => '+62 812-3456-7890',
     'NIK siswa' => '3171010101010001',
 ]);
+
+it('mencocokkan email tanpa menghapus tanda baca dan tetap mengabaikan kapitalisasi', function () {
+    $akun = lupaSandiAkun('siswa');
+    DB::table('siswa')
+        ->where('id_pengguna', $akun['id'])
+        ->update(['email' => 'nama.tes@sekolah.test']);
+
+    $this->from(route('password.request'))
+        ->post(route('password.verify'), [
+            'identitas' => $akun['username'],
+            'verifikasi' => 'namates@sekolah.test',
+        ])
+        ->assertRedirect(route('password.request'))
+        ->assertSessionHasErrors([
+            'verifikasi' => 'Akun tidak ditemukan, tidak aktif, atau data verifikasi tidak cocok. '
+                .'Periksa kembali username/NISN serta email, nomor HP, atau NIK yang terdaftar.',
+        ]);
+
+    expect(DB::table('password_reset_tokens')->count())->toBe(0);
+
+    $response = $this->post(route('password.verify'), [
+        'identitas' => $akun['username'],
+        'verifikasi' => 'NAMA.TES@SEKOLAH.TEST',
+    ]);
+
+    $response->assertRedirect(route('password.reset', lupaSandiTokenDariRedirect($response)))
+        ->assertSessionHas('success', 'Identitas terverifikasi. Silakan buat kata sandi baru.');
+});
+
+it('menolak format data verifikasi yang bukan email, nomor HP, atau NIK', function () {
+    $akun = lupaSandiAkun('siswa');
+
+    $this->followingRedirects()
+        ->from(route('password.request'))
+        ->post(route('password.verify'), [
+            'identitas' => $akun['username'],
+            'verifikasi' => 'email@example.test OR 1=1',
+        ])
+        ->assertOk()
+        ->assertSee('Data verifikasi harus berupa email, nomor HP, atau NIK.');
+
+    expect(DB::table('password_reset_tokens')->count())->toBe(0);
+});
+
+it('memperlakukan identitas sebagai nilai literal dan tidak menemukan akun melalui SQL injection', function () {
+    $akun = lupaSandiAkun('siswa');
+
+    $this->from(route('password.request'))
+        ->post(route('password.verify'), [
+            'identitas' => "' OR 1=1 --",
+            'verifikasi' => $akun['email'],
+        ])
+        ->assertRedirect(route('password.request'))
+        ->assertSessionHasErrors([
+            'verifikasi' => 'Akun tidak ditemukan, tidak aktif, atau data verifikasi tidak cocok. '
+                .'Periksa kembali username/NISN serta email, nomor HP, atau NIK yang terdaftar.',
+        ]);
+
+    expect(DB::table('password_reset_tokens')->count())->toBe(0);
+});
 
 it('memberi pesan generik dan membatasi percobaan verifikasi yang salah', function () {
     $akun = lupaSandiAkun('siswa');
