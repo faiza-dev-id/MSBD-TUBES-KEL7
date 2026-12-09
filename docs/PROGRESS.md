@@ -1,5 +1,12 @@
 # Progress Rombak V3
 
+## Update TCL subbab 4.2.4 — 2026-12-10
+
+- `database/sql/demo/04_tcl_transaksi.sql` kini berupa SQL yang dapat dijalankan sebagai satu script DBeaver. `BEGIN`, `START TRANSACTION`, `SET TRANSACTION`, savepoint, `COMMIT`, dan `ROLLBACK` berada di tingkat teratas; blok `DO` hanya menolak database non-scratch.
+- Pada PostgreSQL 18.6, seluruh script dijalankan pada `msbd_scratch_test` melalui koneksi `pgsql_maintenance` (`postgres`). Hasil baca ulang skenario 1: masing-masing **1 pendaftaran, 1 pengguna, 1 pengguna_role, 1 siswa, dan 1 kartu**; entri trigger audit kartu terverifikasi **1**. Skenario 2: seluruh hitungan tersebut **0** setelah `ROLLBACK`.
+- Percobaan awal dengan `app_owner` ditolak privilege `INSERT pendaftaran_ppdb`; petunjuk penggunaan diperjelas agar memakai koneksi operator maintenance/admin scratch. Eksekusi awal juga menemukan PostgreSQL tidak menerima subquery sebagai argumen `CALL`; diganti dengan `currval('public.siswa_id_siswa_seq')` dan konteks pengguna transaksi, lalu eksekusi ulang lulus.
+- Eksekusi sengaja meninggalkan satu rantai data fiktif yang sudah di-commit pada database scratch untuk validasi; tidak ada perubahan database utama atau `.env`. Tidak ada tes aplikasi yang diubah. Verifikasi yang dijalankan: eksekusi script PostgreSQL scratch, query hasil tiap skenario, audit trigger, dan `git diff --check`.
+
 ## P0 — Baseline dan pengamanan
 
 **Status: P0 selesai; refaktor P1 selesai dan tervalidasi.** Kesetaraan struktur dan ACL terverifikasi pada ketiga scratch, dengan dua perbedaan `pg_dump` yang dicatat di bawah (komentar kosong schema dan urutan fisik kolom; bukan perbedaan himpunan kolom atau perilaku).

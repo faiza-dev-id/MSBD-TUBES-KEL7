@@ -11,6 +11,8 @@
 
 ## Alur presentasi
 
+Untuk demo implementasi TCL subbab 4.2.4 di DBeaver, jalankan [`04_tcl_transaksi.sql`](../database/sql/demo/04_tcl_transaksi.sql) pada database scratch; rincian tahapan dan hasil yang diharapkan ada di [`TCL_DAN_KONKURENSI.md`](./TCL_DAN_KONKURENSI.md).
+
 | Menit | Rubrik | Demo dan perintah | Hasil yang diharapkan |
 |---|---|---|---|
 | 0:00–1:00 | 1. Analisis masalah/kebutuhan | Buka `docs/SPEC_ROMBAK_V3.md` (masalah, sembilan role, tujuan) dan `docs/ASUMSI_DAN_KONFIRMASI.md`. Tunjukkan kebutuhan sekolah mana yang menjadi asumsi. | Dosen melihat trace kebutuhan dan asumsi; klaim di laporan lama `.docx` masih perlu dicocokkan. |

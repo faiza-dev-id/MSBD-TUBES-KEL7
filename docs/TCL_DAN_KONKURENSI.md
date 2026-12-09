@@ -1,6 +1,14 @@
 # TCL dan konkurensi PostgreSQL
 
-Seluruh contoh berikut hanya untuk database scratch (`msbd_scratch_*`). Gunakan dua jendela `psql` yang terhubung ke database scratch yang sama, sebagai `app_owner` atau operator maintenance. Jangan jalankan contoh pada database utama.
+Seluruh contoh berikut hanya untuk database scratch (`msbd_scratch_*`). Jangan jalankan contoh pada database utama. Contoh konkurensi dua sesi di bawah memakai dua jendela `psql` yang terhubung ke scratch yang sama.
+
+## Implementasi TCL untuk laporan (DBeaver)
+
+Gunakan `database/sql/demo/04_tcl_transaksi.sql` untuk demo dua skenario TCL pada satu koneksi DBeaver ke database `msbd_scratch_*` sebagai operator maintenance/admin yang berhak menulis. Role `app_owner` pada konfigurasi saat ini tidak mendapat hak INSERT langsung pada `pendaftaran_ppdb`, sehingga dapat gagal di awal. Pastikan Auto-commit aktif, lalu jalankan seluruh file agar tabel sementara dan transaksi berada pada sesi yang sama. Pengaman `DO` hanya memeriksa nama database; semua perintah transaksi berikutnya (`BEGIN`, `START TRANSACTION`, `SET TRANSACTION`, `SAVEPOINT`, `ROLLBACK TO SAVEPOINT`, `RELEASE SAVEPOINT`, `COMMIT`, dan `ROLLBACK`) berada di tingkat teratas SQL, bukan di PL/pgSQL.
+
+Skenario pertama membuat pendaftaran fiktif, menunjukkan koreksi status yang dipulihkan ke savepoint, meneruskan pendaftaran sampai diterima, membuat akun nonaktif, menambahkan `pengguna_role`, membuat data siswa aktif, lalu memanggil `sp_terbitkan_kartu`. Trigger `trg_audit_kartu_pelajar_p7` mencatat pembuatan kartu. Hasil ditampilkan sebelum dan setelah `COMMIT`. Skenario kedua membuat rantai pendaftaran-akun-role-siswa, menampilkan validasi status yang gagal, melakukan `ROLLBACK` penuh, lalu membuktikan kelima hitungan baris hasil menjadi nol.
+
+Token UUID dipakai untuk menghindari benturan nomor pendaftaran dan username. Kolom NISN/NIK sengaja tidak diisi; akun dibuat nonaktif dan password hash berisi penanda tidak valid (`!`); seluruh data hanya fiktif. Jalur demo SQL langsung ini memvalidasi mekanisme database/TCL, bukan pengganti validasi bisnis aplikasi PPDB. Tutup koneksi setelah demo untuk menghapus tabel sementara.
 
 ## Dua sesi saat input nilai dan finalisasi wali kelas
 
