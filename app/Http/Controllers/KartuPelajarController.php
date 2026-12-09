@@ -10,11 +10,53 @@ use Symfony\Component\HttpFoundation\Response;
 
 class KartuPelajarController extends Controller
 {
-    public function tuIndex()
+    public function tuIndex(Request $request)
     {
+        $kelas = DB::table('kelas as k')
+            ->join('keanggotaan_kelas as kk', 'kk.id_kelas', '=', 'k.id_kelas')
+            ->join('semester as sm', 'sm.id_semester', '=', 'kk.id_semester')
+            ->where('k.is_aktif', true)
+            ->where('kk.status', 'aktif')
+            ->where('sm.is_aktif', true)
+            ->distinct()
+            ->orderBy('k.nama_kelas')
+            ->get(['k.id_kelas', 'k.nama_kelas']);
+
+        $selectedClassId = null;
+        $requestedClassId = $request->query('id_kelas');
+
+        if ($requestedClassId !== null && $requestedClassId !== '') {
+            $validatedClassId = is_string($requestedClassId)
+                ? filter_var($requestedClassId, FILTER_VALIDATE_INT)
+                : false;
+
+            if (
+                $validatedClassId === false
+                || $validatedClassId < 1
+                || ! $kelas->contains(fn ($item): bool => (int) $item->id_kelas === $validatedClassId)
+            ) {
+                return redirect()
+                    ->route('tu.kartu')
+                    ->with('error', 'Kelas yang dipilih tidak tersedia pada semester aktif.');
+            }
+
+            $selectedClassId = $validatedClassId;
+        }
+
         $students = DB::table('siswa as s')
             ->join('status_siswa as st', 'st.id_status_siswa', '=', 's.id_status_siswa')
             ->where('st.kode_status', 'aktif')
+            ->when($selectedClassId !== null, function ($query) use ($selectedClassId): void {
+                $query->whereExists(function ($membership) use ($selectedClassId): void {
+                    $membership->selectRaw('1')
+                        ->from('keanggotaan_kelas as kk')
+                        ->join('semester as sm', 'sm.id_semester', '=', 'kk.id_semester')
+                        ->whereColumn('kk.id_siswa', 's.id_siswa')
+                        ->where('kk.id_kelas', $selectedClassId)
+                        ->where('kk.status', 'aktif')
+                        ->where('sm.is_aktif', true);
+                });
+            })
             ->whereNotExists(function ($query): void {
                 $query->selectRaw('1')
                     ->from('kartu_pelajar as kp')
@@ -60,7 +102,7 @@ class KartuPelajarController extends Controller
             ->orderBy('r.diajukan_pada')
             ->get(['r.id_permintaan', 'r.alasan', 'r.diajukan_pada', 'kp.nomor_kartu', 's.nama_lengkap']);
 
-        return view('kartu.tu', compact('students', 'queue', 'activeCards', 'requests'));
+        return view('kartu.tu', compact('students', 'queue', 'activeCards', 'requests', 'kelas', 'selectedClassId'));
     }
 
     public function terbitkan(Request $request)

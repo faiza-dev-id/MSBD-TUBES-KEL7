@@ -37,12 +37,12 @@
                 <div class="relative mx-auto flex h-full max-w-7xl items-center px-14 pb-16 sm:px-20 lg:px-24">
                     <div class="max-w-2xl py-12">
                         @if ($i === 0 && ($akreditasi || $npsn))
-                            <span class="mb-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs ring-1 ring-white/25">
+                            {{-- <span class="mb-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs ring-1 ring-white/25">
                                 <span class="size-1.5 rounded-full bg-sun"></span>
                                 @if ($akreditasi) Terakreditasi {{ $akreditasi }} @endif
                                 @if ($akreditasi && $npsn) &middot; @endif
                                 @if ($npsn) NPSN {{ $npsn }} @endif
-                            </span>
+                            </span> --}}
                         @endif
 
                         <h2 data-reveal-words class="font-serif text-3xl font-bold leading-[1.12] !text-white sm:text-4xl lg:text-5xl">

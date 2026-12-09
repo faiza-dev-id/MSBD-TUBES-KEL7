@@ -43,7 +43,26 @@ class LupaSandiController extends Controller
     {
         $data = $request->validate([
             'identitas' => 'required|string|max:100',
-            'verifikasi' => 'required|string|max:255',
+            'verifikasi' => [
+                'required',
+                'string',
+                'max:255',
+                function ($attribute, $value, $fail): void {
+                    if (! is_string($value) || trim($value) === '') {
+                        return;
+                    }
+
+                    $nilai = trim($value);
+                    $angka = preg_replace('/\D+/', '', $nilai) ?? '';
+                    $hanyaKontak = preg_match('/^\+?[0-9\s().-]+$/', $nilai) === 1;
+                    $nomorHp = $hanyaKontak && strlen($angka) >= 7 && strlen($angka) <= 15;
+                    $nik = $hanyaKontak && strlen($angka) === 16;
+
+                    if (filter_var($nilai, FILTER_VALIDATE_EMAIL) === false && ! $nomorHp && ! $nik) {
+                        $fail('Data verifikasi harus berupa email, nomor HP, atau NIK.');
+                    }
+                },
+            ],
         ], [
             'identitas.required' => 'Username atau NISN wajib diisi.',
             'identitas.max' => 'Username atau NISN terlalu panjang.',
@@ -301,30 +320,32 @@ class LupaSandiController extends Controller
                 continue;
             }
 
-            $a = $this->normalisasi($input);
-            $b = $this->normalisasi((string) $tersimpan);
+            if (! $item['kontak']) {
+                $aEmail = mb_strtolower(trim($input));
+                $bEmail = mb_strtolower(trim((string) $tersimpan));
 
-            if (hash_equals($b, $a)) {
-                return true;
+                if ($aEmail !== '' && hash_equals($bEmail, $aEmail)) {
+                    return true;
+                }
+
+                continue;
             }
 
             // Nomor HP/NIK boleh ditulis dengan atau tanpa kode negara, spasi, atau tanda baca.
-            if ($item['kontak']) {
-                $aAngka = preg_replace('/\D+/', '', $a) ?? '';
-                $bAngka = preg_replace('/\D+/', '', $b) ?? '';
+            $aAngka = preg_replace('/\D+/', '', $input) ?? '';
+            $bAngka = preg_replace('/\D+/', '', (string) $tersimpan) ?? '';
 
-                if ($bAngka !== '' && hash_equals($bAngka, $aAngka)) {
-                    return true;
-                }
+            if ($bAngka !== '' && hash_equals($bAngka, $aAngka)) {
+                return true;
+            }
 
-                // Nomor seluler Indonesia umum ditulis 08xx atau +628xx.
-                // Pembatasan panjang mencegah NIK 16 digit ikut dinormalisasi.
-                $aLokal = $this->nomorLokal($aAngka);
-                $bLokal = $this->nomorLokal($bAngka);
+            // Nomor seluler Indonesia umum ditulis 08xx atau +628xx.
+            // Pembatasan panjang mencegah NIK 16 digit ikut dinormalisasi.
+            $aLokal = $this->nomorLokal($aAngka);
+            $bLokal = $this->nomorLokal($bAngka);
 
-                if ($aLokal !== '' && hash_equals($bLokal, $aLokal)) {
-                    return true;
-                }
+            if ($aLokal !== '' && hash_equals($bLokal, $aLokal)) {
+                return true;
             }
         }
 
