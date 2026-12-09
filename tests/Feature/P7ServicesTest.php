@@ -115,10 +115,13 @@ beforeEach(function () {
         $table->id('id_pengumuman');
         $table->string('judul');
         $table->text('isi');
+        $table->unsignedBigInteger('id_pembuat')->nullable();
         $table->string('status');
         $table->boolean('target_semua')->default(false);
         $table->timestamp('mulai_tayang');
         $table->timestamp('akhir_tayang')->nullable();
+        $table->timestamp('dibuat_pada')->nullable();
+        $table->timestamp('diubah_pada')->nullable();
     });
     Schema::create('pengumuman_sasaran_role', function (Blueprint $table): void {
         $table->id();
@@ -342,6 +345,61 @@ it('filters announcements by publication window and assigned role', function () 
     $results = app(PengumumanService::class)->aktifUntuk(101, 'pks_sarpras');
 
     expect($results->pluck('judul')->all())->toBe(['Untuk Sarpras']);
+});
+
+it('updates an active announcement and replaces its role audience atomically', function () {
+    DB::table('role')->insert([
+        ['id_role' => 1, 'nama_role' => 'pks_sarpras'],
+        ['id_role' => 2, 'nama_role' => 'siswa'],
+    ]);
+    DB::table('pengumuman')->insert([
+        'id_pengumuman' => 1,
+        'judul' => 'Judul awal',
+        'isi' => 'Isi awal',
+        'id_pembuat' => 10,
+        'status' => 'tayang',
+        'target_semua' => false,
+        'mulai_tayang' => now()->subHour(),
+        'akhir_tayang' => null,
+        'dibuat_pada' => now()->subDay(),
+        'diubah_pada' => now()->subDay(),
+    ]);
+    DB::table('pengumuman_sasaran_role')->insert([
+        'id_pengumuman' => 1,
+        'id_role' => 1,
+    ]);
+
+    $this->withoutMiddleware()
+        ->withSession(['id_pengguna' => 10, 'role' => 'kepsek', 'role_aktif' => 'kepsek'])
+        ->put(route('pengumuman.update', 1), [
+            'judul' => 'Judul diperbarui',
+            'isi' => 'Isi diperbarui',
+            'status' => 'draf',
+            'target_semua' => '0',
+            'roles' => ['2'],
+            'mulai_tayang' => '2026-12-10T09:00',
+            'akhir_tayang' => '',
+            'arsip' => '0',
+        ])
+        ->assertRedirect(route('pengumuman.index', ['arsip' => 0]))
+        ->assertSessionHas('success', 'Pengumuman berhasil diperbarui.');
+
+    $this->assertDatabaseHas('pengumuman', [
+        'id_pengumuman' => 1,
+        'judul' => 'Judul diperbarui',
+        'isi' => 'Isi diperbarui',
+        'id_pembuat' => 10,
+        'status' => 'draf',
+        'target_semua' => false,
+    ]);
+    $this->assertDatabaseMissing('pengumuman_sasaran_role', [
+        'id_pengumuman' => 1,
+        'id_role' => 1,
+    ]);
+    $this->assertDatabaseHas('pengumuman_sasaran_role', [
+        'id_pengumuman' => 1,
+        'id_role' => 2,
+    ]);
 });
 
 it('includes historical class membership and exports spreadsheet text as literal strings', function () {

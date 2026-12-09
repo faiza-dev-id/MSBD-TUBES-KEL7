@@ -168,6 +168,14 @@ Route::prefix('pengumuman')
         Route::post('/', [PengumumanController::class, 'store'])
             ->middleware('permission:pengumuman.kelola')
             ->name('simpan');
+        Route::get('/{id}/edit', [PengumumanController::class, 'edit'])
+            ->whereNumber('id')
+            ->middleware('permission:pengumuman.kelola')
+            ->name('edit');
+        Route::put('/{id}', [PengumumanController::class, 'update'])
+            ->whereNumber('id')
+            ->middleware('permission:pengumuman.kelola')
+            ->name('update');
         Route::patch('/{id}/arsip', [PengumumanController::class, 'archive'])
             ->whereNumber('id')
             ->middleware('permission:pengumuman.kelola')
