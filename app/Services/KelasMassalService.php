@@ -35,6 +35,12 @@ class KelasMassalService
             ]);
         }
 
+        if (isset($tahun->dibuat_via_wizard) && ! (bool) $tahun->dibuat_via_wizard) {
+            throw ValidationException::withMessages([
+                'id_tahun_ajaran' => 'Gunakan wizard "Buat tahun ajaran baru" untuk membuat struktur kelas tahun ajaran yang direncanakan.',
+            ]);
+        }
+
         $tingkat = DB::table('tingkat')->pluck('id_tingkat', 'nama_tingkat');
         $jurusan = DB::table('jurusan')->pluck('id_jurusan', 'kode_jurusan');
 
@@ -71,6 +77,7 @@ class KelasMassalService
 
                         $id = DB::table('kelas')->insertGetId([
                             'nama_kelas' => $namaKelas,
+                            'nomor_paralel' => $nomorKelas,
                             'id_tahun_ajaran' => $idTahunAjaran,
                             'id_tingkat' => $tingkat[$namaTingkat],
                             'id_jurusan' => $jurusan[$kodeJurusan],
@@ -83,6 +90,7 @@ class KelasMassalService
 
                         AuditCatat::tulis('kelas', 'INSERT', $id, null, [
                             'nama_kelas' => $namaKelas,
+                            'nomor_paralel' => $nomorKelas,
                             'id_tahun_ajaran' => $idTahunAjaran,
                             'id_tingkat' => $tingkat[$namaTingkat],
                             'id_jurusan' => $jurusan[$kodeJurusan],

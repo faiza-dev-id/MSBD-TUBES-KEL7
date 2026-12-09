@@ -1,0 +1,3 @@
+{"name":"student-report-desktop-layout","result":"PASS","status":200,"viewportWidth":1440,"documentWidth":1440,"reportHeading":"LAPORAN HASIL BELAJAR"}
+{"name":"student-report-mobile-layout","result":"PASS","viewportWidth":390,"documentWidth":390,"tableViewportWidth":316,"tableContentWidth":780,"tableOverflow":"auto"}
+{"summary":true,"database":"msbd_scratch_e2e_route_matrix_20261208_2310","tests":2,"passed":2,"failures":0,"screenshots":["C:\\Backup DATA (D)\\Kuliah Semester 3\\MSBD\\MSBD-TUBES-KEL7\\docs\\bukti\\e2e\\student-report-desktop-20261209.png","C:\\Backup DATA (D)\\Kuliah Semester 3\\MSBD\\MSBD-TUBES-KEL7\\docs\\bukti\\e2e\\student-report-mobile-20261209.png"],"exit_code":0}

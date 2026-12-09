@@ -1,0 +1,8 @@
+﻿node --check: PASS; /up: HTTP 200
+=== connection isolation ===
+
+Fatal error: Uncaught RuntimeException: LARAVEL_STORAGE_PATH must point to the cloned storage directory. in C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\docs\bukti\e2e\e2e-bootstrap.php:7
+Stack trace:
+#0 C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\docs\bukti\e2e\e2e-connections-check.php(8): require()
+#1 {main}
+  thrown in C:\Backup DATA (D)\Kuliah Semester 3\MSBD\MSBD-TUBES-KEL7\docs\bukti\e2e\e2e-bootstrap.php on line 7

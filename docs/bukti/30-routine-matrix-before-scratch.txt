@@ -1,0 +1,30 @@
+SCRATCH=msbd_scratch_execaudit_20261208_0901
+fn_deskripsi_capaian(p_nilai_pengetahuan numeric, p_nilai_tugas numeric)|kind=f|definer=yes|owner=app_owner|public=no|roles=role_pks_kurikulum,role_guru_mapel,role_siswa,role_tu,role_kepsek,role_wali_kelas
+fn_konten_kanonik_rapor(p_id_rapor bigint)|kind=f|definer=yes|owner=app_owner|public=no|roles=role_pks_kurikulum,role_siswa,role_tu,role_kepsek,role_wali_kelas
+fn_path_dokumen(p_kunci character varying)|kind=f|definer=yes|owner=app_owner|public=no|roles=role_pks_kurikulum,role_tu,role_kepsek,role_wali_kelas
+fn_path_foto_kartu_siswa(p_id_siswa bigint)|kind=f|definer=yes|owner=app_owner|public=no|roles=role_siswa,role_tu
+fn_predikat_nilai(p_nilai numeric)|kind=f|definer=no|owner=app_owner|public=no|roles=role_tu,role_kepsek,role_wali_kelas
+fn_rekap_kehadiran(p_id_siswa bigint, p_dari date, p_sampai date)|kind=f|definer=yes|owner=app_owner|public=no|roles=role_pks_kurikulum,role_pks_kesiswaan,role_guru_mapel,role_siswa,role_kepsek,role_wali_kelas
+sp_ajukan_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_tu
+sp_buat_periode_standar(IN p_id_semester bigint)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_pks_kurikulum
+sp_buka_kembali_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_alasan text, IN p_id_pengguna bigint)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_pks_kurikulum
+sp_finalisasi_rapor(IN p_id_rapor bigint, IN p_status_rapor character varying)|kind=p|definer=no|owner=app_owner|public=no|roles=
+sp_finalisasi_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_wali_kelas
+sp_generate_rapor(IN p_id_kelas bigint, IN p_id_periode bigint)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_pks_kurikulum,role_wali_kelas
+sp_koreksi_absensi(p_id_detail bigint, p_kode_status character varying, p_waktu_tiba time without time zone, p_keterangan text)|kind=f|definer=yes|owner=app_owner|public=no|roles=role_pks_kesiswaan
+sp_naik_kelas(IN p_id_kelas bigint, IN p_id_tahun_ajaran bigint)|kind=p|definer=no|owner=app_owner|public=no|roles=
+sp_proses_mutasi(IN p_id_siswa bigint, IN p_id_kelas_baru bigint, IN p_id_semester_baru bigint)|kind=p|definer=no|owner=app_owner|public=no|roles=
+sp_rilis_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_tu
+sp_sahkan_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengesah bigint)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_kepsek
+sp_salin_kepribadian(IN p_id_kelas bigint, IN p_dari_periode bigint, IN p_ke_periode bigint)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_wali_kelas
+sp_setujui_pengajuan(IN p_id_pengajuan bigint, IN p_id_pemeriksa bigint, IN p_catatan text)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_wali_kelas
+sp_simpan_detail_absensi(p_id_sesi bigint, p_id_siswa bigint, p_kode_status character varying, p_waktu_tiba time without time zone, p_keterangan text)|kind=f|definer=yes|owner=app_owner|public=no|roles=role_guru_mapel,role_wali_kelas
+sp_simpan_hash_rapor(IN p_id_rapor bigint, IN p_hash text, IN p_id_pengguna bigint)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_kepsek,role_wali_kelas
+sp_sinkron_role_pengguna(p_id_pengguna bigint)|kind=f|definer=yes|owner=app_owner|public=no|roles=
+sp_sinkron_role_penugasan()|kind=f|definer=yes|owner=app_owner|public=no|roles=
+sp_tandai_draf_rapor_diperbarui(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_pks_kurikulum,role_wali_kelas
+sp_terapkan_impor(IN p_id_impor_batch bigint, IN p_batalkan_bila_gagal boolean)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_admin,role_pks_kesiswaan,role_guru_mapel,role_wali_kelas
+sp_terapkan_koreksi_nilai(p_id_koreksi bigint, p_id_pemutus bigint)|kind=f|definer=yes|owner=app_owner|public=no|roles=role_pks_kurikulum
+sp_terbitkan_kartu(IN p_id_siswa bigint, IN p_id_pengguna bigint)|kind=p|definer=yes|owner=app_owner|public=no|roles=role_tu
+sp_validasi_dan_sahkan_batch_rapor(IN p_id_kelas bigint[], IN p_id_periode bigint, IN p_id_pengguna bigint)|kind=p|definer=no|owner=app_owner|public=no|roles=role_kepsek
+TOTAL=28

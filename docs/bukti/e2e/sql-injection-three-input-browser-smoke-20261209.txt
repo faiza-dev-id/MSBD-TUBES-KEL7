@@ -1,0 +1,4 @@
+{"name":"sql-injection-login-log-search","result":"PASS","status":200,"rows":1}
+{"name":"sql-injection-reference-search","result":"PASS","status":200,"rows":1}
+{"name":"sql-injection-tu-student-search","result":"PASS","status":200,"rows":1}
+{"summary":true,"database":"msbd_scratch_e2e_v2_matrix_20261209_1745","checks":3,"failures":0,"exit_code":0}

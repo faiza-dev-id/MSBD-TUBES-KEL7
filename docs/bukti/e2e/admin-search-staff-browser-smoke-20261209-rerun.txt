@@ -1,0 +1,13 @@
+{"name":"admin-login","result":"PASS","dashboard":"/admin"}
+{"name":"users-list-loads","result":"PASS","status":200,"rows":3}
+{"name":"users-search-by-username","result":"PASS","status":200,"matches":1,"expectedAccountVisible":true,"roleVisible":true}
+{"name":"users-search-by-role","result":"PASS","status":200,"matches":2,"allMatchesHaveWaliRole":true}
+{"name":"users-search-quoted-input-does-not-expand-results","result":"PASS","status":200,"matches":0}
+{"name":"users-filter-reset","result":"PASS","status":200,"queryCleared":true,"rowsAfterReset":3,"initialRows":3}
+{"name":"staff-search-by-account-username","result":"PASS","status":200,"staffMatches":1,"staffAccountVisible":true,"waliListEmpty":true}
+{"name":"staff-search-by-name","result":"PASS","status":200,"matches":1,"expectedNameVisible":true}
+{"name":"staff-search-by-job-title","result":"PASS","status":200,"matches":1,"jobTitleVisible":true}
+{"name":"staff-search-by-teacher-nip","result":"PASS","status":200,"matches":1,"expectedNipVisible":true}
+{"name":"staff-search-quoted-input-does-not-expand-results","result":"PASS","status":200,"resultRows":2,"noAccountRowsReturned":true}
+{"name":"browser-page-errors","result":"PASS","count":0}
+{"summary":true,"database":"msbd_scratch_e2e_final_20261209_1500","tests":12,"passed":12,"failures":0,"exit_code":0}

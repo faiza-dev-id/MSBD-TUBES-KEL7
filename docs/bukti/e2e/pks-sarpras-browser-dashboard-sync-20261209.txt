@@ -1,0 +1,10 @@
+﻿=== preflight ===
+connections=13/13 PASS; runtime_database=msbd_scratch_e2e_rerun_20261208_2050; /up=HTTP 200
+=== stdout ===
+sarpras_condition_fixture_restored_in_finally_readback=PASS
+=== stderr ===
+pks-sarpras-browser-workflow=FAIL reason=The expression evaluated to a falsy value:
+
+  assert.ok(invalidBody.includes('Keterangan wajib diisi untuk kondisi selain normal / baik.'))
+
+runner_exit_code=1

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Wali;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Wali\CopyPersonalityGradesRequest;
 use App\Http\Requests\Wali\SavePersonalityGradesRequest;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,11 +25,12 @@ class PenilaianController extends Controller
             ->value('id_guru');
         abort_unless($guruId, 404);
 
+        $semesterAktifId = TahunAjaranStatus::semesterAktifId();
         $classes = DB::table('penugasan_wali_kelas as pw')
             ->join('semester as sm', 'sm.id_semester', '=', 'pw.id_semester')
             ->join('kelas as k', 'k.id_kelas', '=', 'pw.id_kelas')
             ->where('pw.id_guru', $guruId)
-            ->where('sm.is_aktif', true)
+            ->where('sm.id_semester', $semesterAktifId)
             ->orderBy('k.nama_kelas')
             ->get(['pw.id_kelas', 'pw.id_semester', 'k.nama_kelas']);
 
@@ -49,6 +51,7 @@ class PenilaianController extends Controller
 
         $periods = DB::table('periode_penilaian')
             ->where('id_semester', $class->id_semester)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->orderBy('urutan')
             ->get();
         $period = $periods->firstWhere('status', 'dibuka') ?? $periods->first();
@@ -87,6 +90,10 @@ class PenilaianController extends Controller
                 'pk.kerajinan',
                 'pk.kerapian',
                 'pk.kebersihan',
+                'pk.predikat_sikap_spiritual',
+                'pk.deskripsi_sikap_spiritual',
+                'pk.predikat_sikap_sosial',
+                'pk.deskripsi_sikap_sosial',
             ]);
 
         return response()->view('wali.penilaian-kepribadian', [
@@ -109,6 +116,7 @@ class PenilaianController extends Controller
         $period = DB::table('periode_penilaian')
             ->where('id_periode_penilaian', $data['id_periode_penilaian'])
             ->where('id_semester', $class->id_semester)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->first();
         abort_unless($period, 404);
 
@@ -136,9 +144,10 @@ class PenilaianController extends Controller
             ]);
         }
 
+        $completeTemplate = $period->jenis === 'uas';
         $rows = [];
         foreach ($data['nilai'] as $membershipId => $scores) {
-            $rows[] = [
+            $row = [
                 'id_keanggotaan' => (int) $membershipId,
                 'id_periode_penilaian' => (int) $period->id_periode_penilaian,
                 'perilaku' => $scores['perilaku'] ?? null,
@@ -147,14 +156,43 @@ class PenilaianController extends Controller
                 'kebersihan' => $scores['kebersihan'] ?? null,
                 'id_penginput' => $userId,
             ];
+
+            if ($completeTemplate) {
+                foreach ([
+                    'predikat_sikap_spiritual',
+                    'deskripsi_sikap_spiritual',
+                    'predikat_sikap_sosial',
+                    'deskripsi_sikap_sosial',
+                ] as $field) {
+                    if (! isset($scores[$field]) || trim((string) $scores[$field]) === '') {
+                        throw ValidationException::withMessages([
+                            'nilai.'.$membershipId.'.'.$field => 'Predikat dan deskripsi sikap spiritual serta sosial wajib diisi untuk UAS.',
+                        ]);
+                    }
+
+                    $row[$field] = trim((string) $scores[$field]);
+                }
+            }
+
+            $rows[] = $row;
         }
 
         try {
-            DB::transaction(function () use ($rows): void {
+            DB::transaction(function () use ($rows, $completeTemplate): void {
+                $updateColumns = ['perilaku', 'kerajinan', 'kerapian', 'kebersihan', 'id_penginput'];
+                if ($completeTemplate) {
+                    $updateColumns = array_merge($updateColumns, [
+                        'predikat_sikap_spiritual',
+                        'deskripsi_sikap_spiritual',
+                        'predikat_sikap_sosial',
+                        'deskripsi_sikap_sosial',
+                    ]);
+                }
+
                 DB::table('penilaian_kepribadian')->upsert(
                     $rows,
                     ['id_keanggotaan', 'id_periode_penilaian'],
-                    ['perilaku', 'kerajinan', 'kerapian', 'kebersihan', 'id_penginput'],
+                    $updateColumns,
                 );
             });
         } catch (RuntimeException|QueryException $exception) {
@@ -184,6 +222,7 @@ class PenilaianController extends Controller
                 $data['id_periode_tujuan'],
             ])
             ->where('id_semester', $class->id_semester)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->count();
         abort_unless($periods === 2, 404);
 
@@ -215,7 +254,7 @@ class PenilaianController extends Controller
             ->where('g.id_pengguna', $userId)
             ->where('g.is_aktif', true)
             ->where('pw.id_kelas', $classId)
-            ->where('sm.is_aktif', true)
+            ->where('sm.id_semester', TahunAjaranStatus::semesterAktifId())
             ->first(['pw.id_kelas', 'pw.id_semester']);
     }
 

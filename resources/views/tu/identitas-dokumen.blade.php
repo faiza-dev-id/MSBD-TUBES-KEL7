@@ -34,14 +34,12 @@
     </div>
 
     <div>
-        <label class="label" for="logo">Logo sekolah (PNG/JPG, maksimal 2 MB, 1600 × 1000 piksel)</label>
-        <input class="input" id="logo" name="logo" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+        <x-file-dropzone id="logo" label="Logo sekolah" hint="PNG/JPG, maksimal 2 MB, 1600 × 1000 piksel." name="logo" accept=".png,.jpg,.jpeg,image/png,image/jpeg" data-nama="Logo sekolah" />
         @error('logo') <p class="text-xs text-bad mt-1">{{ $message }}</p> @enderror
     </div>
 
     <div>
-        <label class="label" for="cap">Cap sekolah (PNG/JPG, maksimal 2 MB, 1600 × 1000 piksel)</label>
-        <input class="input" id="cap" name="cap" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+        <x-file-dropzone id="cap" label="Cap sekolah" hint="PNG/JPG, maksimal 2 MB, 1600 × 1000 piksel." name="cap" accept=".png,.jpg,.jpeg,image/png,image/jpeg" data-nama="Cap sekolah" />
         <p class="text-[11px] text-mute mt-1">Gambar dinormalisasi menjadi PNG transparan. Berkas cap tidak disajikan langsung ke browser.</p>
         @error('cap') <p class="text-xs text-bad mt-1">{{ $message }}</p> @enderror
     </div>

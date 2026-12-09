@@ -3,18 +3,21 @@
 namespace App\Http\Controllers\Tu;
 
 use App\Http\Controllers\Controller;
-use App\Models\KomponenPenilaian;
 use App\Models\Kelas;
+use App\Models\KomponenPenilaian;
 use App\Models\MataPelajaran;
 use App\Models\Semester;
 use App\Models\SkalaPredikat;
 use App\Models\TahunAjaran;
 use App\Services\MasterAkademikService;
+use App\Support\KelasOperasional;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * DFD 2.1 Konfigurasi Akademik (Tata Usaha), versi halaman web.
@@ -28,14 +31,18 @@ class KonfigurasiController extends Controller
     {
         $sp = $this->sp($tab);
         $cari = trim((string) $r->query('cari', ''));
+        $arsip = $tab === 'kelas' && $r->boolean('arsip');
+        $semuaKelas = $tab === 'kelas' && $r->boolean('semua_kelas');
 
         return view('akademik.konfigurasi', [
             'tab' => $tab,
             'tabs' => collect($this->spek())->map(fn ($s) => $s['judul'])->all(),
             'sp' => $sp,
             'cari' => $cari,
-            'baris' => $this->baris($tab, $sp, $cari),
-            'opsi' => $this->opsi($sp),
+            'arsip' => $arsip,
+            'semuaKelas' => $semuaKelas,
+            'baris' => $this->baris($tab, $sp, $cari, $arsip, $semuaKelas),
+            'opsi' => $this->opsi($sp, $tab, $arsip),
             'rentangPredikat' => $tab === 'predikat'
                 ? SkalaPredikat::query()->orderBy('nilai_min')->get()
                 : collect(),
@@ -63,35 +70,52 @@ class KonfigurasiController extends Controller
     public function store(Request $r, string $tab)
     {
         $sp = $this->sp($tab);
-        $data = $this->bersihkan($sp, $r->validate($this->rules($tab, $sp, $r, null)), false);
+        $validated = $r->validate($this->rules($tab, $sp, $r, null));
+        $this->pastikanTahunKelasBolehDipilih($r, $tab, $validated);
+        $data = $this->bersihkan($sp, $validated, false);
 
-        return $this->jalankan(fn () => $this->simpan($tab, $data, null), $tab, $sp['judul'].' berhasil ditambahkan.', true);
+        return $this->jalankan(
+            fn () => $this->simpan($tab, $data, null),
+            $tab,
+            $sp['judul'].' berhasil ditambahkan.',
+            true,
+            $r->boolean('arsip'),
+        );
     }
 
     public function update(Request $r, string $tab, int $id)
     {
         $sp = $this->sp($tab);
-        $data = $this->bersihkan($sp, $r->validate($this->rules($tab, $sp, $r, $id)), true);
+        $validated = $r->validate($this->rules($tab, $sp, $r, $id));
+        $this->pastikanTahunKelasBolehDipilih($r, $tab, $validated);
+        $data = $this->bersihkan($sp, $validated, true);
 
-        return $this->jalankan(fn () => $this->simpan($tab, $data, $id), $tab, 'Perubahan disimpan.', false);
+        return $this->jalankan(
+            fn () => $this->simpan($tab, $data, $id),
+            $tab,
+            'Perubahan disimpan.',
+            false,
+            $r->boolean('arsip'),
+        );
     }
 
-    public function destroy(string $tab, int $id)
+    public function destroy(Request $r, string $tab, int $id)
     {
         $sp = $this->sp($tab);
         $model = $sp['model']::findOrFail($id);
+        $query = $tab === 'kelas' && $r->boolean('arsip') ? ['arsip' => 1] : [];
 
         if ($tab === 'predikat') {
-            return redirect()->route('akademik.konfigurasi', $tab)
+            return redirect()->route('akademik.konfigurasi', [$tab] + $query)
                 ->with('galat', 'Ubah atau hapus skala melalui formulir lengkap agar seluruh rentang tetap berurutan.');
         }
 
         if ($alasan = $this->svc->alasanTidakBisaDihapus($sp['jenis'], $id)) {
-            return redirect()->route('akademik.konfigurasi', $tab)->with('galat', $alasan);
+            return redirect()->route('akademik.konfigurasi', [$tab] + $query)->with('galat', $alasan);
         }
         $model->delete();
 
-        return redirect()->route('akademik.konfigurasi', $tab)->with('success', 'Data dihapus.');
+        return redirect()->route('akademik.konfigurasi', [$tab] + $query)->with('success', 'Data dihapus.');
     }
 
     /* ---------------- definisi tab ---------------- */
@@ -176,14 +200,14 @@ class KonfigurasiController extends Controller
 
     /* ---------------- data tampilan ---------------- */
 
-    private function baris(string $tab, array $sp, string $cari)
+    private function baris(string $tab, array $sp, string $cari, bool $arsip = false, bool $semuaKelas = false)
     {
         $q = match ($tab) {
             'tahun-ajaran' => DB::table('tahun_ajaran as t')->select('t.*')->orderByDesc('t.tanggal_mulai'),
             'semester' => DB::table('semester as s')
                 ->join('tahun_ajaran as t', 't.id_tahun_ajaran', '=', 's.id_tahun_ajaran')
                 ->select('s.*', 't.nama_tahun_ajaran')->orderByDesc('t.tanggal_mulai')->orderBy('s.tanggal_mulai'),
-            'kelas' => $this->queryKelas(),
+            'kelas' => $this->queryKelas($arsip, $semuaKelas),
             'mapel' => DB::table('mata_pelajaran as m')->select('m.*')->orderBy('m.nama_mapel'),
             'komponen' => DB::table('komponen_penilaian as kp')->select('kp.*')->orderBy('kp.nama_komponen'),
             'predikat' => DB::table('skala_predikat as sp')->select('sp.*')->orderBy('sp.nilai_min'),
@@ -196,11 +220,11 @@ class KonfigurasiController extends Controller
         return $q->paginate(25)->withQueryString();
     }
 
-    private function queryKelas()
+    private function queryKelas(bool $arsip = false, bool $semuaKelas = false)
     {
-        $idSemesterAktif = (int) Semester::where('is_aktif', true)->value('id_semester');
+        $idSemesterAktif = TahunAjaranStatus::semesterAktifId();
 
-        return DB::table('kelas as k')
+        $query = DB::table('kelas as k')
             ->leftJoin('tingkat as t', 't.id_tingkat', '=', 'k.id_tingkat')
             ->leftJoin('jurusan as j', 'j.id_jurusan', '=', 'k.id_jurusan')
             ->leftJoin('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
@@ -210,19 +234,55 @@ class KonfigurasiController extends Controller
             ->leftJoin('guru as g', 'g.id_guru', '=', 'pw.id_guru')
             ->select('k.*', 't.nama_tingkat', 'j.kode_jurusan', 'ta.nama_tahun_ajaran', 'g.nama_guru as wali')
             ->orderBy('t.urutan')->orderBy('k.nama_kelas');
+
+        if (! $semuaKelas) {
+            KelasOperasional::batasi($query, 'k');
+        }
+
+        return TahunAjaranStatus::batasiQuery(
+            $query,
+            'ta',
+            $arsip ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+        );
     }
 
-    private function opsi(array $sp): array
+    private function opsi(array $sp, string $tab, bool $arsip): array
     {
         $hasil = [];
         foreach ($sp['fields'] as $f) {
             if ($f['type'] === 'select') {
                 $o = $f['opsi'];
-                $hasil[$f['name']] = DB::table($o['tabel'])->orderBy($o['label'])->pluck($o['label'], $o['nilai'])->all();
+                $query = DB::table($o['tabel']);
+                if ($tab === 'kelas' && $f['name'] === 'id_tahun_ajaran') {
+                    TahunAjaranStatus::batasiQuery(
+                        $query,
+                        $o['tabel'],
+                        $arsip ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+                    );
+                }
+                $hasil[$f['name']] = $query->orderBy($o['label'])->pluck($o['label'], $o['nilai'])->all();
             }
         }
 
         return $hasil;
+    }
+
+    private function pastikanTahunKelasBolehDipilih(Request $request, string $tab, array $data): void
+    {
+        if ($tab !== 'kelas') {
+            return;
+        }
+
+        $tahun = TahunAjaranStatus::batasiQuery(
+            DB::table('tahun_ajaran')->where('id_tahun_ajaran', $data['id_tahun_ajaran']),
+            'tahun_ajaran',
+            $request->boolean('arsip') ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+        );
+        if (! $tahun->exists()) {
+            throw ValidationException::withMessages([
+                'id_tahun_ajaran' => 'Pilih tahun ajaran berjalan atau arsip yang sedang ditampilkan.',
+            ]);
+        }
     }
 
     /* ---------------- validasi dan simpan ---------------- */
@@ -339,7 +399,7 @@ class KonfigurasiController extends Controller
     }
 
     /** Jalankan aksi simpan; ValidationException dari service otomatis kembali ke form dengan pesan. */
-    private function jalankan(callable $aksi, string $tab, string $pesan, bool $tambah)
+    private function jalankan(callable $aksi, string $tab, string $pesan, bool $tambah, bool $arsip = false)
     {
         try {
             $aksi();
@@ -347,6 +407,8 @@ class KonfigurasiController extends Controller
             return back()->withInput()->withErrors(['umum' => 'Data yang sama sudah ada.']);
         }
 
-        return redirect()->route('akademik.konfigurasi', $tab)->with('success', $pesan);
+        return redirect()
+            ->route('akademik.konfigurasi', [$tab] + ($tab === 'kelas' && $arsip ? ['arsip' => 1] : []))
+            ->with('success', $pesan);
     }
 }

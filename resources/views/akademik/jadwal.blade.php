@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Jadwal Pelajaran')
 @section('heading', 'Penyusunan Jadwal Pelajaran')
-@section('sub', 'Pilih semester dan kelas, lalu isi mata pelajaran dan guru untuk tiap jam pelajaran dari Senin hingga Jumat.')
+@section('sub', 'Pilih semester dan kelas, lalu isi mata pelajaran dan guru untuk tiap jam pelajaran dari Senin hingga Jumat. Ruang ditetapkan pada kelas.')
 @section('content')
 @php
     $daftarHari = $daftarHari ?? \App\Http\Controllers\PageController::daftarHariJadwal();
@@ -17,7 +17,7 @@
 
 <div class="space-y-3 mb-4">
     <div class="card bg-white !border-warn/40 text-sm text-warn">
-        <b>Petunjuk:</b> Isi satu mapel/kegiatan untuk setiap slot. Mapel akademik wajib memakai penugasan mengajar yang sesuai kelas dan semester; kegiatan non-akademik tidak memakai guru. Ruang bersifat opsional.
+        <b>Petunjuk:</b> Isi satu mapel/kegiatan untuk setiap slot. Mapel akademik wajib memakai penugasan mengajar yang sesuai kelas dan semester; kegiatan non-akademik tidak memakai guru. Ruang mengikuti penetapan kelas.
     </div>
     @if (!$mapel)
         <div class="card bg-white !border-warn/40 text-sm text-warn">
@@ -32,6 +32,13 @@
 </div>
 
 <form method="GET" action="{{ route('akademik.jadwal') }}" class="card mb-4 flex flex-wrap items-end gap-3" data-auto-filter>
+    <div>
+        <label class="label" for="arsip">Tahun ajaran</label>
+        <select class="input" id="arsip" name="arsip">
+            <option value="0" @selected(!$arsip)>Berjalan</option>
+            <option value="1" @selected($arsip)>Arsip</option>
+        </select>
+    </div>
     <div>
         <label class="label" for="pilih_semester">Semester</label>
         <select class="input !w-60" id="pilih_semester" name="semester">
@@ -63,7 +70,10 @@
         <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
             <div>
                 <div class="font-semibold text-base">{{ $kelasTerpilih['nama'] }}</div>
-                <div class="text-xs text-mute">{{ $semesterTerpilih['nama'] }} {{ $semesterTerpilih['tahun'] }} · Wali kelas: {{ $kelasTerpilih['wali'] }}</div>
+                <div class="text-xs text-mute">
+                    {{ $semesterTerpilih['nama'] }} {{ $semesterTerpilih['tahun'] }}
+                    · Wali kelas: {{ $kelasTerpilih['wali'] }}
+                </div>
             </div>
             <a class="btn btn-ghost" href="{{ route('akademik.jadwal.pdf', ['semester' => $semesterTerpilih['id'], 'kelas' => $kelasTerpilih['id']]) }}">Unduh PDF jadwal</a>
         </div>
@@ -103,7 +113,6 @@
                                     $cell = $matriks[$h][$s] ?? null;
                                     $idTerpilih = old("matriks.$h.$s.id_mata_pelajaran", $cell['id_mata_pelajaran'] ?? '');
                                     $penugasanTerpilih = old("matriks.$h.$s.id_penugasan_mengajar", $cell['id_penugasan_mengajar'] ?? '');
-                                    $ruangTerpilih = old("matriks.$h.$s.id_ruang", $cell['id_ruang'] ?? '');
                                     $idJadwal = $cell['id_jadwal'] ?? '';
                                     $mapelTerpilih = collect($mapel)->firstWhere('id', (int) $idTerpilih);
                                     $kegiatanNonAkademik = (bool) ($mapelTerpilih['kegiatan_non_akademik'] ?? false);
@@ -130,12 +139,6 @@
                                         <div data-kegiatan-label @if (!$kegiatanNonAkademik) hidden @endif>
                                             <div class="text-[11px] text-mute italic px-1">Tanpa guru (kegiatan non-akademik)</div>
                                         </div>
-                                        <select name="matriks[{{ $h }}][{{ $s }}][id_ruang]" class="input !text-[11px] !py-0.5 !px-1.5 w-full" aria-label="Ruang {{ $namaHari }} Jam {{ $s }}">
-                                            <option value="">— Tanpa ruang —</option>
-                                            @foreach ($ruang as $room)
-                                                <option value="{{ $room['id'] }}" @selected((string) $ruangTerpilih === (string) $room['id'])>{{ $room['nama'] }}</option>
-                                            @endforeach
-                                        </select>
                                     </div>
                                 </td>
                             @endforeach

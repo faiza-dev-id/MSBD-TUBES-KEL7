@@ -11,6 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -313,6 +314,11 @@ class PpdbFormulirFeatureTest extends TestCase
 
         DB::table('tahun_ajaran')->insert([
             ['id_tahun_ajaran' => 1, 'nama_tahun_ajaran' => '2026/2027', 'is_aktif' => true],
+        ]);
+        DB::table('pengaturan_sistem')->insert([
+            'kunci' => 'ppdb.tahun_ajaran_target',
+            'nilai' => '1',
+            'deskripsi' => 'Tahun ajaran tujuan untuk pendaftaran PPDB baru.',
         ]);
 
         DB::table('tingkat')->insert([
@@ -1110,27 +1116,42 @@ class PpdbFormulirFeatureTest extends TestCase
 
     public function test_kelas_tujuan_diurutkan_dengan_nomor_rombel_natural(): void
     {
+        DB::table('tahun_ajaran')->insert([
+            'id_tahun_ajaran' => 2,
+            'nama_tahun_ajaran' => '2027/2028',
+            'is_aktif' => false,
+        ]);
+        DB::table('pengaturan_sistem')
+            ->where('kunci', 'ppdb.tahun_ajaran_target')
+            ->update(['nilai' => '2']);
+        Cache::forget('pengaturan_sistem');
+
         DB::table('kelas')->insert([
-            ['id_kelas' => 7, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'nama_kelas' => 'X IIS 10', 'is_aktif' => true],
-            ['id_kelas' => 8, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'nama_kelas' => 'X IIS 2', 'is_aktif' => true],
-            ['id_kelas' => 9, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'nama_kelas' => 'X MIA 10', 'is_aktif' => true],
-            ['id_kelas' => 10, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'nama_kelas' => 'X MIA 2', 'is_aktif' => true],
+            ['id_kelas' => 7, 'id_tahun_ajaran' => 2, 'id_tingkat' => 1, 'nama_kelas' => 'X IIS 10', 'is_aktif' => true],
+            ['id_kelas' => 8, 'id_tahun_ajaran' => 2, 'id_tingkat' => 1, 'nama_kelas' => 'X IIS 2', 'is_aktif' => true],
+            ['id_kelas' => 9, 'id_tahun_ajaran' => 2, 'id_tingkat' => 1, 'nama_kelas' => 'X MIA 10', 'is_aktif' => true],
+            ['id_kelas' => 10, 'id_tahun_ajaran' => 2, 'id_tingkat' => 1, 'nama_kelas' => 'X MIA 2', 'is_aktif' => true],
+            ['id_kelas' => 11, 'id_tahun_ajaran' => 1, 'id_tingkat' => 1, 'nama_kelas' => 'X MIA 99', 'is_aktif' => true],
         ]);
 
         $kelasTujuan = app(PpdbService::class)->kelasTujuan();
 
         $this->assertSame([
-            'X IIS 1',
             'X IIS 2',
             'X IIS 10',
-            'X MIA 1',
             'X MIA 2',
             'X MIA 10',
-            'XI IIS 1',
-            'XI MIA 1',
-            'XII IIS 1',
-            'XII MIA 2',
         ], $kelasTujuan);
+    }
+
+    public function test_kelas_tujuan_kosong_tidak_jatuh_ke_tahun_ajaran_aktif(): void
+    {
+        DB::table('pengaturan_sistem')
+            ->where('kunci', 'ppdb.tahun_ajaran_target')
+            ->update(['nilai' => null]);
+        Cache::forget('pengaturan_sistem');
+
+        $this->assertSame([], app(PpdbService::class)->kelasTujuan());
     }
 
     public function test_siswa_dapat_mengganti_kata_sandi_dari_menu_akun(): void

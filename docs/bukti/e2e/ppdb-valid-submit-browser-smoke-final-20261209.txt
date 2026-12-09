@@ -1,0 +1,17 @@
+﻿operator_login_page=PASS http=200
+target_setting_page_and_initially_empty=PASS http=200 target=NULL
+target_year_saved_in_scratch=PASS year_id=3
+public_form_loads=PASS http=200
+target_year_classes_available=PASS classes=120
+province_and_city_selected=PASS
+step_one_validation_passes=PASS
+step_two_validation_passes=PASS
+four_fictitious_pdf_files_selected=PASS
+review_step_reached=PASS
+review_consents_and_fictitious_parent=PASS
+submission_debug url=http://127.0.0.1:8096/ppdb step=3 label=Langkah 4 dari 4 · Periksa & kirim validation_errors=[] alerts=[] requests=POST /ppdb responses=POST /ppdb http=302
+ppdb-valid-submit-browser-smoke=FAIL reason=Submission did not reach the status page: page.waitForURL: Timeout 12000ms exceeded.
+=========================== logs ===========================
+waiting for navigation until "load"
+  navigated to "http://127.0.0.1:8096/ppdb"
+============================================================

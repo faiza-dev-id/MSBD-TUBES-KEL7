@@ -22,11 +22,9 @@
         .schedule th { background: #e2e8f0; text-align: center; }
         .schedule .day { width: 60px; font-weight: bold; }
         .time { color: #475569; font-size: 8px; margin-top: 3px; }
-        .teacher, .room { color: #475569; font-size: 8px; margin-top: 3px; }
+        .teacher { color: #475569; font-size: 8px; margin-top: 3px; }
         .activity { color: #475569; font-style: italic; }
         .watermark { position: fixed; top: 42%; left: 34%; font-size: 58px; color: #cbd5e1; opacity: .35; transform: rotate(-24deg); }
-        .signatures { margin-top: 20px; width: 100%; }
-        .signatures td { width: 50%; text-align: center; padding-top: 6px; }
     </style>
 </head>
 <body>
@@ -86,9 +84,6 @@
                                 @else
                                     <div class="activity">Kegiatan</div>
                                 @endif
-                                @if ($cell['ruang'])
-                                    <div class="room">{{ $cell['ruang'] }}</div>
-                                @endif
                             @endif
                         </td>
                     @endforeach
@@ -97,16 +92,5 @@
         </tbody>
     </table>
 
-    <table class="signatures">
-        <tr>
-            <td></td>
-            <td>Medan, {{ now()->format('d-m-Y') }}<br>Kepala Sekolah</td>
-        </tr>
-        <tr><td style="height: 55px"></td><td>Cap sekolah</td></tr>
-        <tr>
-            <td></td>
-            <td><strong>{{ $draft ? 'Belum disahkan' : ' ' }}</strong></td>
-        </tr>
-    </table>
 </body>
 </html>

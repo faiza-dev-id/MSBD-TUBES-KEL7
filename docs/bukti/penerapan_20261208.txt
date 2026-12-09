@@ -1,0 +1,63 @@
+Penerapan terbatas - Langkah 1: backup database utama
+Tanggal: 2026-12-08
+DB_DATABASE: msbd_tubes_kel7
+Koneksi: pgsql_maintenance
+
+Perintah:
+pg_dump -Fc --no-password --host 127.0.0.1 --port 5432 --username postgres --file backup\preapply\msbd_msbd_tubes_kel7_20261208_122426.dump msbd_tubes_kel7
+
+Hasil pg_dump: berhasil (exit code 0).
+Validasi pg_restore --list: PASS (1721 baris).
+Ukuran berkas: 994674 byte.
+Path: backup\preapply\msbd_msbd_tubes_kel7_20261208_122426.dump
+
+PRA-MIGRATE FINAL - 2026-12-08 (read-only)
+Migration SHA-256: 60D686A565575A42FA0796F35B60AEEC905DA5C02B86A502560951DBD57EA8D7.
+SHA blob dari `git show c62c26f:...` sama; `git diff c62c26f -- <migration>` kosong.
+`up()`/`down()`: tidak ada rename routine. Pretend melewati pemeriksaan current_database;
+actual memilih pgsql_maintenance, sedangkan pretend memakai koneksi migrasi. `IF [NOT] EXISTS`,
+`to_regprocedure`, dan nilai snapshot katalog tidak dievaluasi oleh pretend.
+Database utama: sp_sinkron_role_pengguna(bigint), sp_sinkron_role_penugasan() ada;
+trg_sinkron_role_guru/wali/semester memanggil fungsi trigger lama; migration tidak rename.
+pgsql_owner: current_user=session_user=app_owner; pg_has_role(app_owner,'app_owner','USAGE')=true.
+Routine public bukan seluruhnya milik app_owner: 38 function + 13 procedure app_owner;
+236 function + 3 procedure postgres. sp_sinkron_role_* dimiliki postgres, SECURITY DEFINER.
+fn_predikat_nilai(numeric) ada, tidak memiliki dependensi pg_depend pada view/default/constraint/trigger;
+tidak ada pemanggil production di app; test integrasi mengharapkan routine hilang pasca-hardening.
+Probe Tahap 2a (29-secdef-negative-probes-scratch.txt): report dan foto siswa lain NO_VALUE;
+path dokumen stempel DENIED SQLSTATE 42501; rekap sendiri terlambat=1, siswa lain semua nol.
+Fungsi report/rekap/foto punya pemeriksaan pemilik dan EXECUTE role_siswa langsung tetap;
+path_dokumen dan deskripsi_capaian di-REVOKE dari role_siswa; bukti negatif deskripsi tidak ada.
+Catatan: bukti probe rekap tidak merekam SET ROLE/GUC, jadi konteks role_siswa tidak dapat dipastikan.
+Status utama: target 28_2 Pending; 18_2,19_1,20_1,22_4,24_1 juga Pending; lainnya 22-27 Ran.
+Ketidaksesuaian untuk keputusan: frasa “22-27 Desember Ran” mencakup 22_4 dan 24_1,
+padahal instruksi lingkup sebelumnya menetapkan keduanya tetap Pending.
+
+VERIFIKASI PASCA-MIGRATE - 2026-12-08 (read-only)
+DB_DATABASE: msbd_tubes_kel7
+Koneksi snapshot/check ACL: pgsql_maintenance; migrate:status: pgsql_owner.
+Tidak menjalankan migration, DDL, rollback, atau perubahan database pada sesi verifikasi ini.
+
+Snapshot ACL sesudah: docs/bukti/acl_utama_sesudah.txt (3469 baris data).
+Diff snapshot sebelum/sesudah: 13 baris hilang, 0 baris baru, 2404 nilai privilege efektif berubah.
+Rinci: 12 baris EXECUTE routine fn_predikat_nilai hilang; 1 baris default EXECUTE PUBLIC app_owner
+hilang; 2388 pasangan privilege berubah true->false pada 219 routine; 16 berubah false->true pada
+2 routine (fn_guru_memiliki_jadwal, fn_wali_memiliki_izin).
+PUBLIC EXECUTE yang tersisa: tepat 15 routine sesuai allowlist migration; selisih terhadap allowlist 0.
+Default EXECUTE PUBLIC untuk function baru app_owner: tidak ada.
+sp_validasi_dan_sahkan_batch_rapor: tidak ada. fn_predikat_nilai: tidak ada.
+role_siswa EXECUTE: fn_deskripsi_capaian=false; fn_konten_kanonik_rapor=true;
+fn_path_dokumen=false; fn_path_foto_kartu_siswa=true; fn_rekap_kehadiran=true.
+Hasil ini cocok dengan status grant dan bukti probe negatif yang tersedia; konteks role pada probe
+rekap pihak lain tidak bisa dipastikan dari bukti (lihat catatan probe pra-migrate).
+Trigger sinkron role: 3 trigger terpasang dan masing-masing menunjuk routine fungsi yang ada.
+Pemeriksaan literal grant role_kepsek untuk semua sp_* TIDAK LULUS: dua grant masih ada,
+sp_sahkan_rapor(bigint,bigint,bigint) dan sp_simpan_hash_rapor(bigint,text,bigint).
+Keduanya merupakan grant alur rapor yang tercantum di DCL; tidak diubah saat verifikasi.
+php artisan db:cek-role: 12/12 PASS.
+php artisan migrate:status --database=pgsql_owner: 2026_12_28_000002 Ran (Batch 67).
+Lima Pending tetap: 2026_12_18_000002, 2026_12_19_000001, 2026_12_20_000001,
+2026_12_22_000004, 2026_12_24_000001.
+Dump pra-penerapan yang dipakai sebagai titik pemulihan:
+backup\preapply\msbd_msbd_tubes_kel7_20261208_122426.dump (994674 byte; pg_restore --list PASS).
+Perintah rollback yang tercantum di RUNBOOK_PENERAPAN.md belum dijalankan.

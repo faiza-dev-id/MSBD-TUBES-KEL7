@@ -28,10 +28,12 @@ ERD saat ini menggambarkan 90 entitas; kamus data memuat 90 tabel dan 694 baris 
 ## Perubahan model, fitur, dan alur yang perlu dicerminkan
 
 - **Akun dan hak akses:** 9 role aplikasi (`admin`, `guru_mapel`, `kepsek`, `pks_kesiswaan`, `pks_kurikulum`, `pks_sarpras`, `siswa`, `tu`, `wali_kelas`), permission berbasis katalog, role PostgreSQL, multi-role, pemilihan role aktif, RLS, grant tabel/kolom.
-- **Akademik dan jadwal:** rumpun/mapel, satu rumpun per guru, kelas-mapel, penugasan mengajar, slot, ruang, kalender, validasi jadwal dan konflik slot.
+- **Akademik dan jadwal:** rumpun/mapel, satu rumpun per guru, identitas kelas terstruktur (tingkat/jurusan/nomor paralel) dengan nama kanonis sebagai sumber nama dokumen, kelas-mapel, penugasan mengajar, slot, kalender, validasi jadwal dan konflik slot, pengelolaan kapasitas/kondisi fasilitas per kelas, wizard tahun ajaran baru, serta salin semester dan kenaikan kelas idempoten.
+- **PPDB:** target tahun ajaran PPDB dikelola TU/PKS Kurikulum; pendaftar tidak boleh jatuh ke tahun aktif saat target belum diatur atau tidak valid.
 - **Absensi:** satu detail per siswa per sesi/jam, rekap harian dan periode, status H/S/I/A/T, izin hari penuh, koreksi dan pembatasan waktu/role.
 - **Penilaian:** periode, penugasan mengajar, nilai mapel dan praktikum, koreksi yang disetujui, kepribadian, ekstrakurikuler, prestasi, impor/pratinjau dan audit batch.
 - **Rapor:** status draf → final → diajukan → disahkan → dirilis, data snapshot/hash, kunci nilai sumber setelah final, tanda tangan privat wali/Kepsek, PDF, QR/verifikasi publik, riwayat cetak.
+- **Template rapor:** dua Laporan Sumatif memakai PDF ringkas satu lembar; UAS memakai layout lengkap empat lembar dengan sikap, pengetahuan, keterampilan, ekstrakurikuler, prestasi, kehadiran, catatan, dan tanda tangan. Aturan terbaru menghapus tahap UTS dan memetakan fase khusus sekolah (X=A/B, XI=C/D, XII=E/F untuk Ganjil/Genap).
 - **Fitur lain:** kartu siswa dan antrean cetak ulang, legger, pengumuman, mutasi/kenaikan kelas, dashboard dan notifikasi.
 - **Temuan yang harus ditulis apa adanya:** kolom legacy `rapor.rata_rata` dan `rapor.peringkat` serta view terkait masih ada di schema fresh, sementara spec menghendaki penghapusan; hasil akhir harus menunggu fase perbaikan/verifikasi berikutnya.
 
@@ -83,9 +85,9 @@ Pada audit ini hanya deadlock dan beberapa query benchmark yang dijalankan langs
 Hasil di bagian atas adalah snapshot audit lama; gunakan angka dan batas berikut untuk revisi laporan saat ini:
 
 - Harness scratch final: SQLite **300/300 lulus, 3.618 assertions, 0 skipped**; PostgreSQL **18/18 lulus, 1.153 assertions, 0 skipped**; exit **0**. Keluaran penuh: [`bukti/49-stage5-stage6-final-harness.txt`](./bukti/49-stage5-stage6-final-harness.txt).
-- Siklus rapor periode 2 pada XII.3 terverifikasi di scratch: kelengkapan nilai, tanda tangan wali, pengajuan TU, tanda tangan/pengesahan Kepsek, PDF resmi dan catatan cetak TU, rilis, lalu tampilan siswa hanya setelah rilis. Hasil katalog ringkas: [`bukti/50-stage6-postworkflow-scratch.txt`](./bukti/50-stage6-postworkflow-scratch.txt).
+- Siklus rapor periode 2 pada XII MIA 3 terverifikasi di scratch: kelengkapan nilai, tanda tangan wali, pengajuan TU, tanda tangan/pengesahan Kepsek, PDF resmi dan catatan cetak TU, rilis, lalu tampilan siswa hanya setelah rilis. Hasil katalog ringkas: [`bukti/50-stage6-postworkflow-scratch.txt`](./bukti/50-stage6-postworkflow-scratch.txt).
 - `demo:lengkapi-nilai` adalah perintah lokal fiktif yang hanya diizinkan pada database `msbd_scratch_*` dengan periode terbuka; pengulangan tidak mengubah nilai yang sudah lengkap dan periode berstatus rilis ditolak.
 - Ada tes untuk tiga input pencarian terhadap payload SQLi, akses langsung file privat untuk sembilan role, default-deny RLS, isolasi rapor siswa, constraint rumpun, rollback impor master dengan baris kedua tidak valid, serta advisory lock dari dua koneksi. Batasnya: ini bukan login kata sandi browser, bukan seluruh halaman untuk setiap akun, bukan impor ekstrakurikuler end-to-end, dan bukan race-test bisnis lengkap.
 - Panduan operasional baru: [`PANDUAN_COBA_RAPOR.md`](./PANDUAN_COBA_RAPOR.md). Jangan mencantumkan password atau APP_KEY; gunakan hanya kredensial demo lokal yang sudah disiapkan.
-- Pengguna mengonfirmasi target fixture `demo_siswa_rapor` mengikuti SPEC/Lampiran B: X MIA 2/Fase E. Seeder yang ada sudah sesuai; tes golden P6 memverifikasi data rapor di scratch, sehingga seeder dan database utama tidak diubah.
+- Aturan bisnis terbaru memetakan fase berdasarkan tingkat dan semester. Fixture Lampiran B XII MIA 7/Ganjil memakai Fase E; snapshot demo lama dipertahankan dan tidak ditulis ulang.
 - Tidak ada perubahan `.env`, database utama, atau migration yang diterapkan ke database utama. Tahap 7 dan Batch B/Tahap 8 belum dikerjakan.

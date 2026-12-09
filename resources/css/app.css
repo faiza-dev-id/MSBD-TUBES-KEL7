@@ -51,6 +51,8 @@
     .btn-flame { @apply bg-linear-to-r from-flame to-navy-soft hover:from-flame-dark hover:to-navy; }
     .btn-ghost { @apply bg-white text-flame border border-line shadow-none hover:bg-tint; }
     .sec-title { @apply font-serif text-base font-semibold text-navy pb-3 mb-4 border-b border-line; }
+    .file-dropzone.is-dragover { @apply border-blue-600 bg-blue-50 ring-2 ring-blue-200; }
+    [data-file-dropzone] [hidden] { display: none !important; }
 }
 
 .siakad-reveal-word {

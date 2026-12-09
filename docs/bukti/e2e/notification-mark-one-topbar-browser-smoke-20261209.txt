@@ -1,0 +1,34 @@
+E2E follow-up — notifikasi Kepsek, aksi tandai satu dan topbar
+Tanggal: 2026-12-09
+
+Isolasi
+- Database: msbd_scratch_e2e_finish_20261209_0621
+- Storage: cloned storage msbd-e2e-runall-finish-storage-20261209-0621
+- Preflight: 13/13 koneksi PostgreSQL memakai database scratch dengan role yang diharapkan; exit 0.
+- Server: http://127.0.0.1:8095; GET /masuk HTTP 200.
+- `node --check docs/bukti/e2e/notification-mark-one-topbar-browser-smoke.cjs`: exit 0.
+- Playwright 1.65.2 dan Chromium headless.
+
+Percobaan
+- Dua run browser pertama (sebelum dan sesudah menambahkan screenshot) exit 1 karena `page.waitForURL` timeout saat login. Pada masing-masing diagnosis, POST login HTTP 302 mencapai `/kepsek`; penyebab timeout awal tidak diketahui.
+- Dua retry penuh `node docs/bukti/e2e/notification-mark-one-topbar-browser-smoke.cjs` lulus **9/9 checks, 0 gagal, exit 0**. Run terakhir menghasilkan screenshot sebelum/sesudah aksi.
+- Output final:
+  kepsek_login=PASS
+  notification_page=PASS
+  target_notification_unread=PASS
+  topbar_initial_count=PASS unread=1
+  mark_one_available=PASS
+  mark_one_post_redirects=PASS status=302
+  single_read_persisted=PASS
+  unread_summary_decremented=PASS before=1 after=0
+  topbar_count_decremented=PASS
+  checks=9 failures=0
+- Flow menekan Tandai dibaca, memverifikasi redirect, status Dibaca dan jumlah unread/topbar turun dari satu ke nol, lalu menunggu logout kembali ke halaman masuk.
+- Screenshot ter-crop pada link notifikasi memperlihatkan ikon bel dengan badge merah `1` sebelum aksi dan ikon tanpa badge setelah aksi. Tidak tampak clipping pada ikon/badge; review ini tidak menilai seluruh header atau responsivitas. Berkas: `notification-topbar-before-mark-one-20261209.png` dan `notification-topbar-after-mark-one-20261209.png`.
+
+Cleanup dan batas
+- Notifikasi sintetis hanya dibuat pada database scratch; setelah run, baris tepat dengan judul E2E-R0-MARK-ONE-20261209_070414 dihapus dan query read-back memastikan 0 baris tersisa.
+- Perintah cleanup pertama mengembalikan exit 1 karena pemeriksaan PowerShell membandingkan output gabungan `DO 0` dengan `0`; perintah SQL berhasil, lalu query hitung terpisah mengonfirmasi 0 baris.
+- Server dihentikan; port 8095 dipastikan tidak listen dan tidak merespons.
+- Tidak ada perubahan pada `.env`, database utama, storage utama, atau source produksi.
+- Dua dari empat peluncuran penuh timeout pada login; penyebab belum diketahui, sehingga kestabilan login belum dinyatakan tuntas meskipun dua retry lulus. R0 dan E2E global tetap PARTIAL/FAIL.

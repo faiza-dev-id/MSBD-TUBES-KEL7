@@ -110,6 +110,13 @@ class PostgresRoleWorkflowTest extends TestCase
             ->whereNull('j.id_jadwal')
             ->where('k.is_aktif', true)
             ->where('k.id_tahun_ajaran', $semester->id_tahun_ajaran)
+            ->whereNotExists(function ($query) use ($semester): void {
+                $query->selectRaw('1')
+                    ->from('keanggotaan_kelas as kk')
+                    ->whereColumn('kk.id_kelas', 'k.id_kelas')
+                    ->where('kk.id_semester', $semester->id_semester)
+                    ->where('kk.status', 'aktif');
+            })
             ->orderBy('k.id_kelas')
             ->first(['k.id_kelas']);
 
@@ -493,7 +500,11 @@ class PostgresRoleWorkflowTest extends TestCase
                     has_column_privilege('role_tu', ?::regclass, attname, 'INSERT')
                     OR has_column_privilege('role_tu', ?::regclass, attname, 'UPDATE')
                 ), false) AS can_write_columns
-                FROM pg_attribute WHERE attrelid = ?::regclass AND attnum > 0 AND NOT attisdropped",
+                FROM pg_attribute
+                WHERE attrelid = ?::regclass
+                  AND attnum > 0
+                  AND NOT attisdropped
+                  ",
                 [$tableName, $tableName, $tableName]
             );
 
@@ -503,12 +514,29 @@ class PostgresRoleWorkflowTest extends TestCase
             $this->assertFalse((bool) $columnPrivileges->can_write_columns, "role_tu still has column write access on {$tableName}.");
         }
 
+        $this->assertFalse((bool) $connection->selectOne(
+            "SELECT EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'kelas' AND column_name = 'nama_cetak'
+            ) AS exists"
+        )->exists, 'The removed class print-label column still exists.');
+        $this->assertFalse((bool) $connection->selectOne(
+            "SELECT EXISTS (SELECT 1 FROM public.hak_akses WHERE kode = 'kelas.nama_cetak.kelola') AS exists"
+        )->exists, 'The removed class print-label permission still exists.');
+
         foreach (['agama', 'pekerjaan', 'sekolah', 'status_siswa', 'jenis_dokumen'] as $table) {
             $this->assertTrue((bool) $connection->selectOne(
                 "SELECT has_table_privilege('role_admin', ?, 'INSERT') AS allowed",
                 ['public.'.$table]
             )->allowed, "role_admin cannot create reference data in {$table}.");
         }
+
+        $staffPhonePrivileges = $connection->selectOne(
+            "SELECT has_column_privilege('role_admin', 'public.staf', 'no_telepon', 'INSERT') AS can_insert_phone,
+                    has_column_privilege('role_admin', 'public.staf', 'no_telepon', 'UPDATE') AS can_update_phone"
+        );
+        $this->assertTrue((bool) $staffPhonePrivileges->can_insert_phone);
+        $this->assertTrue((bool) $staffPhonePrivileges->can_update_phone);
 
         $this->assertTrue((bool) $connection->selectOne(
             "SELECT has_table_privilege('role_pks_kurikulum', 'public.kelas', 'INSERT') AS allowed"
@@ -524,6 +552,9 @@ class PostgresRoleWorkflowTest extends TestCase
                     has_table_privilege('role_pks_kurikulum', 'public.kelas', 'INSERT') AS can_create_classes,
                     has_table_privilege('role_pks_kurikulum', 'public.penugasan_wali_kelas', 'DELETE') AS can_remove_homeroom,
                     has_column_privilege('role_pks_kurikulum', 'public.siswa', 'nis', 'SELECT') AS can_read_student_number,
+                    has_column_privilege('role_pks_kurikulum', 'public.siswa', 'id_status_siswa', 'SELECT') AS can_read_student_status,
+                    has_column_privilege('role_pks_kurikulum', 'public.siswa', 'id_status_siswa', 'UPDATE') AS can_update_student_status,
+                    has_column_privilege('role_pks_kurikulum', 'public.status_siswa', 'kode_status', 'SELECT') AS can_read_status_code,
                     has_column_privilege('role_admin', 'public.siswa', 'id_agama', 'SELECT') AS can_check_reference_usage,
                     has_column_privilege('role_pks_kesiswaan', 'public.mata_pelajaran', 'nama_mapel', 'SELECT') AS can_read_subject_for_attendance_correction,
                     has_column_privilege('role_pks_kesiswaan', 'public.keanggotaan_kelas', 'status', 'SELECT') AS can_read_membership_for_achievements"
@@ -532,6 +563,9 @@ class PostgresRoleWorkflowTest extends TestCase
         $this->assertTrue((bool) $academicPrivileges->can_create_classes);
         $this->assertTrue((bool) $academicPrivileges->can_remove_homeroom);
         $this->assertTrue((bool) $academicPrivileges->can_read_student_number);
+        $this->assertTrue((bool) $academicPrivileges->can_read_student_status);
+        $this->assertTrue((bool) $academicPrivileges->can_update_student_status);
+        $this->assertTrue((bool) $academicPrivileges->can_read_status_code);
         $this->assertTrue((bool) $academicPrivileges->can_check_reference_usage);
         $this->assertTrue((bool) $academicPrivileges->can_read_subject_for_attendance_correction);
         $this->assertTrue((bool) $academicPrivileges->can_read_membership_for_achievements);
@@ -1023,9 +1057,34 @@ class PostgresRoleWorkflowTest extends TestCase
     {
         foreach ($fixture['sessions'] as $role => $session) {
             $idNotifikasi = $fixture['notification_ids'][$role][0];
+            $unreadCount = $connection->table('notifikasi')
+                ->where('id_pengguna', $session['id_pengguna'])
+                ->where('dibaca', false)
+                ->count();
+            $this->assertGreaterThan(0, $unreadCount);
+            $this->callAs($session, 'GET', 'notifikasi')
+                ->assertOk()
+                ->assertSee('aria-label="Notifikasi ('.$unreadCount.' belum dibaca)"', false);
+
             $this->callAs($session, 'POST', 'notifikasi.baca', ['id' => $idNotifikasi])
                 ->assertRedirect()
                 ->assertSessionHas('success', 'Notifikasi ditandai sudah dibaca.');
+            $this->assertTrue(
+                $connection->table('notifikasi')
+                    ->where('id_notifikasi', $idNotifikasi)
+                    ->where('id_pengguna', $session['id_pengguna'])
+                    ->where('dibaca', true)
+                    ->exists()
+            );
+            $remainingUnread = $connection->table('notifikasi')
+                ->where('id_pengguna', $session['id_pengguna'])
+                ->where('dibaca', false)
+                ->count();
+            $this->assertSame($unreadCount - 1, $remainingUnread);
+            $this->callAs($session, 'GET', 'notifikasi')
+                ->assertOk()
+                ->assertSee('aria-label="Notifikasi ('.$remainingUnread.' belum dibaca)"', false);
+
             $this->callAs($session, 'POST', 'notifikasi.baca-semua')
                 ->assertRedirect()
                 ->assertSessionHas('success');

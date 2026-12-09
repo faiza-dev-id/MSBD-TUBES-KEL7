@@ -269,6 +269,10 @@ erDiagram
         bigint id_keanggotaan
         bigint id_periode_penilaian
         bigint id_wali_kelas_snapshot
+        char predikat_sikap_spiritual_snapshot
+        text deskripsi_sikap_spiritual_snapshot
+        char predikat_sikap_sosial_snapshot
+        text deskripsi_sikap_sosial_snapshot
     }
     tanda_tangan_dokumen {
         bigint id_dokumen
@@ -347,6 +351,10 @@ erDiagram
         bigint id_keanggotaan
         bigint id_periode_penilaian
         bigint id_penginput
+        char predikat_sikap_spiritual
+        text deskripsi_sikap_spiritual
+        char predikat_sikap_sosial
+        text deskripsi_sikap_sosial
     }
     penilaian_mapel {
         bigint id_penilaian
@@ -418,7 +426,6 @@ erDiagram
         bigint id_mata_pelajaran
         bigint id_guru
         bigint id_penugasan_mengajar
-        bigint id_ruang
     }
     jurusan {
         bigint id_jurusan PK
@@ -430,6 +437,10 @@ erDiagram
         bigint id_tingkat
         bigint id_tahun_ajaran
         bigint id_jurusan
+        smallint nomor_paralel
+        integer kapasitas
+        varchar kondisi_ruang
+        text keterangan_kondisi
     }
     kelas_mapel {
         bigint id_kelas
@@ -457,9 +468,6 @@ erDiagram
         bigint id_periode_penilaian PK
         bigint id_semester
     }
-    ruang {
-        bigint id_ruang PK
-    }
     rumpun_mapel {
         bigint id_rumpun
     }
@@ -472,12 +480,12 @@ erDiagram
     }
     tahun_ajaran {
         bigint id_tahun_ajaran PK
+        boolean dibuat_via_wizard
     }
     tingkat {
         bigint id_tingkat PK
         bigint id_jenjang
     }
-    ruang o|--o{ jadwal_pelajaran : "jadwal_id_ruang_fk"
     kelas ||--o{ jadwal_pelajaran : "jadwal_pelajaran_id_kelas_fkey"
     mata_pelajaran ||--o{ jadwal_pelajaran : "jadwal_pelajaran_id_mata_pelajaran_fkey"
     semester ||--o{ jadwal_pelajaran : "jadwal_pelajaran_id_semester_fkey"

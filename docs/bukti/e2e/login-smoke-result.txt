@@ -1,0 +1,19 @@
+invalid-login=PASS expected rejection
+demo_admin=PASS route=/admin
+demo_kepsek=PASS route=/kepsek
+demo_pks_kurikulum=PASS route=/kurikulum
+demo_pks_kesiswaan=PASS route=/kesiswaan
+demo_pks_sarpras=PASS route=/sarpras
+demo_tu=PASS route=/tu
+demo_wali_kelas=PASS route=/wali
+demo_wali_kelas_2=PASS route=/wali
+demo_guru_mapel=PASS route=/guru
+demo_guru_fisika=PASS route=/guru
+demo_guru_inggris=PASS route=/guru
+demo_guru_mandarin=PASS route=/guru
+demo_guru_informatika=PASS route=/guru
+demo_guru_agama=PASS route=/guru
+demo_guru_pancasila=PASS route=/guru
+demo_siswa=PASS route=/siswa
+demo_siswa_rapor=PASS route=/siswa
+accounts=17 failures=0

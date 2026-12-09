@@ -1,0 +1,6 @@
+{"name":"tu-uploaded-synthetic-school-stamp","result":"PASS","scratchOnly":true,"status":302,"successVisible":true,"validationVisible":false}
+{"name":"tu-card-already-active-in-rerun","result":"PASS"}
+{"name":"student-digital-card-renders-two-sides","result":"PASS","status":200,"frontPhoto":1,"schoolStamp":1,"principalSignature":1,"verificationQr":1}
+{"name":"student-downloads-own-card-pdf","result":"PASS","status":200,"contentType":"application/pdf","bytes":260841,"pdfHeader":"%PDF"}
+{"name":"student-without-card-cannot-download-another-card","result":"PASS","status":404}
+{"summary":true,"database":"msbd_scratch_e2e_v2_card_fetch_20261209_1740","tests":5,"failures":0}

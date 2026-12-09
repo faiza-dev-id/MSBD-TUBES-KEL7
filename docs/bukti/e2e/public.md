@@ -1,0 +1,63 @@
+# R0 — Publik dan autentikasi
+
+## Follow-up terbaru — tandai satu Kepsek dan badge topbar (2026-12-09)
+
+- Pada database `msbd_scratch_e2e_finish_20261209_0621` dan cloned storage pasangan, preflight 13/13 koneksi lulus dan GET `/masuk` di port 8095 mengembalikan HTTP 200.
+- Dua peluncuran awal timeout saat menunggu login; diagnosis terpisah mencapai `/kepsek`. Dua retry penuh lulus **9/9 checks, 0 gagal, exit 0**. Badge awal 1, POST tandai satu 302, status tersimpan sebagai dibaca, badge menjadi 0, lalu logout kembali ke halaman masuk.
+- Screenshot ter-crop diperiksa: badge merah `1` tampil sebelum aksi dan hilang sesudahnya. Seluruh header/responsivitas belum direview. Baris sintetis dihapus dan read-back memastikan 0 tersisa; server dihentikan dan port ditutup.
+- Bukti lengkap dan batas: `notification-mark-one-topbar-browser-smoke-20261209.txt`; gambar: `notification-topbar-before-mark-one-20261209.png` dan `notification-topbar-after-mark-one-20261209.png`. Catatan status awal di bawah mencerminkan tahap sebelumnya.
+
+## Follow-up — review visual header Kepsek (2026-12-09)
+
+- Run Playwright pada cloned storage dan PostgreSQL scratch menghasilkan **8/8 checks, 0 gagal, exit 0** pada desktop 1440×900 dan mobile 390×844. Header tidak overflow/overlap; kontrol berubah sesuai breakpoint dan sidebar seluler terbuka.
+- Screenshot full page desktop, mobile, dan menu ditinjau. Bukti: `kepsek-topbar-responsive-smoke-20261209.txt`, `kepsek-topbar-desktop-20261209.png`, `kepsek-topbar-mobile-20261209.png`, dan `kepsek-topbar-mobile-menu-20261209.png`.
+- Saat follow-up Kepsek ini hanya role Kepsek yang diperiksa secara visual. Dua initial launch login yang terdahulu tetap tercatat; run ini login/logout lulus. Screenshot topbar sembilan role dibuat dan ditinjau pada follow-up terpisah; PPDB dan keseluruhan R0 tetap terbuka.
+
+- Target terbaru: `msbd_scratch_e2e_rerun_20261208_1510` dengan storage clone; runtime memakai koneksi aplikasi `pgsql`. Pemeriksaan aplikasi membuktikan `current_database` sama dengan target dan `storage_path` mengarah ke clone.
+- Browser: `/`, `/ppdb`, `/ppdb/status`, dan lookup status dengan data fiktif yang tidak ada masing-masing HTTP 200. Lookup menampilkan “Pendaftaran tidak ditemukan”. `/verifikasi/E2E-TIDAK-VALID` memberi HTTP 404 dan halaman 404 yang ramah.
+- Form PPDB dirender dan screenshot diperiksa. Menekan “Lanjut” dengan form kosong memunculkan 18 pesan validasi; tidak ada submit valid.
+- Follow-up submit valid dilakukan di browser pada clone terpisah `msbd_scratch_e2e_demo_grades_followup_20261208`. Target kosong tidak memberi opsi kelas; setelah target 2026/2027 disimpan oleh operator PKS Kurikulum sintetis (khusus uji, bukan keputusan sekolah), form mengirim data fiktif dengan empat PDF dan halaman status menunjukkan “Menunggu verifikasi”. Read-back PostgreSQL/private storage memastikan 4 dokumen dan 4 file ada. Bukti: `ppdb-valid-submit-followup-20261208.txt`.
+- Login dengan username dan sandi fiktif ditolak dengan pesan “Login gagal. Periksa username dan kata sandi.” Pengujian terdahulu juga mencatat 17/17 akun demo menuju dashboard (`login-smoke-result.txt`).
+- Konfigurasi percobaan awal memakai `DB_CONNECTION=pgsql_owner` dan menyebabkan `/` HTTP 500 karena `app_owner` tidak memiliki EXECUTE pada `fn_semester_aktif()`. Ini kesalahan koneksi runtime pengujian; setelah server memakai koneksi aplikasi `pgsql`, beranda HTTP 200. Tidak ada perubahan kode atau grant.
+- Belum diuji pada follow-up awal ini: log login per kasus, QR dibatalkan/tidak ditemukan, serta akses negatif lintas role. Aksi tandai satu dan badge topbar diuji kemudian pada scratch, tetapi tidak menutup R0. Pemeriksaan TU setelah PPDB masuk dibuktikan terpisah pada scratch follow-up di bawah. Visual branding PPDB belum terverifikasi karena clone memberi HTTP 404 pada `/images/logo.png` dan `/images/sekolah.jpeg`.
+- Status: **PARTIAL**.
+
+## Follow-up role dan logout - 2026-12-09
+
+- Smoke browser terpisah pada `msbd_scratch_e2e_finish_20261209_0621` lulus **10/10 checks, exit 0**: login multi-role, switch dan read-back, auto-selection role yang dimiliki, logout, header no-store, serta penolakan route terlindungi sesudah logout. Bukti: `role-switch-logout-smoke-fresh-scratch-final-20261209_0621.txt`.
+- Alur submit PPDB valid, review TU, dan verifikasi kartu aktif sudah tercatat pada scratch lain dalam `ppdb-valid-submit-followup-20261208.txt` dan `student-card-pdf-browser-smoke-20261209.txt`; bukti tersebut tidak digabung sebagai satu fixture karena datanya berasal dari clone berbeda.
+- QR kartu kini diuji melalui route PostgreSQL: kartu aktif `VALID`, kartu `dicabut`/`hilang` `DIBATALKAN`, dan kode tidak dikenal `TIDAK DITEMUKAN`; tidak menampilkan nama lengkap. Ini tes route/HTML, bukan browser visual. Bukti: `qr-card-verification-followup-20261209.txt`. Review visual full header untuk Kepsek telah dilakukan pada desktop/mobile; topbar delapan role lain kemudian ditinjau terpisah. Notifikasi Kepsek dan aksi tandai semua dibaca terverifikasi (**5/5 + 7/7 checks, exit 0**) dengan read-back all-read **5/5**. Integrasi tandai satu lulus untuk sembilan role, lalu flow browser Kepsek lulus **9/9 checks, 0 gagal, exit 0**: badge turun 1→0 dan status dibaca ulang setelah POST. Baris notifikasi sintetis dibersihkan di scratch. Bukti: `notification-page-smoke-fresh-scratch-20261209_0621.txt`, `notification-mark-all-browser-smoke-fresh-scratch-20261209_0621.txt`, `notification-topbar-single-read-integration-20261209.txt`, `notification-mark-one-topbar-browser-smoke-20261209.txt`, dan `kepsek-topbar-responsive-smoke-20261209.txt`. R0 tetap **PARTIAL**.
+
+### Koreksi follow-up - QR rapor publik (2026-12-09)
+
+Pernyataan sebelumnya bahwa QR dibatalkan/tidak ditemukan belum diuji kini diperbarui untuk QR rapor dan kartu. Route PostgreSQL untuk rapor mengembalikan `VALID`, `DIBATALKAN` setelah dibuka kembali, dan `TIDAK DITEMUKAN`. Route kartu kini juga membuktikan `VALID`, `DIBATALKAN` untuk kartu dicabut/hilang, dan `TIDAK DITEMUKAN`; migration 000014 memperbaiki status kartu yang sebelumnya `TIDAK BERLAKU`. Bukti detail ada di `qr-report-verification-followup-20261209.txt` dan `qr-card-verification-followup-20261209.txt`. Review full header Kepsek kemudian lulus pada desktop/mobile; role lain belum direview. Aksi tandai satu browser Kepsek lulus sebagaimana dicatat di bagian berikut; R0 tetap **PARTIAL**.
+
+### Follow-up integrasi - topbar notifikasi dan tandai satu (2026-12-09)
+
+Suite PostgreSQL kini memuat dua notifikasi belum dibaca untuk setiap dari sembilan role uji, memeriksa label jumlah topbar sebelum/sesudah POST tandai satu, membaca ulang status tersimpan, lalu menguji tandai semua. Hasil kanonis: SQLite **357/357**, PostgreSQL **32/32**, 0 skipped, exit 0. Fixture di-rollback. Uji browser Kepsek berikutnya lulus **9/9 checks, 0 gagal, exit 0** dan membuktikan DOM badge 1→0, status persisten, serta POST tandai satu. Run pertama timeout saat login; diagnosis dan retry akhir dicatat di `notification-mark-one-topbar-browser-smoke-20261209.txt`. Screenshot crop saat itu terbatas pada badge; full header Kepsek kemudian ditinjau pada `kepsek-topbar-responsive-smoke-20261209.txt`, dan topbar delapan role lain ditinjau pada follow-up visual terpisah.
+
+## Follow-up - PPDB document dropzones (2026-12-09)
+
+The public PPDB page and its four required document dropzones were checked in Playwright on the paired scratch database/storage clone. File chooser selection updated the displayed filename for PDF, JPG, and PNG fixtures; an actual browser drag/drop event set and cleared the dragover state and updated the selected file. **8/8 checks, 0 failures, exit 0**. The target year had no class option, so the upload step was revealed only in the browser DOM to test the widget; the form was not submitted and no file was sent to the server. A separate valid submission with four PDFs is recorded in [`ppdb-valid-submit-followup-20261208.txt`](./ppdb-valid-submit-followup-20261208.txt). Evidence: [`ppdb-dropzone-browser-smoke-20261209.txt`](./ppdb-dropzone-browser-smoke-20261209.txt), [`ppdb-dropzone-browser-smoke.cjs`](./ppdb-dropzone-browser-smoke.cjs), and [`ppdb-dropzone-browser-20261209.png`](./ppdb-dropzone-browser-20261209.png). Full wizard/validation/submit coverage and R0–R9 remain **PARTIAL/FAIL**.
+
+## Follow-up - responsive header checks across nine role types (2026-12-09)
+
+Playwright checked one representative account for each of nine role types at desktop 1440x900 and mobile 390x844. Login, header control visibility, non-overlap geometry, and mobile fit passed **45/45 checks, 0 failures, exit 0**. This run captured no screenshots; a later follow-up captured and reviewed 18 topbar crops for all nine roles. Two earlier attempts were interrupted by a harness logout selector outside the header/sidebar viewport and were superseded by the passing run. Evidence: [`role-topbar-responsive-smoke-20261209.txt`](./role-topbar-responsive-smoke-20261209.txt) and [`role-topbar-responsive-smoke.cjs`](./role-topbar-responsive-smoke.cjs). Full PPDB submission and R0–R9 remain **PARTIAL/FAIL**.
+
+## Follow-up - PPDB wizard to review step (2026-12-09)
+
+- On the paired scratch database/storage clone, all 13 PostgreSQL connections passed preflight. The PPDB target was initially `NULL`; PKS Kurikulum set it temporarily to 2026/2027 through the UI, exposing 120 class options. Cleanup deleted the temporary target row on scratch and verified the value returned to `NULL`.
+- Playwright passed the public wizard's four-step client validation using fictitious form values and four in-memory PDF/JPG/PNG fixtures: **12/12 checks, 0 failures, exit 0**. The parent consent was checked and the final review step was displayed.
+- The final submit button was deliberately not clicked. There were no non-GET requests from the public form, no server-side upload or persistence, and no unhandled browser errors. This supplements, but does not replace, the prior valid-submit/TU-review evidence from a separate clone.
+- The review-step screenshot was visually inspected: [`ppdb-wizard-review-20261209.png`](./ppdb-wizard-review-20261209.png). Exact output and limitations: [`ppdb-wizard-browser-smoke-20261209.txt`](./ppdb-wizard-browser-smoke-20261209.txt); runnable test: [`ppdb-wizard-browser-smoke.cjs`](./ppdb-wizard-browser-smoke.cjs).
+- Three earlier iterations failed only in the test harness and each restored the scratch target; the corrected run passed. Server PID was stopped and port 8096 was closed. `.env`, primary database, and primary storage were untouched. R0–R9 and the route-role matrix remain **PARTIAL/FAIL**.
+
+## Follow-up - visual topbar review for nine role types (2026-12-09)
+
+- Playwright logged in as one representative account for each of the nine role types; desktop 1440×900 and mobile 390×844 checks passed **27/27, 0 failures, exit 0**, with no browser page errors.
+- Eighteen cropped topbar screenshots were reviewed. Desktop controls did not overlap. On mobile the school brand and full role/name labels are hidden/truncated by the breakpoint, while the menu, notification bell, and avatar remain visible.
+- This review covers the topbar only, not the full dashboard or each menu. Evidence: [`role-topbar-visual-review-20261209.txt`](./role-topbar-visual-review-20261209.txt), [`role-topbar-visual-review.cjs`](./role-topbar-visual-review.cjs), and [`role-topbar-visual-20261209/`](./role-topbar-visual-20261209/). Scratch/database and cloned-storage isolation were verified; server was stopped and port 8096 closed. Full R0–R9 and route-role coverage remain **PARTIAL/FAIL**.
+
+## Follow-up - PPDB submit retry (2026-12-09)
+
+A new scratch database and paired storage clone passed the 13-connection preflight. Playwright reached the review step with fictitious applicant data and four PDF files, but the final `POST /ppdb` returned HTTP 302 back to `/ppdb` instead of the status page; the runner exited 1. Read-back showed no registration, applicant account, documents, or new storage paths. The validation reason was not identified, so this retry is recorded as **FAIL/UNVERIFIED**, not an application defect. Earlier successful submit/TU/student evidence is in [`ppdb-valid-submit-followup-20261208.txt`](./ppdb-valid-submit-followup-20261208.txt), but has no runner exit code. The exact scratch database/storage clone were removed and port 8096 was confirmed closed. Details: [`ppdb-submit-retry-evidence-20261209.md`](./ppdb-submit-retry-evidence-20261209.md); final runner output: [`ppdb-valid-submit-browser-smoke-final-20261209.txt`](./ppdb-valid-submit-browser-smoke-final-20261209.txt).

@@ -7,11 +7,12 @@ use App\Services\DashboardService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 beforeEach(function (): void {
@@ -200,6 +201,30 @@ it('rejects a page role the user does not hold and switches only to assigned rol
     ])->post(route('role.switch'), ['role_aktif' => 'admin'])->assertNotFound();
 });
 
+it('invalidates the session and prevents protected access after logout', function (): void {
+    $user = createRoleAuthorizationUser(['kepsek'], 'logout-session-test');
+
+    $response = $this->withSession([
+        'id_pengguna' => $user->id_pengguna,
+        'username' => $user->username,
+        'role' => 'kepsek',
+        'role_aktif' => 'kepsek',
+    ])->post(route('logout'))
+        ->assertRedirect(route('login'))
+        ->assertSessionHas('success', 'Kamu berhasil keluar.')
+        ->assertSessionMissing('id_pengguna')
+        ->assertHeader('Pragma', 'no-cache')
+        ->assertHeader('Expires', '0');
+
+    $cacheControl = (string) $response->headers->get('Cache-Control');
+    $this->assertStringContainsString('no-store', $cacheControl);
+    $this->assertStringContainsString('no-cache', $cacheControl);
+    $this->assertStringContainsString('must-revalidate', $cacheControl);
+    $this->assertStringContainsString('max-age=0', $cacheControl);
+
+    $this->get(route('kepsek.dashboard'))->assertNotFound();
+});
+
 it('renders a dedicated responsive dashboard for each operational role', function (): void {
     $routes = [
         'admin' => 'admin.dashboard',
@@ -222,7 +247,23 @@ it('renders a dedicated responsive dashboard for each operational role', functio
                 'ikon' => 'home',
                 'warna' => 'blue',
             ]],
-            'bagian' => [],
+            'bagian' => [[
+                'judul' => 'Progres nilai',
+                'baris' => [
+                    [
+                        'judul' => 'X MIA 2 · PJOK',
+                        'keterangan' => '1/1 nilai · Guru: Guru Contoh',
+                        'badge' => '100.0%',
+                        'url' => '/legger',
+                    ],
+                    [
+                        'judul' => 'X MIA 2 · Seni Musik',
+                        'keterangan' => '1/1 nilai · Guru: Guru Contoh',
+                        'badge' => '100.0%',
+                        'url' => '/legger',
+                    ],
+                ],
+            ]],
             'tautan' => [],
             'pengumuman' => collect(),
         ];
@@ -241,7 +282,10 @@ it('renders a dedicated responsive dashboard for each operational role', functio
         ])->get(route($routeName))
             ->assertOk()
             ->assertSeeText($payload['judul'])
-            ->assertSee('grid-cols-1', false);
+            ->assertSee('grid-cols-1', false)
+            ->assertSee('grid-cols-[minmax(0,1fr)_5.5rem_max-content]', false)
+            ->assertSee('col-start-2 justify-self-center', false)
+            ->assertSee('col-start-3 justify-self-end', false);
     }
 });
 
@@ -411,4 +455,65 @@ it('evaluates every route role and permission middleware against all nine roles'
             )->toBeTrue("Unexpected authorization result for {$route->uri()} with {$roleCode}: {$actualStatus}");
         }
     }
+});
+
+it('renders admin dashboard service status, quick navigation icons, and backup metadata cleanly', function (): void {
+    if (! Schema::hasTable('log_login')) {
+        Schema::create('log_login', function (Blueprint $table): void {
+            $table->id('id_log_login');
+            $table->unsignedBigInteger('id_pengguna')->nullable();
+            $table->string('username_dicoba')->nullable();
+            $table->boolean('berhasil')->default(false);
+            $table->string('ip_address')->nullable();
+            $table->string('user_agent')->nullable();
+            $table->timestamp('waktu')->nullable();
+        });
+    }
+
+    if (! Schema::hasTable('migrations')) {
+        Schema::create('migrations', function (Blueprint $table): void {
+            $table->id();
+            $table->string('migration');
+            $table->integer('batch');
+        });
+    }
+
+    DB::table('migrations')->insert([
+        'migration' => '2026_12_29_000014_map_revoked_cards_to_cancelled_verification',
+        'batch' => 1,
+    ]);
+
+    $admin = createRoleAuthorizationUser(['admin'], 'admin-ui-check');
+    $session = [
+        'id_pengguna' => $admin->id_pengguna,
+        'username' => $admin->username,
+        'role' => 'admin',
+        'role_aktif' => 'admin',
+    ];
+
+    Storage::fake('private');
+
+    $this->withSession($session)
+        ->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertSeeText('Siap (scripts/backup.ps1)')
+        ->assertSeeText('Dikelola langsung oleh Admin: pengaturan ulang sandi pengguna dilakukan langsung melalui menu Kelola Pengguna dan Reset Sandi Akun dengan pencatatan ke jejak audit.')
+        ->assertSeeText('Aktif (Rate Limiting): pembatasan percobaan login gagal diterapkan otomatis berbasis cache untuk mencegah serangan brute-force.')
+        ->assertDontSeeText('Belum tersedia:')
+        ->assertDontSee('<circle cx="12" cy="12" r="3"/></svg>', false)
+        ->assertSee('<polyline points="9 14 11 16 15 12"/></svg>', false);
+
+    Storage::disk('private')->put('backups/latest.json', json_encode([
+        'status' => 'sukses',
+        'completed_at' => '2026-12-09T22:17:35+07:00',
+        'size_bytes' => 1073106,
+        'database' => 'msbd_tubes_kel7',
+        'file' => 'msbd_msbd_tubes_kel7_20261209_221735.dump',
+    ], JSON_THROW_ON_ERROR));
+
+    $this->withSession($session)
+        ->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertSeeText('SUKSES · 09 Des 2026 22:17 · 1.0 MB')
+        ->assertSeeText('Metadata dari skrip backup');
 });

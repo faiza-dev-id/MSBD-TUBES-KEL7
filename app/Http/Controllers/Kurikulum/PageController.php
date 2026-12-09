@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Kurikulum;
 use App\Http\Controllers\Concerns\PageControllerSupport;
 use App\Http\Controllers\Controller;
 use App\Models\Kelas;
+use App\Services\SalinSemesterService;
+use App\Support\KelasOperasional;
+use App\Support\TahunAjaranStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,14 +17,38 @@ class PageController extends Controller
 {
     use PageControllerSupport;
 
+    public function salinSemester(Request $request, SalinSemesterService $service)
+    {
+        $data = $request->validate([
+            'semester_asal' => ['nullable', 'integer', 'exists:semester,id_semester'],
+        ]);
+        $semesterList = $service->daftarSemester();
+        $semesterAktifId = TahunAjaranStatus::semesterAktifId();
+        $semesterAsalId = (int) ($data['semester_asal'] ?? $semesterAktifId ?? 0);
+
+        return view('akademik.salin-semester', [
+            'semesterList' => $semesterList,
+            'semesterAsalId' => $semesterAsalId,
+            'pratinjau' => $semesterAsalId > 0 ? $service->pratinjau($semesterAsalId) : null,
+        ]);
+    }
+
     public function jadwal(Request $request)
     {
         $semesterAktif = $this->semesterAktif();
+        $arsip = $request->boolean('arsip');
 
-        $semesterList = DB::table('semester as s')
+        $semesterQuery = DB::table('semester as s')
             ->join('tahun_ajaran as t', 't.id_tahun_ajaran', '=', 's.id_tahun_ajaran')
             ->orderByDesc('t.tanggal_mulai')
-            ->orderByDesc('s.tanggal_mulai')
+            ->orderByDesc('s.tanggal_mulai');
+        TahunAjaranStatus::batasiQuery(
+            $semesterQuery,
+            't',
+            $arsip ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+        );
+
+        $semesterList = $semesterQuery
             ->get(['s.id_semester', 's.nama_semester', 's.id_tahun_ajaran', 't.nama_tahun_ajaran'])
             ->map(fn ($s) => [
                 'id' => (int) $s->id_semester,
@@ -53,10 +80,18 @@ class PageController extends Controller
                     $q->where('k.id_tahun_ajaran', $idTahunAjaran)
                         ->orWhereNull('k.id_tahun_ajaran');
                 });
-            })
-            ->orderByRaw('COALESCE(t.urutan, 99)')
+            });
+        KelasOperasional::batasi($kelas, 'k');
+        $kelasSelect = [
+            'k.id_kelas',
+            'k.nama_kelas',
+            't.nama_tingkat',
+            'g.nama_guru',
+            't.urutan as urutan_tingkat',
+        ];
+        $kelas = $kelas->orderByRaw('COALESCE(t.urutan, 99)')
             ->orderBy('k.nama_kelas')
-            ->get(['k.id_kelas', 'k.nama_kelas', 't.nama_tingkat', 'g.nama_guru', 't.urutan as urutan_tingkat'])
+            ->get($kelasSelect)
             ->map(fn ($k) => [
                 'id' => (int) $k->id_kelas,
                 'nama' => $k->nama_kelas,
@@ -122,40 +157,31 @@ class PageController extends Controller
                 ])
                 ->all()
             : [];
-        $ruang = DB::table('ruang')
-            ->where('is_aktif', true)
-            ->orderBy('nama')
-            ->get(['id_ruang', 'nama'])
-            ->map(fn ($room) => ['id' => (int) $room->id_ruang, 'nama' => $room->nama])
-            ->all();
-
         $jadwalTersimpan = [];
 
         if ($idKelas && $idSemester) {
-            $jadwalTersimpan = DB::table('jadwal_pelajaran as j')
+            $jadwalQuery = DB::table('jadwal_pelajaran as j')
                 ->leftJoin('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'j.id_mata_pelajaran')
                 ->leftJoin('guru as g', 'g.id_guru', '=', 'j.id_guru')
-                ->leftJoin('ruang as r', 'r.id_ruang', '=', 'j.id_ruang')
                 ->where('j.id_kelas', $idKelas)
                 ->where('j.id_semester', $idSemester)
                 ->whereIn('j.hari', self::daftarNomorHariJadwal())
                 ->orderBy('j.hari')
-                ->orderBy('j.jam_ke')
-                ->get([
-                    'j.id_jadwal',
-                    'j.hari',
-                    'j.jam_ke',
-                    'j.jam_mulai',
-                    'j.jam_selesai',
-                    'j.id_mata_pelajaran',
-                    'j.id_guru',
-                    'j.id_penugasan_mengajar',
-                    'j.id_ruang',
-                    'm.nama_mapel',
-                    'm.jenis',
-                    'g.nama_guru',
-                    'r.nama as nama_ruang',
-                ])
+                ->orderBy('j.jam_ke');
+            $jadwalSelect = [
+                'j.id_jadwal',
+                'j.hari',
+                'j.jam_ke',
+                'j.jam_mulai',
+                'j.jam_selesai',
+                'j.id_mata_pelajaran',
+                'j.id_guru',
+                'j.id_penugasan_mengajar',
+                'm.nama_mapel',
+                'm.jenis',
+                'g.nama_guru',
+            ];
+            $jadwalTersimpan = $jadwalQuery->get($jadwalSelect)
                 ->map(fn ($j) => [
                     'id_jadwal' => (int) $j->id_jadwal,
                     'hari' => (int) $j->hari,
@@ -165,8 +191,6 @@ class PageController extends Controller
                     'id_mata_pelajaran' => (int) $j->id_mata_pelajaran,
                     'id_guru' => $j->id_guru !== null ? (int) $j->id_guru : null,
                     'id_penugasan_mengajar' => $j->id_penugasan_mengajar !== null ? (int) $j->id_penugasan_mengajar : null,
-                    'id_ruang' => $j->id_ruang !== null ? (int) $j->id_ruang : null,
-                    'ruang' => $j->nama_ruang ?? '',
                     'nama_mapel' => $j->nama_mapel,
                     'nama_guru' => $j->nama_guru ?? '',
                     'jenis' => $j->jenis,
@@ -200,9 +224,9 @@ class PageController extends Controller
             'kelas' => $kelas,
             'mapel' => $mapel,
             'penugasan' => $penugasan,
-            'ruang' => $ruang,
             'semester' => $semesterList,
             'semesterTerpilih' => $semesterTerpilih,
+            'arsip' => $arsip,
             'kelasTerpilih' => $kelasTerpilih,
             'jadwalTersimpan' => $jadwalTersimpan,
             'daftarHari' => $daftarHari,
@@ -222,14 +246,15 @@ class PageController extends Controller
             ->join('tahun_ajaran as t', 't.id_tahun_ajaran', '=', 's.id_tahun_ajaran')
             ->where('s.id_semester', $data['semester'])
             ->first(['s.nama_semester', 't.nama_tahun_ajaran']);
-        $kelas = DB::table('kelas as k')
+        $kelasQuery = DB::table('kelas as k')
             ->leftJoin('penugasan_wali_kelas as pw', function ($join) use ($data): void {
                 $join->on('pw.id_kelas', '=', 'k.id_kelas')
                     ->where('pw.id_semester', '=', $data['semester']);
             })
             ->leftJoin('guru as g', 'g.id_guru', '=', 'pw.id_guru')
-            ->where('k.id_kelas', $data['kelas'])
-            ->first(['k.nama_kelas', 'g.nama_guru']);
+            ->where('k.id_kelas', $data['kelas']);
+        KelasOperasional::batasi($kelasQuery, 'k');
+        $kelas = $kelasQuery->first(['k.nama_kelas', 'g.nama_guru']);
 
         if ($semester === null || $kelas === null) {
             abort(404);
@@ -245,29 +270,22 @@ class PageController extends Controller
             }
         }
 
-        $rows = DB::table('jadwal_pelajaran as j')
+        $rowsQuery = DB::table('jadwal_pelajaran as j')
             ->join('mata_pelajaran as m', 'm.id_mata_pelajaran', '=', 'j.id_mata_pelajaran')
             ->leftJoin('guru as g', 'g.id_guru', '=', 'j.id_guru')
-            ->leftJoin('ruang as r', 'r.id_ruang', '=', 'j.id_ruang')
             ->where('j.id_kelas', $data['kelas'])
             ->where('j.id_semester', $data['semester'])
             ->orderBy('j.hari')
-            ->orderBy('j.jam_ke')
-            ->get([
-                'j.hari',
-                'j.jam_ke',
-                'm.nama_mapel',
-                'm.jenis',
-                'g.nama_guru',
-                'r.nama as nama_ruang',
-            ]);
+            ->orderBy('j.jam_ke');
+        $rowsSelect = ['j.hari', 'j.jam_ke', 'm.nama_mapel', 'm.jenis', 'g.nama_guru'];
+        $rows = $rowsQuery->get($rowsSelect);
 
         foreach ($rows as $row) {
-            if (isset($matrix[$row->hari][$row->jam_ke])) {
+            if (isset($matrix[$row->hari])
+                && array_key_exists($row->jam_ke, $matrix[$row->hari])) {
                 $matrix[$row->hari][$row->jam_ke] = [
                     'mapel' => $row->nama_mapel,
                     'guru' => $row->jenis === 'kegiatan' ? null : $row->nama_guru,
-                    'ruang' => $row->nama_ruang,
                 ];
             }
         }

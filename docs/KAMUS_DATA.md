@@ -394,14 +394,12 @@
 | `hari` | `smallint` | Tidak | — | — |
 | `jam_mulai` | `time without time zone` | Tidak | — | — |
 | `jam_selesai` | `time without time zone` | Tidak | — | — |
-| `ruang` | `character varying(50)` | Ya | — | — |
+| `ruang` | `character varying(50)` | Ya | — | Kolom legacy; aplikasi tidak lagi mengisi atau menampilkan lokasi per slot. |
 | `id_penugasan_mengajar` | `bigint` | Ya | — | — |
 | `jam_ke` | `smallint` | Tidak | — | — |
-| `id_ruang` | `bigint` | Ya | — | — |
 
 **Constraint:**
 - `jadwal_hari_p3_ck` (c): `CHECK (((hari >= 1) AND (hari <= 5)))`
-- `jadwal_id_ruang_fk` (f): `FOREIGN KEY (id_ruang) REFERENCES ruang(id_ruang) ON DELETE RESTRICT`
 - `jadwal_jam_ke_p3_ck` (c): `CHECK (((jam_ke >= 1) AND (jam_ke <= 8)))`
 - `jadwal_pelajaran_check` (c): `CHECK ((jam_selesai > jam_mulai))`
 - `jadwal_pelajaran_hari_check` (c): `CHECK (((hari >= 1) AND (hari <= 7)))`
@@ -594,7 +592,10 @@
 | `id_kelas` | `bigint` | Tidak | — | — |
 | `id_tingkat` | `bigint` | Ya | — | — |
 | `nama_kelas` | `character varying(80)` | Tidak | — | — |
-| `kapasitas` | `integer` | Ya | — | — |
+| `nomor_paralel` | `smallint` | Ya | — | Nomor paralel terstruktur; diisi untuk nama kelas kanonis. |
+| `kapasitas` | `integer` | Ya | `36` | Kapasitas kelas; nilai lama dipertahankan. |
+| `kondisi_ruang` | `character varying(30)` | Tidak | `'baik'::character varying` | Kondisi fasilitas ruang kelas. |
+| `keterangan_kondisi` | `text` | Ya | — | Catatan kondisi atau kebutuhan fasilitas. |
 | `is_aktif` | `boolean` | Tidak | `true` | — |
 | `id_tahun_ajaran` | `bigint` | Ya | — | — |
 | `id_jurusan` | `bigint` | Ya | — | — |
@@ -603,10 +604,14 @@
 - `fk_kelas_tahun_ajaran` (f): `FOREIGN KEY (id_tahun_ajaran) REFERENCES tahun_ajaran(id_tahun_ajaran) ON DELETE SET NULL`
 - `kelas_id_jurusan_foreign` (f): `FOREIGN KEY (id_jurusan) REFERENCES jurusan(id_jurusan) ON DELETE SET NULL`
 - `kelas_id_kelas_not_null` (n): `NOT NULL id_kelas`
+- `kelas_nomor_paralel_positif` (c): `CHECK (nomor_paralel IS NULL OR nomor_paralel > 0)`
 - `kelas_id_tingkat_fkey` (f): `FOREIGN KEY (id_tingkat) REFERENCES tingkat(id_tingkat) ON DELETE RESTRICT`
 - `kelas_is_aktif_not_null` (n): `NOT NULL is_aktif`
 - `kelas_kapasitas_check` (c): `CHECK (((kapasitas IS NULL) OR (kapasitas > 0)))`
+- `kelas_kapasitas_rentang_ck` (c): `CHECK (kapasitas IS NULL OR kapasitas BETWEEN 1 AND 100)`
+- `kelas_kondisi_ruang_ck` (c): `CHECK (kondisi_ruang IN ('baik', 'kerusakan', 'penambahan_fasilitas', 'perbaikan', 'kebersihan'))`
 - `kelas_nama_kelas_not_null` (n): `NOT NULL nama_kelas`
+- `kelas_tahun_tingkat_jurusan_nomor_unique` (u): `UNIQUE (id_tahun_ajaran, id_tingkat, id_jurusan, nomor_paralel)`
 - `kelas_pkey` (p): `PRIMARY KEY (id_kelas)`
 
 ## `kelas_mapel`
@@ -1108,6 +1113,8 @@
 | `deskripsi` | `text` | Ya | — | — |
 | `tgl_diubah` | `timestamp with time zone` | Tidak | `CURRENT_TIMESTAMP` | — |
 
+Catatan: kunci `ppdb.tahun_ajaran_target` menyimpan ID tahun ajaran tujuan PPDB. Nilainya tidak boleh fallback ke tahun aktif; tanpa nilai valid, PpdbService mengembalikan kelas tujuan kosong.
+
 **Constraint:**
 - `pengaturan_sistem_id_pengaturan_not_null` (n): `NOT NULL id_pengaturan`
 - `pengaturan_sistem_id_pengguna_pengubah_fkey` (f): `FOREIGN KEY (id_pengguna_pengubah) REFERENCES pengguna(id_pengguna) ON DELETE SET NULL`
@@ -1237,6 +1244,10 @@
 | `kerajinan` | `character(1)` | Ya | — | — |
 | `kerapian` | `character(1)` | Ya | — | — |
 | `kebersihan` | `character(1)` | Ya | — | — |
+| `predikat_sikap_spiritual` | `character(1)` | Ya | — | Predikat sikap spiritual untuk periode lengkap. |
+| `deskripsi_sikap_spiritual` | `text` | Ya | — | Uraian sikap spiritual untuk periode lengkap. |
+| `predikat_sikap_sosial` | `character(1)` | Ya | — | Predikat sikap sosial untuk periode lengkap. |
+| `deskripsi_sikap_sosial` | `text` | Ya | — | Uraian sikap sosial untuk periode lengkap. |
 | `id_penginput` | `bigint` | Tidak | — | — |
 
 **Constraint:**
@@ -1252,6 +1263,9 @@
 - `penilaian_kepribadian_kerapian_check` (c): `CHECK ((kerapian = ANY (ARRAY['A'::bpchar, 'B'::bpchar, 'C'::bpchar, 'D'::bpchar])))`
 - `penilaian_kepribadian_kunci_uq` (u): `UNIQUE (id_keanggotaan, id_periode_penilaian)`
 - `penilaian_kepribadian_perilaku_check` (c): `CHECK ((perilaku = ANY (ARRAY['A'::bpchar, 'B'::bpchar, 'C'::bpchar, 'D'::bpchar])))`
+- `penilaian_kepribadian_sikap_spiritual_ck` (c): Predikat sikap spiritual harus A, B, C, atau D bila diisi.
+- `penilaian_kepribadian_sikap_sosial_ck` (c): Predikat sikap sosial harus A, B, C, atau D bila diisi.
+- `penilaian_kepribadian_sikap_deskripsi_ck` (c): Deskripsi sikap spiritual/sosial harus kosong atau berisi teks nonkosong.
 - `penilaian_kepribadian_pkey` (p): `PRIMARY KEY (id_penilaian_kepribadian)`
 
 ## `penilaian_mapel`
@@ -1356,7 +1370,7 @@
 - `periode_penilaian_id_periode_penilaian_not_null` (n): `NOT NULL id_periode_penilaian`
 - `periode_penilaian_id_semester_fkey` (f): `FOREIGN KEY (id_semester) REFERENCES semester(id_semester) ON DELETE RESTRICT`
 - `periode_penilaian_id_semester_not_null` (n): `NOT NULL id_semester`
-- `periode_penilaian_jenis_check` (c): `CHECK (((jenis)::text = ANY ((ARRAY['harian'::character varying, 'uts'::character varying, 'uas'::character varying])::text[])))`
+- `periode_penilaian_jenis_check` (c): baseline lama membatasi jenis pada `harian`/`uts`/`uas`; migration `2026_12_29_000002_align_assessment_periods_and_report_phases.php` menggantinya dengan `sumatif_1`/`sumatif_2`/`uas`/`arsip`.
 - `periode_penilaian_jenis_not_null` (n): `NOT NULL jenis`
 - `periode_penilaian_judul_rapor_not_null` (n): `NOT NULL judul_rapor`
 - `periode_penilaian_label_not_null` (n): `NOT NULL label`
@@ -1610,6 +1624,10 @@
 | `kerajinan_snapshot` | `character(1)` | Ya | — | — |
 | `kerapian_snapshot` | `character(1)` | Ya | — | — |
 | `kebersihan_snapshot` | `character(1)` | Ya | — | — |
+| `predikat_sikap_spiritual_snapshot` | `character(1)` | Ya | — | Salinan predikat sikap spiritual saat finalisasi rapor. |
+| `deskripsi_sikap_spiritual_snapshot` | `text` | Ya | — | Salinan uraian sikap spiritual saat finalisasi rapor. |
+| `predikat_sikap_sosial_snapshot` | `character(1)` | Ya | — | Salinan predikat sikap sosial saat finalisasi rapor. |
+| `deskripsi_sikap_sosial_snapshot` | `text` | Ya | — | Salinan uraian sikap sosial saat finalisasi rapor. |
 | `ekstrakurikuler_snapshot` | `jsonb` | Tidak | `'[]'::jsonb` | — |
 | `prestasi_snapshot` | `jsonb` | Tidak | `'[]'::jsonb` | — |
 | `difinalisasi_oleh` | `bigint` | Ya | — | — |
@@ -1646,6 +1664,8 @@
 - `rapor_peringkat_check` (c): `CHECK (((peringkat IS NULL) OR (peringkat > 0)))`
 - `rapor_pkey` (p): `PRIMARY KEY (id_rapor)`
 - `rapor_prestasi_snapshot_not_null` (n): `NOT NULL prestasi_snapshot`
+- `rapor_sikap_spiritual_snapshot_ck` (c): Predikat snapshot spiritual harus A, B, C, atau D bila diisi.
+- `rapor_sikap_sosial_snapshot_ck` (c): Predikat snapshot sosial harus A, B, C, atau D bila diisi.
 - `rapor_status_not_null` (n): `NOT NULL status`
 - `rapor_status_p6_ck` (c): `CHECK (((status)::text = ANY ((ARRAY['draf'::character varying, 'final'::character varying, 'diajukan'::character varying, 'disahkan'::character varying, 'dirilis'::character varying])::text[])))`
 - `rapor_status_rapor_not_null` (n): `NOT NULL status_rapor`
@@ -1714,30 +1734,6 @@
 - `role_hak_akses_id_role_foreign` (f): `FOREIGN KEY (id_role) REFERENCES role(id_role) ON DELETE CASCADE`
 - `role_hak_akses_id_role_not_null` (n): `NOT NULL id_role`
 - `role_hak_akses_pkey` (p): `PRIMARY KEY (id_role, id_hak_akses)`
-
-## `ruang`
-
-| Kolom | Tipe PostgreSQL | Null | Default | Deskripsi |
-|---|---|---|---|---|
-| `id_ruang` | `bigint` | Tidak | `nextval('ruang_id_ruang_seq'::regclass)` | — |
-| `kode` | `character varying(40)` | Tidak | — | — |
-| `nama` | `character varying(120)` | Tidak | — | — |
-| `jenis` | `character varying(20)` | Tidak | `'kelas'::character varying` | — |
-| `kapasitas` | `integer` | Ya | — | — |
-| `kondisi` | `character varying(20)` | Tidak | `'baik'::character varying` | — |
-| `is_aktif` | `boolean` | Tidak | `true` | — |
-
-**Constraint:**
-- `ruang_id_ruang_not_null` (n): `NOT NULL id_ruang`
-- `ruang_is_aktif_not_null` (n): `NOT NULL is_aktif`
-- `ruang_jenis_ck` (c): `CHECK (((jenis)::text = ANY ((ARRAY['kelas'::character varying, 'lab'::character varying, 'aula'::character varying, 'lainnya'::character varying])::text[])))`
-- `ruang_jenis_not_null` (n): `NOT NULL jenis`
-- `ruang_kode_not_null` (n): `NOT NULL kode`
-- `ruang_kode_unique` (u): `UNIQUE (kode)`
-- `ruang_kondisi_ck` (c): `CHECK (((kondisi)::text = ANY ((ARRAY['baik'::character varying, 'rusak_ringan'::character varying, 'rusak_berat'::character varying])::text[])))`
-- `ruang_kondisi_not_null` (n): `NOT NULL kondisi`
-- `ruang_nama_not_null` (n): `NOT NULL nama`
-- `ruang_pkey` (p): `PRIMARY KEY (id_ruang)`
 
 ## `rumpun_mapel`
 
@@ -2005,6 +2001,7 @@
 | `tanggal_mulai` | `date` | Tidak | — | — |
 | `tanggal_selesai` | `date` | Tidak | — | — |
 | `is_aktif` | `boolean` | Tidak | `false` | — |
+| `dibuat_via_wizard` | `boolean` | Tidak | `false` | Penanda tahun ajaran dibuat lewat wizard PKS 1. |
 
 **Constraint:**
 - `ex_tahun_ajaran_tidak_tumpang_tindih` (x): `EXCLUDE USING gist (daterange(tanggal_mulai, tanggal_selesai, '[]'::text) WITH &&)`

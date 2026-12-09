@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\PengajuanPerubahan;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -10,13 +11,9 @@ class PengajuanPerubahanService
 {
     public function waliKelasMenanganiSiswa(int $idPengguna, int $idSiswa): bool
     {
-        $semester = DB::table('semester')
-            ->where('is_aktif', true)
-            ->orderByDesc('tanggal_mulai')
-            ->orderByDesc('id_semester')
-            ->first(['id_semester']);
+        $semesterId = TahunAjaranStatus::semesterAktifId();
 
-        if (! $semester) {
+        if ($semesterId === null) {
             return false;
         }
 
@@ -30,13 +27,13 @@ class PengajuanPerubahanService
         }
 
         return DB::table('penugasan_wali_kelas as pw')
-            ->join('keanggotaan_kelas as kk', function ($join) use ($semester) {
+            ->join('keanggotaan_kelas as kk', function ($join) use ($semesterId) {
                 $join->on('kk.id_kelas', '=', 'pw.id_kelas')
-                    ->where('kk.id_semester', '=', $semester->id_semester)
+                    ->where('kk.id_semester', '=', $semesterId)
                     ->where('kk.status', '=', 'aktif');
             })
             ->where('pw.id_guru', $idGuru)
-            ->where('pw.id_semester', $semester->id_semester)
+            ->where('pw.id_semester', $semesterId)
             ->where('kk.id_siswa', $idSiswa)
             ->exists();
     }

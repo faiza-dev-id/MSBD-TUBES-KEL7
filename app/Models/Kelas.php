@@ -69,6 +69,10 @@ class Kelas extends Model
     /** Nomor rombel numerik di akhir nama kelas. */
     public function nomorKelas(): int
     {
+        if ($this->nomor_paralel !== null) {
+            return (int) $this->nomor_paralel;
+        }
+
         $namaKelas = trim((string) $this->nama_kelas);
 
         return preg_match('/(\d+)\s*$/', $namaKelas, $bagian)

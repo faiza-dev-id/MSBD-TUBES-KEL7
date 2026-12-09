@@ -1,0 +1,45 @@
+UJI AKSES NEGATIF ADMIN — 2026-12-09
+
+Target: http://127.0.0.1:8081
+Database: msbd_scratch_e2e_rerun_20261208_2050
+Storage: clone C:\Users\hanna\.copilot\session-state\689b6585-238c-4af1-9e76-05a9fd971151\files\e2e-storage-rerun-20261208-2050
+Browser: Playwright 1.65.2, Chromium headless
+Credential: DEMO_ROLE_PASSWORD dari .env lokal; nilainya tidak ditampilkan.
+
+Preflight:
+- Seluruh 13 koneksi PostgreSQL mengonfirmasi database scratch yang sama.
+- Koneksi runtime pgsql_maintenance: configured_database dan current_database sama-sama msbd_scratch_e2e_rerun_20261208_2050.
+- GET /up dan /masuk mengembalikan HTTP 200.
+- Storage path menunjuk ke clone E2E; tidak ada marker maintenance pada clone.
+
+Pemeriksaan browser setelah login sebagai demo_admin pada /admin:
+- GET grade-entry /guru/nilai: 404.
+- GET report-queue /tu/rapor/alur: 404.
+- GET official-report-pdf /tu/rapor/1/pdf: 404.
+- GET document-identity-and-seal /tu/identitas-dokumen: 404.
+- GET signature-management /kepsek/tanda-tangan: 404.
+- GET signature-file-preview /kepsek/tanda-tangan/1/pratinjau: 404.
+- POST grade-write /guru/nilai, payload JSON kosong dan CSRF valid: 404.
+- POST report-submit-write /tu/rapor/ajukan, payload JSON kosong dan CSRF valid: 404.
+- POST report-release-write /tu/rapor/rilis, payload JSON kosong dan CSRF valid: 404.
+- PUT document-identity-update /tu/identitas-dokumen, payload JSON kosong dan CSRF valid: 404.
+- POST signature-create /kepsek/tanda-tangan, payload JSON kosong dan CSRF valid: 404.
+
+Keluaran runner:
+admin_grade-entry=PASS status=404
+admin_report-queue=PASS status=404
+admin_official-report-pdf=PASS status=404
+admin_document-identity-and-seal=PASS status=404
+admin_signature-management=PASS status=404
+admin_signature-file-preview=PASS status=404
+admin_grade-write=PASS status=404
+admin_report-submit-write=PASS status=404
+admin_report-release-write=PASS status=404
+admin_document-identity-update=PASS status=404
+admin_signature-create=PASS status=404
+admin_sensitive_routes=PASS checks=11 page_errors=0
+Exit code: 0.
+
+Percobaan awal gagal sebelum browser berjalan karena PLAYWRIGHT_NODE_MODULES menunjuk ke package yang tidak ada di node_modules proyek. Setelah memakai instalasi Playwright lokal yang sudah tersedia, rerun lengkap lulus; tidak ada akses aplikasi pada percobaan awal.
+
+Sesudah tes, port 8081 terverifikasi tertutup dan probe runtime kembali memastikan database serta storage masih scratch/clone. Payload write sengaja kosong untuk menghindari perubahan data; tidak ada operasi DELETE atau payload perubahan valid yang dicoba. Bukti ini hanya menutup subset akses negatif Admin, bukan seluruh R1 atau matriks 245 route × 9 role. E2E global tetap PARTIAL/FAIL.

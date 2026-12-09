@@ -82,9 +82,6 @@
                                                 @if (!($cell['kegiatan_non_akademik'] ?? false) && !empty($cell['guru']) && strtolower((string) $cell['mapel']) !== 'istirahat')
                                                     <div class="text-[11px] text-mute mt-1 line-clamp-1" title="{{ $cell['guru'] }}">{{ $cell['guru'] }}</div>
                                                 @endif
-                                                @if (!empty($cell['ruang']) && $cell['ruang'] !== '-')
-                                                    <div class="text-[10px] text-mute/80 mt-0.5">R. {{ $cell['ruang'] }}</div>
-                                                @endif
                                             @else
                                                 <span class="text-mute/30 text-xs">-</span>
                                             @endif

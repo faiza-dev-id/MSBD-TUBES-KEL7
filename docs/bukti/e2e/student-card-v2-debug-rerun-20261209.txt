@@ -1,0 +1,4 @@
+student-card-pdf-browser-smoke=FAIL reason=tu-printed-card-pdf failed.
+ly":true,"status":302,"successVisible":true,"validationVisible":false}
+{"name":"tu-issued-student-card","result":"PASS","queueItems":1}
+{"name":"tu-printed-card-pdf","result":"FAIL","status":500,"contentType":"text/html; charset=utf-8","bytes":1047031,"pdfHeader":"<!DO","bodySnippet":"<!DOCTYPE html> <html lang=\"en\"> <head> <meta charset=\"utf-8\" /> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover\"> <title>Laravel</title> <link rel=\"icon\" type=\"image/svg+xml\" href=\"data:image/svg+xml,%3Csvg viewBox='0 -.11376601 49.74245785 51.31690859' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m49.626 11.564a.809.809 0 0 1 .028.209v10.972a.8.8 0 0 1 -.402.694l-9.209 5.302v10.509c0 ","bodySignals":["RuntimeException","Berkas","tidak ditemukan"]}

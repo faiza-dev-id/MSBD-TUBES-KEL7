@@ -113,18 +113,13 @@ export function fokus(el) {
     if (el.focus && !adaFile(el) && !el.hasAttribute('data-grup')) el.focus({ preventScroll: true });
 }
 
-let kotak, timer;
 export function toast(pesan, jenis = 'bad') {
-    if (!kotak) {
-        kotak = document.createElement('div');
-        kotak.setAttribute('role', 'status');
-        document.body.appendChild(kotak);
-    }
-    kotak.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-[60] max-w-[92vw] rounded-xl px-4 py-3 text-sm font-medium shadow-lg text-white '
-        + (jenis === 'ok' ? 'bg-ok' : 'bg-bad');
-    kotak.textContent = pesan;
-    clearTimeout(timer);
-    timer = setTimeout(() => kotak.classList.add('hidden'), 4500);
+    window.dispatchEvent(new CustomEvent('toast', {
+        detail: {
+            type: jenis === 'ok' ? 'success' : (jenis === 'bad' ? 'error' : jenis),
+            message: pesan,
+        },
+    }));
 }
 
 function pasang(form) {

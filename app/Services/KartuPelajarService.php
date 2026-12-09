@@ -6,10 +6,15 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Process\Exception\ProcessStartFailedException;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
+use Symfony\Component\Process\Process;
 
 class KartuPelajarService
 {
@@ -80,7 +85,9 @@ class KartuPelajarService
             ->orderByDesc('id_kartu')
             ->value('id_kartu');
 
-        return $idKartu ? $this->cards([(int) $idKartu])[0] : null;
+        return $idKartu
+            ? $this->cards([(int) $idKartu])[0] + ['assets' => $this->schoolAssets()]
+            : null;
     }
 
     /**
@@ -91,6 +98,7 @@ class KartuPelajarService
     {
         $rowsQuery = DB::table('kartu_pelajar as kp')
             ->join('siswa as s', 's.id_siswa', '=', 'kp.id_siswa')
+            ->leftJoin('alamat_siswa as als', 'als.id_siswa', '=', 's.id_siswa')
             ->whereIn('kp.id_kartu', $idKartu)
             ->select([
                 'kp.id_kartu',
@@ -100,9 +108,14 @@ class KartuPelajarService
                 'kp.berlaku_sampai',
                 'kp.status',
                 'kp.kode_verifikasi',
+                'kp.dicetak_pada',
                 's.nama_lengkap',
                 's.nis',
                 's.nisn',
+                's.tempat_lahir',
+                's.tanggal_lahir',
+                's.jenis_kelamin',
+                'als.alamat',
             ])
             ->selectSub(
                 DB::table('keanggotaan_kelas as kk')
@@ -144,10 +157,24 @@ class KartuPelajarService
     private function presentCard(object $row): array
     {
         $photo = null;
-        if ($row->path_foto && Storage::disk('private')->exists($row->path_foto)) {
-            $contents = Storage::disk('private')->get($row->path_foto);
-            $mime = Storage::disk('private')->mimeType($row->path_foto) ?: 'image/jpeg';
-            $photo = 'data:'.$mime.';base64,'.base64_encode($contents);
+        $photoNotice = null;
+        if ($row->path_foto) {
+            $disk = Storage::disk('private');
+            if (! $disk->exists($row->path_foto)) {
+                $photoNotice = 'Foto profil aktif tidak ditemukan pada penyimpanan. Silakan minta Tata Usaha memperbaruinya.';
+            } else {
+                $absolutePath = $disk->path($row->path_foto);
+                $image = @getimagesize($absolutePath);
+                $mime = is_array($image) ? ($image['mime'] ?? '') : '';
+
+                if (in_array($mime, ['image/png', 'image/jpeg'], true)) {
+                    $photo = 'data:'.$mime.';base64,'.base64_encode($disk->get($row->path_foto));
+                } elseif (($disk->mimeType($row->path_foto) ?: '') === 'application/pdf') {
+                    [$photo, $photoNotice] = $this->renderPdfPhoto($absolutePath);
+                } else {
+                    $photoNotice = 'Dokumen pas foto aktif tidak didukung. Gunakan foto JPG/PNG atau PDF satu halaman.';
+                }
+            }
         }
 
         $verificationUrl = route('dokumen.verifikasi', ['kode' => $row->kode_verifikasi], true);
@@ -165,8 +192,26 @@ class KartuPelajarService
             'nis' => $row->nis,
             'nisn' => $row->nisn,
             'kelas' => $row->nama_kelas ?: '-',
+            'tempat_lahir' => $row->tempat_lahir ?: '-',
+            'tanggal_lahir' => $row->tanggal_lahir
+                ? Carbon::parse($row->tanggal_lahir)->locale('id')->translatedFormat('d F Y')
+                : '-',
+            'tempat_tanggal_lahir' => $this->formatTempatTanggalLahir($row),
+            'jenis_kelamin' => match ($row->jenis_kelamin) {
+                'L' => 'Laki-laki',
+                'P' => 'Perempuan',
+                default => '-',
+            },
+            'alamat' => $row->alamat ?: '-',
             'foto' => $photo,
+            'foto_pesan' => $photoNotice,
             'qr' => 'data:image/png;base64,'.base64_encode($qr->getString()),
+            'bulan_tahun_terbit' => Carbon::parse($row->dicetak_pada ?? now())
+                ->locale('id')
+                ->translatedFormat('F Y'),
+            'berlaku_sampai_tampilan' => $row->berlaku_sampai
+                ? Carbon::parse($row->berlaku_sampai)->locale('id')->translatedFormat('d F Y')
+                : 'Tidak ditentukan',
             'hash' => hash('sha256', json_encode([
                 $row->id_kartu,
                 $row->nomor_kartu,
@@ -181,21 +226,170 @@ class KartuPelajarService
     }
 
     /**
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function renderPdfPhoto(string $sourcePath): array
+    {
+        $prefix = tempnam(sys_get_temp_dir(), 'msbd-kartu-foto-');
+        if ($prefix === false) {
+            Log::warning('Sistem tidak dapat menyiapkan berkas sementara untuk foto kartu.');
+
+            return [null, 'PDF pas foto belum dapat diproses otomatis. Silakan minta Tata Usaha memeriksa berkas.'];
+        }
+
+        $renderedPath = $prefix.'.jpg';
+
+        try {
+            $process = new Process([
+                (string) config('services.pdf_to_image.binary', 'pdftoppm'),
+                '-f',
+                '1',
+                '-l',
+                '1',
+                '-singlefile',
+                '-jpeg',
+                '-scale-to',
+                '1200',
+                $sourcePath,
+                $prefix,
+            ]);
+            $process->setTimeout(30);
+
+            try {
+                $process->run();
+            } catch (ProcessStartFailedException|ProcessTimedOutException $exception) {
+                Log::warning('Konversi PDF pas foto tidak tersedia atau melewati batas waktu.', [
+                    'exception' => $exception::class,
+                ]);
+
+                return [null, 'PDF pas foto belum dapat diproses otomatis. Silakan minta Tata Usaha memeriksa berkas.'];
+            }
+
+            if (! $process->isSuccessful() || ! is_file($renderedPath)) {
+                Log::warning('Konversi PDF pas foto gagal.', [
+                    'exit_code' => $process->getExitCode(),
+                ]);
+
+                return [null, 'PDF pas foto belum dapat diproses otomatis. Silakan minta Tata Usaha memeriksa berkas.'];
+            }
+
+            $image = @getimagesize($renderedPath);
+            if (! is_array($image) || ($image['mime'] ?? null) !== 'image/jpeg') {
+                Log::warning('Hasil konversi PDF pas foto bukan gambar JPEG yang valid.');
+
+                return [null, 'PDF pas foto belum dapat diproses otomatis. Silakan minta Tata Usaha memeriksa berkas.'];
+            }
+
+            $contents = is_readable($renderedPath) ? file_get_contents($renderedPath) : false;
+            if (! is_string($contents) || $contents === '') {
+                Log::warning('Hasil konversi PDF pas foto tidak dapat dibaca.');
+
+                return [null, 'PDF pas foto belum dapat diproses otomatis. Silakan minta Tata Usaha memeriksa berkas.'];
+            }
+
+            return ['data:image/jpeg;base64,'.base64_encode($contents), null];
+        } finally {
+            foreach ([$renderedPath, $prefix] as $temporaryPath) {
+                if (is_file($temporaryPath) && ! @unlink($temporaryPath)) {
+                    Log::warning('Berkas sementara konversi foto kartu tidak dapat dihapus.');
+                }
+            }
+        }
+    }
+
+    private function formatTempatTanggalLahir(object $row): string
+    {
+        $parts = array_filter([
+            trim((string) ($row->tempat_lahir ?? '')),
+            $row->tanggal_lahir
+                ? Carbon::parse($row->tanggal_lahir)->locale('id')->translatedFormat('d F Y')
+                : null,
+        ], static fn (?string $value): bool => $value !== null && $value !== '');
+
+        return $parts === [] ? '-' : implode(', ', $parts);
+    }
+
+    /**
+     * @return array{logoSekolah: string, gedungSekolah: string, namaKepsek: ?string, ttdKepsek: ?string, stempelSekolah: ?string}
+     */
+    private function schoolAssets(): array
+    {
+        $signing = DB::getDriverName() === 'pgsql'
+            ? DB::selectOne('SELECT * FROM public.fn_data_pengesahan_kartu()')
+            : null;
+
+        if (DB::getDriverName() === 'pgsql' && ! $signing) {
+            throw new RuntimeException('Data pengesahan kartu pelajar tidak dapat dibaca.');
+        }
+
+        return [
+            'logoSekolah' => $this->publicImageData((string) config('sekolah.logo', 'images/logo.png')),
+            'gedungSekolah' => $this->publicImageData('images/sekolah.jpeg'),
+            'namaKepsek' => $signing?->nama_kepsek,
+            'ttdKepsek' => $this->privateImageData($signing?->path_ttd, 'tanda tangan Kepala Sekolah'),
+            'stempelSekolah' => $this->privateImageData($signing?->path_stempel, 'stempel sekolah'),
+        ];
+    }
+
+    private function publicImageData(string $relativePath): string
+    {
+        if (str_contains($relativePath, '..')) {
+            throw new RuntimeException('Lokasi aset sekolah tidak valid.');
+        }
+
+        $absolutePath = public_path($relativePath);
+        if (! is_file($absolutePath)) {
+            throw new RuntimeException('Aset sekolah tidak ditemukan: '.$relativePath);
+        }
+
+        $bytes = file_get_contents($absolutePath);
+        if ($bytes === false) {
+            throw new RuntimeException('Aset sekolah tidak dapat dibaca: '.$relativePath);
+        }
+
+        $mime = mime_content_type($absolutePath) ?: '';
+        if (! in_array($mime, ['image/png', 'image/jpeg'], true)) {
+            throw new RuntimeException('Aset sekolah harus berupa PNG atau JPEG.');
+        }
+
+        return 'data:'.$mime.';base64,'.base64_encode($bytes);
+    }
+
+    private function privateImageData(?string $path, string $label): ?string
+    {
+        if ($path === null || trim($path) === '') {
+            return null;
+        }
+
+        if (str_contains($path, '..') || str_starts_with($path, '/') || str_starts_with($path, '\\')) {
+            throw new RuntimeException('Lokasi '.$label.' tidak valid.');
+        }
+
+        $disk = Storage::disk('private');
+        if (! $disk->exists($path)) {
+            throw new RuntimeException('Berkas '.$label.' tidak ditemukan.');
+        }
+
+        $mime = $disk->mimeType($path) ?: '';
+        if (! in_array($mime, ['image/png', 'image/jpeg'], true)) {
+            throw new RuntimeException('Berkas '.$label.' harus berupa PNG atau JPEG.');
+        }
+
+        return 'data:'.$mime.';base64,'.base64_encode($disk->get($path));
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $cards
      */
     private function pdf(array $cards): string
     {
-        $logoPath = public_path((string) config('sekolah.logo', 'images/logo.png'));
-        $logo = is_file($logoPath)
-            ? 'data:'.(mime_content_type($logoPath) ?: 'image/png').';base64,'.base64_encode((string) file_get_contents($logoPath))
-            : null;
+        $assets = $this->schoolAssets();
         $sheets = array_map(
             static fn (array $sheet): array => array_pad($sheet, 8, null),
             array_chunk($cards, 8)
         );
-        $alamat = (string) config('sekolah.alamat', '');
 
-        $pdf = Pdf::loadView('kartu.pdf', compact('sheets', 'logo', 'alamat'))
+        $pdf = Pdf::loadView('kartu.pdf', compact('sheets', 'assets'))
             ->setOptions([
                 'isRemoteEnabled' => false,
                 'isPhpEnabled' => false,

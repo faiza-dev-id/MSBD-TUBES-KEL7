@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\PageController;
 use App\Http\Middleware\EnsureRole;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +56,7 @@ class AksiFormControllerTest extends TestCase
         ]);
     }
 
-    public function test_pks_kurikulum_dapat_melihat_mapel_penugasan_dan_ruang_di_editor_jadwal(): void
+    public function test_pks_kurikulum_dapat_melihat_mapel_dan_penugasan_tanpa_master_ruang(): void
     {
         $this->withSession($this->sesiPksKurikulum())
             ->get(route('akademik.jadwal'))
@@ -64,10 +65,11 @@ class AksiFormControllerTest extends TestCase
             ->assertSee('Mate (P)')
             ->assertSee('B. Mandarin')
             ->assertSee('Budi Santoso')
-            ->assertSee('Ruang Kelas 1');
+            ->assertDontSee('Ruang Kelas 1')
+            ->assertDontSee('Ruang:');
     }
 
-    public function test_pks_kurikulum_menyimpan_jadwal_dengan_penugasan_dan_ruang(): void
+    public function test_pks_kurikulum_menyimpan_jadwal_dengan_penugasan_tanpa_ruang_per_slot(): void
     {
         $idMapel = DB::table('mata_pelajaran')->where('nama_mapel', 'Biologi')->value('id_mata_pelajaran');
         $idPenugasan = DB::table('penugasan_mengajar')->where('id_mata_pelajaran', $idMapel)->value('id_penugasan_mengajar');
@@ -79,9 +81,8 @@ class AksiFormControllerTest extends TestCase
                 'matriks' => [
                     1 => [
                         1 => [
-                        'id_mata_pelajaran' => $idMapel,
+                            'id_mata_pelajaran' => $idMapel,
                             'id_penugasan_mengajar' => $idPenugasan,
-                            'id_ruang' => 1,
                         ],
                     ],
                 ],
@@ -94,8 +95,8 @@ class AksiFormControllerTest extends TestCase
             'id_semester' => 1,
             'id_mata_pelajaran' => $idMapel,
             'id_penugasan_mengajar' => $idPenugasan,
-            'id_ruang' => 1,
             'id_guru' => 1,
+            'ruang' => null,
             'hari' => 1,
             'jam_mulai' => '07:00',
             'jam_selesai' => '07:40',
@@ -114,7 +115,7 @@ class AksiFormControllerTest extends TestCase
                 'matriks' => [
                     1 => [
                         1 => [
-                        'id_mata_pelajaran' => $idMapel,
+                            'id_mata_pelajaran' => $idMapel,
                         ],
                     ],
                 ],
@@ -324,32 +325,21 @@ class AksiFormControllerTest extends TestCase
         $this->assertDatabaseCount('jadwal_pelajaran', 1);
     }
 
-    public function test_ruang_yang_sama_tidak_dapat_dipakai_dua_kelas_di_slot_yang_sama(): void
+    public function test_grid_jadwal_tidak_menampilkan_pemilihan_ruang_per_slot(): void
+    {
+        $this->withSession($this->sesiPksKurikulum())
+            ->get(route('akademik.jadwal'))
+            ->assertOk()
+            ->assertDontSee('Ruang:')
+            ->assertDontSee('Tanpa ruang')
+            ->assertDontSee('matriks[1][1][id_ruang]');
+    }
+
+    public function test_input_ruang_tamper_di_payload_jadwal_diabaikan(): void
     {
         $idUpacara = DB::table('mata_pelajaran')->where('kode_mapel', 'UPACARA')->value('id_mata_pelajaran');
-        DB::table('kelas')->insert([
-            'id_kelas' => 2,
-            'id_tingkat' => 1,
-            'id_tahun_ajaran' => 1,
-            'nama_kelas' => 'X MIA 2',
-            'kapasitas' => 30,
-            'is_aktif' => true,
-        ]);
-        DB::table('jadwal_pelajaran')->insert([
-            'id_kelas' => 2,
-            'id_semester' => 1,
-            'id_mata_pelajaran' => $idUpacara,
-            'id_guru' => null,
-            'id_penugasan_mengajar' => null,
-            'id_ruang' => 1,
-            'hari' => 1,
-            'jam_ke' => 1,
-            'jam_mulai' => '07:00',
-            'jam_selesai' => '07:40',
-        ]);
 
-        $this->from(route('akademik.jadwal'))
-            ->withSession($this->sesiPksKurikulum())
+        $this->withSession($this->sesiPksKurikulum())
             ->post(route('akademik.jadwal.simpan'), [
                 'id_semester' => 1,
                 'id_kelas' => 1,
@@ -362,9 +352,14 @@ class AksiFormControllerTest extends TestCase
                     ],
                 ],
             ])
-            ->assertSessionHasErrors('jadwal.0.id_ruang');
+            ->assertRedirect(route('akademik.jadwal', ['semester' => 1, 'kelas' => 1]));
 
-        $this->assertDatabaseCount('jadwal_pelajaran', 1);
+        $this->assertDatabaseHas('jadwal_pelajaran', [
+            'id_kelas' => 1,
+            'id_semester' => 1,
+            'id_mata_pelajaran' => $idUpacara,
+            'ruang' => null,
+        ]);
     }
 
     public function test_jadwal_dengan_sesi_absensi_tidak_dapat_dihapus_dari_editor(): void
@@ -436,6 +431,59 @@ class AksiFormControllerTest extends TestCase
         $this->assertStringStartsWith('%PDF', $response->getContent());
     }
 
+    public function test_jadwal_dan_pdf_tetap_memuat_slot_saat_migrasi_penempatan_ruang_belum_diterapkan(): void
+    {
+        Schema::table('kelas', function (Blueprint $table): void {
+            $table->dropColumn('id_ruang');
+        });
+
+        $pdfHtml = view('akademik.pdf.jadwal-kelas', [
+            'kelas' => 'X Uji 1',
+            'wali' => 'Guru Uji',
+            'semester' => 'Ganjil',
+            'tahunAjaran' => '2026/2027',
+            'logo' => null,
+            'hari' => PageController::daftarHariJadwal(),
+            'slot' => PageController::daftarSlotJadwal(),
+            'matriks' => [],
+            'draft' => true,
+        ])->render();
+        $this->assertStringNotContainsString('Cap sekolah', $pdfHtml);
+        $this->assertStringNotContainsString('Kepala Sekolah', $pdfHtml);
+
+        $pdfKosong = $this->withSession($this->sesiPksKurikulum())
+            ->get(route('akademik.jadwal.pdf', ['semester' => 1, 'kelas' => 1]))
+            ->assertOk()
+            ->getContent();
+
+        $idMapel = DB::table('mata_pelajaran')->where('nama_mapel', 'Biologi')->value('id_mata_pelajaran');
+        $idPenugasan = DB::table('penugasan_mengajar')
+            ->where('id_mata_pelajaran', $idMapel)
+            ->value('id_penugasan_mengajar');
+        DB::table('jadwal_pelajaran')->insert([
+            'id_kelas' => 1,
+            'id_semester' => 1,
+            'id_mata_pelajaran' => $idMapel,
+            'id_penugasan_mengajar' => $idPenugasan,
+            'id_guru' => 1,
+            'hari' => 1,
+            'jam_ke' => 1,
+            'jam_mulai' => '07:00',
+            'jam_selesai' => '07:40',
+        ]);
+
+        $halaman = $this->withSession($this->sesiPksKurikulum())
+            ->get(route('akademik.jadwal', ['semester' => 1, 'kelas' => 1]))
+            ->assertOk();
+        $this->assertSame('Biologi', $halaman->viewData('jadwalTersimpan')[0]['nama_mapel']);
+
+        $pdfBerisiJadwal = $this->withSession($this->sesiPksKurikulum())
+            ->get(route('akademik.jadwal.pdf', ['semester' => 1, 'kelas' => 1]))
+            ->assertOk()
+            ->getContent();
+        $this->assertGreaterThan(strlen($pdfKosong), strlen($pdfBerisiJadwal));
+    }
+
     public function test_list_kelas_diurutkan_secara_natural_1_sampai_20(): void
     {
         DB::table('kelas')->insert([
@@ -444,6 +492,13 @@ class AksiFormControllerTest extends TestCase
             ['id_kelas' => 4, 'id_tingkat' => 1, 'id_tahun_ajaran' => 1, 'nama_kelas' => 'Kelas 1', 'kapasitas' => 30, 'is_aktif' => true],
             ['id_kelas' => 5, 'id_tingkat' => 1, 'id_tahun_ajaran' => 1, 'nama_kelas' => 'Kelas 20', 'kapasitas' => 30, 'is_aktif' => true],
         ]);
+        $idMapel = DB::table('mata_pelajaran')->where('kode_mapel', 'BIO')->value('id_mata_pelajaran');
+        foreach ([2, 3, 4, 5] as $idKelas) {
+            DB::table('kelas_mapel')->insert([
+                'id_kelas' => $idKelas,
+                'id_mata_pelajaran' => $idMapel,
+            ]);
+        }
 
         $response = $this->withSession($this->sesiPksKurikulum())
             ->get(route('akademik.jadwal'));
@@ -611,9 +666,11 @@ class AksiFormControllerTest extends TestCase
             $table->unsignedBigInteger('id_tingkat')->nullable();
             $table->unsignedBigInteger('id_tahun_ajaran')->nullable();
             $table->string('nama_kelas');
+            $table->unsignedSmallInteger('nomor_paralel')->nullable();
             $table->unsignedInteger('kapasitas')->nullable();
             $table->boolean('is_aktif')->default(true);
             $table->unsignedBigInteger('id_jurusan')->nullable();
+            $table->unsignedBigInteger('id_ruang')->nullable();
         });
 
         Schema::create('guru', function (Blueprint $table) {
@@ -656,7 +713,6 @@ class AksiFormControllerTest extends TestCase
             $table->unsignedBigInteger('id_semester');
             $table->unsignedBigInteger('id_mata_pelajaran');
             $table->unsignedBigInteger('id_penugasan_mengajar')->nullable();
-            $table->unsignedBigInteger('id_ruang')->nullable();
             $table->unsignedBigInteger('id_guru')->nullable();
             $table->unsignedSmallInteger('hari');
             $table->unsignedSmallInteger('jam_ke')->nullable();
@@ -697,6 +753,7 @@ class AksiFormControllerTest extends TestCase
             $table->string('jenis');
             $table->unsignedInteger('kapasitas')->nullable();
             $table->string('kondisi')->default('baik');
+            $table->text('keterangan_kondisi')->nullable();
             $table->boolean('is_aktif')->default(true);
         });
 
@@ -807,6 +864,7 @@ class AksiFormControllerTest extends TestCase
             'jenis' => 'kelas',
             'is_aktif' => true,
         ]);
+        DB::table('kelas')->where('id_kelas', 1)->update(['id_ruang' => 1]);
     }
 
     private function sesiPksKurikulum(): array

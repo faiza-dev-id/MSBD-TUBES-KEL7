@@ -131,6 +131,40 @@ class PenggunaControllerTest extends TestCase
         ]);
     }
 
+    public function test_admin_role_update_replaces_only_the_primary_manual_role(): void
+    {
+        $idRoleAdmin = $this->createRole('admin');
+        $idRoleWaliKelas = $this->createRole('wali_kelas');
+        $idRoleTu = $this->createRole('tu');
+        $idActor = $this->createAccount('admin-aktif', $idRoleAdmin);
+        $idTarget = $this->createAccount('staf-diperbarui', $idRoleWaliKelas);
+        DB::table('pengguna_role')->insert([
+            'id_pengguna' => $idTarget,
+            'id_role' => $idRoleWaliKelas,
+            'sumber' => 'manual',
+        ]);
+
+        $this->withSession($this->sessionAdmin($idActor, 'admin-aktif'))
+            ->put(route('admin.pengguna.update', $idTarget), [
+                'nama' => 'Staf Diperbarui',
+                'username' => 'staf-diperbarui',
+                'id_role' => $idRoleTu,
+                'no_hp' => null,
+            ])
+            ->assertRedirect(route('admin.pengguna'));
+
+        $this->assertDatabaseMissing('pengguna_role', [
+            'id_pengguna' => $idTarget,
+            'id_role' => $idRoleWaliKelas,
+            'sumber' => 'manual',
+        ]);
+        $this->assertDatabaseHas('pengguna_role', [
+            'id_pengguna' => $idTarget,
+            'id_role' => $idRoleTu,
+            'sumber' => 'manual',
+        ]);
+    }
+
     public function test_management_page_shows_a_confirmation_dialog_for_permanent_deletion(): void
     {
         $idRoleAdmin = $this->createRole('admin');
@@ -144,6 +178,40 @@ class PenggunaControllerTest extends TestCase
             ->assertSee('Hapus akun secara permanen?')
             ->assertSee('Hapus permanen')
             ->assertSee('name="_method" value="DELETE"', false);
+    }
+
+    public function test_admin_and_tu_reset_forms_use_their_own_routes(): void
+    {
+        $idRoleAdmin = $this->createRole('admin');
+        $idRoleTu = $this->createRole('tu');
+        $idRoleSiswa = $this->createRole('siswa');
+        $idAdmin = $this->createAccount('admin-aktif', $idRoleAdmin);
+        $idTu = $this->createAccount('tu-aktif', $idRoleTu);
+        $idSiswa = $this->createAccount('siswa-reset', $idRoleSiswa);
+
+        $this->grantPermission($idRoleAdmin, 'akun.reset_sandi_staf');
+        $this->grantPermission($idRoleAdmin, 'akun.reset_sandi_siswa');
+        $this->grantPermission($idRoleTu, 'akun.reset_sandi_siswa');
+
+        $this->withSession($this->sessionAdmin($idAdmin, 'admin-aktif') + ['role_aktif' => 'admin'])
+            ->get(route('admin.reset-sandi'))
+            ->assertOk()
+            ->assertSee('action="'.route('admin.reset-sandi').'"', false)
+            ->assertSee('action="'.route('admin.reset-sandi.proses', $idSiswa).'"', false)
+            ->assertDontSee('action="'.route('tu.reset.proses', $idSiswa).'"', false);
+
+        $this->withSession([
+            'id_pengguna' => $idTu,
+            'username' => 'tu-aktif',
+            'role' => 'tu',
+            'role_aktif' => 'tu',
+            'nama' => 'tu-aktif',
+        ])
+            ->get(route('tu.reset'))
+            ->assertOk()
+            ->assertSee('action="'.route('tu.reset').'"', false)
+            ->assertSee('action="'.route('tu.reset.proses', $idSiswa).'"', false)
+            ->assertDontSee('action="'.route('admin.reset-sandi.proses', $idSiswa).'"', false);
     }
 
     public function test_admin_can_create_a_wali_kelas_account_and_teacher_profile(): void
@@ -177,6 +245,11 @@ class PenggunaControllerTest extends TestCase
             'nip' => 'NIP-001',
             'no_telepon' => '08123456789',
         ]);
+        $this->assertDatabaseHas('pengguna_role', [
+            'id_pengguna' => $guru->id_pengguna,
+            'id_role' => $idRoleWaliKelas,
+            'sumber' => 'manual',
+        ]);
     }
 
     public function test_admin_can_create_a_tu_account_and_staff_profile(): void
@@ -206,6 +279,11 @@ class PenggunaControllerTest extends TestCase
             'jabatan' => 'Tata Usaha',
             'no_telepon' => '08123456780',
         ]);
+        $this->assertDatabaseHas('pengguna_role', [
+            'id_pengguna' => $staf->id_pengguna,
+            'id_role' => $idRoleTu,
+            'sumber' => 'manual',
+        ]);
     }
 
     private function createSchema(): void
@@ -220,6 +298,7 @@ class PenggunaControllerTest extends TestCase
             'log_audit',
             'guru',
             'staf',
+            'siswa',
             'pengguna',
             'role',
             'rumpun_mapel',
@@ -282,6 +361,12 @@ class PenggunaControllerTest extends TestCase
             $table->string('no_telepon')->nullable();
             $table->boolean('is_aktif')->default(true);
             $table->foreign('id_pengguna')->references('id_pengguna')->on('pengguna')->nullOnDelete();
+        });
+
+        Schema::create('siswa', function (Blueprint $table) {
+            $table->id('id_siswa');
+            $table->unsignedBigInteger('id_pengguna')->nullable();
+            $table->string('nama_lengkap')->nullable();
         });
 
         Schema::create('personal_access_tokens', function (Blueprint $table) {
@@ -357,6 +442,23 @@ class PenggunaControllerTest extends TestCase
             'password_hash' => 'hash',
             'is_aktif' => true,
         ], 'id_pengguna');
+    }
+
+    private function grantPermission(int $idRole, string $kode): void
+    {
+        $idPermission = DB::table('hak_akses')->where('kode', $kode)->value('id_hak_akses');
+        if ($idPermission === null) {
+            $idPermission = DB::table('hak_akses')->insertGetId([
+                'kode' => $kode,
+                'nama' => $kode,
+                'modul' => 'akun',
+            ], 'id_hak_akses');
+        }
+
+        DB::table('role_hak_akses')->insertOrIgnore([
+            'id_role' => $idRole,
+            'id_hak_akses' => $idPermission,
+        ]);
     }
 
     private function sessionAdmin(int $idPengguna, string $username): array

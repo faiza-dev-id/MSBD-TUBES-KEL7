@@ -8,8 +8,167 @@ import './dropdown';
 import './validasi';
 import './auto-filter';
 
+const ANNOUNCEMENT_FORM = '[data-announcement-target-form]';
+const ANNOUNCEMENT_ALL_TARGETS = '[data-announcement-all-targets]';
+const ANNOUNCEMENT_AUDIENCE_TARGET = '[data-announcement-role-target], [data-announcement-class-target]';
+
+function setAnnouncementAudience(form, selected) {
+    form.querySelectorAll(ANNOUNCEMENT_AUDIENCE_TARGET).forEach((input) => {
+        input.checked = selected;
+    });
+}
+
+document.querySelectorAll(ANNOUNCEMENT_FORM).forEach((form) => {
+    const allTargets = form.querySelector(ANNOUNCEMENT_ALL_TARGETS);
+    if (allTargets?.checked) setAnnouncementAudience(form, true);
+});
+
+document.addEventListener('change', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+
+    const form = input.closest(ANNOUNCEMENT_FORM);
+    if (!form) return;
+
+    const allTargets = form.querySelector(ANNOUNCEMENT_ALL_TARGETS);
+    if (!allTargets) return;
+
+    if (input === allTargets) {
+        setAnnouncementAudience(form, allTargets.checked);
+        return;
+    }
+
+    if (input.matches(ANNOUNCEMENT_AUDIENCE_TARGET)) {
+        const audienceTargets = Array.from(form.querySelectorAll(ANNOUNCEMENT_AUDIENCE_TARGET));
+        allTargets.checked = audienceTargets.length > 0 && audienceTargets.every((target) => target.checked);
+    }
+});
+
 window.Alpine = Alpine;
 Alpine.start();
+
+const FILE_DROPZONE = '[data-file-dropzone]';
+const FILE_DROPZONE_INPUT = '[data-file-dropzone-input]';
+
+function dropzoneFrom(target) {
+    return target instanceof Element ? target.closest(FILE_DROPZONE) : null;
+}
+
+function formatFileSize(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+
+    const units = ['KB', 'MB', 'GB'];
+    let size = bytes / 1024;
+    let unit = 0;
+    while (size >= 1024 && unit < units.length - 1) {
+        size /= 1024;
+        unit += 1;
+    }
+
+    return `${size.toLocaleString('id-ID', { maximumFractionDigits: 1 })} ${units[unit]}`;
+}
+
+function updateFileDropzone(input) {
+    const dropzone = input.closest(FILE_DROPZONE);
+    if (!dropzone) return;
+
+    const files = Array.from(input.files || []);
+    const existingName = dropzone.dataset.fileExistingName || '';
+    const selected = files.length > 0 || existingName !== '';
+    const emptyState = dropzone.querySelector('[data-file-dropzone-empty]');
+    const selectedState = dropzone.querySelector('[data-file-dropzone-selected]');
+    const fileName = dropzone.querySelector('[data-file-name]');
+    const fileSize = dropzone.querySelector('[data-file-size]');
+
+    emptyState.hidden = selected;
+    selectedState.hidden = !selected;
+
+    if (files.length > 0) {
+        fileName.textContent = files.map((file) => file.name).join(', ');
+        fileSize.textContent = files.map((file) => formatFileSize(file.size)).join(', ');
+    } else {
+        fileName.textContent = existingName;
+        fileSize.textContent = '';
+    }
+}
+
+document.addEventListener('change', (event) => {
+    const input = event.target;
+    if (input instanceof HTMLInputElement && input.matches(FILE_DROPZONE_INPUT)) {
+        updateFileDropzone(input);
+    }
+});
+
+document.addEventListener('dragenter', (event) => {
+    const dropzone = dropzoneFrom(event.target);
+    const input = dropzone?.querySelector(FILE_DROPZONE_INPUT);
+    if (!dropzone || !input || input.matches(':disabled')) return;
+    dropzone.classList.add('is-dragover');
+});
+
+document.addEventListener('dragover', (event) => {
+    const dropzone = dropzoneFrom(event.target);
+    const input = dropzone?.querySelector(FILE_DROPZONE_INPUT);
+    if (!dropzone || !input || input.matches(':disabled')) return;
+    event.preventDefault();
+    dropzone.classList.add('is-dragover');
+});
+
+document.addEventListener('dragleave', (event) => {
+    const dropzone = dropzoneFrom(event.target);
+    if (!dropzone) return;
+    if (event.relatedTarget instanceof Node && dropzone.contains(event.relatedTarget)) return;
+    dropzone.classList.remove('is-dragover');
+});
+
+document.addEventListener('drop', (event) => {
+    const dropzone = dropzoneFrom(event.target);
+    const input = dropzone?.querySelector(FILE_DROPZONE_INPUT);
+    const droppedFiles = Array.from(event.dataTransfer?.files || []);
+    if (!dropzone || !input || input.matches(':disabled') || droppedFiles.length === 0) return;
+
+    event.preventDefault();
+    dropzone.classList.remove('is-dragover');
+
+    const transfer = new DataTransfer();
+    (input.multiple ? droppedFiles : droppedFiles.slice(0, 1)).forEach((file) => {
+        transfer.items.add(file);
+    });
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+});
+
+const SARPRAS_CONDITION_SELECT = '[data-sarpras-condition-select]';
+const SARPRAS_CONDITION_NOTES = '[data-sarpras-condition-notes]';
+const SARPRAS_CONDITION_PLACEHOLDERS = {
+    baik: 'Keterangan tambahan (opsional)',
+    kerusakan: 'Jelaskan bagian yang rusak (misal: AC mati, 2 kursi patah)...',
+    penambahan_fasilitas: 'Jelaskan fasilitas yang dibutuhkan (misal: proyektor, kipas)...',
+    perbaikan: 'Jelaskan bagian yang perlu diperbaiki atau dipelihara...',
+    kebersihan: 'Jelaskan kebutuhan kebersihan atau sanitasi...',
+};
+
+function updateSarprasCondition(select) {
+    const row = select.closest('[data-sarpras-condition-row]');
+    const notes = row?.querySelector(SARPRAS_CONDITION_NOTES);
+    if (!(notes instanceof HTMLTextAreaElement)) return;
+
+    const requiresNote = select.value !== 'baik';
+    notes.required = requiresNote;
+    notes.setAttribute('aria-required', String(requiresNote));
+    notes.placeholder = SARPRAS_CONDITION_PLACEHOLDERS[select.value] || SARPRAS_CONDITION_PLACEHOLDERS.baik;
+    notes.classList.toggle('border-flame/40', requiresNote);
+    notes.classList.toggle('bg-flame/5', requiresNote);
+    notes.classList.toggle('ring-1', requiresNote);
+    notes.classList.toggle('ring-flame/20', requiresNote);
+}
+
+document.querySelectorAll(SARPRAS_CONDITION_SELECT).forEach(updateSarprasCondition);
+document.addEventListener('change', (event) => {
+    if (event.target instanceof HTMLSelectElement && event.target.matches(SARPRAS_CONDITION_SELECT)) {
+        updateSarprasCondition(event.target);
+    }
+});
 
 document.querySelectorAll('[data-form-pengajuan]').forEach((form) => {
     const field = form.querySelector('[data-pengajuan-field]');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Guru;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Guru\SaveSubjectGradesRequest;
 use App\Http\Requests\Guru\SubmitGradeCorrectionRequest;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class PenilaianController extends Controller
 {
     public function index(Request $request): Response
     {
-        $semesterId = DB::table('semester')->where('is_aktif', true)->value('id_semester');
+        $semesterId = TahunAjaranStatus::semesterAktifId();
         $guruId = DB::table('guru')
             ->where('id_pengguna', $request->user()->id_pengguna)
             ->where('is_aktif', true)
@@ -64,6 +65,7 @@ class PenilaianController extends Controller
 
         $periods = DB::table('periode_penilaian')
             ->where('id_semester', $semesterId)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->orderBy('urutan')
             ->get();
 
@@ -171,6 +173,7 @@ class PenilaianController extends Controller
 
         $period = DB::table('periode_penilaian')
             ->where('id_periode_penilaian', $data['id_periode_penilaian'])
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->where('id_semester', $assignment->id_semester)
             ->first();
         abort_unless($period, 404);

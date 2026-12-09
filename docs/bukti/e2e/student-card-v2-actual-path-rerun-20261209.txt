@@ -1,0 +1,5 @@
+student-card-pdf-browser-smoke=FAIL reason=student-digital-card-renders-two-sides failed.
+02,"successVisible":true,"validationVisible":false}
+{"name":"tu-uses-existing-scratch-card","result":"PASS","cardId":"2"}
+{"name":"tu-printed-card-pdf","result":"PASS","status":200,"contentType":"application/pdf","bytes":260936,"pdfHeader":"%PDF","bodySignals":[],"bodyExcerpt":""}
+{"name":"student-digital-card-renders-two-sides","result":"FAIL","status":200,"frontPhoto":0,"schoolStamp":1,"principalSignature":1,"verificationQr":1}

@@ -1,0 +1,17 @@
+Test: tests/Feature/P7ServicesTest.php
+
+Historical diagnosis before the layout fix:
+- Commit da13c0f: 5 tests passed, 29 assertions, 0 skipped.
+- Commit 23d69db: 5 tests passed, 29 assertions, 0 skipped.
+- Worktree before ef6802f: 4 passed, 1 failed, 26 assertions; it rendered
+  three pages while the old test expected four. This was the intended layout
+  change in the local PDF view, not a regression from routine hardening.
+
+Resolution:
+- Commit ef6802f updates the PDF test to expect three pages and asserts the
+  front/back pairing order for all nine cards: 4 pairs on page 1, 4 on page 2,
+  and 1 on page 3.
+- Current verification:
+  DB_DATABASE=:memory:
+  php artisan test tests/Feature/P7ServicesTest.php --compact
+  Result: passed; 5 tests, 5 passed, 71 assertions, 0 failed, 0 skipped.

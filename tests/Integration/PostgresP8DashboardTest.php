@@ -3,6 +3,7 @@
 namespace Tests\Integration;
 
 use App\Services\DashboardService;
+use App\Support\KelasOperasional;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +45,65 @@ class PostgresP8DashboardTest extends TestCase
                 .'AS allowed'
         );
         $this->assertSame(1, (int) $waliCalendarRead->allowed);
+        $sarprasClassLookup = DB::connection('pgsql_owner')->selectOne(
+            "SELECT (has_column_privilege('role_pks_sarpras', 'public.keanggotaan_kelas', 'id_kelas', 'SELECT') "
+                ."AND has_column_privilege('role_pks_sarpras', 'public.penugasan_wali_kelas', 'id_kelas', 'SELECT') "
+                ."AND has_column_privilege('role_pks_sarpras', 'public.kelas', 'id_tahun_ajaran', 'SELECT') "
+                ."AND has_column_privilege('role_pks_sarpras', 'public.tahun_ajaran', 'tanggal_mulai', 'SELECT') "
+                ."AND has_column_privilege('role_pks_sarpras', 'public.tahun_ajaran', 'tanggal_selesai', 'SELECT'))::int "
+                .'AS allowed'
+        );
+        $this->assertSame(1, (int) $sarprasClassLookup->allowed);
+        $roleClassReads = DB::connection('pgsql_owner')->selectOne(
+            "SELECT (
+                has_table_privilege('role_kepsek', 'public.kelas_mapel', 'SELECT')
+                AND has_table_privilege('role_tu', 'public.kelas_mapel', 'SELECT')
+                AND has_table_privilege('role_tu', 'public.penugasan_mengajar', 'SELECT')
+                AND has_table_privilege('role_wali_kelas', 'public.penugasan_mengajar', 'SELECT')
+            )::int AS allowed"
+        );
+        $this->assertSame(1, (int) $roleClassReads->allowed);
+        $roleClockReads = DB::connection('pgsql_owner')->selectOne(
+            "SELECT (
+                bool_and(
+                    has_column_privilege(role_name, 'public.semester', 'id_semester', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.semester', 'is_aktif', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.semester', 'tanggal_mulai', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.semester', 'tanggal_selesai', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.semester', 'nama_semester', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.semester', 'id_tahun_ajaran', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.tahun_ajaran', 'id_tahun_ajaran', 'SELECT')
+                    AND has_column_privilege(role_name, 'public.tahun_ajaran', 'nama_tahun_ajaran', 'SELECT')
+                )
+            )::int AS allowed"
+                ." FROM unnest(ARRAY[
+                    'role_admin', 'role_kepsek', 'role_pks_kurikulum', 'role_pks_kesiswaan',
+                    'role_pks_sarpras', 'role_tu', 'role_wali_kelas', 'role_guru_mapel', 'role_siswa'
+                ]) AS roles(role_name)"
+        );
+        $this->assertSame(1, (int) $roleClockReads->allowed);
+        $roleScheduleReads = DB::connection('pgsql_owner')->selectOne(
+            "SELECT bool_and(
+                has_table_privilege(role_name, 'public.jadwal_pelajaran', 'SELECT')
+                AND has_table_privilege(role_name, 'public.kelas_mapel', 'SELECT')
+                AND has_table_privilege(role_name, 'public.penugasan_mengajar', 'SELECT')
+                AND has_table_privilege(role_name, 'public.slot_waktu', 'SELECT')
+                AND has_table_privilege(role_name, 'public.kalender_akademik', 'SELECT')
+            )::int AS allowed
+            FROM unnest(ARRAY[
+                'role_kepsek', 'role_pks_kurikulum', 'role_pks_kesiswaan', 'role_pks_sarpras',
+                'role_tu', 'role_wali_kelas', 'role_guru_mapel', 'role_siswa'
+            ]) AS roles(role_name)"
+        );
+        $this->assertSame(1, (int) $roleScheduleReads->allowed);
+        $scheduleSignatureConstraint = DB::connection('pgsql_owner')->selectOne(
+            "SELECT pg_get_constraintdef(oid) AS definition
+             FROM pg_constraint
+             WHERE conrelid = 'public.tanda_tangan_dokumen'::regclass
+               AND conname = 'tanda_tangan_dokumen_jenis_dokumen_check'"
+        );
+        $this->assertNotNull($scheduleSignatureConstraint);
+        $this->assertStringNotContainsString('jadwal', $scheduleSignatureConstraint->definition);
 
         $accounts = [
             'demo_admin' => ['admin', 'admin.dashboard'],
@@ -97,6 +157,9 @@ class PostgresP8DashboardTest extends TestCase
                     ->assertDontSeeText('Kelola pengguna')
                     ->assertDontSee(route('admin.pengguna'));
             }
+            if ($username === 'demo_pks_sarpras') {
+                $response->assertDontSeeText('Jenis Masalah / Kondisi');
+            }
         }
 
         $rolePages = [
@@ -110,16 +173,18 @@ class PostgresP8DashboardTest extends TestCase
             ],
             'pks_kurikulum' => [
                 'akademik.kelas', 'akademik.kenaikan', 'akademik.konfigurasi', 'akademik.jadwal',
-                'akademik.penilaian.index', 'akademik.rapor.alur', 'legger.index', 'pengumuman.index',
+                'akademik.penilaian.index', 'akademik.rapor.alur', 'akademik.ppdb-target',
+                'legger.index', 'pengumuman.index',
             ],
             'pks_kesiswaan' => [
                 'absensi.koreksi', 'kesiswaan.ekstrakurikuler', 'kesiswaan.prestasi',
                 'kesiswaan.mutasi', 'kesiswaan.kartu', 'pengumuman.index',
             ],
-            'pks_sarpras' => ['pengumuman.index'],
+            'pks_sarpras' => ['sarpras.kondisi-kelas', 'pengumuman.index'],
             'tu' => [
                 'tu.antrean', 'tu.siswa', 'tu.periode', 'tu.rapor.alur', 'tu.kartu',
-                'legger.index', 'tu.reset', 'tu.mutasi', 'tu.identitas-dokumen', 'pengumuman.index',
+                'legger.index', 'tu.reset', 'tu.mutasi', 'tu.identitas-dokumen', 'tu.ppdb-target',
+                'pengumuman.index',
             ],
             'wali_kelas' => [
                 'guru.kelas', 'guru.kelengkapan', 'guru.pengajuan', 'guru.catatan',
@@ -161,9 +226,62 @@ class PostgresP8DashboardTest extends TestCase
                 if ($username === 'demo_pks_sarpras' && $route === 'pengumuman.index') {
                     $response->assertSeeText('Sasaran kelas');
                 }
+                if ($username === 'demo_pks_sarpras' && $route === 'sarpras.kondisi-kelas') {
+                    $response->assertSeeText('Jenis Masalah / Kondisi')
+                        ->assertSee('data-searchable', false);
+                }
+                if (in_array($route, ['akademik.ppdb-target', 'tu.ppdb-target'], true)) {
+                    $response->assertSeeText('Tahun ajaran tujuan')
+                        ->assertSee('name="id_tahun_ajaran"', false);
+                }
                 if ($username === 'demo_kepsek' && $route === 'kepsek.tanda-tangan.index') {
                     $response->assertSeeText('Tanda Tangan Saya');
                 }
+            }
+        }
+
+        $sarprasUser = DB::connection('pgsql_p8_test')
+            ->table('pengguna')
+            ->where('username', 'demo_pks_sarpras')
+            ->first(['id_pengguna']);
+        $classForUpdate = DB::connection('pgsql_owner')
+            ->table('kelas as k')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+            ->where('k.is_aktif', true)
+            ->whereDate('ta.tanggal_mulai', '<=', today()->toDateString())
+            ->whereDate('ta.tanggal_selesai', '>=', today()->toDateString())
+            ->orderBy('k.id_kelas')
+            ->first(['k.id_kelas']);
+        $this->assertNotNull($sarprasUser);
+        $this->assertNotNull($classForUpdate, 'The scratch database must contain an active class for Sarpras.');
+
+        $connection = DB::connection('pgsql_p8_test');
+        $connection->beginTransaction();
+        try {
+            $response = $this->withSession([
+                'id_pengguna' => (int) $sarprasUser->id_pengguna,
+                'username' => 'demo_pks_sarpras',
+                'role' => 'pks_sarpras',
+                'role_aktif' => 'pks_sarpras',
+            ])->put(route('sarpras.kelas.kondisi.update', $classForUpdate->id_kelas), [
+                'kapasitas' => 99,
+                'kondisi_ruang' => 'kerusakan',
+                'keterangan_kondisi' => 'Uji simpan kondisi Sarpras.',
+            ]);
+            $response->assertRedirect(route('sarpras.kondisi-kelas'))
+                ->assertSessionHas('success', 'Kondisi dan kapasitas kelas berhasil disimpan.');
+
+            $connection->statement('SET LOCAL ROLE role_pks_sarpras');
+            $saved = $connection->table('kelas')
+                ->where('id_kelas', $classForUpdate->id_kelas)
+                ->first(['kapasitas', 'kondisi_ruang', 'keterangan_kondisi']);
+            $this->assertNotNull($saved);
+            $this->assertSame(99, (int) $saved->kapasitas);
+            $this->assertSame('kerusakan', $saved->kondisi_ruang);
+            $this->assertSame('Uji simpan kondisi Sarpras.', $saved->keterangan_kondisi);
+        } finally {
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
             }
         }
 
@@ -259,10 +377,18 @@ class PostgresP8DashboardTest extends TestCase
         $principalWorkflow->assertOk()
             ->assertSeeText('Rapor menunggu pengesahan')
             ->assertSeeText("{$pendingApprovalClassCount} kelas menunggu")
-            ->assertSeeText('X MIA 1 — '.$activeYear->nama_tahun_ajaran)
             ->assertDontSeeText('Konfirmasi kata sandi')
             ->assertDontSee('password-pengesahan')
             ->assertDontSee('Lanjutkan pengesahan?');
+        $activeClassQuery = DB::connection('pgsql_owner')
+            ->table('kelas as k')
+            ->where('k.id_kelas', $activeClass->id_kelas);
+        KelasOperasional::batasi($activeClassQuery, 'k');
+        if ($activeClassQuery->exists()) {
+            $principalWorkflow->assertSeeText('X MIA 1 — '.$activeYear->nama_tahun_ajaran);
+        } else {
+            $principalWorkflow->assertDontSeeText('X MIA 1 — '.$activeYear->nama_tahun_ajaran);
+        }
         if ($pendingApprovalClassCount === 0) {
             $principalWorkflow->assertSeeText('Tidak ada kelas yang menunggu pengesahan untuk periode ini.');
         } else {
@@ -293,8 +419,16 @@ class PostgresP8DashboardTest extends TestCase
             ->first(['pw.id_kelas', 'pw.id_semester']);
         $this->assertNotNull($waliAssignment, 'The demo homeroom teacher must have an assigned class.');
         $period = DB::connection('pgsql_owner')
-            ->table('periode_penilaian')
-            ->where('id_semester', $waliAssignment->id_semester)
+            ->table('periode_penilaian as pp')
+            ->where('pp.id_semester', $waliAssignment->id_semester)
+            ->whereNotExists(function ($query) use ($waliAssignment): void {
+                $query->selectRaw('1')
+                    ->from('rapor as r')
+                    ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+                    ->whereColumn('r.id_periode_penilaian', 'pp.id_periode_penilaian')
+                    ->where('kk.id_kelas', $waliAssignment->id_kelas)
+                    ->where('kk.status', 'aktif');
+            })
             ->orderBy('urutan')
             ->first([
                 'id_periode_penilaian',
@@ -302,7 +436,7 @@ class PostgresP8DashboardTest extends TestCase
                 'tanggal_mulai_input',
                 'tanggal_akhir_input',
             ]);
-        $this->assertNotNull($period, 'The demo homeroom class must have an assessment period.');
+        $this->assertNotNull($period, 'The demo homeroom class must have an unused assessment period.');
         DB::connection('pgsql_owner')
             ->table('periode_penilaian')
             ->where('id_periode_penilaian', $period->id_periode_penilaian)
@@ -323,7 +457,8 @@ class PostgresP8DashboardTest extends TestCase
                 'id_kelas' => $waliAssignment->id_kelas,
                 'id_periode' => $period->id_periode_penilaian,
             ]);
-            $generate->assertRedirect();
+            $generate->assertRedirect()
+                ->assertSessionHas('success', 'Draf rapor berhasil dibuat atau diperbarui.');
 
             $latestDraft = DB::connection('pgsql_owner')
                 ->table('rapor as r')
@@ -376,37 +511,54 @@ class PostgresP8DashboardTest extends TestCase
                 ->where('status', 'aktif')
                 ->pluck('id_keanggotaan');
             $this->assertNotEmpty($activeMemberships);
-            $grades = $activeMemberships->mapWithKeys(fn ($membershipId): array => [
-                (int) $membershipId => [
-                    'nilai_pengetahuan' => 90,
-                    'nilai_tugas' => 90,
-                    'nilai_praktikum' => $teacherAssignment->punya_praktikum ? 90 : null,
-                ],
-            ])->all();
-            $this->withSession([
-                'id_pengguna' => (int) $teacherAssignment->id_pengguna,
-                'username' => $teacher->username,
-                'role' => 'guru_mapel',
-                'role_aktif' => 'guru_mapel',
-            ])->post(route('guru.nilai.simpan'), [
-                'id_penugasan_mengajar' => (int) $teacherAssignment->id_penugasan_mengajar,
-                'id_periode_penilaian' => (int) $period->id_periode_penilaian,
-                'nilai' => $grades,
-            ])->assertRedirect()
-                ->assertSessionHas('success', 'Nilai berhasil disimpan.');
+            $lockedMemberships = DB::connection('pgsql_owner')
+                ->table('rapor as r')
+                ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+                ->whereIn('kk.id_keanggotaan', $activeMemberships)
+                ->where('r.id_semester', $waliAssignment->id_semester)
+                ->whereIn('r.status', ['final', 'diajukan', 'disahkan', 'dirilis'])
+                ->distinct()
+                ->pluck('kk.id_keanggotaan');
+            $editableMemberships = $activeMemberships->diff($lockedMemberships);
+            if ($editableMemberships->isEmpty()) {
+                $this->assertCount(
+                    $activeMemberships->count(),
+                    $lockedMemberships,
+                    'If no student is editable, every active membership must be locked by a finalized report.'
+                );
+            } else {
+                $grades = $editableMemberships->mapWithKeys(fn ($membershipId): array => [
+                    (int) $membershipId => [
+                        'nilai_pengetahuan' => 90,
+                        'nilai_tugas' => 90,
+                        'nilai_praktikum' => $teacherAssignment->punya_praktikum ? 90 : null,
+                    ],
+                ])->all();
+                $this->withSession([
+                    'id_pengguna' => (int) $teacherAssignment->id_pengguna,
+                    'username' => $teacher->username,
+                    'role' => 'guru_mapel',
+                    'role_aktif' => 'guru_mapel',
+                ])->post(route('guru.nilai.simpan'), [
+                    'id_penugasan_mengajar' => (int) $teacherAssignment->id_penugasan_mengajar,
+                    'id_periode_penilaian' => (int) $period->id_periode_penilaian,
+                    'nilai' => $grades,
+                ])->assertRedirect()
+                    ->assertSessionHas('success', 'Nilai berhasil disimpan.');
 
-            $updatedWorkflow = $this->withSession([
-                'id_pengguna' => (int) $wali->id_pengguna,
-                'username' => 'demo_wali_kelas',
-                'role' => 'wali_kelas',
-                'role_aktif' => 'wali_kelas',
-            ])->get(route('wali.rapor.alur', [
-                'id_kelas' => $waliAssignment->id_kelas,
-                'id_periode' => $period->id_periode_penilaian,
-            ]));
-            $updatedWorkflow->assertOk()
-                ->assertSeeText('Draf perlu diperbarui')
-                ->assertSeeText('Ada nilai atau kepribadian yang diperbarui setelah draf dibuat.');
+                $updatedWorkflow = $this->withSession([
+                    'id_pengguna' => (int) $wali->id_pengguna,
+                    'username' => 'demo_wali_kelas',
+                    'role' => 'wali_kelas',
+                    'role_aktif' => 'wali_kelas',
+                ])->get(route('wali.rapor.alur', [
+                    'id_kelas' => $waliAssignment->id_kelas,
+                    'id_periode' => $period->id_periode_penilaian,
+                ]));
+                $updatedWorkflow->assertOk()
+                    ->assertSeeText('Draf perlu diperbarui')
+                    ->assertSeeText('Ada nilai atau kepribadian yang diperbarui setelah draf dibuat.');
+            }
 
             $subject = DB::connection('pgsql_owner')
                 ->table('penugasan_mengajar as pm')
@@ -753,6 +905,122 @@ class PostgresP8DashboardTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_pks_kesiswaan_can_create_achievement_with_column_only_membership_access(): void
+    {
+        if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
+            $this->markTestSkipped('Set RUN_LIVE_PGSQL_P8_TEST=1 to opt in to the PostgreSQL P8 dashboard test.');
+        }
+
+        $databaseName = getenv('LIVE_PGSQL_DATABASE');
+        if (! is_string($databaseName) || ! str_starts_with($databaseName, 'msbd_scratch_')) {
+            throw new RuntimeException('LIVE_PGSQL_DATABASE must name an msbd_scratch_ database.');
+        }
+
+        $storagePath = getenv('LARAVEL_STORAGE_PATH');
+        if (! is_string($storagePath) || ! is_dir($storagePath)) {
+            throw new RuntimeException('LARAVEL_STORAGE_PATH must point to the cloned E2E storage directory.');
+        }
+        $this->app->useStoragePath($storagePath);
+
+        $loginConfig = config('database.connections.pgsql_login');
+        $loginConfig['database'] = $databaseName;
+        config([
+            'database.default' => 'pgsql_p8_test',
+            'database.connections.pgsql.database' => $databaseName,
+            'database.connections.pgsql_login.database' => $databaseName,
+            'database.connections.pgsql_owner.database' => $databaseName,
+            'database.connections.pgsql_p8_test' => $loginConfig,
+        ]);
+        DB::setDefaultConnection('pgsql_p8_test');
+        DB::purge('pgsql');
+        DB::purge('pgsql_owner');
+        DB::purge('pgsql_p8_test');
+
+        $owner = DB::connection('pgsql_owner');
+        $connection = DB::connection('pgsql_p8_test');
+        $pks = $owner->table('pengguna')
+            ->where('username', 'demo_pks_kesiswaan')
+            ->first(['id_pengguna']);
+        $semester = $owner->table('semester')
+            ->where('is_aktif', true)
+            ->first(['id_semester']);
+        $studentId = $semester
+            ? $owner->table('keanggotaan_kelas')
+                ->where('id_semester', $semester->id_semester)
+                ->where('status', 'aktif')
+                ->value('id_siswa')
+            : null;
+
+        $this->assertNotNull($pks, 'Missing demo account demo_pks_kesiswaan.');
+        $this->assertNotNull($semester, 'The scratch database must contain an active semester.');
+        $this->assertNotNull($studentId, 'The active semester must contain an active student membership.');
+
+        $membershipPrivileges = $owner->selectOne(
+            "SELECT has_table_privilege('role_pks_kesiswaan', 'public.keanggotaan_kelas', 'SELECT') AS table_select,
+                    has_column_privilege('role_pks_kesiswaan', 'public.keanggotaan_kelas', 'id_keanggotaan', 'SELECT') AS membership_id_select"
+        );
+        $this->assertFalse((bool) $membershipPrivileges->table_select);
+        $this->assertTrue((bool) $membershipPrivileges->membership_id_select);
+
+        $activity = 'Uji prestasi '.\Illuminate\Support\Str::uuid();
+        $session = [
+            'id_pengguna' => (int) $pks->id_pengguna,
+            'username' => 'demo_pks_kesiswaan',
+            'role' => 'pks_kesiswaan',
+            'role_aktif' => 'pks_kesiswaan',
+        ];
+        $connection->beginTransaction();
+
+        try {
+            $this->withSession($session)->post(route('kesiswaan.prestasi.simpan'), [
+                'id_siswa' => (int) $studentId,
+                'jenis_kegiatan' => $activity,
+                'keterangan' => 'Data fiktif untuk tes integrasi dan akan di-rollback.',
+            ])
+                ->assertRedirect(route('kesiswaan.prestasi'))
+                ->assertSessionHas('success', 'Prestasi siswa berhasil dicatat.');
+
+            $achievementReadContext = null;
+            DB::listen(function ($query) use (&$achievementReadContext): void {
+                if (stripos($query->sql, 'from "prestasi_siswa" as "p"') === false) {
+                    return;
+                }
+
+                $achievementReadContext = DB::connection($query->connectionName)->selectOne(
+                    "SELECT current_database() AS database_name, current_user AS role_name, public.app_user_id()::text AS user_id"
+                );
+            });
+            $listResponse = $this->withSession($session)->get(route('kesiswaan.prestasi'));
+            $listResponse->assertOk();
+            $this->assertNotNull($achievementReadContext, 'The achievement list query must run during the GET request.');
+            $this->assertSame($databaseName, $achievementReadContext->database_name);
+            $this->assertSame('role_pks_kesiswaan', $achievementReadContext->role_name);
+            $this->assertSame((string) $pks->id_pengguna, $achievementReadContext->user_id);
+            $this->assertStringContainsString(
+                $activity,
+                $listResponse->getContent(),
+                'The active kesiswaan role could not render the created achievement.'
+            );
+
+            $connection->statement('SET LOCAL ROLE role_pks_kesiswaan');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', ?, true), set_config('app.username', ?, true), set_config('app.role', ?, true)",
+                [(string) $pks->id_pengguna, 'demo_pks_kesiswaan', 'pks_kesiswaan']
+            );
+            $achievement = $connection->table('prestasi_siswa')
+                ->where('id_siswa', $studentId)
+                ->where('id_semester', $semester->id_semester)
+                ->where('jenis_kegiatan', $activity)
+                ->first(['id_prestasi']);
+
+            $this->assertNotNull($achievement, 'Created achievement must be visible after the redirect.');
+        } finally {
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
+            }
+        }
+    }
+
     public function test_role_dashboards_query_their_authorized_postgresql_sources(): void
     {
         if (getenv('RUN_LIVE_PGSQL_P8_TEST') !== '1') {
@@ -843,23 +1111,55 @@ class PostgresP8DashboardTest extends TestCase
                 if ($role === 'pks_sarpras') {
                     $statistics = collect($dashboard['statistik'])->keyBy('label');
                     $sections = collect($dashboard['bagian'])->keyBy('judul');
+                    $roomSchema = $owner->selectOne(<<<'SQL'
+                        SELECT
+                            to_regclass('public.ruang') AS room_table,
+                            EXISTS (
+                                SELECT 1
+                                FROM pg_attribute
+                                WHERE attrelid = 'public.kelas'::regclass
+                                  AND attname = 'id_ruang'
+                                  AND NOT attisdropped
+                            ) AS class_room_column
+                        SQL);
+                    $this->assertNull($roomSchema->room_table);
+                    $this->assertFalse((bool) $roomSchema->class_room_column);
+                    $sarprasClassPrivileges = $connection->selectOne(<<<'SQL'
+                        SELECT
+                            has_column_privilege('role_pks_sarpras', 'public.kelas', 'id_kelas', 'SELECT') AS can_read_class_id,
+                            has_column_privilege('role_pks_sarpras', 'public.kelas', 'kapasitas', 'UPDATE') AS can_update_capacity,
+                            has_column_privilege('role_pks_sarpras', 'public.kelas', 'kondisi_ruang', 'UPDATE') AS can_update_condition,
+                            has_column_privilege('role_pks_sarpras', 'public.kelas', 'keterangan_kondisi', 'UPDATE') AS can_update_note,
+                            has_column_privilege('role_pks_sarpras', 'public.kelas', 'id_kelas', 'UPDATE') AS can_update_class_id
+                        SQL);
+                    $this->assertTrue((bool) $sarprasClassPrivileges->can_read_class_id);
+                    $this->assertTrue((bool) $sarprasClassPrivileges->can_update_capacity);
+                    $this->assertTrue((bool) $sarprasClassPrivileges->can_update_condition);
+                    $this->assertTrue((bool) $sarprasClassPrivileges->can_update_note);
+                    $this->assertFalse((bool) $sarprasClassPrivileges->can_update_class_id);
+                    $now = now();
+                    $currentYearClasses = fn () => $owner->table('kelas as k')
+                        ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+                        ->where('k.is_aktif', true)
+                        ->whereDate('ta.tanggal_mulai', '<=', $now->toDateString())
+                        ->whereDate('ta.tanggal_selesai', '>=', $now->toDateString());
+                    $expectedActiveClasses = $currentYearClasses()->count();
                     $this->assertSame(
-                        $connection->table('ruang')->where('is_aktif', true)->count(),
+                        $expectedActiveClasses,
                         $statistics->get('Ruang aktif')['nilai']
                     );
                     $this->assertSame(
-                        $connection->table('ruang')
-                            ->whereIn('kondisi', ['rusak_ringan', 'rusak_berat'])
-                            ->count(),
+                        $currentYearClasses()->where('k.kondisi_ruang', '<>', 'baik')->count(),
                         $statistics->get('Ruang perlu perhatian')['nilai']
                     );
-                    $expectedRoomSlotsToday = $connection->table('jadwal_pelajaran')
-                        ->join('kelas', 'kelas.id_kelas', '=', 'jadwal_pelajaran.id_kelas')
-                        ->join('ruang', 'ruang.id_ruang', '=', 'jadwal_pelajaran.id_ruang')
-                        ->leftJoin('slot_waktu', 'slot_waktu.jam_ke', '=', 'jadwal_pelajaran.jam_ke')
-                        ->where('jadwal_pelajaran.id_semester', $semesterId)
-                        ->where('jadwal_pelajaran.hari', now()->dayOfWeekIso)
-                        ->whereNotNull('jadwal_pelajaran.id_ruang')
+                    $expectedRoomSlotsToday = $owner->table('jadwal_pelajaran as j')
+                        ->join('kelas', 'kelas.id_kelas', '=', 'j.id_kelas')
+                        ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'kelas.id_tahun_ajaran')
+                        ->where('j.id_semester', $semesterId)
+                        ->where('j.hari', $now->dayOfWeekIso)
+                        ->where('kelas.is_aktif', true)
+                        ->whereDate('ta.tanggal_mulai', '<=', $now->toDateString())
+                        ->whereDate('ta.tanggal_selesai', '>=', $now->toDateString())
                         ->count();
                     $this->assertSame(
                         $expectedRoomSlotsToday,
@@ -870,6 +1170,28 @@ class PostgresP8DashboardTest extends TestCase
                         $sections->get('Jadwal ruang hari ini')['baris']
                     );
                     $this->assertArrayHasKey('Ruang perlu perhatian', $sections->all());
+
+                    $classForUpdate = $currentYearClasses()->first(['k.id_kelas']);
+                    $this->assertNotNull($classForUpdate);
+                    $activeClassQuery = $connection->table('kelas as k')
+                        ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+                        ->where('k.id_kelas', $classForUpdate->id_kelas)
+                        ->where('k.is_aktif', true)
+                        ->whereDate('ta.tanggal_mulai', '<=', $now->toDateString())
+                        ->whereDate('ta.tanggal_selesai', '>=', $now->toDateString())
+                        ->select('k.id_kelas');
+                    $this->assertTrue($activeClassQuery->exists());
+
+                    $this->assertSame(
+                        1,
+                        $connection->table('kelas')
+                            ->where('id_kelas', $classForUpdate->id_kelas)
+                            ->update([
+                                'kapasitas' => 99,
+                                'kondisi_ruang' => 'perbaikan',
+                                'keterangan_kondisi' => 'Uji update role Sarpras.',
+                            ])
+                    );
                 }
 
                 if ($role === 'wali_kelas') {

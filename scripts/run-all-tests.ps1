@@ -1,6 +1,7 @@
 param(
     [ValidatePattern('^msbd_scratch_[A-Za-z0-9_]+$')]
     [string]$ScratchDatabase = 'msbd_scratch_p9run',
+    [string]$StorageClone,
     [switch]$DropDatabase
 )
 
@@ -20,6 +21,9 @@ $managedEnv = @(
     'RUN_LIVE_PGSQL_P7_TEST',
     'RUN_LIVE_PGSQL_P8_TEST',
     'RUN_LIVE_PGSQL_DEMO_GRADES_TEST',
+    'RUN_LIVE_PGSQL_YEARFLOW_TEST',
+    'RUN_LIVE_PGSQL_HARDENING_TEST',
+    'RUN_LIVE_PGSQL_BATCH_TCL_TEST',
     'LIVE_PGSQL_DATABASE',
     'CACHE_STORE',
     'DB_CONNECTION',
@@ -188,6 +192,13 @@ try {
     foreach ($name in $databaseEnv) {
         Set-Item "Env:\$name" $ScratchDatabase
     }
+    if ($StorageClone) {
+        $resolvedStorageClone = (Resolve-Path $StorageClone).Path
+        if (-not (Test-Path (Join-Path $resolvedStorageClone 'app'))) {
+            throw "Storage clone '$resolvedStorageClone' tidak mempunyai folder app."
+        }
+        Set-Item 'Env:\LARAVEL_STORAGE_PATH' $resolvedStorageClone
+    }
     Set-Item 'Env:\LIVE_PGSQL_DATABASE' $ScratchDatabase
     # Seeder demo memakai cache; sebelum DCL diterapkan, role login belum punya
     # akses tabel cache. Cache array hanya untuk proses seeding scratch ini.
@@ -199,7 +210,10 @@ try {
         'RUN_LIVE_PGSQL_P6_TEST',
         'RUN_LIVE_PGSQL_P7_TEST',
         'RUN_LIVE_PGSQL_P8_TEST',
-        'RUN_LIVE_PGSQL_DEMO_GRADES_TEST'
+        'RUN_LIVE_PGSQL_DEMO_GRADES_TEST',
+        'RUN_LIVE_PGSQL_YEARFLOW_TEST',
+        'RUN_LIVE_PGSQL_HARDENING_TEST',
+        'RUN_LIVE_PGSQL_BATCH_TCL_TEST'
     )) {
         Set-Item "Env:\$name" '1'
     }

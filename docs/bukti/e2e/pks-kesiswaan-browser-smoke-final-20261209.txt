@@ -1,0 +1,33 @@
+R4 — PKS Kesiswaan, browser smoke dan CRUD prestasi (2026-12-09)
+
+Isolasi:
+- Database: msbd_scratch_admin_grant_suite_20261209_db0d32dc.
+- 13/13 koneksi aplikasi diverifikasi ke database scratch yang sama sebelum startup.
+- Storage: cloned storage C:\Users\hanna\AppData\Local\Temp\msbd-e2e-route-matrix-storage-20261208-2310.
+- Server: 127.0.0.1:8081; GET /masuk dan /up mengembalikan HTTP 200.
+- Tidak ada request ke database atau storage utama; nilai kredensial tidak dicatat.
+
+Run final:
+pks-kesiswaan-login-payload=credentials-present; values-hidden
+pks-kesiswaan-login=PASS status=302 path=/kesiswaan
+pks-kesiswaan-page=PASS route=/kesiswaan status=200
+pks-kesiswaan-page=PASS route=/absensi/koreksi status=200
+absence-correction=READ_ONLY rows=5
+pks-kesiswaan-page=PASS route=/kesiswaan/ekstrakurikuler status=200
+extracurricular=READ_ONLY add_forms=1 template=available
+extracurricular-template=PASS status=200 type=text/csv; charset=UTF-8
+pks-kesiswaan-page=PASS route=/kesiswaan/prestasi status=200
+achievement-form=READ_ONLY student_options=5
+achievement-test-fixture-cleanup=PASS removed=0
+achievement-crud=PASS create/update/delete; test record removed
+pks-kesiswaan-page=PASS route=/kesiswaan/mutasi status=200
+mutation-recommendation=READ_ONLY pending_forms=0
+pks-kesiswaan-page=PASS route=/kesiswaan/kartu status=200
+card-reprint-decision=READ_ONLY pending_forms=0
+pks-kesiswaan-page=PASS route=/pengumuman status=200
+pks-kesiswaan-browser=PASS read-only route smoke complete
+browser_exit=0
+
+Perbaikan harness: pemeriksaan lama membaca body segera sesudah redirect dan gagal pada pesan toast. Record tetap tersimpan dan GET browser berikutnya menampilkannya. Harness kini memeriksa payload toast server-side dan menunggu toast tampil sebelum melanjutkan read-back/update/delete.
+
+Pascatest, koneksi maintenance yang secara eksplisit diarahkan ke database scratch mengonfirmasi SCRATCH_TEST_ROWS_REMAINING=0. Port 8081 dan 8087 ditutup setelah tes. Tidak ada perubahan privilege untuk E2E-016.

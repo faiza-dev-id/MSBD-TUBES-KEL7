@@ -1,0 +1,131 @@
+DO
+BEGIN
+SET
+ set_config
+------------
+ 6
+(1 row)
+
+     set_config
+--------------------
+ demo-dml-tu-fiktif
+(1 row)
+
+ set_config
+------------
+ tu
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+RESET
+SET
+ set_config
+------------
+ 9
+(1 row)
+
+      set_config
+----------------------
+ demo-dml-guru-fiktif
+(1 row)
+
+ set_config
+------------
+ guru_mapel
+(1 row)
+
+ id_notifikasi |        judul         | dibaca
+---------------+----------------------+--------
+            70 | Uji DML guru scratch | f
+(1 row)
+
+UPDATE 1
+psql:database/sql/demo/03_dml_per_role.sql:66: NOTICE:  DITOLAK: INSERT role_guru_mapel
+psql:database/sql/demo/03_dml_per_role.sql:66: NOTICE:  DITOLAK: DELETE role_guru_mapel
+DO
+RESET
+SET
+ set_config
+------------
+ 7
+(1 row)
+
+      set_config
+----------------------
+ demo-dml-wali-fiktif
+(1 row)
+
+ set_config
+------------
+ wali_kelas
+(1 row)
+
+INSERT 0 1
+ id_notifikasi |        judul         | dibaca
+---------------+----------------------+--------
+            72 | Uji DML wali scratch | f
+(1 row)
+
+UPDATE 1
+psql:database/sql/demo/03_dml_per_role.sql:91: NOTICE:  DITOLAK: DELETE role_wali_kelas
+DO
+RESET
+SET
+ set_config
+------------
+ 6
+(1 row)
+
+     set_config
+--------------------
+ demo-dml-tu-fiktif
+(1 row)
+
+ set_config
+------------
+ tu
+(1 row)
+
+INSERT 0 1
+ id_notifikasi |       judul        | dibaca
+---------------+--------------------+--------
+            73 | Uji DML TU scratch | f
+(1 row)
+
+UPDATE 1
+psql:database/sql/demo/03_dml_per_role.sql:116: NOTICE:  DITOLAK: DELETE role_tu
+DO
+RESET
+SET
+ set_config
+------------
+ 17
+(1 row)
+
+      set_config
+-----------------------
+ demo-dml-siswa-fiktif
+(1 row)
+
+ set_config
+------------
+ siswa
+(1 row)
+
+UPDATE 1
+ id_notifikasi |         judul         | dibaca
+---------------+-----------------------+--------
+            71 | Uji DML siswa scratch | t
+(1 row)
+
+ total_rapor | rapor_terlihat | rls_tidak_memperluas_baris
+-------------+----------------+----------------------------
+           6 |              1 | t
+(1 row)
+
+psql:database/sql/demo/03_dml_per_role.sql:151: NOTICE:  DITOLAK: INSERT role_siswa
+psql:database/sql/demo/03_dml_per_role.sql:151: NOTICE:  DITOLAK: DELETE role_siswa
+DO
+RESET
+ROLLBACK

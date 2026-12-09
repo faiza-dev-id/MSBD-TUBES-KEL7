@@ -3,10 +3,13 @@
 use App\Services\KartuPelajarService;
 use App\Services\LeggerService;
 use App\Services\PengumumanService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -28,6 +31,7 @@ beforeEach(function () {
         'pengumuman_sasaran_kelas',
         'pengumuman_sasaran_role',
         'pengumuman',
+        'alamat_siswa',
         'siswa',
         'role',
     ] as $table) {
@@ -41,6 +45,14 @@ beforeEach(function () {
         $table->string('nis')->nullable();
         $table->string('nisn')->nullable();
         $table->string('nama_lengkap');
+        $table->string('tempat_lahir')->nullable();
+        $table->date('tanggal_lahir')->nullable();
+        $table->char('jenis_kelamin', 1)->nullable();
+    });
+    Schema::create('alamat_siswa', function (Blueprint $table): void {
+        $table->id('id_alamat');
+        $table->unsignedBigInteger('id_siswa')->unique();
+        $table->text('alamat');
     });
     Schema::create('kelas', function (Blueprint $table): void {
         $table->id('id_kelas');
@@ -103,10 +115,13 @@ beforeEach(function () {
         $table->id('id_pengumuman');
         $table->string('judul');
         $table->text('isi');
+        $table->unsignedBigInteger('id_pembuat')->nullable();
         $table->string('status');
         $table->boolean('target_semua')->default(false);
         $table->timestamp('mulai_tayang');
         $table->timestamp('akhir_tayang')->nullable();
+        $table->timestamp('dibuat_pada')->nullable();
+        $table->timestamp('diubah_pada')->nullable();
     });
     Schema::create('pengumuman_sasaran_role', function (Blueprint $table): void {
         $table->id();
@@ -147,7 +162,7 @@ beforeEach(function () {
 });
 
 it('prints queued cards eight-up with a matching back sheet and records each print', function () {
-    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII.3']);
+    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII MIA 3']);
     DB::table('semester')->insert(['id_semester' => 1, 'id_tahun_ajaran' => 1, 'nama_semester' => 'Ganjil', 'is_aktif' => true]);
     for ($id = 1; $id <= 9; $id++) {
         DB::table('siswa')->insert([
@@ -156,6 +171,9 @@ it('prints queued cards eight-up with a matching back sheet and records each pri
             'nis' => 'NIS'.$id,
             'nisn' => 'NISN'.$id,
             'nama_lengkap' => 'Siswa '.$id,
+            'tempat_lahir' => $id === 1 ? 'Medan' : null,
+            'tanggal_lahir' => $id === 1 ? '2007-12-25' : null,
+            'jenis_kelamin' => $id === 1 ? 'L' : null,
         ]);
         DB::table('keanggotaan_kelas')->insert([
             'id_siswa' => $id,
@@ -172,8 +190,16 @@ it('prints queued cards eight-up with a matching back sheet and records each pri
             'kode_verifikasi' => str_pad((string) $id, 32, '0', STR_PAD_LEFT),
         ]);
     }
+    DB::table('alamat_siswa')->insert([
+        'id_siswa' => 1,
+        'alamat' => 'Jalan Contoh 1, Medan',
+    ]);
 
     $this->withSession(['id_pengguna' => 10, 'role' => 'tu', 'role_aktif' => 'tu']);
+    $pdfViewData = null;
+    View::composer('kartu.pdf', function ($view) use (&$pdfViewData): void {
+        $pdfViewData = $view->getData();
+    });
     $response = app(KartuPelajarService::class)->downloadUntukTu(
         range(1, 9),
         Request::create('/tu/kartu/cetak', 'POST', [], [], [], ['REMOTE_ADDR' => '127.0.0.1'])
@@ -182,7 +208,43 @@ it('prints queued cards eight-up with a matching back sheet and records each pri
     expect($response->headers->get('Content-Type'))->toBe('application/pdf')
         ->and($response->getContent())->toStartWith('%PDF');
     preg_match_all('/\\/Type\\s*\\/Page\\b/', $response->getContent(), $pages);
-    expect(count($pages[0]))->toBe(4);
+    expect(count($pages[0]))->toBe(3);
+
+    expect($pdfViewData)->toBeArray();
+    $renderedHtml = view('kartu.pdf', $pdfViewData)->render();
+    $previousLibxmlSetting = libxml_use_internal_errors(true);
+    $document = new DOMDocument;
+    $document->loadHTML($renderedHtml);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previousLibxmlSetting);
+    $xpath = new DOMXPath($document);
+    $pageNodes = $xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " sheet ")]');
+    $expectedPairsPerPage = [4, 4, 1];
+    $cardNumber = 1;
+
+    expect($pageNodes)->toHaveCount(3);
+    foreach ($pageNodes as $pageIndex => $pageNode) {
+        $cardNodes = $xpath->query(
+            './article[contains(concat(" ", normalize-space(@class), " "), " card ")]',
+            $pageNode
+        );
+        expect($cardNodes)->toHaveCount($expectedPairsPerPage[$pageIndex] * 2);
+
+        for ($nodeIndex = 0; $nodeIndex < $cardNodes->length; $nodeIndex += 2) {
+            $front = $cardNodes->item($nodeIndex);
+            $back = $cardNodes->item($nodeIndex + 1);
+            $backText = preg_replace('/\s+/', ' ', $back->textContent);
+
+            expect($front->getAttribute('style'))->toContain('left: 0mm')
+                ->and($back->getAttribute('style'))->toContain('left: 90mm')
+                ->and($backText)->toContain('Siswa '.$cardNumber)
+                ->and($backText)->toContain('NIS'.$cardNumber);
+
+            $cardNumber++;
+        }
+    }
+    expect($cardNumber)->toBe(10);
+
     $this->assertSame(9, DB::table('cetak_dokumen')->count());
     $this->assertSame(9, DB::table('kartu_pelajar')->where('status', 'aktif')->count());
     $this->assertSame(9, DB::table('kartu_pelajar')->where('jumlah_cetak', 1)->count());
@@ -195,8 +257,15 @@ it('does not expose digital cards until the physical card is active', function (
         'nis' => 'NIS1',
         'nisn' => 'NISN1',
         'nama_lengkap' => 'Siswa Uji',
+        'tempat_lahir' => 'Medan',
+        'tanggal_lahir' => '2007-12-25',
+        'jenis_kelamin' => 'P',
     ]);
-    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII.3']);
+    DB::table('alamat_siswa')->insert([
+        'id_siswa' => 1,
+        'alamat' => 'Jalan Uji 2, Medan',
+    ]);
+    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII MIA 3']);
     DB::table('semester')->insert(['id_semester' => 1, 'id_tahun_ajaran' => 1, 'nama_semester' => 'Ganjil', 'is_aktif' => true]);
     DB::table('keanggotaan_kelas')->insert(['id_siswa' => 1, 'id_kelas' => 1, 'id_semester' => 1, 'status' => 'aktif']);
     DB::table('kartu_pelajar')->insert([
@@ -212,7 +281,48 @@ it('does not expose digital cards until the physical card is active', function (
     expect($service->digitalMilikSiswa(101))->toBeNull();
 
     DB::table('kartu_pelajar')->where('id_kartu', 1)->update(['status' => 'aktif']);
-    expect($service->digitalMilikSiswa(101)['nomor'])->toBe('KARTU-1');
+    $card = $service->digitalMilikSiswa(101);
+    expect($card['nomor'])->toBe('KARTU-1')
+        ->and($card['tempat_tanggal_lahir'])->toBe('Medan, 25 Desember 2007')
+        ->and($card['jenis_kelamin'])->toBe('Perempuan')
+        ->and($card['alamat'])->toBe('Jalan Uji 2, Medan')
+        ->and($card['foto'])->toBeNull()
+        ->and($card['assets']['logoSekolah'])->toStartWith('data:image/png;base64,')
+        ->and($card['assets']['gedungSekolah'])->toStartWith('data:image/jpeg;base64,');
+
+    DB::table('dokumen_siswa')->insert([
+        'id_siswa' => 1,
+        'jenis_dokumen' => 'Pas Foto 3x4',
+        'is_aktif' => true,
+        'diunggah_pada' => now(),
+        'path_file' => 'foto-tidak-ada/berkas-yang-tidak-ada.png',
+    ]);
+
+    $missingPhotoCard = $service->digitalMilikSiswa(101);
+    expect($missingPhotoCard['foto'])->toBeNull()
+        ->and($missingPhotoCard['foto_pesan'])->toContain('tidak ditemukan');
+
+    Storage::fake('private');
+    Storage::disk('private')->put('foto-bukan-gambar.pdf', "%PDF-1.4\nfixture\n");
+    DB::table('dokumen_siswa')->where('id_siswa', 1)->update([
+        'path_file' => 'foto-bukan-gambar.pdf',
+    ]);
+
+    $unsupportedPhotoCard = $service->digitalMilikSiswa(101);
+    expect($unsupportedPhotoCard['foto'])->toBeNull()
+        ->and($unsupportedPhotoCard['foto_pesan'])->toContain('belum dapat diproses otomatis');
+
+    Storage::disk('private')->put(
+        'foto-ppdb.pdf',
+        Pdf::loadHTML('<html><body><div style="color: #243b8a">Foto PPDB fixture</div></body></html>')->output()
+    );
+    DB::table('dokumen_siswa')->where('id_siswa', 1)->update([
+        'path_file' => 'foto-ppdb.pdf',
+    ]);
+
+    $pdfPhotoCard = $service->digitalMilikSiswa(101);
+    expect($pdfPhotoCard['foto'])->toStartWith('data:image/jpeg;base64,')
+        ->and($pdfPhotoCard['foto_pesan'])->toBeNull();
 });
 
 it('filters announcements by publication window and assigned role', function () {
@@ -237,10 +347,65 @@ it('filters announcements by publication window and assigned role', function () 
     expect($results->pluck('judul')->all())->toBe(['Untuk Sarpras']);
 });
 
+it('updates an active announcement and replaces its role audience atomically', function () {
+    DB::table('role')->insert([
+        ['id_role' => 1, 'nama_role' => 'pks_sarpras'],
+        ['id_role' => 2, 'nama_role' => 'siswa'],
+    ]);
+    DB::table('pengumuman')->insert([
+        'id_pengumuman' => 1,
+        'judul' => 'Judul awal',
+        'isi' => 'Isi awal',
+        'id_pembuat' => 10,
+        'status' => 'tayang',
+        'target_semua' => false,
+        'mulai_tayang' => now()->subHour(),
+        'akhir_tayang' => null,
+        'dibuat_pada' => now()->subDay(),
+        'diubah_pada' => now()->subDay(),
+    ]);
+    DB::table('pengumuman_sasaran_role')->insert([
+        'id_pengumuman' => 1,
+        'id_role' => 1,
+    ]);
+
+    $this->withoutMiddleware()
+        ->withSession(['id_pengguna' => 10, 'role' => 'kepsek', 'role_aktif' => 'kepsek'])
+        ->put(route('pengumuman.update', 1), [
+            'judul' => 'Judul diperbarui',
+            'isi' => 'Isi diperbarui',
+            'status' => 'draf',
+            'target_semua' => '0',
+            'roles' => ['2'],
+            'mulai_tayang' => '2026-12-10T09:00',
+            'akhir_tayang' => '',
+            'arsip' => '0',
+        ])
+        ->assertRedirect(route('pengumuman.index', ['arsip' => 0]))
+        ->assertSessionHas('success', 'Pengumuman berhasil diperbarui.');
+
+    $this->assertDatabaseHas('pengumuman', [
+        'id_pengumuman' => 1,
+        'judul' => 'Judul diperbarui',
+        'isi' => 'Isi diperbarui',
+        'id_pembuat' => 10,
+        'status' => 'draf',
+        'target_semua' => false,
+    ]);
+    $this->assertDatabaseMissing('pengumuman_sasaran_role', [
+        'id_pengumuman' => 1,
+        'id_role' => 1,
+    ]);
+    $this->assertDatabaseHas('pengumuman_sasaran_role', [
+        'id_pengumuman' => 1,
+        'id_role' => 2,
+    ]);
+});
+
 it('includes historical class membership and exports spreadsheet text as literal strings', function () {
     DB::table('tahun_ajaran')->insert(['id_tahun_ajaran' => 1, 'nama_tahun_ajaran' => '2025/2026']);
     DB::table('semester')->insert(['id_semester' => 1, 'id_tahun_ajaran' => 1, 'nama_semester' => 'Ganjil', 'is_aktif' => false]);
-    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII.3']);
+    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII MIA 3']);
     DB::table('siswa')->insert([
         'id_siswa' => 1,
         'nis' => '000123',
@@ -302,7 +467,7 @@ it('includes historical class membership and exports spreadsheet text as literal
 });
 
 it('does not allow reprinting an active card outside the approval queue', function () {
-    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII.3']);
+    DB::table('kelas')->insert(['id_kelas' => 1, 'nama_kelas' => 'XII MIA 3']);
     DB::table('semester')->insert(['id_semester' => 1, 'id_tahun_ajaran' => 1, 'nama_semester' => 'Ganjil', 'is_aktif' => true]);
     DB::table('siswa')->insert(['id_siswa' => 1, 'nis' => 'NIS1', 'nisn' => 'NISN1', 'nama_lengkap' => 'Siswa Uji']);
     DB::table('kartu_pelajar')->insert([

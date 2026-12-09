@@ -313,7 +313,7 @@ class GenerateDatabaseDocumentation extends Command
     {
         $groups = [
             'Identitas dan hak akses' => ['pengguna', 'pengguna_role', 'role', 'hak_akses', 'role_hak_akses', 'staf', 'guru'],
-            'Akademik dan jadwal' => ['tahun_ajaran', 'semester', 'kelas', 'tingkat', 'jurusan', 'mata_pelajaran', 'rumpun_mapel', 'kelas_mapel', 'penugasan_mengajar', 'penugasan_wali_kelas', 'jadwal_pelajaran', 'slot_waktu', 'ruang', 'kalender_akademik', 'periode_penilaian'],
+            'Akademik dan jadwal' => ['tahun_ajaran', 'semester', 'kelas', 'tingkat', 'jurusan', 'mata_pelajaran', 'rumpun_mapel', 'kelas_mapel', 'penugasan_mengajar', 'penugasan_wali_kelas', 'jadwal_pelajaran', 'slot_waktu', 'kalender_akademik', 'periode_penilaian'],
             'Absensi' => ['sesi_absensi', 'detail_absensi', 'status_kehadiran', 'izin_hari_penuh', 'mv_rekap_kehadiran_harian'],
             'Penilaian dan impor' => ['penilaian_mapel', 'penilaian_kepribadian', 'nilai_ekskul', 'ekstrakurikuler', 'prestasi_siswa', 'koreksi_nilai', 'impor_batch', 'impor_baris'],
             'Rapor dan dokumen' => ['rapor', 'detail_rapor', 'tanda_tangan_pengguna', 'tanda_tangan_dokumen', 'cetak_dokumen', 'kartu_pelajar', 'kartu_cetak_ulang', 'urutan_dokumen'],

@@ -1,0 +1,37 @@
+Perbaikan login dashboard role - 2026-12-08
+
+Gejala dan akar masalah
+- Log aplikasi `msbd_tubes_kel7` mencatat SQLSTATE 42501 pada query dashboard ke
+  `vw_sesi_belum_diabsen`, dengan pesan fungsi `fn_hari_efektif` ditolak.
+- Pemeriksaan read-only sebelum perubahan menunjukkan EXECUTE false untuk
+  `role_pks_kurikulum`, `role_wali_kelas`, dan `role_guru_mapel`.
+- Migration `2026_12_29_000001_grant_effective_day_to_attendance_readers` belum
+  tercatat di ledger utama.
+
+Preflight dan backup
+- DB_DATABASE: msbd_tubes_kel7.
+- `pgsql_owner`: current_user app_owner, current_database msbd_tubes_kel7.
+- `pgsql_maintenance`: current_user postgres, current_database msbd_tubes_kel7.
+- Backup `pg_dump -Fc` tervalidasi: `backup/preapply/msbd_msbd_tubes_kel7_20261208_181853.dump`.
+- Ukuran: 1.059.950 byte. Validasi `pg_restore --list`: lulus.
+
+Perintah yang dijalankan setelah persetujuan pengguna
+`php artisan migrate --database=pgsql_owner --path=database/migrations/2026_12_29_000001_grant_effective_day_to_attendance_readers.php --force`
+
+Keluaran migration
+`2026_12_29_000001_grant_effective_day_to_attendance_readers .. 35.20ms DONE`
+
+Verifikasi sesudah
+- Database: msbd_tubes_kel7; migration tercatat Ran, Batch 68.
+- `has_function_privilege` EXECUTE:
+  - role_pks_kurikulum: true
+  - role_wali_kelas: true
+  - role_guru_mapel: true
+  - role_pks_kesiswaan: true
+  - role_kepsek: true
+- `php artisan db:cek-role`: 12/12 PASS.
+- Lima migration Pending sebelumnya tetap Pending; `2026_12_29_000002` juga tetap Pending.
+- `PostgresP8DashboardTest` diarahkan ke `msbd_scratch_raporv3_verify_20261208`:
+  10/10 lulus, 497 assertions, 0 skipped, exit 0.
+- Tidak dilakukan submit login ke DB utama agar tidak menulis log login atau `terakhir_login`.
+- Tidak ada perubahan `.env`, password role, maupun data akun.

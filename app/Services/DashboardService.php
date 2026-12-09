@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\TahunAjaranStatus;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,8 @@ class DashboardService
      *     keterangan:string,
      *     statistik:list<array{label:string,nilai:string|int,keterangan:string,ikon:string,warna:string}>,
      *     bagian:list<array{judul:string,baris:list<array{judul:string,keterangan:string,badge?:string}>}>,
-     *     tautan:list<array{judul:string,keterangan:string,rute:string}>,
+     *     tautan:list<array{judul:string,keterangan:string,rute:string,ikon:string}>,
+     *     peringatan_semester?:array{pesan:string,id_semester:int|null,label:string|null}|null,
      *     pengumuman:Collection
      * }
      */
@@ -72,9 +74,13 @@ class DashboardService
             : null;
 
         $metadataCadangan = $this->metadataCadangan();
+        $skripBackupTersedia = is_file(base_path('scripts/backup.ps1'));
         $statusCadangan = $metadataCadangan
             ? strtoupper((string) $metadataCadangan['status']).' · '.Carbon::parse($metadataCadangan['completed_at'])->locale('id')->translatedFormat('d M Y H:i').' · '.$this->ukuranBerkas((int) $metadataCadangan['size_bytes'])
-            : 'Belum ada metadata cadangan';
+            : ($skripBackupTersedia ? 'Siap (scripts/backup.ps1)' : 'Belum tersedia');
+        $keteranganCadangan = $metadataCadangan
+            ? 'Metadata dari skrip backup'
+            : ($skripBackupTersedia ? 'Skrip cadangan tersedia dan siap dijalankan' : 'Skrip backup belum ditemukan');
 
         return [
             'judul' => 'Dashboard Admin',
@@ -83,7 +89,7 @@ class DashboardService
                 $this->stat('Percobaan login gagal (24 jam)', $gagalLogin, 'Berdasarkan log login', 'shield', 'coral'),
                 $this->stat('Ukuran basis data', $ukuranBasisData === null ? '—' : $this->ukuranBerkas($ukuranBasisData), 'Database aktif', 'database', 'blue'),
                 $this->stat('Versi migration', $latestMigration ?: 'Belum tersedia', 'Migration terakhir tercatat', 'clock', 'grape'),
-                $this->stat('Cadangan terakhir', $statusCadangan, 'Metadata dari skrip backup', 'folder', 'leaf'),
+                $this->stat('Cadangan terakhir', $statusCadangan, $keteranganCadangan, 'folder', 'leaf'),
             ],
             'bagian' => [
                 [
@@ -96,16 +102,70 @@ class DashboardService
                 [
                     'judul' => 'Ketersediaan layanan',
                     'baris' => [
-                        ['judul' => 'Antrean reset sandi Admin', 'keterangan' => 'Belum tersedia: aplikasi belum memiliki antrean reset sandi Admin yang persisten.'],
-                        ['judul' => 'Status penguncian akun', 'keterangan' => 'Belum tersedia: pembatasan login saat ini disimpan pada cache, bukan sebagai status akun yang dapat direkap.'],
+                        [
+                            'judul' => 'Antrean reset sandi Admin',
+                            'keterangan' => 'Dikelola langsung oleh Admin: pengaturan ulang sandi pengguna dilakukan langsung melalui menu Kelola Pengguna dan Reset Sandi Akun dengan pencatatan ke jejak audit.',
+                        ],
+                        [
+                            'judul' => 'Status penguncian akun',
+                            'keterangan' => 'Aktif (Rate Limiting): pembatasan percobaan login gagal diterapkan otomatis berbasis cache untuk mencegah serangan brute-force.',
+                        ],
                     ],
                 ],
             ],
             'tautan' => [
-                $this->tautan('Kelola pengguna', 'admin.pengguna', 'Akun, peran, dan status pengguna.'),
-                $this->tautan('Log login', 'admin.log', 'Tinjau percobaan masuk.'),
-                $this->tautan('Jejak audit', 'admin.audit', 'Perubahan yang tercatat pada sistem.'),
+                $this->tautan('Kelola pengguna', 'admin.pengguna', 'Akun, peran, dan status pengguna.', 'users'),
+                $this->tautan('Log login', 'admin.log', 'Tinjau percobaan masuk.', 'lock'),
+                $this->tautan('Jejak audit', 'admin.audit', 'Perubahan yang tercatat pada sistem.', 'clipboard-check'),
             ],
+        ];
+    }
+
+    /**
+     * @return array{pesan: string, id_semester: int|null, label: string|null}|null
+     */
+    private function peringatanSemester(): ?array
+    {
+        $hariIni = today()->toDateString();
+        $aktif = DB::table('semester as s')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 's.id_tahun_ajaran')
+            ->where('s.is_aktif', true)
+            ->first([
+                's.nama_semester',
+                's.tanggal_mulai',
+                's.tanggal_selesai',
+                'ta.nama_tahun_ajaran',
+                'ta.is_aktif as tahun_ajaran_aktif',
+            ]);
+
+        if ($aktif !== null
+            && (bool) $aktif->tahun_ajaran_aktif
+            && $aktif->tanggal_mulai <= $hariIni
+            && $aktif->tanggal_selesai >= $hariIni) {
+            return null;
+        }
+
+        $berikutnya = DB::table('semester as s')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 's.id_tahun_ajaran')
+            ->where('ta.is_aktif', true)
+            ->where('s.is_aktif', false)
+            ->whereDate('s.tanggal_mulai', '<=', $hariIni)
+            ->whereDate('s.tanggal_selesai', '>=', $hariIni)
+            ->orderBy('s.tanggal_mulai')
+            ->orderBy('s.id_semester')
+            ->first(['s.id_semester', 's.nama_semester', 'ta.nama_tahun_ajaran']);
+
+        $hariTampilan = Carbon::parse($hariIni)->locale('id')->translatedFormat('d M Y');
+        $keteranganAktif = $aktif === null
+            ? 'Belum ada semester yang ditandai aktif.'
+            : "Semester aktif {$aktif->nama_semester} {$aktif->nama_tahun_ajaran} tidak mencakup tanggal hari ini.";
+
+        return [
+            'pesan' => $keteranganAktif." Hari ini: {$hariTampilan}.",
+            'id_semester' => $berikutnya === null ? null : (int) $berikutnya->id_semester,
+            'label' => $berikutnya === null
+                ? null
+                : $berikutnya->nama_semester.' '.$berikutnya->nama_tahun_ajaran,
         ];
     }
 
@@ -166,6 +226,7 @@ class DashboardService
                     ])->all(),
                 ],
             ],
+            'peringatan_semester' => $this->peringatanSemester(),
             'tautan' => [
                 $this->tautan('Periode & nilai', 'akademik.penilaian.index', 'Atur periode dan pantau pengisian.'),
                 $this->tautan('Jadwal pelajaran', 'akademik.jadwal', 'Tinjau jadwal semester.'),
@@ -217,65 +278,79 @@ class DashboardService
 
     private function dashboardSarpras(): array
     {
-        $ruang = DB::table('ruang')
-            ->where('is_aktif', true)
-            ->orderBy('nama')
-            ->get(['nama', 'kode', 'jenis', 'kondisi', 'kapasitas']);
+        $kelasAktifQuery = DB::table('kelas as k')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
+            ->where('k.is_aktif', true);
+        TahunAjaranStatus::batasiQuery($kelasAktifQuery, 'ta', TahunAjaranStatus::BERJALAN);
+        $kelasAktif = $kelasAktifQuery
+            ->orderBy('ta.nama_tahun_ajaran')
+            ->orderBy('k.nama_kelas')
+            ->get([
+                'k.id_kelas',
+                'k.nama_kelas',
+                'k.kapasitas',
+                'k.kondisi_ruang',
+                'k.keterangan_kondisi',
+                'ta.nama_tahun_ajaran',
+            ]);
+        $kelasPerhatian = $kelasAktif->filter(
+            fn (object $kelas): bool => $kelas->kondisi_ruang !== 'baik'
+        );
 
-        $ruangPerhatian = DB::table('ruang')
-            ->whereIn('kondisi', ['rusak_ringan', 'rusak_berat'])
-            ->orderBy('nama')
-            ->get(['nama', 'kode', 'jenis', 'kondisi', 'is_aktif']);
+        $idSemesterAktif = DB::selectOne('SELECT public.fn_semester_aktif() AS id_semester')?->id_semester;
+        $sekarang = Carbon::now();
+        $jadwalHariIni = collect();
 
-        $idSemesterAktif = DB::selectOne('SELECT public.fn_semester_aktif() AS id_semester')->id_semester;
-        $jadwalHariIni = $idSemesterAktif
-            ? DB::table('jadwal_pelajaran')
-                ->join('kelas', 'kelas.id_kelas', '=', 'jadwal_pelajaran.id_kelas')
-                ->join('ruang', 'ruang.id_ruang', '=', 'jadwal_pelajaran.id_ruang')
-                ->leftJoin('slot_waktu', 'slot_waktu.jam_ke', '=', 'jadwal_pelajaran.jam_ke')
-                ->where('jadwal_pelajaran.id_semester', $idSemesterAktif)
-                ->where('jadwal_pelajaran.hari', Carbon::now()->dayOfWeekIso)
-                ->whereNotNull('jadwal_pelajaran.id_ruang')
-                ->orderBy('jadwal_pelajaran.jam_ke')
+        if ($idSemesterAktif !== null) {
+            $jadwalQuery = DB::table('jadwal_pelajaran as j')
+                ->join('kelas', 'kelas.id_kelas', '=', 'j.id_kelas')
+                ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'kelas.id_tahun_ajaran')
+                ->where('j.id_semester', $idSemesterAktif)
+                ->where('j.hari', $sekarang->dayOfWeekIso)
+                ->where('kelas.is_aktif', true);
+            TahunAjaranStatus::batasiQuery($jadwalQuery, 'ta', TahunAjaranStatus::BERJALAN);
+            $jadwalHariIni = $jadwalQuery
+                ->orderBy('j.jam_ke')
+                ->orderBy('kelas.nama_kelas')
                 ->get([
                     'kelas.nama_kelas',
-                    'ruang.nama as nama_ruang',
-                    'slot_waktu.mulai',
-                    'slot_waktu.selesai',
-                    'jadwal_pelajaran.jam_ke',
-                ])
-            : collect();
+                    'j.hari',
+                    'j.jam_mulai as mulai',
+                    'j.jam_selesai as selesai',
+                    'j.jam_ke',
+                ]);
+        }
+
+        $labelKondisi = [
+            'kerusakan' => 'Kerusakan Fasilitas',
+            'penambahan_fasilitas' => 'Penambahan Fasilitas',
+            'perbaikan' => 'Perbaikan / Pemeliharaan',
+            'kebersihan' => 'Kebersihan / Sanitasi',
+        ];
 
         return [
             'judul' => 'Dashboard PKS Sarpras dan Humas',
-            'keterangan' => 'Status aktif mengikuti master ruang; jadwal harian dan kondisi ruang ditampilkan terpisah.',
+            'keterangan' => 'Pantau kondisi kelas dan seluruh jadwal pelajaran hari ini pada tahun ajaran berjalan.',
             'statistik' => [
-                $this->stat('Ruang aktif', $ruang->count(), 'Status ketersediaan dari master ruang', 'home', 'blue'),
-                $this->stat('Jadwal ruang hari ini', $jadwalHariIni->count(), 'Slot ruang pada semester aktif', 'calendar', 'grape'),
-                $this->stat('Ruang perlu perhatian', $ruangPerhatian->count(), 'Rusak ringan atau berat', 'edit', 'coral'),
+                $this->stat('Ruang aktif', $kelasAktif->count(), 'Kelas aktif tahun ajaran berjalan', 'home', 'blue'),
+                $this->stat('Jadwal ruang hari ini', $jadwalHariIni->count(), 'Slot pelajaran pada kelas aktif', 'calendar', 'grape'),
+                $this->stat('Ruang perlu perhatian', $kelasPerhatian->count(), 'Kelas dengan kondisi selain normal', 'edit', 'coral'),
             ],
             'bagian' => [
                 [
-                    'judul' => 'Kondisi ruang aktif',
-                    'baris' => $ruang->map(fn (object $row): array => [
-                        'judul' => $row->nama.' ('.$row->kode.')',
-                        'keterangan' => ucfirst(str_replace('_', ' ', (string) $row->jenis)).' · kapasitas '.($row->kapasitas ?? 'belum diatur'),
-                        'badge' => ucfirst(str_replace('_', ' ', (string) $row->kondisi)),
-                    ])->all(),
-                ],
-                [
                     'judul' => 'Ruang perlu perhatian',
-                    'baris' => $ruangPerhatian->map(fn (object $row): array => [
-                        'judul' => $row->nama.' ('.$row->kode.')',
-                        'keterangan' => ucfirst(str_replace('_', ' ', (string) $row->jenis)).' · '.($row->is_aktif ? 'aktif' : 'tidak aktif'),
-                        'badge' => ucfirst(str_replace('_', ' ', (string) $row->kondisi)),
+                    'baris' => $kelasPerhatian->map(fn (object $kelas): array => [
+                        'judul' => $kelas->nama_kelas.' · '.$kelas->nama_tahun_ajaran,
+                        'keterangan' => $kelas->keterangan_kondisi ?: 'Keterangan kondisi belum diisi.',
+                        'badge' => $labelKondisi[$kelas->kondisi_ruang] ?? $kelas->kondisi_ruang,
                     ])->all(),
                 ],
                 [
                     'judul' => 'Jadwal ruang hari ini',
                     'baris' => $jadwalHariIni->map(fn (object $row): array => [
-                        'judul' => $row->nama_kelas.' · '.$row->nama_ruang,
-                        'keterangan' => 'Jam '.$row->jam_ke.' · '.($row->mulai ? substr((string) $row->mulai, 0, 5) : 'waktu belum diatur')
+                        'judul' => $row->nama_kelas.' · Jam '.$row->jam_ke,
+                        'keterangan' => 'Hari '.$sekarang->locale('id')->translatedFormat('l').' · '
+                            .($row->mulai ? substr((string) $row->mulai, 0, 5) : 'waktu belum diatur')
                             .($row->selesai ? '–'.substr((string) $row->selesai, 0, 5) : ''),
                     ])->all(),
                 ],
@@ -444,8 +519,8 @@ class DashboardService
         return compact('label', 'nilai', 'keterangan', 'ikon', 'warna');
     }
 
-    private function tautan(string $judul, string $rute, string $keterangan): array
+    private function tautan(string $judul, string $rute, string $keterangan, string $ikon = 'arrow'): array
     {
-        return compact('judul', 'rute', 'keterangan');
+        return compact('judul', 'rute', 'keterangan', 'ikon');
     }
 }

@@ -73,14 +73,13 @@ class DemoAkademikSeeder extends Seeder
 
             $semester = (int) $semesterRow->id_semester;
             $kelas = [
-                'XII.3' => $this->ensureClass('XII.3', 'XII', (int) $tahun),
-                'XII.7' => $this->ensureClass('XII.7', 'XII', (int) $tahun),
-                'X MIA 2' => $this->ensureClass('X MIA 2', 'X', (int) $tahun),
+                'XII.3' => $this->ensureClass('XII MIA 3', 'XII', (int) $tahun),
+                'XII.7' => $this->ensureClass('XII MIA 7', 'XII', (int) $tahun),
                 'X.1' => $this->ensureClass('X.1', 'X', (int) $tahun),
             ];
             $demoStudents = $this->ensureDemoMemberships(
                 $kelas['XII.3'],
-                $kelas['X MIA 2'],
+                $kelas['XII.7'],
                 $semester,
                 $semesterRow->tanggal_mulai,
             );
@@ -108,7 +107,6 @@ class DemoAkademikSeeder extends Seeder
             foreach ([
                 'XII.3' => $mapelXii3,
                 'XII.7' => $mapelXii7,
-                'X MIA 2' => $mapelXii7,
                 'X.1' => $mapelX1,
             ] as $namaKelas => $kodeMapelKelas) {
                 foreach ($kodeMapelKelas as $kodeMapel) {
@@ -125,7 +123,6 @@ class DemoAkademikSeeder extends Seeder
             foreach ([
                 'XII.3' => $mapelXii3,
                 'XII.7' => $mapelXii7,
-                'X MIA 2' => $mapelXii7,
                 'X.1' => $mapelX1,
             ] as $namaKelas => $kodeMapelKelas) {
                 foreach ($kodeMapelKelas as $kodeMapel) {
@@ -158,7 +155,7 @@ class DemoAkademikSeeder extends Seeder
             }
 
             $this->ensureHomeroom($kelas['XII.3'], (int) $semester, $guru['demo_wali_kelas']);
-            $this->ensureHomeroom($kelas['X MIA 2'], (int) $semester, $guru['demo_wali_kelas_2']);
+            $this->ensureHomeroom($kelas['XII.7'], (int) $semester, $guru['demo_wali_kelas_2']);
             $this->seedTimetable($kelas['XII.3'], (int) $semester, $mapel);
             $this->seedAttendanceWeek(
                 $kelas['XII.3'],
@@ -189,7 +186,7 @@ class DemoAkademikSeeder extends Seeder
                 ->first(['sm.id_semester', 'sm.tanggal_mulai']);
             $classId = DB::table('kelas as k')
                 ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
-                ->where('k.nama_kelas', 'X MIA 2')
+                ->where('k.nama_kelas', 'XII MIA 7')
                 ->where('ta.nama_tahun_ajaran', '2026/2027')
                 ->value('k.id_kelas');
             $studentId = DB::table('siswa as s')
@@ -213,7 +210,7 @@ class DemoAkademikSeeder extends Seeder
                 ->exists();
 
             if (! $waliAssigned) {
-                throw new RuntimeException('Wali kelas demo yang ditetapkan tidak cocok dengan X MIA 2.');
+                throw new RuntimeException('Wali kelas demo yang ditetapkan tidak cocok dengan XII MIA 7.');
             }
 
             $memberships = DB::table('keanggotaan_kelas')
@@ -457,18 +454,29 @@ class DemoAkademikSeeder extends Seeder
             ->value('id_sesi');
     }
 
-    private function ensureClass(string $nama, string $tingkat, int $idTahunAjaran): int
-    {
+    private function ensureClass(
+        string $nama,
+        string $tingkat,
+        int $idTahunAjaran
+    ): int {
         $idTingkat = DB::table('tingkat')->where('nama_tingkat', $tingkat)->value('id_tingkat');
 
         if ($idTingkat === null) {
             throw new RuntimeException("Tingkat {$tingkat} belum tersedia.");
         }
 
+        $bagian = [];
+        preg_match('/^(XII|XI|X) (MIA|IIS) ([1-9][0-9]*)$/', $nama, $bagian);
+        $idJurusan = isset($bagian[2])
+            ? DB::table('jurusan')->where('kode_jurusan', $bagian[2])->value('id_jurusan')
+            : null;
+
         DB::table('kelas')->updateOrInsert(
             ['nama_kelas' => $nama, 'id_tahun_ajaran' => $idTahunAjaran],
             [
                 'id_tingkat' => $idTingkat,
+                'id_jurusan' => $idJurusan,
+                'nomor_paralel' => isset($bagian[3]) ? (int) $bagian[3] : null,
                 'nama_kelas' => $nama,
                 'id_tahun_ajaran' => $idTahunAjaran,
                 'kapasitas' => 32,
@@ -556,7 +564,6 @@ class DemoAkademikSeeder extends Seeder
                     'hari' => $hari,
                     'jam_mulai' => $slot->mulai,
                     'jam_selesai' => $slot->selesai,
-                    'id_ruang' => null,
                     'ruang' => null,
                 ];
                 $existing = DB::table('jadwal_pelajaran')

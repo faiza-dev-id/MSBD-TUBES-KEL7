@@ -1,0 +1,12 @@
+DB_DATABASE=msbd_scratch_e2e_rerun_20261208_1510; connection=pgsql; test=R4 create achievement
+pks-kesiswaan-login=PASS status=302 path=/kesiswaan
+pks-kesiswaan-page=PASS route=/kesiswaan status=200
+pks-kesiswaan-page=PASS route=/absensi/koreksi status=200
+pks-kesiswaan-page=PASS route=/kesiswaan/ekstrakurikuler status=200
+extracurricular-template=PASS status=200 type=text/csv; charset=UTF-8
+pks-kesiswaan-page=PASS route=/kesiswaan/prestasi status=200
+achievement-form=READ_ONLY student_options=33
+POST /kesiswaan/prestasi -> HTTP 500
+SQLSTATE[42501]: permission denied for table keanggotaan_kelas
+query shape: select exists(select * from keanggotaan_kelas where id_siswa = <selected fixture> and id_semester = <active semester> and status = aktif)
+browser-smoke-exit=1

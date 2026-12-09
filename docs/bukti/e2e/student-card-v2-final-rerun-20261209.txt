@@ -1,0 +1,4 @@
+student-card-pdf-browser-smoke=FAIL reason=tu-printed-card-pdf failed.
+ly":true,"status":302,"successVisible":true,"validationVisible":false}
+{"name":"tu-issued-student-card","result":"PASS","queueItems":1}
+{"name":"tu-printed-card-pdf","result":"FAIL","status":500,"contentType":"text/html; charset=utf-8","bytes":18722,"pdfHeader":"<!DO"}

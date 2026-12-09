@@ -1,0 +1,49 @@
+Validasi akhir pra-penerapan — database utama tidak disentuh
+
+Database pengujian: msbd_scratch_raporcomplete_20261207_232131
+Semua perintah PostgreSQL di bawah didahului preflight yang mencetak
+DB_DATABASE dan memeriksa current_database() dengan prefix msbd_scratch_.
+
+MIGRATION SCRATCH
+- 2026_12_24_000001_harden_public_routine_execution.php: DONE
+- 2026_12_25_000001_move_room_assignment_to_class.php: DONE
+- 2026_12_26_000001_remove_schedule_signature_support.php: percobaan awal
+  memakai pgsql_owner gagal permission denied pada tanda_tangan_dokumen;
+  status diperiksa tetap Pending. Pengulangan dengan pgsql_maintenance: DONE.
+- 2026_12_27_000001_replace_room_master_with_class_facilities.php: DONE
+- 2026_12_28_000001_enable_two_sided_student_cards.php: DONE
+- 2026_12_28_000002_harden_routine_execute_privileges.php: DONE
+- database/sql/dcl/02_privileges.sql: diaplikasikan ulang, exit 0.
+
+TEST POSTGRESQL
+Perintah: php artisan test tests/Integration --compact
+DB_DATABASE=msbd_scratch_raporcomplete_20261207_232131
+LIVE_PGSQL_DATABASE=msbd_scratch_raporcomplete_20261207_232131
+current_database=msbd_scratch_raporcomplete_20261207_232131
+Hasil nyata: passed; 30 tes, 30 lulus, 1.615 assertions, 0 gagal, 0 skipped.
+
+TEST LENGKAP
+Perintah: php artisan test --compact
+DB_DATABASE=:memory: untuk SQLite; seluruh DB_DATABASE_<role> dan
+LIVE_PGSQL_DATABASE menunjuk ke msbd_scratch_raporcomplete_20261207_232131.
+Preflight PostgreSQL mengonfirmasi current_database sama dengan scratch.
+Semua tes integrasi PostgreSQL opt-in dijalankan terpisah pada bagian di atas.
+Hasil nyata: passed; 347 tes, 347 lulus, 4.045 assertions, 0 gagal, 0 skipped.
+
+PEMERIKSAAN ROLE
+Perintah: php artisan db:cek-role --no-ansi
+DB_DATABASE=current_database=msbd_scratch_raporcomplete_20261207_232131.
+Hasil nyata: 12/12 koneksi PASS; tidak ada SUPERUSER atau BYPASSRLS pada role.
+
+TES TERARAH FIXTURE
+Perintah menjalankan DraftReportPreview, P6ReportLifecycle, dan RoleWorkflow
+pada scratch dengan fixture rapor demo kanonis.
+Hasil nyata: passed; 4 tes, 4 lulus, 651 assertions, 0 gagal, 0 skipped.
+
+Catatan percobaan:
+- Satu pemanggilan full suite sebelumnya salah menetapkan DB_DATABASE ke nama
+  database PostgreSQL; guard tests/TestCase.php menolak karena SQLite bukan
+  :memory: (346 error). Pengulangan dengan DB_DATABASE=:memory: lulus penuh.
+- Scratch restore lama berisi laporan historis demo fase E meskipun keanggotaan
+  saat ini berada di XII MIA 7; hasil uji pada clone tersebut tidak dipakai
+  sebagai hasil akhir. Validasi final memakai scratch ber-fixture kanonis.

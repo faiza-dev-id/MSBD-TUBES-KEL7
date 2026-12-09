@@ -13,6 +13,11 @@
     $waliGanda = $kelas->filter(fn ($k) => $k->id_guru !== null)->groupBy('nama_guru')->filter(fn ($g) => $g->count() > 1);
 @endphp
 <form method="GET" class="card mb-4 flex flex-wrap items-end gap-3" data-auto-filter>
+    <div><label class="label" for="arsip">Tahun ajaran</label>
+        <select class="input" id="arsip" name="arsip">
+            <option value="0" @selected(!$arsip)>Berjalan</option>
+            <option value="1" @selected($arsip)>Arsip</option>
+        </select></div>
     <div><label class="label" for="semester">Semester</label>
         <select class="input" id="semester" name="semester">
             @foreach ($semesters as $s)
@@ -33,7 +38,12 @@
                 <option value="{{ $kodeJurusan }}" @selected($filterJurusan === $kodeJurusan)>{{ $kodeJurusan }}</option>
             @endforeach
         </select></div>
-    <a href="{{ route('akademik.kelas', ['semester' => $sem->id_semester]) }}" class="btn btn-ghost">Reset filter</a>
+    <div><label class="label" for="semuaKelas">Tampilan kelas</label>
+        <select class="input" id="semuaKelas" name="semua_kelas">
+            <option value="0" @selected(!$semuaKelas)>Kelas beranggota atau berpenugasan</option>
+            <option value="1" @selected($semuaKelas)>Semua kelas</option>
+        </select></div>
+    <a href="{{ route('akademik.kelas', ['semester' => $sem->id_semester, 'arsip' => $arsip ? 1 : 0]) }}" class="btn btn-ghost">Reset filter</a>
 </form>
 
 {{-- @if ($tanpaWali->isNotEmpty())
@@ -58,6 +68,7 @@
                 <form method="POST" action="{{ route('akademik.kelas.wali') }}" onsubmit="return confirm('Buat 120 kelas standar (X–XII, MIA & IIS, nomor 1–20) untuk tahun ajaran {{ e($sem->nama_tahun_ajaran) }}? Kelas yang namanya sudah ada akan dilewati.')">
                     @csrf
                     <input type="hidden" name="aksi" value="buat">
+                    <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
                     <input type="hidden" name="id_tahun_ajaran" value="{{ $sem->id_tahun_ajaran }}">
                     <input type="hidden" name="id_semester" value="{{ $sem->id_semester }}">
                     <button type="submit" class="btn btn-ghost !py-1.5" title="Buat 120 kelas standar secara otomatis">
@@ -86,6 +97,7 @@
                         data-tahun="{{ $k->id_tahun_ajaran }}"
                         data-tingkat="{{ $k->id_tingkat }}"
                         data-jurusan="{{ $k->id_jurusan }}"
+                        data-nomor="{{ $k->nomor_paralel }}"
                         data-kapasitas="{{ $k->kapasitas }}"
                         data-guru="{{ $k->id_guru }}">
                         <td class="py-3 pr-3">
@@ -108,7 +120,7 @@
                         <td class="py-3 pr-3 text-mute">{{ $k->jumlah }}{{ $k->kapasitas ? ' / '.$k->kapasitas : '' }}</td>
                         <td class="py-3">
                             <div class="flex items-center justify-end gap-1">
-                                <a href="{{ route('akademik.kelas.detail', ['id' => $k->id_kelas, 'semester' => $sem->id_semester]) }}" class="p-2 rounded-lg text-flame hover:bg-tint" title="Daftar siswa">
+                                <a href="{{ route('akademik.kelas.detail', ['id' => $k->id_kelas, 'semester' => $sem->id_semester, 'arsip' => $arsip ? 1 : 0]) }}" class="p-2 rounded-lg text-flame hover:bg-tint" title="Daftar siswa">
                                     <x-icon name="users" size="w-4 h-4" />
                                 </a>
                                 @if ($k->id_penugasan_wali_kelas)
@@ -140,6 +152,7 @@
     <form class="card space-y-4" method="POST" action="{{ route('akademik.kelas.wali') }}">
         @csrf
         <h2 class="sec-title">Tetapkan wali kelas</h2>
+        <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
         <input type="hidden" name="id_semester" value="{{ $sem->id_semester }}">
         <p class="text-xs text-mute">Berlaku untuk semester {{ $sem->nama_semester }} {{ $sem->nama_tahun_ajaran }}. Jika kelas sudah punya wali, wali lama diganti.</p>
         <div><label class="label" for="id_kelas">Kelas</label>
@@ -161,6 +174,7 @@
         <input type="hidden" name="aksi" value="kelas">
         <input type="hidden" name="id_kelas" id="idKelasModal" value="{{ old('id_kelas') }}">
         <input type="hidden" name="id_semester" value="{{ old('id_semester', $sem->id_semester) }}">
+        <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
         <div class="flex items-start justify-between gap-3">
             <div>
                 <h3 class="text-lg font-bold text-navy" id="judulKelasModal">Ubah kelas</h3>
@@ -172,7 +186,8 @@
         </div>
         <div>
             <label for="namaKelasModal" class="label">Nama kelas</label>
-            <input class="input" id="namaKelasModal" name="nama_kelas" value="{{ old('nama_kelas') }}" maxlength="80" required placeholder="Contoh: X MIA 1">
+            <input class="input" id="namaKelasModal" name="nama_kelas" value="{{ old('nama_kelas') }}" maxlength="80" required readonly>
+            <p class="mt-1 text-xs text-mute">Nama dibentuk dari tingkat, jurusan, dan nomor paralel.</p>
         </div>
         <div class="grid sm:grid-cols-2 gap-3">
             <div>
@@ -180,7 +195,7 @@
                 <select class="input" id="tingkatKelasModal" name="id_tingkat" required>
                     <option value="">— Pilih tingkat —</option>
                     @foreach ($tingkat as $t)
-                        <option value="{{ $t->id_tingkat }}" @selected((string) old('id_tingkat') === (string) $t->id_tingkat)>{{ $t->nama_tingkat }}</option>
+                        <option value="{{ $t->id_tingkat }}" data-nama="{{ $t->nama_tingkat }}" @selected((string) old('id_tingkat') === (string) $t->id_tingkat)>{{ $t->nama_tingkat }}</option>
                     @endforeach
                 </select>
             </div>
@@ -189,9 +204,14 @@
                 <select class="input" id="jurusanKelasModal" name="id_jurusan" required>
                     <option value="">— Pilih jurusan —</option>
                     @foreach ($jurusan as $j)
-                        <option value="{{ $j->id_jurusan }}" @selected((string) old('id_jurusan') === (string) $j->id_jurusan)>{{ $j->kode_jurusan }} — {{ $j->nama_jurusan }}</option>
+                        <option value="{{ $j->id_jurusan }}" data-kode="{{ $j->kode_jurusan }}" @selected((string) old('id_jurusan') === (string) $j->id_jurusan)>{{ $j->kode_jurusan }} — {{ $j->nama_jurusan }}</option>
                     @endforeach
                 </select>
+            </div>
+            <div>
+                <label for="nomorParalelModal" class="label">Nomor paralel</label>
+                <input class="input" id="nomorParalelModal" name="nomor_paralel" type="number" min="1" max="32767" value="{{ old('nomor_paralel') }}">
+                <p class="mt-1 text-xs text-mute">Kosongkan hanya untuk kelas lama yang belum dapat dipetakan.</p>
             </div>
         </div>
         <div class="grid sm:grid-cols-2 gap-3">
@@ -245,6 +265,7 @@
     var sub = document.getElementById('subKelasModal');
     var id = document.getElementById('idKelasModal');
     var nama = document.getElementById('namaKelasModal');
+    var nomorParalel = document.getElementById('nomorParalelModal');
     var tahun = document.getElementById('tahunKelasModal');
     var tingkat = document.getElementById('tingkatKelasModal');
     var jurusan = document.getElementById('jurusanKelasModal');
@@ -269,20 +290,38 @@
         select.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
+    function perbaruiNamaKelas() {
+        var opsiTingkat = tingkat.options[tingkat.selectedIndex];
+        var opsiJurusan = jurusan.options[jurusan.selectedIndex];
+        var namaTingkat = opsiTingkat && opsiTingkat.dataset.nama;
+        var kodeJurusan = opsiJurusan && opsiJurusan.dataset.kode;
+        var nomor = String(nomorParalel.value || '').trim();
+
+        if (namaTingkat && kodeJurusan && nomor) {
+            nama.value = namaTingkat.toUpperCase() + ' ' + kodeJurusan.toUpperCase() + ' ' + nomor;
+        }
+    }
+
     window.bukaKelasUbah = function (tombol) {
         var tr = tombol.closest('tr');
         id.value = String(tr.dataset.id || '');
         nama.value = tr.dataset.nama || '';
+        nomorParalel.value = tr.dataset.nomor || '';
         pilihOpsi(tahun, tr.dataset.tahun || '{{ $sem->id_tahun_ajaran }}');
         pilihOpsi(tingkat, tr.dataset.tingkat);
         pilihOpsi(jurusan, tr.dataset.jurusan);
         pilihOpsi(guru, tr.dataset.guru);
         kapasitas.value = tr.dataset.kapasitas || '';
+        perbaruiNamaKelas();
         judul.textContent = 'Ubah kelas';
         sub.textContent = 'Perubahan disimpan setelah tombol simpan diklik.';
         dlg.showModal();
         nama.focus();
     };
+
+    tingkat.addEventListener('change', perbaruiNamaKelas);
+    jurusan.addEventListener('change', perbaruiNamaKelas);
+    nomorParalel.addEventListener('input', perbaruiNamaKelas);
 
     window.tutupKelas = function () {
         dlg.close();

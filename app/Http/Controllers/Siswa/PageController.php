@@ -187,7 +187,7 @@ class PageController extends Controller
                     ->orderBy('j.hari')
                     ->orderBy('j.jam_mulai')
                     ->get(array_merge(
-                        ['j.hari', 'j.jam_mulai', 'j.jam_selesai', 'j.ruang', 'm.nama_mapel', 'g.nama_guru'],
+                        ['j.hari', 'j.jam_mulai', 'j.jam_selesai', 'm.nama_mapel', 'g.nama_guru'],
                         Schema::hasColumn('mata_pelajaran', 'jenis') ? ['m.jenis'] : [],
                     ));
 
@@ -208,7 +208,6 @@ class PageController extends Controller
                         'kegiatan_non_akademik' => $kegiatan,
                         'mulai' => $mulai,
                         'selesai' => $selesai,
-                        'ruang' => $r->ruang ?: '-',
                     ];
                     $jadwal[$label][] = $item;
                     $jadwalHarian[$nomorHari][] = $item;
@@ -374,6 +373,7 @@ class PageController extends Controller
             ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
             ->where('pp.id_semester', $semesterId)
+            ->whereIn('pp.jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->orderBy('pp.urutan')
             ->get([
                 'pp.id_periode_penilaian',
@@ -423,7 +423,9 @@ class PageController extends Controller
         }
 
         $content = $selectedPeriod
-            ? $raporLifecycle->content($selectedPeriod->id_rapor)
+            ? ($selectedPeriod->templat === 'lengkap'
+                ? $raporLifecycle->presentationContent($selectedPeriod->id_rapor)
+                : $raporLifecycle->content($selectedPeriod->id_rapor))
             : null;
 
         return view('siswa.rapor', compact(

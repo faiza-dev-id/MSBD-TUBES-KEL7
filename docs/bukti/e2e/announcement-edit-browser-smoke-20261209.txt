@@ -1,0 +1,5 @@
+{"name":"create-and-read-back","result":"PASS","title":"Pengumuman fiktif 1796825319201_08b566"}
+{"name":"edit-and-read-back","result":"PASS","title":"Pengumuman diperbarui fiktif 1796825319201_08b566","targets":"all users retained"}
+{"name":"archive-test-announcement","result":"PASS"}
+{"summary":{"passed":3,"failed":0}}
+exit_code=0

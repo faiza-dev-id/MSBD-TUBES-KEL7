@@ -24,10 +24,13 @@ use App\Http\Controllers\Publik\AksiFormController as PublikAksiFormController;
 use App\Http\Controllers\Publik\PageController as PublikPageController;
 use App\Http\Controllers\RaporLifecycleController;
 use App\Http\Controllers\RoleDashboardController;
+use App\Http\Controllers\SarprasController;
 use App\Http\Controllers\Siswa\AksiFormController as SiswaAksiFormController;
 use App\Http\Controllers\Siswa\PageController as SiswaPageController;
 use App\Http\Controllers\SiswaController;
+use App\Http\Controllers\TahunAjaranWizardController;
 use App\Http\Controllers\TandaTanganController;
+use App\Http\Controllers\TargetPpdbController;
 use App\Http\Controllers\Tu\AksiFormController as TuAksiFormController;
 use App\Http\Controllers\Tu\IdentitasDokumenController;
 use App\Http\Controllers\Tu\KelasController;
@@ -84,6 +87,13 @@ Route::get('/kesiswaan', [RoleDashboardController::class, 'show'])
 Route::get('/sarpras', [RoleDashboardController::class, 'show'])
     ->middleware('role:pks_sarpras')
     ->name('sarpras.dashboard');
+
+Route::middleware(['role:pks_sarpras', 'permission:ruang.kelola'])->prefix('/sarpras')->name('sarpras.')->group(function () {
+    Route::get('/kondisi-kelas', [SarprasController::class, 'kondisiKelas'])
+        ->name('kondisi-kelas');
+    Route::put('/kelas/{idKelas}/kondisi', [SarprasController::class, 'updateClassCondition'])
+        ->name('kelas.kondisi.update');
+});
 
 Route::get('/wali', [RoleDashboardController::class, 'show'])
     ->middleware('role:wali_kelas')
@@ -158,6 +168,14 @@ Route::prefix('pengumuman')
         Route::post('/', [PengumumanController::class, 'store'])
             ->middleware('permission:pengumuman.kelola')
             ->name('simpan');
+        Route::get('/{id}/edit', [PengumumanController::class, 'edit'])
+            ->whereNumber('id')
+            ->middleware('permission:pengumuman.kelola')
+            ->name('edit');
+        Route::put('/{id}', [PengumumanController::class, 'update'])
+            ->whereNumber('id')
+            ->middleware('permission:pengumuman.kelola')
+            ->name('update');
         Route::patch('/{id}/arsip', [PengumumanController::class, 'archive'])
             ->whereNumber('id')
             ->middleware('permission:pengumuman.kelola')
@@ -502,6 +520,13 @@ Route::prefix('tu')
     ->name('tu.')
     ->middleware('role:tu')
     ->group(function () {
+        Route::get('/ppdb/target', [TargetPpdbController::class, 'index'])
+            ->middleware('permission:ppdb.target.kelola')
+            ->name('ppdb-target');
+        Route::put('/ppdb/target', [TargetPpdbController::class, 'simpan'])
+            ->middleware('permission:ppdb.target.kelola')
+            ->name('ppdb-target.simpan');
+
         Route::get('/identitas-dokumen', [IdentitasDokumenController::class, 'index'])
             ->middleware('permission:pengaturan.kelola')
             ->name('identitas-dokumen');
@@ -640,6 +665,19 @@ Route::prefix('akademik')
     ->name('akademik.')
     ->middleware('role:pks_kurikulum')
     ->group(function () {
+        Route::get('/tahun-ajaran/wizard', [TahunAjaranWizardController::class, 'create'])
+            ->middleware('permission:akademik.master.kelola')
+            ->name('tahun-ajaran.wizard');
+        Route::post('/tahun-ajaran/wizard', [TahunAjaranWizardController::class, 'store'])
+            ->middleware('permission:akademik.master.kelola')
+            ->name('tahun-ajaran.wizard.simpan');
+        Route::get('/ppdb-target', [TargetPpdbController::class, 'index'])
+            ->middleware('permission:ppdb.target.kelola')
+            ->name('ppdb-target');
+        Route::put('/ppdb-target', [TargetPpdbController::class, 'simpan'])
+            ->middleware('permission:ppdb.target.kelola')
+            ->name('ppdb-target.simpan');
+
         Route::get('/kelas', [KelasController::class, 'index'])
             ->middleware('permission:akademik.master.kelola')
             ->name('kelas');
@@ -650,6 +688,16 @@ Route::prefix('akademik')
             ->whereNumber('id')
             ->middleware(['permission:akademik.master.kelola', 'permission:penugasan.kelola'])
             ->name('kelas.wali.cabut');
+        Route::get('/semester/salin', [KurikulumPageController::class, 'salinSemester'])
+            ->middleware(['permission:akademik.master.kelola', 'permission:penugasan.kelola'])
+            ->name('semester.salin');
+        Route::post('/semester/salin', [KurikulumAksiFormController::class, 'salinSemester'])
+            ->middleware(['permission:akademik.master.kelola', 'permission:penugasan.kelola'])
+            ->name('semester.salin.proses');
+        Route::post('/semester/{id}/aktifkan', [KurikulumAksiFormController::class, 'aktifkanSemester'])
+            ->whereNumber('id')
+            ->middleware(['permission:akademik.master.kelola', 'permission:penugasan.kelola'])
+            ->name('semester.aktifkan');
         Route::get('/kelas/{id}', [KelasController::class, 'detail'])
             ->whereNumber('id')
             ->middleware('permission:akademik.master.kelola')
@@ -732,6 +780,7 @@ Route::prefix('kepsek')
             });
 
         Route::get('/', [KepsekPageController::class, 'kepsekDashboard'])
+            ->middleware('role:kepsek')
             ->name('kepsek.dashboard');
 
         Route::prefix('pengguna')

@@ -120,7 +120,24 @@ class PostgresP7FeatureTest extends TestCase
                 ],
             ]);
             Storage::fake('private');
-            Storage::disk('private')->put($fotoPath, 'fixture-foto-kartu');
+            $fixtureImage = imagecreatetruecolor(1, 1);
+            ob_start();
+            imagepng($fixtureImage);
+            $fotoContents = ob_get_clean();
+            imagedestroy($fixtureImage);
+            $this->assertIsString($fotoContents);
+            Storage::disk('private')->put($fotoPath, $fotoContents);
+            $signingAssets = $owner->selectOne(
+                'SELECT * FROM public.fn_data_pengesahan_kartu()'
+            );
+            $this->assertNotNull($signingAssets);
+            $this->assertSame('Drs. Kusno', $signingAssets->nama_kepsek);
+            $this->assertNotNull($signingAssets->path_ttd);
+            foreach ([$signingAssets->path_ttd, $signingAssets->path_stempel] as $path) {
+                if (is_string($path) && $path !== '') {
+                    Storage::disk('private')->put($path, 'fixture-school-signing-image');
+                }
+            }
 
             $connection->statement('RESET ROLE');
             $connection->statement('SET LOCAL ROLE role_pks_sarpras');
@@ -164,6 +181,24 @@ class PostgresP7FeatureTest extends TestCase
             $this->assertFalse((bool) $connection->selectOne(
                 "SELECT has_column_privilege(current_user, 'public.dokumen_siswa', 'path_file', 'SELECT') AS dapat_baca"
             )->dapat_baca);
+            $this->assertTrue((bool) $connection->selectOne(
+                "SELECT has_column_privilege(current_user, 'public.dokumen_siswa', 'is_aktif', 'SELECT') AS dapat_baca"
+            )->dapat_baca);
+            foreach (['nama_lengkap', 'nis', 'nisn', 'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin', 'alamat'] as $column) {
+                $table = $column === 'alamat' ? 'public.alamat_siswa' : 'public.siswa';
+                $this->assertTrue((bool) $connection->selectOne(
+                    'SELECT has_column_privilege(current_user, ?, ?, ?) AS dapat_baca',
+                    [$table, $column, 'SELECT']
+                )->dapat_baca, 'role_siswa tidak memiliki SELECT untuk '.$table.'.'.$column);
+            }
+            $signingData = $connection->selectOne(
+                'SELECT * FROM public.fn_data_pengesahan_kartu()'
+            );
+            $this->assertNotNull($signingData);
+            $this->assertNotNull($signingData->path_stempel);
+            if (is_string($signingData->path_stempel) && $signingData->path_stempel !== '') {
+                Storage::disk('private')->put($signingData->path_stempel, 'fixture-school-stamp');
+            }
             $this->assertSame($fotoPath, $connection->selectOne(
                 'SELECT public.fn_path_foto_kartu_siswa(?) AS path',
                 [(int) $student->id_siswa]
@@ -176,11 +211,22 @@ class PostgresP7FeatureTest extends TestCase
                 ->digitalMilikSiswa((int) $student->id_pengguna);
             $this->assertSame((int) $card->id_kartu, $digitalCard['id']);
             $this->assertStringStartsWith('data:', $digitalCard['foto']);
+            $this->assertStringStartsWith('data:image/png;base64,', $digitalCard['assets']['ttdKepsek']);
+            $this->assertStringStartsWith('data:image/png;base64,', $digitalCard['assets']['stempelSekolah']);
 
             $connection->statement('RESET ROLE');
             $connection->selectOne(
                 "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
             );
+            $this->assertTrue((bool) $connection->selectOne(
+                "SELECT has_function_privilege(current_user, 'public.fn_ringkasan_kartu_verifikasi(character varying)', 'EXECUTE') AS dapat_verifikasi"
+            )->dapat_verifikasi);
+            $publicCardSummary = $connection->selectOne(
+                'SELECT * FROM public.fn_ringkasan_kartu_verifikasi(?)',
+                [$card->kode_verifikasi]
+            );
+            $this->assertNotNull($publicCardSummary);
+            $this->assertNotSame('Siswa Rapor', $publicCardSummary->inisial);
             $page = $this->withSession([
                 'id_pengguna' => (int) $student->id_pengguna,
                 'username' => 'demo_siswa_rapor',
@@ -192,10 +238,70 @@ class PostgresP7FeatureTest extends TestCase
                 $page->status(),
                 'Halaman kartu digital gagal: '.substr(strip_tags($page->getContent()), 0, 1800)
             );
-            $page->assertSeeText(['Kartu Pelajar Digital', 'Nomor kartu']);
-            $page->assertSee('Foto siswa', false);
+            $page->assertSeeText(['Kartu Pelajar Digital', 'Nomor kartu', 'Sisi Depan', 'Sisi Belakang']);
+            $page->assertSee('Pas foto siswa', false);
+
+            $pdfResponse = $this->withSession([
+                'id_pengguna' => (int) $student->id_pengguna,
+                'username' => 'demo_siswa_rapor',
+                'role' => 'siswa',
+                'role_aktif' => 'siswa',
+            ])->get(route('siswa.kartu.pdf'));
+            $pdfResponse->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF', $pdfResponse->getContent());
 
             $connection->statement('RESET ROLE');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
+            );
+            $verificationUrl = route('dokumen.verifikasi', ['kode' => $card->kode_verifikasi]);
+            $this->get($verificationUrl)
+                ->assertOk()
+                ->assertSeeText(['Kartu pelajar', 'VALID'])
+                ->assertDontSeeText('Siswa Rapor');
+
+            $connection->statement('SET LOCAL ROLE role_tu');
+            $this->setContext($connection, (int) $tu->id_pengguna, 'tu');
+            $connection->table('kartu_pelajar')
+                ->where('id_kartu', $card->id_kartu)
+                ->update(['status' => 'dicabut']);
+            $connection->statement('RESET ROLE');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
+            );
+            $this->get($verificationUrl)
+                ->assertOk()
+                ->assertSeeText(['Kartu pelajar', 'DIBATALKAN'])
+                ->assertSeeText('telah dicabut atau dilaporkan hilang')
+                ->assertDontSeeText('Siswa Rapor');
+            $connection->statement('SET LOCAL ROLE role_tu');
+            $this->setContext($connection, (int) $tu->id_pengguna, 'tu');
+            $connection->table('kartu_pelajar')
+                ->where('id_kartu', $card->id_kartu)
+                ->update(['status' => 'hilang']);
+            $connection->statement('RESET ROLE');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
+            );
+            $this->get($verificationUrl)
+                ->assertOk()
+                ->assertSeeText(['Kartu pelajar', 'DIBATALKAN'])
+                ->assertSeeText('telah dicabut atau dilaporkan hilang')
+                ->assertDontSeeText('Siswa Rapor');
+            $this->get(route('dokumen.verifikasi', ['kode' => str_repeat('f', 32)]))
+                ->assertOk()
+                ->assertSeeText('TIDAK DITEMUKAN');
+
+            $connection->statement('SET LOCAL ROLE role_tu');
+            $this->setContext($connection, (int) $tu->id_pengguna, 'tu');
+            $connection->table('kartu_pelajar')
+                ->where('id_kartu', $card->id_kartu)
+                ->update(['status' => 'aktif']);
+            $connection->statement('RESET ROLE');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
+            );
+
             $pksKurikulum = $owner->table('pengguna')->where('username', 'demo_pks_kurikulum')->first(['id_pengguna']);
             $connection->statement('SET LOCAL ROLE role_pks_kurikulum');
             $this->setContext($connection, (int) $pksKurikulum->id_pengguna, 'pks_kurikulum');

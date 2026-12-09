@@ -1,0 +1,60 @@
+E2E clean clone restore evidence
+Date: 2026-12-08
+
+Source dump: msbd_msbd_tubes_kel7_20261208_133301.dump
+Dump size: 1,058,360 bytes
+Target: msbd_scratch_e2e_clean
+Owner: app_owner
+Restore command: pg_restore --exit-on-error --verbose -L <filtered TOC list> <dump>
+Final restore exit code: 0
+
+The TOC list excludes the btree_gist extension and extension-owned ACL entries
+for functions absent after restoring without contrib extensions. The final
+restore preserved the ACL entries for functions present in the restored schema.
+The first restore attempt failed on missing btree_gist function ACLs
+(gbtreekey16_in, then cash_dist); these entries were excluded in the final list.
+
+Read-only post-restore checks:
+- current_database: msbd_scratch_e2e_clean
+- current_user: postgres
+- public tables: 89
+- public views: 19
+- public materialized views: 1
+- public routines: 77
+- public triggers: 72
+- public RLS policies: 81
+- extensions: plpgsql only
+
+Migration status at restore:
+- 2026_12_18_000002: Pending
+- 2026_12_19_000001: Pending
+- 2026_12_20_000001: Pending
+- 2026_12_22_000004: Pending
+- 2026_12_24_000001: Pending
+- 2026_12_28_000002: Ran
+- 2026_12_29_000001: Pending
+
+Scratch-only migration attempts:
+- 2026_12_18_000002, 2026_12_24_000001, 2026_12_20_000001, and
+  2026_12_29_000001 completed.
+- 2026_12_19_000001 failed at CALL public.sp_buat_periode_standar(49) with
+  SQLSTATE P0001: "Hanya PKS Kurikulum yang dapat membuat periode penilaian".
+  It remains Pending; read-only checks showed one active academic year and one
+  active semester afterward.
+- 2026_12_22_000004 was not run because it removes future classes from the
+  baseline clone; preserving that fixture data was necessary for E2E diagnosis.
+
+The first attempt at 2026_12_19_000001 used pgsql_maintenance
+(current_user=postgres) and failed because sp_buat_periode_standar requires
+app_owner. Retrying with DB_CONNECTION=pgsql_owner completed successfully.
+Migration 2026_12_22_000004 was later applied only to this scratch clone and
+completed successfully. Read-only fixture diagnosis then found:
+- XII MIA 3 active memberships in 2026/2027: 0
+- XII MIA 7 active memberships in 2026/2027: 0
+- active teachers: 13
+- active teachers without an active homeroom assignment: 2
+- released demo_siswa_rapor report phase: E (SPEC choice is F)
+
+The latest PostgreSQL integration run after these migrations:
+30 tests, 25 passed, 5 failed, 0 errors, 0 skipped, exit 1.
+The failures and still-open decisions are recorded in docs/bukti/e2e/TEMUAN.md.

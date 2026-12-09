@@ -284,7 +284,7 @@ class GuruPenilaianTest extends TestCase
             'nama' => 'Klub Fiktif',
             'is_aktif' => true,
         ], 'id_ekskul');
-        $otherClassId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII.7'], 'id_kelas');
+        $otherClassId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII MIA 7'], 'id_kelas');
         $otherStudentId = (int) DB::table('siswa')->insertGetId([
             'nama_lengkap' => 'Siswa Luar Kelas',
             'nis' => '1002',
@@ -349,6 +349,12 @@ class GuruPenilaianTest extends TestCase
             'baris_valid' => 1,
             'baris_gagal' => 1,
         ]);
+        $context = json_decode(
+            (string) DB::table('impor_batch')->where('id_impor_batch', $batchId)->value('konteks'),
+            flags: JSON_THROW_ON_ERROR,
+        );
+        $this->assertIsObject($context);
+        $this->assertSame([], get_object_vars($context));
         $this->assertDatabaseCount('guru', 0);
         $this->assertDatabaseCount('pengguna', 0);
         $this->assertSame(
@@ -462,6 +468,21 @@ class GuruPenilaianTest extends TestCase
             ->assertSee('"Jenis Kelamin"', escape: false);
     }
 
+    public function test_admin_master_import_displays_invalid_header_feedback(): void
+    {
+        $session = $this->createPermissionSession('admin', 'impor.data_master');
+        $file = UploadedFile::fake()->createWithContent('guru.csv', implode("\n", [
+            'Kode,Nama,Email,Telepon,Rumpun',
+            'NIP-FAKE-1,Guru Fiktif,guru@example.test,081200000001,Rumpun Fiktif',
+        ]));
+
+        $this->followingRedirects()
+            ->withSession($session)
+            ->post(route('admin.impor-data-master.upload', 'data_guru'), ['file' => $file])
+            ->assertOk()
+            ->assertSee('Susunan kolom tidak sesuai dengan templat impor yang dipilih.');
+    }
+
     public function test_kesiswaan_can_manage_extracurricular_master(): void
     {
         $session = $this->createPermissionSession('pks_kesiswaan', 'ekskul.master.kelola');
@@ -569,6 +590,53 @@ class GuruPenilaianTest extends TestCase
         ]);
     }
 
+    public function test_homeroom_teacher_can_save_attitude_details_only_for_complete_template_periods(): void
+    {
+        [$session, $classId, $periodId, $membershipId] = $this->createHomeroomFixture();
+        DB::table('periode_penilaian')->where('id_periode_penilaian', $periodId)->update([
+            'jenis' => 'uas',
+            'label' => 'UAS',
+            'templat' => 'lengkap',
+        ]);
+
+        $this->withSession($session)
+            ->get(route('wali.penilaian-kepribadian', [
+                'id_kelas' => $classId,
+                'id_periode_penilaian' => $periodId,
+            ]))
+            ->assertOk()
+            ->assertSee('Predikat Sikap Spiritual')
+            ->assertSee('Deskripsi Sikap Sosial');
+
+        $this->withSession($session)
+            ->post(route('wali.penilaian-kepribadian.simpan'), [
+                'id_kelas' => $classId,
+                'id_periode_penilaian' => $periodId,
+                'nilai' => [
+                    $membershipId => [
+                        'perilaku' => 'A',
+                        'kerajinan' => 'A',
+                        'kerapian' => 'A',
+                        'kebersihan' => 'A',
+                        'predikat_sikap_spiritual' => 'A',
+                        'deskripsi_sikap_spiritual' => 'Menunjukkan sikap spiritual yang baik.',
+                        'predikat_sikap_sosial' => 'B',
+                        'deskripsi_sikap_sosial' => 'Bertanggung jawab dan peduli.',
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('penilaian_kepribadian', [
+            'id_keanggotaan' => $membershipId,
+            'id_periode_penilaian' => $periodId,
+            'predikat_sikap_spiritual' => 'A',
+            'deskripsi_sikap_spiritual' => 'Menunjukkan sikap spiritual yang baik.',
+            'predikat_sikap_sosial' => 'B',
+            'deskripsi_sikap_sosial' => 'Bertanggung jawab dan peduli.',
+        ]);
+    }
+
     private function createSchema(): void
     {
         Schema::create('role', function (Blueprint $table): void {
@@ -588,6 +656,8 @@ class GuruPenilaianTest extends TestCase
         Schema::create('semester', function (Blueprint $table): void {
             $table->id('id_semester');
             $table->string('nama_semester')->nullable();
+            $table->date('tanggal_mulai');
+            $table->date('tanggal_selesai');
             $table->boolean('is_aktif')->default(true);
         });
 
@@ -652,6 +722,7 @@ class GuruPenilaianTest extends TestCase
             $table->string('jenis');
             $table->string('label');
             $table->string('judul_rapor');
+            $table->string('templat')->default('ringkas');
             $table->string('status');
             $table->date('tanggal_mulai_input')->nullable();
             $table->date('tanggal_akhir_input')->nullable();
@@ -741,6 +812,10 @@ class GuruPenilaianTest extends TestCase
             $table->string('kerajinan')->nullable();
             $table->string('kerapian')->nullable();
             $table->string('kebersihan')->nullable();
+            $table->string('predikat_sikap_spiritual', 1)->nullable();
+            $table->text('deskripsi_sikap_spiritual')->nullable();
+            $table->string('predikat_sikap_sosial', 1)->nullable();
+            $table->text('deskripsi_sikap_sosial')->nullable();
             $table->unsignedBigInteger('id_penginput');
             $table->unique(['id_keanggotaan', 'id_periode_penilaian']);
         });
@@ -770,8 +845,8 @@ class GuruPenilaianTest extends TestCase
 
         DB::statement(<<<'SQL'
             CREATE VIEW vw_progres_nilai AS
-            SELECT 1 AS id_guru, 'XII.3' AS nama_kelas, 'Biologi' AS nama_mapel,
-                   1 AS id_periode_penilaian, 'Harian 1' AS label,
+            SELECT 1 AS id_guru, 'XII MIA 3' AS nama_kelas, 'Biologi' AS nama_mapel,
+                   1 AS id_periode_penilaian, 'Laporan Sumatif 1' AS label,
                    5 AS jumlah_siswa, 3 AS terisi, 60.00 AS persen
             SQL);
     }
@@ -806,8 +881,12 @@ class GuruPenilaianTest extends TestCase
             'id_pengguna' => $userId,
             'is_aktif' => true,
         ], 'id_guru');
-        $semesterId = (int) DB::table('semester')->insertGetId(['is_aktif' => true], 'id_semester');
-        $classId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII.3'], 'id_kelas');
+        $semesterId = (int) DB::table('semester')->insertGetId([
+            'tanggal_mulai' => today()->subDay()->toDateString(),
+            'tanggal_selesai' => today()->addDay()->toDateString(),
+            'is_aktif' => true,
+        ], 'id_semester');
+        $classId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII MIA 3'], 'id_kelas');
         $subjectId = (int) DB::table('mata_pelajaran')->insertGetId([
             'nama_mapel' => 'Biologi',
             'punya_praktikum' => false,
@@ -822,8 +901,8 @@ class GuruPenilaianTest extends TestCase
         $periodId = (int) DB::table('periode_penilaian')->insertGetId([
             'id_semester' => $semesterId,
             'urutan' => 1,
-            'jenis' => 'harian',
-            'label' => 'Harian 1',
+            'jenis' => 'sumatif_1',
+            'label' => 'Laporan Sumatif 1',
             'judul_rapor' => 'Penilaian Sumatif 1',
             'status' => 'dibuka',
             'tanggal_mulai_input' => today()->subDay()->toDateString(),
@@ -917,8 +996,12 @@ class GuruPenilaianTest extends TestCase
             'id_pengguna' => $userId,
             'is_aktif' => true,
         ], 'id_guru');
-        $semesterId = (int) DB::table('semester')->insertGetId(['is_aktif' => true], 'id_semester');
-        $classId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII.3'], 'id_kelas');
+        $semesterId = (int) DB::table('semester')->insertGetId([
+            'tanggal_mulai' => today()->subDay()->toDateString(),
+            'tanggal_selesai' => today()->addDay()->toDateString(),
+            'is_aktif' => true,
+        ], 'id_semester');
+        $classId = (int) DB::table('kelas')->insertGetId(['nama_kelas' => 'XII MIA 3'], 'id_kelas');
         DB::table('penugasan_wali_kelas')->insert([
             'id_guru' => $guruId,
             'id_kelas' => $classId,
@@ -927,8 +1010,8 @@ class GuruPenilaianTest extends TestCase
         $periodId = (int) DB::table('periode_penilaian')->insertGetId([
             'id_semester' => $semesterId,
             'urutan' => 1,
-            'jenis' => 'harian',
-            'label' => 'Harian 1',
+            'jenis' => 'sumatif_1',
+            'label' => 'Laporan Sumatif 1',
             'judul_rapor' => 'Penilaian Sumatif 1',
             'status' => 'dibuka',
             'tanggal_mulai_input' => today()->subDay()->toDateString(),

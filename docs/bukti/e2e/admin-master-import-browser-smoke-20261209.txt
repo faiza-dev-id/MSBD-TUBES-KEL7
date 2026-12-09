@@ -1,0 +1,47 @@
+R1 Admin master CSV import browser smoke — 2026-12-09
+
+Environment and isolation
+- Database: msbd_scratch_e2e_rerun_20261208_2050.
+- Storage: cloned path e2e-storage-rerun-20261208-2050.
+- Preflight: 13/13 PostgreSQL connections resolved to the scratch database; runtime current_database() and storage path matched.
+- Startup: GET /up and GET /masuk returned HTTP 200.
+- Tooling: PHP 8.4.12, PostgreSQL 18.6, Node.js v25.6.1, Playwright 1.65.2 / headless Chromium.
+- Docker CLI unavailable; the test used local PostgreSQL scratch, not Docker infrastructure.
+
+Command
+- node --check docs/bukti/e2e/admin-master-import-browser-smoke.cjs — exit 0.
+- node docs/bukti/e2e/admin-master-import-browser-smoke.cjs — exit 1.
+
+Final browser output
+{"name":"admin-login","result":"PASS","route":"/admin"}
+{"name":"guru-template-download","result":"PASS","status":200,"header":"NIP,Nama,Email,Telepon,Rumpun"}
+{"name":"invalid-header-rejected","result":"FAIL","status":302,"location":"http://127.0.0.1:8081/kepsek/admin/impor-data-master","path":"/kepsek/admin/impor-data-master","validationMessageVisible":false}
+{"name":"mixed-import-preview","result":"FAIL","status":500,"location":null,"path":"/kepsek/admin/impor-data-master/data_guru","batchId":null,"rows":0,"validAndFailedVisible":false}
+{"name":"mixed-import-cancel-request","result":"FAIL","skipped":"No mixed-import preview was rendered."}
+{"name":"valid-import-preview","result":"FAIL","status":302,"location":"http://127.0.0.1:8081/kepsek/admin/impor-data-master","path":"/kepsek/admin/impor-data-master","batchId":null,"rows":0}
+{"name":"valid-import-apply-readback","result":"FAIL","skipped":"No valid-import preview was rendered."}
+{"name":"browser-page-errors","result":"PASS","count":0}
+{"summary":true,"tests":8,"failures":5,"exit_code":1}
+
+Root-cause evidence
+- Laravel scratch log recorded SQLSTATE 23514 while inserting a staged master-data import batch. Constraint `impor_batch_konteks_check` requires `jsonb_typeof(konteks) = 'object'`.
+- `AssessmentImportService::previewMasterData()` calls `stageBatch(..., [], ...)`; `json_encode([])` stores JSON array `[]`, violating the object constraint. The POST returned HTTP 500 before rendering a preview.
+- The valid CSV attempt redirected back to the form and did not create a batch. The invalid-header attempt redirected back, but its expected validation text was not visible within the browser check; this remains unverified rather than being reported as a successful validation UX.
+
+Scratch read-back and cleanup
+- Before the run, the scratch had 0 Admin master-import batches.
+- After the run, `impor_batch` for `demo_admin` and kinds `data_guru`/`data_siswa`: 0 rows.
+- After the run, synthetic teacher NIP prefix `E2E-a83f221c9bc4`: 0 rows.
+- Postflight: all 13 PostgreSQL connections still resolved to the scratch database; cloned storage still matched.
+- PHP server PID 8032 was stopped; port 8081 was confirmed closed.
+- No production source, migration, `.env`, primary database, or primary storage was changed. Login/audit effects, if any, were confined to the scratch clone.
+
+Verdict
+```yaml
+startup: PASS — exit_code: 0; /up and /masuk returned HTTP 200.
+integration: UNVERIFIED — exit_code: N/A; no integration suite was run for this browser flow.
+e2e: FAIL — exit_code: 1; 3 passed, 5 failed, 0 skipped; template download passed, but invalid-header feedback was not visible and import preview/apply was blocked by SQLSTATE 23514.
+overall: PARTIAL/FAIL — R1 import remains blocked; overall E2E remains PARTIAL/FAIL.
+```
+
+The full Laravel suite and npm build were not rerun: the only code change was the E2E runner, and no production code was changed.

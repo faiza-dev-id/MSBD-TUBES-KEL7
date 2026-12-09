@@ -1,0 +1,1946 @@
+;
+; Archive created at 2026-12-08 14:14:16
+;     dbname: msbd_tubes_kel7
+;     TOC Entries: 1936
+;     Compression: gzip
+;     Dump Version: 1.16-0
+;     Format: CUSTOM
+;     Integer: 4 bytes
+;     Offset: 8 bytes
+;     Dumped from database version: 18.6
+;     Dumped by pg_dump version: 18.6
+;
+;
+; Selected TOC Entries:
+;
+7; 2615 50814 SCHEMA - app_owner app_owner
+7122; 0 0 ACL - SCHEMA app_owner app_owner
+7123; 0 0 COMMENT - SCHEMA public pg_database_owner
+7124; 0 0 ACL - SCHEMA public pg_database_owner
+2; 3079 50815 EXTENSION - btree_gist 
+7125; 0 0 COMMENT - EXTENSION btree_gist 
+7126; 0 0 ACL public FUNCTION gbtreekey16_in(cstring) postgres
+7127; 0 0 ACL public FUNCTION gbtreekey16_out(public.gbtreekey16) postgres
+7128; 0 0 ACL public FUNCTION gbtreekey2_in(cstring) postgres
+7129; 0 0 ACL public FUNCTION gbtreekey2_out(public.gbtreekey2) postgres
+7130; 0 0 ACL public FUNCTION gbtreekey32_in(cstring) postgres
+7131; 0 0 ACL public FUNCTION gbtreekey32_out(public.gbtreekey32) postgres
+7132; 0 0 ACL public FUNCTION gbtreekey4_in(cstring) postgres
+7133; 0 0 ACL public FUNCTION gbtreekey4_out(public.gbtreekey4) postgres
+7134; 0 0 ACL public FUNCTION gbtreekey8_in(cstring) postgres
+7135; 0 0 ACL public FUNCTION gbtreekey8_out(public.gbtreekey8) postgres
+7136; 0 0 ACL public FUNCTION gbtreekey_var_in(cstring) postgres
+7137; 0 0 ACL public FUNCTION gbtreekey_var_out(public.gbtreekey_var) postgres
+601; 1255 51541 FUNCTION app_owner fn_buat_pengajuan_perubahan(bigint, bigint, text) app_owner
+7138; 0 0 ACL app_owner FUNCTION fn_buat_pengajuan_perubahan(p_id_siswa bigint, p_id_periode_update bigint, p_alasan text) app_owner
+644; 1255 147134 FUNCTION public app_role_aktif() postgres
+7139; 0 0 ACL public FUNCTION app_role_aktif() postgres
+413; 1255 147133 FUNCTION public app_user_id() postgres
+7140; 0 0 ACL public FUNCTION app_user_id() postgres
+7141; 0 0 ACL public FUNCTION cash_dist(money, money) postgres
+7142; 0 0 ACL public FUNCTION date_dist(date, date) postgres
+7143; 0 0 ACL public FUNCTION float4_dist(real, real) postgres
+7144; 0 0 ACL public FUNCTION float8_dist(double precision, double precision) postgres
+591; 1255 147382 FUNCTION public fn_absensi_validasi_detail() app_owner
+7145; 0 0 ACL public FUNCTION fn_absensi_validasi_detail() app_owner
+410; 1255 147384 FUNCTION public fn_absensi_validasi_izin() app_owner
+7146; 0 0 ACL public FUNCTION fn_absensi_validasi_izin() app_owner
+525; 1255 147380 FUNCTION public fn_absensi_validasi_sesi() app_owner
+7147; 0 0 ACL public FUNCTION fn_absensi_validasi_sesi() app_owner
+411; 1255 147386 FUNCTION public fn_audit_absensi_trail() app_owner
+7148; 0 0 ACL public FUNCTION fn_audit_absensi_trail() app_owner
+419; 1255 293677 FUNCTION public fn_audit_pengaturan_sistem() app_owner
+7149; 0 0 ACL public FUNCTION fn_audit_pengaturan_sistem() app_owner
+696; 1255 51542 FUNCTION public fn_audit_trail() app_owner
+7150; 0 0 ACL public FUNCTION fn_audit_trail() app_owner
+670; 1255 51543 FUNCTION public fn_blokir_ubah_log() postgres
+7151; 0 0 ACL public FUNCTION fn_blokir_ubah_log() postgres
+572; 1255 51544 FUNCTION public fn_buat_konfirmasi_data() postgres
+7152; 0 0 ACL public FUNCTION fn_buat_konfirmasi_data() postgres
+486; 1255 147983 FUNCTION public fn_cek_kelengkapan_rapor(bigint, bigint) app_owner
+7153; 0 0 ACL public FUNCTION fn_cek_kelengkapan_rapor(p_id_kelas bigint, p_id_periode bigint) app_owner
+633; 1255 51545 FUNCTION public fn_cek_penginput_wali_kelas() postgres
+7154; 0 0 ACL public FUNCTION fn_cek_penginput_wali_kelas() postgres
+606; 1255 147135 FUNCTION public fn_id_guru_pengguna(bigint) postgres
+7155; 0 0 ACL public FUNCTION fn_id_guru_pengguna(p_id_pengguna bigint) postgres
+237; 1259 51691 TABLE public guru postgres
+7156; 0 0 ACL public TABLE guru postgres
+7157; 0 0 ACL public COLUMN guru.id_guru postgres
+7158; 0 0 ACL public COLUMN guru.id_pengguna postgres
+7159; 0 0 ACL public COLUMN guru.nip postgres
+7160; 0 0 ACL public COLUMN guru.nama_guru postgres
+7161; 0 0 ACL public COLUMN guru.no_telepon postgres
+7162; 0 0 ACL public COLUMN guru.is_aktif postgres
+7163; 0 0 ACL public COLUMN guru.id_rumpun postgres
+247; 1259 51784 TABLE public keanggotaan_kelas postgres
+7164; 0 0 ACL public TABLE keanggotaan_kelas postgres
+7165; 0 0 ACL public COLUMN keanggotaan_kelas.id_keanggotaan postgres
+7166; 0 0 ACL public COLUMN keanggotaan_kelas.id_siswa postgres
+7167; 0 0 ACL public COLUMN keanggotaan_kelas.id_kelas postgres
+7168; 0 0 ACL public COLUMN keanggotaan_kelas.id_semester postgres
+7169; 0 0 ACL public COLUMN keanggotaan_kelas.tanggal_mulai postgres
+7170; 0 0 ACL public COLUMN keanggotaan_kelas.tanggal_selesai postgres
+7171; 0 0 ACL public COLUMN keanggotaan_kelas.status postgres
+251; 1259 51805 TABLE public kelas postgres
+7172; 0 0 ACL public TABLE kelas postgres
+7173; 0 0 ACL public COLUMN kelas.id_kelas postgres
+7174; 0 0 ACL public COLUMN kelas.nama_kelas postgres
+7175; 0 0 ACL public COLUMN kelas.kapasitas postgres
+7176; 0 0 ACL public COLUMN kelas.is_aktif postgres
+7177; 0 0 ACL public COLUMN kelas.id_tahun_ajaran postgres
+7178; 0 0 ACL public COLUMN kelas.kondisi_ruang postgres
+7179; 0 0 ACL public COLUMN kelas.keterangan_kondisi postgres
+265; 1259 51869 TABLE public mata_pelajaran postgres
+7180; 0 0 ACL public TABLE mata_pelajaran postgres
+7181; 0 0 ACL public COLUMN mata_pelajaran.id_mata_pelajaran postgres
+7182; 0 0 ACL public COLUMN mata_pelajaran.kode_mapel postgres
+7183; 0 0 ACL public COLUMN mata_pelajaran.nama_mapel postgres
+7184; 0 0 ACL public COLUMN mata_pelajaran.is_aktif postgres
+7185; 0 0 ACL public COLUMN mata_pelajaran.jenis postgres
+7186; 0 0 ACL public COLUMN mata_pelajaran.kktp postgres
+7187; 0 0 ACL public COLUMN mata_pelajaran.punya_praktikum postgres
+373; 1259 147474 TABLE public penilaian_mapel app_owner
+7188; 0 0 ACL public TABLE penilaian_mapel app_owner
+7189; 0 0 ACL public COLUMN penilaian_mapel.id_keanggotaan app_owner
+7190; 0 0 ACL public COLUMN penilaian_mapel.id_penugasan_mengajar app_owner
+7191; 0 0 ACL public COLUMN penilaian_mapel.id_periode_penilaian app_owner
+7192; 0 0 ACL public COLUMN penilaian_mapel.nilai_pengetahuan app_owner
+7193; 0 0 ACL public COLUMN penilaian_mapel.nilai_tugas app_owner
+7194; 0 0 ACL public COLUMN penilaian_mapel.nilai_praktikum app_owner
+7195; 0 0 ACL public COLUMN penilaian_mapel.id_penginput app_owner
+7196; 0 0 ACL public COLUMN penilaian_mapel.diperbarui_pada app_owner
+360; 1259 147267 TABLE public penugasan_mengajar postgres
+7197; 0 0 ACL public TABLE penugasan_mengajar postgres
+7198; 0 0 ACL public COLUMN penugasan_mengajar.id_penugasan_mengajar postgres
+7199; 0 0 ACL public COLUMN penugasan_mengajar.id_guru postgres
+7200; 0 0 ACL public COLUMN penugasan_mengajar.id_mata_pelajaran postgres
+7201; 0 0 ACL public COLUMN penugasan_mengajar.id_kelas postgres
+7202; 0 0 ACL public COLUMN penugasan_mengajar.id_semester postgres
+288; 1259 52008 TABLE public penugasan_wali_kelas postgres
+7203; 0 0 ACL public TABLE penugasan_wali_kelas postgres
+7204; 0 0 ACL public COLUMN penugasan_wali_kelas.id_kelas postgres
+7205; 0 0 ACL public COLUMN penugasan_wali_kelas.id_guru postgres
+7206; 0 0 ACL public COLUMN penugasan_wali_kelas.id_semester postgres
+371; 1259 147443 TABLE public periode_penilaian app_owner
+7207; 0 0 ACL public TABLE periode_penilaian app_owner
+7208; 0 0 ACL public COLUMN periode_penilaian.id_periode_penilaian app_owner
+7209; 0 0 ACL public COLUMN periode_penilaian.id_semester app_owner
+7210; 0 0 ACL public COLUMN periode_penilaian.urutan app_owner
+7211; 0 0 ACL public COLUMN periode_penilaian.jenis app_owner
+7212; 0 0 ACL public COLUMN periode_penilaian.label app_owner
+7213; 0 0 ACL public COLUMN periode_penilaian.judul_rapor app_owner
+7214; 0 0 ACL public COLUMN periode_penilaian.templat app_owner
+7215; 0 0 ACL public COLUMN periode_penilaian.tanggal_mulai_input app_owner
+7216; 0 0 ACL public COLUMN periode_penilaian.tanggal_akhir_input app_owner
+7217; 0 0 ACL public COLUMN periode_penilaian.tanggal_cutoff app_owner
+7218; 0 0 ACL public COLUMN periode_penilaian.tanggal_rapor app_owner
+7219; 0 0 ACL public COLUMN periode_penilaian.status app_owner
+388; 1259 147750 VIEW public vw_progres_nilai postgres
+7220; 0 0 ACL public TABLE vw_progres_nilai postgres
+560; 1255 148221 FUNCTION public fn_dashboard_progres_guru(bigint) app_owner
+7221; 0 0 ACL public FUNCTION fn_dashboard_progres_guru(p_id_pengguna bigint) app_owner
+426; 1255 148220 FUNCTION public fn_dashboard_progres_wali(bigint) app_owner
+7222; 0 0 ACL public FUNCTION fn_dashboard_progres_wali(p_id_pengguna bigint) app_owner
+660; 1255 677750 FUNCTION public fn_data_pengesahan_kartu() app_owner
+7223; 0 0 ACL public FUNCTION fn_data_pengesahan_kartu() app_owner
+498; 1255 147741 FUNCTION public fn_deskripsi_capaian(numeric, numeric) app_owner
+7224; 0 0 ACL public FUNCTION fn_deskripsi_capaian(p_nilai_pengetahuan numeric, p_nilai_tugas numeric) app_owner
+567; 1255 147372 FUNCTION public fn_guru_memiliki_jadwal(bigint, bigint) app_owner
+7225; 0 0 ACL public FUNCTION fn_guru_memiliki_jadwal(p_id_jadwal bigint, p_id_pengguna bigint) app_owner
+492; 1255 147138 FUNCTION public fn_guru_memiliki_sesi(bigint, bigint) postgres
+7226; 0 0 ACL public FUNCTION fn_guru_memiliki_sesi(p_id_sesi bigint, p_id_pengguna bigint) postgres
+672; 1255 147330 FUNCTION public fn_hari_efektif(date) postgres
+7227; 0 0 ACL public FUNCTION fn_hari_efektif(p_tanggal date) postgres
+440; 1255 147136 FUNCTION public fn_id_siswa_pengguna(bigint) postgres
+7228; 0 0 ACL public FUNCTION fn_id_siswa_pengguna(p_id_pengguna bigint) postgres
+437; 1255 51546 FUNCTION public fn_jumlah_siswa_kelas(bigint) postgres
+7229; 0 0 ACL public FUNCTION fn_jumlah_siswa_kelas(p_id_kelas bigint) postgres
+678; 1255 147137 FUNCTION public fn_kelas_perwalian_pengguna(bigint) postgres
+7230; 0 0 ACL public FUNCTION fn_kelas_perwalian_pengguna(p_id_pengguna bigint) postgres
+690; 1255 580907 FUNCTION public fn_kelas_sinkron_identitas() postgres
+7231; 0 0 ACL public FUNCTION fn_kelas_sinkron_identitas() postgres
+512; 1255 147745 FUNCTION public fn_kepribadian_validasi() app_owner
+7232; 0 0 ACL public FUNCTION fn_kepribadian_validasi() app_owner
+446; 1255 147982 FUNCTION public fn_kode_verifikasi() app_owner
+7233; 0 0 ACL public FUNCTION fn_kode_verifikasi() app_owner
+668; 1255 51547 FUNCTION public fn_konfirmasi_terbuka() postgres
+7234; 0 0 ACL public FUNCTION fn_konfirmasi_terbuka() postgres
+553; 1255 147984 FUNCTION public fn_konten_kanonik_rapor(bigint) app_owner
+7235; 0 0 ACL public FUNCTION fn_konten_kanonik_rapor(p_id_rapor bigint) app_owner
+480; 1255 147744 FUNCTION public fn_koreksi_nilai_validasi() app_owner
+7236; 0 0 ACL public FUNCTION fn_koreksi_nilai_validasi() app_owner
+527; 1255 147747 FUNCTION public fn_kunci_nilai_rapor() app_owner
+7237; 0 0 ACL public FUNCTION fn_kunci_nilai_rapor() app_owner
+605; 1255 147987 FUNCTION public fn_kunci_rapor_final() app_owner
+7238; 0 0 ACL public FUNCTION fn_kunci_rapor_final() app_owner
+516; 1255 148304 FUNCTION public fn_kunci_sumber_rapor() app_owner
+7239; 0 0 ACL public FUNCTION fn_kunci_sumber_rapor() app_owner
+603; 1255 148189 FUNCTION public fn_legger_data(bigint, bigint) app_owner
+7240; 0 0 ACL public FUNCTION fn_legger_data(p_id_kelas bigint, p_id_periode bigint) app_owner
+549; 1255 147746 FUNCTION public fn_nilai_ekskul_validasi() app_owner
+7241; 0 0 ACL public FUNCTION fn_nilai_ekskul_validasi() app_owner
+570; 1255 147981 FUNCTION public fn_nomor_dokumen(character varying, integer) app_owner
+7242; 0 0 ACL public FUNCTION fn_nomor_dokumen(p_jenis character varying, p_tahun integer) app_owner
+635; 1255 147986 FUNCTION public fn_path_dokumen(character varying) app_owner
+7243; 0 0 ACL public FUNCTION fn_path_dokumen(p_kunci character varying) app_owner
+616; 1255 252475 FUNCTION public fn_path_foto_kartu_siswa(bigint) app_owner
+7244; 0 0 ACL public FUNCTION fn_path_foto_kartu_siswa(p_id_siswa bigint) app_owner
+422; 1255 148185 FUNCTION public fn_pengumuman_terlihat(bigint) app_owner
+7245; 0 0 ACL public FUNCTION fn_pengumuman_terlihat(p_id_pengumuman bigint) app_owner
+561; 1255 331050 FUNCTION public fn_penilaian_kepribadian_tandai_pembaruan() app_owner
+7246; 0 0 ACL public FUNCTION fn_penilaian_kepribadian_tandai_pembaruan() app_owner
+594; 1255 147743 FUNCTION public fn_penilaian_validasi() app_owner
+7247; 0 0 ACL public FUNCTION fn_penilaian_validasi() app_owner
+613; 1255 51548 FUNCTION public fn_persen_kehadiran(bigint) app_owner
+7248; 0 0 ACL public FUNCTION fn_persen_kehadiran(p_id_siswa bigint) app_owner
+683; 1255 51549 FUNCTION public fn_persen_konfirmasi_periode(bigint) postgres
+7249; 0 0 ACL public FUNCTION fn_persen_konfirmasi_periode(p_id_periode_update bigint) postgres
+434; 1255 51551 FUNCTION public fn_rata_nilai_siswa(bigint) postgres
+7250; 0 0 ACL public FUNCTION fn_rata_nilai_siswa(p_id_siswa bigint) postgres
+619; 1255 148303 FUNCTION public fn_record_verifikasi_pendaftaran(bigint, bigint, character varying, text, timestamp with time zone) app_owner
+7251; 0 0 ACL public FUNCTION fn_record_verifikasi_pendaftaran(p_id_pendaftaran bigint, p_id_alasan bigint, p_hasil character varying, p_catatan text, p_tgl_verifikasi timestamp with time zone) app_owner
+438; 1255 147390 FUNCTION public fn_rekap_kehadiran(bigint, date, date) app_owner
+7252; 0 0 ACL public FUNCTION fn_rekap_kehadiran(p_id_siswa bigint, p_dari date, p_sampai date) app_owner
+636; 1255 677751 FUNCTION public fn_ringkasan_kartu_verifikasi(character varying) app_owner
+7253; 0 0 ACL public FUNCTION fn_ringkasan_kartu_verifikasi(p_kode character varying) app_owner
+615; 1255 51552 FUNCTION public fn_semester_aktif() postgres
+7254; 0 0 ACL public FUNCTION fn_semester_aktif() postgres
+461; 1255 147142 FUNCTION public fn_siswa_memiliki_rapor(bigint, bigint) postgres
+7255; 0 0 ACL public FUNCTION fn_siswa_memiliki_rapor(p_id_anggota bigint, p_id_pengguna bigint) postgres
+545; 1255 147140 FUNCTION public fn_siswa_memiliki_sesi(bigint, bigint) postgres
+7256; 0 0 ACL public FUNCTION fn_siswa_memiliki_sesi(p_id_sesi bigint, p_id_pengguna bigint) postgres
+412; 1255 148187 FUNCTION public fn_verifikasi_dokumen(character varying) app_owner
+429; 1255 148186 FUNCTION public fn_verifikasi_kartu(character varying) app_owner
+596; 1255 147985 FUNCTION public fn_verifikasi_rapor(character varying) app_owner
+473; 1255 147374 FUNCTION public fn_wali_memiliki_izin(bigint, bigint, date) app_owner
+7257; 0 0 ACL public FUNCTION fn_wali_memiliki_izin(p_id_siswa bigint, p_id_pengguna bigint, p_tanggal date) app_owner
+658; 1255 147141 FUNCTION public fn_wali_memiliki_rapor(bigint, bigint, bigint) postgres
+7258; 0 0 ACL public FUNCTION fn_wali_memiliki_rapor(p_id_anggota bigint, p_id_semester bigint, p_id_pengguna bigint) postgres
+552; 1255 147139 FUNCTION public fn_wali_memiliki_sesi(bigint, bigint) postgres
+7259; 0 0 ACL public FUNCTION fn_wali_memiliki_sesi(p_id_sesi bigint, p_id_pengguna bigint) postgres
+7260; 0 0 ACL public FUNCTION gbt_bit_compress(internal) postgres
+7261; 0 0 ACL public FUNCTION gbt_bit_consistent(internal, bit, smallint, oid, internal) postgres
+7262; 0 0 ACL public FUNCTION gbt_bit_penalty(internal, internal, internal) postgres
+7263; 0 0 ACL public FUNCTION gbt_bit_picksplit(internal, internal) postgres
+7264; 0 0 ACL public FUNCTION gbt_bit_same(public.gbtreekey_var, public.gbtreekey_var, internal) postgres
+7265; 0 0 ACL public FUNCTION gbt_bit_sortsupport(internal) postgres
+7266; 0 0 ACL public FUNCTION gbt_bit_union(internal, internal) postgres
+7267; 0 0 ACL public FUNCTION gbt_bool_compress(internal) postgres
+7268; 0 0 ACL public FUNCTION gbt_bool_consistent(internal, boolean, smallint, oid, internal) postgres
+7269; 0 0 ACL public FUNCTION gbt_bool_fetch(internal) postgres
+7270; 0 0 ACL public FUNCTION gbt_bool_penalty(internal, internal, internal) postgres
+7271; 0 0 ACL public FUNCTION gbt_bool_picksplit(internal, internal) postgres
+7272; 0 0 ACL public FUNCTION gbt_bool_same(public.gbtreekey2, public.gbtreekey2, internal) postgres
+7273; 0 0 ACL public FUNCTION gbt_bool_sortsupport(internal) postgres
+7274; 0 0 ACL public FUNCTION gbt_bool_union(internal, internal) postgres
+7275; 0 0 ACL public FUNCTION gbt_bpchar_compress(internal) postgres
+7276; 0 0 ACL public FUNCTION gbt_bpchar_consistent(internal, character, smallint, oid, internal) postgres
+7277; 0 0 ACL public FUNCTION gbt_bpchar_sortsupport(internal) postgres
+7278; 0 0 ACL public FUNCTION gbt_bytea_compress(internal) postgres
+7279; 0 0 ACL public FUNCTION gbt_bytea_consistent(internal, bytea, smallint, oid, internal) postgres
+7280; 0 0 ACL public FUNCTION gbt_bytea_penalty(internal, internal, internal) postgres
+7281; 0 0 ACL public FUNCTION gbt_bytea_picksplit(internal, internal) postgres
+7282; 0 0 ACL public FUNCTION gbt_bytea_same(public.gbtreekey_var, public.gbtreekey_var, internal) postgres
+7283; 0 0 ACL public FUNCTION gbt_bytea_sortsupport(internal) postgres
+7284; 0 0 ACL public FUNCTION gbt_bytea_union(internal, internal) postgres
+7285; 0 0 ACL public FUNCTION gbt_cash_compress(internal) postgres
+7286; 0 0 ACL public FUNCTION gbt_cash_consistent(internal, money, smallint, oid, internal) postgres
+7287; 0 0 ACL public FUNCTION gbt_cash_distance(internal, money, smallint, oid, internal) postgres
+7288; 0 0 ACL public FUNCTION gbt_cash_fetch(internal) postgres
+7289; 0 0 ACL public FUNCTION gbt_cash_penalty(internal, internal, internal) postgres
+7290; 0 0 ACL public FUNCTION gbt_cash_picksplit(internal, internal) postgres
+7291; 0 0 ACL public FUNCTION gbt_cash_same(public.gbtreekey16, public.gbtreekey16, internal) postgres
+7292; 0 0 ACL public FUNCTION gbt_cash_sortsupport(internal) postgres
+7293; 0 0 ACL public FUNCTION gbt_cash_union(internal, internal) postgres
+7294; 0 0 ACL public FUNCTION gbt_date_compress(internal) postgres
+7295; 0 0 ACL public FUNCTION gbt_date_consistent(internal, date, smallint, oid, internal) postgres
+7296; 0 0 ACL public FUNCTION gbt_date_distance(internal, date, smallint, oid, internal) postgres
+7297; 0 0 ACL public FUNCTION gbt_date_fetch(internal) postgres
+7298; 0 0 ACL public FUNCTION gbt_date_penalty(internal, internal, internal) postgres
+7299; 0 0 ACL public FUNCTION gbt_date_picksplit(internal, internal) postgres
+7300; 0 0 ACL public FUNCTION gbt_date_same(public.gbtreekey8, public.gbtreekey8, internal) postgres
+7301; 0 0 ACL public FUNCTION gbt_date_sortsupport(internal) postgres
+7302; 0 0 ACL public FUNCTION gbt_date_union(internal, internal) postgres
+7303; 0 0 ACL public FUNCTION gbt_decompress(internal) postgres
+7304; 0 0 ACL public FUNCTION gbt_enum_compress(internal) postgres
+7305; 0 0 ACL public FUNCTION gbt_enum_consistent(internal, anyenum, smallint, oid, internal) postgres
+7306; 0 0 ACL public FUNCTION gbt_enum_fetch(internal) postgres
+7307; 0 0 ACL public FUNCTION gbt_enum_penalty(internal, internal, internal) postgres
+7308; 0 0 ACL public FUNCTION gbt_enum_picksplit(internal, internal) postgres
+7309; 0 0 ACL public FUNCTION gbt_enum_same(public.gbtreekey8, public.gbtreekey8, internal) postgres
+7310; 0 0 ACL public FUNCTION gbt_enum_sortsupport(internal) postgres
+7311; 0 0 ACL public FUNCTION gbt_enum_union(internal, internal) postgres
+7312; 0 0 ACL public FUNCTION gbt_float4_compress(internal) postgres
+7313; 0 0 ACL public FUNCTION gbt_float4_consistent(internal, real, smallint, oid, internal) postgres
+7314; 0 0 ACL public FUNCTION gbt_float4_distance(internal, real, smallint, oid, internal) postgres
+7315; 0 0 ACL public FUNCTION gbt_float4_fetch(internal) postgres
+7316; 0 0 ACL public FUNCTION gbt_float4_penalty(internal, internal, internal) postgres
+7317; 0 0 ACL public FUNCTION gbt_float4_picksplit(internal, internal) postgres
+7318; 0 0 ACL public FUNCTION gbt_float4_same(public.gbtreekey8, public.gbtreekey8, internal) postgres
+7319; 0 0 ACL public FUNCTION gbt_float4_sortsupport(internal) postgres
+7320; 0 0 ACL public FUNCTION gbt_float4_union(internal, internal) postgres
+7321; 0 0 ACL public FUNCTION gbt_float8_compress(internal) postgres
+7322; 0 0 ACL public FUNCTION gbt_float8_consistent(internal, double precision, smallint, oid, internal) postgres
+7323; 0 0 ACL public FUNCTION gbt_float8_distance(internal, double precision, smallint, oid, internal) postgres
+7324; 0 0 ACL public FUNCTION gbt_float8_fetch(internal) postgres
+7325; 0 0 ACL public FUNCTION gbt_float8_penalty(internal, internal, internal) postgres
+7326; 0 0 ACL public FUNCTION gbt_float8_picksplit(internal, internal) postgres
+7327; 0 0 ACL public FUNCTION gbt_float8_same(public.gbtreekey16, public.gbtreekey16, internal) postgres
+7328; 0 0 ACL public FUNCTION gbt_float8_sortsupport(internal) postgres
+7329; 0 0 ACL public FUNCTION gbt_float8_union(internal, internal) postgres
+7330; 0 0 ACL public FUNCTION gbt_inet_compress(internal) postgres
+7331; 0 0 ACL public FUNCTION gbt_inet_consistent(internal, inet, smallint, oid, internal) postgres
+7332; 0 0 ACL public FUNCTION gbt_inet_penalty(internal, internal, internal) postgres
+7333; 0 0 ACL public FUNCTION gbt_inet_picksplit(internal, internal) postgres
+7334; 0 0 ACL public FUNCTION gbt_inet_same(public.gbtreekey16, public.gbtreekey16, internal) postgres
+7335; 0 0 ACL public FUNCTION gbt_inet_sortsupport(internal) postgres
+7336; 0 0 ACL public FUNCTION gbt_inet_union(internal, internal) postgres
+7337; 0 0 ACL public FUNCTION gbt_int2_compress(internal) postgres
+7338; 0 0 ACL public FUNCTION gbt_int2_consistent(internal, smallint, smallint, oid, internal) postgres
+7339; 0 0 ACL public FUNCTION gbt_int2_distance(internal, smallint, smallint, oid, internal) postgres
+7340; 0 0 ACL public FUNCTION gbt_int2_fetch(internal) postgres
+7341; 0 0 ACL public FUNCTION gbt_int2_penalty(internal, internal, internal) postgres
+7342; 0 0 ACL public FUNCTION gbt_int2_picksplit(internal, internal) postgres
+7343; 0 0 ACL public FUNCTION gbt_int2_same(public.gbtreekey4, public.gbtreekey4, internal) postgres
+7344; 0 0 ACL public FUNCTION gbt_int2_sortsupport(internal) postgres
+7345; 0 0 ACL public FUNCTION gbt_int2_union(internal, internal) postgres
+7346; 0 0 ACL public FUNCTION gbt_int4_compress(internal) postgres
+7347; 0 0 ACL public FUNCTION gbt_int4_consistent(internal, integer, smallint, oid, internal) postgres
+7348; 0 0 ACL public FUNCTION gbt_int4_distance(internal, integer, smallint, oid, internal) postgres
+7349; 0 0 ACL public FUNCTION gbt_int4_fetch(internal) postgres
+7350; 0 0 ACL public FUNCTION gbt_int4_penalty(internal, internal, internal) postgres
+7351; 0 0 ACL public FUNCTION gbt_int4_picksplit(internal, internal) postgres
+7352; 0 0 ACL public FUNCTION gbt_int4_same(public.gbtreekey8, public.gbtreekey8, internal) postgres
+7353; 0 0 ACL public FUNCTION gbt_int4_sortsupport(internal) postgres
+7354; 0 0 ACL public FUNCTION gbt_int4_union(internal, internal) postgres
+7355; 0 0 ACL public FUNCTION gbt_int8_compress(internal) postgres
+7356; 0 0 ACL public FUNCTION gbt_int8_consistent(internal, bigint, smallint, oid, internal) postgres
+7357; 0 0 ACL public FUNCTION gbt_int8_distance(internal, bigint, smallint, oid, internal) postgres
+7358; 0 0 ACL public FUNCTION gbt_int8_fetch(internal) postgres
+7359; 0 0 ACL public FUNCTION gbt_int8_penalty(internal, internal, internal) postgres
+7360; 0 0 ACL public FUNCTION gbt_int8_picksplit(internal, internal) postgres
+7361; 0 0 ACL public FUNCTION gbt_int8_same(public.gbtreekey16, public.gbtreekey16, internal) postgres
+7362; 0 0 ACL public FUNCTION gbt_int8_sortsupport(internal) postgres
+7363; 0 0 ACL public FUNCTION gbt_int8_union(internal, internal) postgres
+7364; 0 0 ACL public FUNCTION gbt_intv_compress(internal) postgres
+7365; 0 0 ACL public FUNCTION gbt_intv_consistent(internal, interval, smallint, oid, internal) postgres
+7366; 0 0 ACL public FUNCTION gbt_intv_decompress(internal) postgres
+7367; 0 0 ACL public FUNCTION gbt_intv_distance(internal, interval, smallint, oid, internal) postgres
+7368; 0 0 ACL public FUNCTION gbt_intv_fetch(internal) postgres
+7369; 0 0 ACL public FUNCTION gbt_intv_penalty(internal, internal, internal) postgres
+7370; 0 0 ACL public FUNCTION gbt_intv_picksplit(internal, internal) postgres
+7371; 0 0 ACL public FUNCTION gbt_intv_same(public.gbtreekey32, public.gbtreekey32, internal) postgres
+7372; 0 0 ACL public FUNCTION gbt_intv_sortsupport(internal) postgres
+7373; 0 0 ACL public FUNCTION gbt_intv_union(internal, internal) postgres
+7374; 0 0 ACL public FUNCTION gbt_macad8_compress(internal) postgres
+7375; 0 0 ACL public FUNCTION gbt_macad8_consistent(internal, macaddr8, smallint, oid, internal) postgres
+7376; 0 0 ACL public FUNCTION gbt_macad8_fetch(internal) postgres
+7377; 0 0 ACL public FUNCTION gbt_macad8_penalty(internal, internal, internal) postgres
+7378; 0 0 ACL public FUNCTION gbt_macad8_picksplit(internal, internal) postgres
+7379; 0 0 ACL public FUNCTION gbt_macad8_same(public.gbtreekey16, public.gbtreekey16, internal) postgres
+7380; 0 0 ACL public FUNCTION gbt_macad8_sortsupport(internal) postgres
+7381; 0 0 ACL public FUNCTION gbt_macad8_union(internal, internal) postgres
+7382; 0 0 ACL public FUNCTION gbt_macad_compress(internal) postgres
+7383; 0 0 ACL public FUNCTION gbt_macad_consistent(internal, macaddr, smallint, oid, internal) postgres
+7384; 0 0 ACL public FUNCTION gbt_macad_fetch(internal) postgres
+7385; 0 0 ACL public FUNCTION gbt_macad_penalty(internal, internal, internal) postgres
+7386; 0 0 ACL public FUNCTION gbt_macad_picksplit(internal, internal) postgres
+7387; 0 0 ACL public FUNCTION gbt_macad_same(public.gbtreekey16, public.gbtreekey16, internal) postgres
+7388; 0 0 ACL public FUNCTION gbt_macad_union(internal, internal) postgres
+7389; 0 0 ACL public FUNCTION gbt_macaddr_sortsupport(internal) postgres
+7390; 0 0 ACL public FUNCTION gbt_numeric_compress(internal) postgres
+7391; 0 0 ACL public FUNCTION gbt_numeric_consistent(internal, numeric, smallint, oid, internal) postgres
+7392; 0 0 ACL public FUNCTION gbt_numeric_penalty(internal, internal, internal) postgres
+7393; 0 0 ACL public FUNCTION gbt_numeric_picksplit(internal, internal) postgres
+7394; 0 0 ACL public FUNCTION gbt_numeric_same(public.gbtreekey_var, public.gbtreekey_var, internal) postgres
+7395; 0 0 ACL public FUNCTION gbt_numeric_sortsupport(internal) postgres
+7396; 0 0 ACL public FUNCTION gbt_numeric_union(internal, internal) postgres
+7397; 0 0 ACL public FUNCTION gbt_oid_compress(internal) postgres
+7398; 0 0 ACL public FUNCTION gbt_oid_consistent(internal, oid, smallint, oid, internal) postgres
+7399; 0 0 ACL public FUNCTION gbt_oid_distance(internal, oid, smallint, oid, internal) postgres
+7400; 0 0 ACL public FUNCTION gbt_oid_fetch(internal) postgres
+7401; 0 0 ACL public FUNCTION gbt_oid_penalty(internal, internal, internal) postgres
+7402; 0 0 ACL public FUNCTION gbt_oid_picksplit(internal, internal) postgres
+7403; 0 0 ACL public FUNCTION gbt_oid_same(public.gbtreekey8, public.gbtreekey8, internal) postgres
+7404; 0 0 ACL public FUNCTION gbt_oid_sortsupport(internal) postgres
+7405; 0 0 ACL public FUNCTION gbt_oid_union(internal, internal) postgres
+7406; 0 0 ACL public FUNCTION gbt_text_compress(internal) postgres
+7407; 0 0 ACL public FUNCTION gbt_text_consistent(internal, text, smallint, oid, internal) postgres
+7408; 0 0 ACL public FUNCTION gbt_text_penalty(internal, internal, internal) postgres
+7409; 0 0 ACL public FUNCTION gbt_text_picksplit(internal, internal) postgres
+7410; 0 0 ACL public FUNCTION gbt_text_same(public.gbtreekey_var, public.gbtreekey_var, internal) postgres
+7411; 0 0 ACL public FUNCTION gbt_text_sortsupport(internal) postgres
+7412; 0 0 ACL public FUNCTION gbt_text_union(internal, internal) postgres
+7413; 0 0 ACL public FUNCTION gbt_time_compress(internal) postgres
+7414; 0 0 ACL public FUNCTION gbt_time_consistent(internal, time without time zone, smallint, oid, internal) postgres
+7415; 0 0 ACL public FUNCTION gbt_time_distance(internal, time without time zone, smallint, oid, internal) postgres
+7416; 0 0 ACL public FUNCTION gbt_time_fetch(internal) postgres
+7417; 0 0 ACL public FUNCTION gbt_time_penalty(internal, internal, internal) postgres
+7418; 0 0 ACL public FUNCTION gbt_time_picksplit(internal, internal) postgres
+7419; 0 0 ACL public FUNCTION gbt_time_same(public.gbtreekey16, public.gbtreekey16, internal) postgres
+7420; 0 0 ACL public FUNCTION gbt_time_sortsupport(internal) postgres
+7421; 0 0 ACL public FUNCTION gbt_time_union(internal, internal) postgres
+7422; 0 0 ACL public FUNCTION gbt_timetz_compress(internal) postgres
+7423; 0 0 ACL public FUNCTION gbt_timetz_consistent(internal, time with time zone, smallint, oid, internal) postgres
+7424; 0 0 ACL public FUNCTION gbt_ts_compress(internal) postgres
+7425; 0 0 ACL public FUNCTION gbt_ts_consistent(internal, timestamp without time zone, smallint, oid, internal) postgres
+7426; 0 0 ACL public FUNCTION gbt_ts_distance(internal, timestamp without time zone, smallint, oid, internal) postgres
+7427; 0 0 ACL public FUNCTION gbt_ts_fetch(internal) postgres
+7428; 0 0 ACL public FUNCTION gbt_ts_penalty(internal, internal, internal) postgres
+7429; 0 0 ACL public FUNCTION gbt_ts_picksplit(internal, internal) postgres
+7430; 0 0 ACL public FUNCTION gbt_ts_same(public.gbtreekey16, public.gbtreekey16, internal) postgres
+7431; 0 0 ACL public FUNCTION gbt_ts_sortsupport(internal) postgres
+7432; 0 0 ACL public FUNCTION gbt_ts_union(internal, internal) postgres
+7433; 0 0 ACL public FUNCTION gbt_tstz_compress(internal) postgres
+7434; 0 0 ACL public FUNCTION gbt_tstz_consistent(internal, timestamp with time zone, smallint, oid, internal) postgres
+7435; 0 0 ACL public FUNCTION gbt_tstz_distance(internal, timestamp with time zone, smallint, oid, internal) postgres
+7436; 0 0 ACL public FUNCTION gbt_uuid_compress(internal) postgres
+7437; 0 0 ACL public FUNCTION gbt_uuid_consistent(internal, uuid, smallint, oid, internal) postgres
+7438; 0 0 ACL public FUNCTION gbt_uuid_fetch(internal) postgres
+7439; 0 0 ACL public FUNCTION gbt_uuid_penalty(internal, internal, internal) postgres
+7440; 0 0 ACL public FUNCTION gbt_uuid_picksplit(internal, internal) postgres
+7441; 0 0 ACL public FUNCTION gbt_uuid_same(public.gbtreekey32, public.gbtreekey32, internal) postgres
+7442; 0 0 ACL public FUNCTION gbt_uuid_sortsupport(internal) postgres
+7443; 0 0 ACL public FUNCTION gbt_uuid_union(internal, internal) postgres
+7444; 0 0 ACL public FUNCTION gbt_var_decompress(internal) postgres
+7445; 0 0 ACL public FUNCTION gbt_var_fetch(internal) postgres
+7446; 0 0 ACL public FUNCTION gbt_varbit_sortsupport(internal) postgres
+7447; 0 0 ACL public FUNCTION gist_translate_cmptype_btree(integer) postgres
+7448; 0 0 ACL public FUNCTION int2_dist(smallint, smallint) postgres
+7449; 0 0 ACL public FUNCTION int4_dist(integer, integer) postgres
+7450; 0 0 ACL public FUNCTION int8_dist(bigint, bigint) postgres
+7451; 0 0 ACL public FUNCTION interval_dist(interval, interval) postgres
+7452; 0 0 ACL public FUNCTION oid_dist(oid, oid) postgres
+610; 1255 147991 PROCEDURE public sp_ajukan_rapor(bigint, bigint, bigint) app_owner
+7453; 0 0 ACL public PROCEDURE sp_ajukan_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint) app_owner
+518; 1255 147742 PROCEDURE public sp_buat_periode_standar(bigint) app_owner
+7454; 0 0 ACL public PROCEDURE sp_buat_periode_standar(IN p_id_semester bigint) app_owner
+599; 1255 147995 PROCEDURE public sp_buka_kembali_rapor(bigint, bigint, text, bigint) app_owner
+7455; 0 0 ACL public PROCEDURE sp_buka_kembali_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_alasan text, IN p_id_pengguna bigint) app_owner
+454; 1255 51553 PROCEDURE public sp_finalisasi_rapor(bigint, character varying) postgres
+7456; 0 0 ACL public PROCEDURE sp_finalisasi_rapor(IN p_id_rapor bigint, IN p_status_rapor character varying) postgres
+629; 1255 147989 PROCEDURE public sp_finalisasi_rapor(bigint, bigint, bigint) app_owner
+7457; 0 0 ACL public PROCEDURE sp_finalisasi_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint) app_owner
+654; 1255 147988 PROCEDURE public sp_generate_rapor(bigint, bigint) app_owner
+7458; 0 0 ACL public PROCEDURE sp_generate_rapor(IN p_id_kelas bigint, IN p_id_periode bigint) app_owner
+493; 1255 147421 FUNCTION public sp_koreksi_absensi(bigint, character varying, time without time zone, text) app_owner
+7459; 0 0 ACL public FUNCTION sp_koreksi_absensi(p_id_detail bigint, p_kode_status character varying, p_waktu_tiba time without time zone, p_keterangan text) app_owner
+689; 1255 51554 PROCEDURE public sp_naik_kelas(bigint, bigint) postgres
+7460; 0 0 ACL public PROCEDURE sp_naik_kelas(IN p_id_kelas bigint, IN p_id_tahun_ajaran bigint) postgres
+463; 1255 51555 PROCEDURE public sp_proses_mutasi(bigint, bigint, bigint) postgres
+7461; 0 0 ACL public PROCEDURE sp_proses_mutasi(IN p_id_siswa bigint, IN p_id_kelas_baru bigint, IN p_id_semester_baru bigint) postgres
+436; 1255 147993 PROCEDURE public sp_rilis_rapor(bigint, bigint, bigint) app_owner
+7462; 0 0 ACL public PROCEDURE sp_rilis_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint) app_owner
+578; 1255 147992 PROCEDURE public sp_sahkan_rapor(bigint, bigint, bigint) app_owner
+7463; 0 0 ACL public PROCEDURE sp_sahkan_rapor(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengesah bigint) app_owner
+621; 1255 147749 PROCEDURE public sp_salin_kepribadian(bigint, bigint, bigint) app_owner
+7464; 0 0 ACL public PROCEDURE sp_salin_kepribadian(IN p_id_kelas bigint, IN p_dari_periode bigint, IN p_ke_periode bigint) app_owner
+414; 1255 51556 PROCEDURE public sp_setujui_pengajuan(bigint, bigint, text) app_owner
+7465; 0 0 ACL public PROCEDURE sp_setujui_pengajuan(IN p_id_pengajuan bigint, IN p_id_pemeriksa bigint, IN p_catatan text) app_owner
+508; 1255 147422 FUNCTION public sp_simpan_detail_absensi(bigint, bigint, character varying, time without time zone, text) app_owner
+7466; 0 0 ACL public FUNCTION sp_simpan_detail_absensi(p_id_sesi bigint, p_id_siswa bigint, p_kode_status character varying, p_waktu_tiba time without time zone, p_keterangan text) app_owner
+701; 1255 147994 PROCEDURE public sp_simpan_hash_rapor(bigint, text, bigint) app_owner
+7467; 0 0 ACL public PROCEDURE sp_simpan_hash_rapor(IN p_id_rapor bigint, IN p_hash text, IN p_id_pengguna bigint) app_owner
+528; 1255 147143 FUNCTION public sp_sinkron_role_pengguna(bigint) postgres
+7468; 0 0 ACL public FUNCTION sp_sinkron_role_pengguna(p_id_pengguna bigint) postgres
+563; 1255 147144 FUNCTION public sp_sinkron_role_penugasan() postgres
+7469; 0 0 ACL public FUNCTION sp_sinkron_role_penugasan() postgres
+465; 1255 331049 PROCEDURE public sp_tandai_draf_rapor_diperbarui(bigint, bigint, bigint) app_owner
+7470; 0 0 ACL public PROCEDURE sp_tandai_draf_rapor_diperbarui(IN p_id_kelas bigint, IN p_id_periode bigint, IN p_id_pengguna bigint) app_owner
+507; 1255 147801 PROCEDURE public sp_terapkan_impor(bigint, boolean) app_owner
+7471; 0 0 ACL public PROCEDURE sp_terapkan_impor(IN p_id_impor_batch bigint, IN p_batalkan_bila_gagal boolean) app_owner
+497; 1255 147748 FUNCTION public sp_terapkan_koreksi_nilai(bigint, bigint) app_owner
+7472; 0 0 ACL public FUNCTION sp_terapkan_koreksi_nilai(p_id_koreksi bigint, p_id_pemutus bigint) app_owner
+523; 1255 148188 PROCEDURE public sp_terbitkan_kartu(bigint, bigint) app_owner
+7473; 0 0 ACL public PROCEDURE sp_terbitkan_kartu(IN p_id_siswa bigint, IN p_id_pengguna bigint) app_owner
+7474; 0 0 ACL public FUNCTION time_dist(time without time zone, time without time zone) postgres
+592; 1255 147334 FUNCTION public trg_jadwal_validasi() postgres
+7475; 0 0 ACL public FUNCTION trg_jadwal_validasi() postgres
+7476; 0 0 ACL public FUNCTION ts_dist(timestamp without time zone, timestamp without time zone) postgres
+7477; 0 0 ACL public FUNCTION tstz_dist(timestamp with time zone, timestamp with time zone) postgres
+408; 1259 740672 TABLE app_owner routine_default_execute_acl_snapshot_20261228 app_owner
+409; 1259 740681 TABLE app_owner routine_definition_snapshot_20261228 app_owner
+407; 1259 740660 TABLE app_owner routine_execute_acl_snapshot_20261228 app_owner
+221; 1259 51559 TABLE public agama postgres
+7478; 0 0 ACL public TABLE agama postgres
+7479; 0 0 ACL public COLUMN agama.id_agama postgres
+7480; 0 0 ACL public COLUMN agama.nama_agama postgres
+7481; 0 0 ACL public COLUMN agama.is_aktif postgres
+222; 1259 51566 SEQUENCE public agama_id_agama_seq postgres
+7482; 0 0 ACL public SEQUENCE agama_id_agama_seq postgres
+223; 1259 51567 TABLE public alamat_siswa postgres
+7483; 0 0 ACL public TABLE alamat_siswa postgres
+7484; 0 0 ACL public COLUMN alamat_siswa.id_siswa postgres
+7485; 0 0 ACL public COLUMN alamat_siswa.alamat postgres
+7486; 0 0 ACL public COLUMN alamat_siswa.rt postgres
+7487; 0 0 ACL public COLUMN alamat_siswa.rw postgres
+7488; 0 0 ACL public COLUMN alamat_siswa.kelurahan postgres
+7489; 0 0 ACL public COLUMN alamat_siswa.kecamatan postgres
+7490; 0 0 ACL public COLUMN alamat_siswa.kota postgres
+7491; 0 0 ACL public COLUMN alamat_siswa.provinsi postgres
+7492; 0 0 ACL public COLUMN alamat_siswa.kode_pos postgres
+224; 1259 51575 SEQUENCE public alamat_siswa_id_alamat_seq postgres
+7493; 0 0 ACL public SEQUENCE alamat_siswa_id_alamat_seq postgres
+225; 1259 51576 TABLE public cache postgres
+7494; 0 0 ACL public TABLE cache postgres
+226; 1259 51584 TABLE public cache_locks postgres
+7495; 0 0 ACL public TABLE cache_locks postgres
+227; 1259 51592 TABLE public catatan_wali_kelas postgres
+7496; 0 0 ACL public TABLE catatan_wali_kelas postgres
+228; 1259 51604 SEQUENCE public catatan_wali_kelas_id_catatan_seq postgres
+7497; 0 0 ACL public SEQUENCE catatan_wali_kelas_id_catatan_seq postgres
+394; 1259 147938 TABLE public cetak_dokumen app_owner
+7498; 0 0 ACL public TABLE cetak_dokumen app_owner
+393; 1259 147937 SEQUENCE public cetak_dokumen_id_cetak_seq app_owner
+7499; 0 0 SEQUENCE OWNED BY public cetak_dokumen_id_cetak_seq app_owner
+7500; 0 0 ACL public SEQUENCE cetak_dokumen_id_cetak_seq app_owner
+229; 1259 51615 TABLE public detail_absensi app_owner
+7501; 0 0 ACL public TABLE detail_absensi app_owner
+7502; 0 0 ACL public COLUMN detail_absensi.id_sesi app_owner
+7503; 0 0 ACL public COLUMN detail_absensi.id_siswa app_owner
+7504; 0 0 ACL public COLUMN detail_absensi.id_status_hadir app_owner
+7505; 0 0 ACL public COLUMN detail_absensi.keterangan app_owner
+7506; 0 0 ACL public COLUMN detail_absensi.tanggal app_owner
+230; 1259 51626 SEQUENCE public detail_absensi_id_detail_absensi_seq app_owner
+7507; 0 0 ACL public SEQUENCE detail_absensi_id_detail_absensi_seq app_owner
+231; 1259 51627 TABLE public detail_pengajuan postgres
+7508; 0 0 ACL public TABLE detail_pengajuan postgres
+7509; 0 0 ACL public COLUMN detail_pengajuan.id_detail_pengajuan postgres
+7510; 0 0 ACL public COLUMN detail_pengajuan.id_pengajuan postgres
+7511; 0 0 ACL public COLUMN detail_pengajuan.nama_field postgres
+7512; 0 0 ACL public COLUMN detail_pengajuan.nilai_lama postgres
+7513; 0 0 ACL public COLUMN detail_pengajuan.nilai_baru postgres
+232; 1259 51635 SEQUENCE public detail_pengajuan_id_detail_pengajuan_seq postgres
+7514; 0 0 ACL public SEQUENCE detail_pengajuan_id_detail_pengajuan_seq postgres
+233; 1259 51636 TABLE public detail_rapor app_owner
+7515; 0 0 ACL public TABLE detail_rapor app_owner
+7516; 0 0 ACL public COLUMN detail_rapor.id_detail_rapor app_owner
+7517; 0 0 ACL public COLUMN detail_rapor.id_rapor app_owner
+7518; 0 0 ACL public COLUMN detail_rapor.id_mapel app_owner
+7519; 0 0 ACL public COLUMN detail_rapor.id_predikat app_owner
+7520; 0 0 ACL public COLUMN detail_rapor.nilai_akhir app_owner
+7521; 0 0 ACL public COLUMN detail_rapor.jenis_baris app_owner
+7522; 0 0 ACL public COLUMN detail_rapor.kelompok app_owner
+7523; 0 0 ACL public COLUMN detail_rapor.urutan app_owner
+7524; 0 0 ACL public COLUMN detail_rapor.id_mata_pelajaran app_owner
+7525; 0 0 ACL public COLUMN detail_rapor.nama_mapel_snapshot app_owner
+7526; 0 0 ACL public COLUMN detail_rapor.kktp_snapshot app_owner
+7527; 0 0 ACL public COLUMN detail_rapor.nilai_pengetahuan app_owner
+7528; 0 0 ACL public COLUMN detail_rapor.nilai_tugas app_owner
+7529; 0 0 ACL public COLUMN detail_rapor.deskripsi_capaian app_owner
+234; 1259 51644 SEQUENCE public detail_rapor_id_detail_rapor_seq app_owner
+7530; 0 0 ACL public SEQUENCE detail_rapor_id_detail_rapor_seq app_owner
+235; 1259 51651 TABLE public dokumen_siswa postgres
+7531; 0 0 ACL public TABLE dokumen_siswa postgres
+7532; 0 0 ACL public COLUMN dokumen_siswa.id_siswa postgres
+7533; 0 0 ACL public COLUMN dokumen_siswa.id_pendaftaran postgres
+7534; 0 0 ACL public COLUMN dokumen_siswa.jenis_dokumen postgres
+7535; 0 0 ACL public COLUMN dokumen_siswa.nama_file_asli postgres
+7536; 0 0 ACL public COLUMN dokumen_siswa.path_file postgres
+7537; 0 0 ACL public COLUMN dokumen_siswa.status_verifikasi postgres
+7538; 0 0 ACL public COLUMN dokumen_siswa.catatan postgres
+7539; 0 0 ACL public COLUMN dokumen_siswa.diunggah_pada postgres
+7540; 0 0 ACL public COLUMN dokumen_siswa.is_aktif postgres
+236; 1259 51666 SEQUENCE public dokumen_siswa_id_dokumen_seq postgres
+7541; 0 0 ACL public SEQUENCE dokumen_siswa_id_dokumen_seq postgres
+379; 1259 147587 TABLE public ekstrakurikuler app_owner
+7542; 0 0 ACL public TABLE ekstrakurikuler app_owner
+7543; 0 0 ACL public COLUMN ekstrakurikuler.id_ekskul app_owner
+378; 1259 147586 SEQUENCE public ekstrakurikuler_id_ekskul_seq app_owner
+7544; 0 0 SEQUENCE OWNED BY public ekstrakurikuler_id_ekskul_seq app_owner
+7545; 0 0 ACL public SEQUENCE ekstrakurikuler_id_ekskul_seq app_owner
+238; 1259 51698 SEQUENCE public guru_id_guru_seq postgres
+7546; 0 0 ACL public SEQUENCE guru_id_guru_seq postgres
+351; 1259 147103 TABLE public hak_akses postgres
+7547; 0 0 ACL public TABLE hak_akses postgres
+350; 1259 147102 SEQUENCE public hak_akses_id_hak_akses_seq postgres
+7548; 0 0 SEQUENCE OWNED BY public hak_akses_id_hak_akses_seq postgres
+7549; 0 0 ACL public SEQUENCE hak_akses_id_hak_akses_seq postgres
+383; 1259 147640 TABLE public impor_baris app_owner
+7550; 0 0 ACL public TABLE impor_baris app_owner
+382; 1259 147639 SEQUENCE public impor_baris_id_impor_baris_seq app_owner
+7551; 0 0 SEQUENCE OWNED BY public impor_baris_id_impor_baris_seq app_owner
+7552; 0 0 ACL public SEQUENCE impor_baris_id_impor_baris_seq app_owner
+381; 1259 147600 TABLE public impor_batch app_owner
+7553; 0 0 ACL public TABLE impor_batch app_owner
+380; 1259 147599 SEQUENCE public impor_batch_id_impor_batch_seq app_owner
+7554; 0 0 SEQUENCE OWNED BY public impor_batch_id_impor_batch_seq app_owner
+7555; 0 0 ACL public SEQUENCE impor_batch_id_impor_batch_seq app_owner
+362; 1259 147343 TABLE public izin_hari_penuh app_owner
+7556; 0 0 ACL public TABLE izin_hari_penuh app_owner
+361; 1259 147342 SEQUENCE public izin_hari_penuh_id_izin_seq app_owner
+7557; 0 0 SEQUENCE OWNED BY public izin_hari_penuh_id_izin_seq app_owner
+7558; 0 0 ACL public SEQUENCE izin_hari_penuh_id_izin_seq app_owner
+239; 1259 51725 TABLE public jadwal_pelajaran postgres
+7559; 0 0 ACL public TABLE jadwal_pelajaran postgres
+7560; 0 0 ACL public COLUMN jadwal_pelajaran.id_jadwal postgres
+7561; 0 0 ACL public COLUMN jadwal_pelajaran.id_guru postgres
+240; 1259 51738 SEQUENCE public jadwal_pelajaran_id_jadwal_seq postgres
+7562; 0 0 ACL public SEQUENCE jadwal_pelajaran_id_jadwal_seq postgres
+241; 1259 51739 TABLE public jenis_dokumen postgres
+7563; 0 0 ACL public TABLE jenis_dokumen postgres
+242; 1259 51744 SEQUENCE public jenis_dokumen_id_jenis_dokumen_seq postgres
+7564; 0 0 ACL public SEQUENCE jenis_dokumen_id_jenis_dokumen_seq postgres
+243; 1259 51745 TABLE public jenjang postgres
+244; 1259 51750 SEQUENCE public jenjang_id_jenjang_seq postgres
+7565; 0 0 ACL public SEQUENCE jenjang_id_jenjang_seq postgres
+245; 1259 51775 TABLE public jurusan postgres
+7566; 0 0 ACL public TABLE jurusan postgres
+7567; 0 0 ACL public COLUMN jurusan.id_jurusan postgres
+246; 1259 51783 SEQUENCE public jurusan_id_jurusan_seq postgres
+7568; 0 0 SEQUENCE OWNED BY public jurusan_id_jurusan_seq postgres
+7569; 0 0 ACL public SEQUENCE jurusan_id_jurusan_seq postgres
+357; 1259 147216 TABLE public kalender_akademik postgres
+7570; 0 0 ACL public TABLE kalender_akademik postgres
+7571; 0 0 ACL public COLUMN kalender_akademik.tanggal postgres
+7572; 0 0 ACL public COLUMN kalender_akademik.jenis postgres
+400; 1259 148069 TABLE public kartu_cetak_ulang app_owner
+7573; 0 0 ACL public TABLE kartu_cetak_ulang app_owner
+399; 1259 148068 SEQUENCE public kartu_cetak_ulang_id_permintaan_seq app_owner
+7574; 0 0 SEQUENCE OWNED BY public kartu_cetak_ulang_id_permintaan_seq app_owner
+7575; 0 0 ACL public SEQUENCE kartu_cetak_ulang_id_permintaan_seq app_owner
+398; 1259 148024 TABLE public kartu_pelajar app_owner
+7576; 0 0 ACL public TABLE kartu_pelajar app_owner
+7577; 0 0 ACL public COLUMN kartu_pelajar.id_kartu app_owner
+7578; 0 0 ACL public COLUMN kartu_pelajar.id_siswa app_owner
+7579; 0 0 ACL public COLUMN kartu_pelajar.berlaku_sampai app_owner
+7580; 0 0 ACL public COLUMN kartu_pelajar.status app_owner
+7581; 0 0 ACL public COLUMN kartu_pelajar.kode_verifikasi app_owner
+397; 1259 148023 SEQUENCE public kartu_pelajar_id_kartu_seq app_owner
+7582; 0 0 SEQUENCE OWNED BY public kartu_pelajar_id_kartu_seq app_owner
+7583; 0 0 ACL public SEQUENCE kartu_pelajar_id_kartu_seq app_owner
+248; 1259 51797 SEQUENCE public keanggotaan_kelas_id_keanggotaan_seq postgres
+7584; 0 0 ACL public SEQUENCE keanggotaan_kelas_id_keanggotaan_seq postgres
+249; 1259 51798 TABLE public kecamatan postgres
+250; 1259 51804 SEQUENCE public kecamatan_id_kecamatan_seq postgres
+7585; 0 0 ACL public SEQUENCE kecamatan_id_kecamatan_seq postgres
+252; 1259 51813 SEQUENCE public kelas_id_kelas_seq postgres
+7586; 0 0 ACL public SEQUENCE kelas_id_kelas_seq postgres
+358; 1259 147249 TABLE public kelas_mapel postgres
+7587; 0 0 ACL public TABLE kelas_mapel postgres
+253; 1259 51814 TABLE public kelurahan postgres
+254; 1259 51820 SEQUENCE public kelurahan_id_kelurahan_seq postgres
+7588; 0 0 ACL public SEQUENCE kelurahan_id_kelurahan_seq postgres
+255; 1259 51821 TABLE public komponen_penilaian postgres
+7589; 0 0 ACL public TABLE komponen_penilaian postgres
+7590; 0 0 ACL public COLUMN komponen_penilaian.id_komponen postgres
+7591; 0 0 ACL public COLUMN komponen_penilaian.nama_komponen postgres
+7592; 0 0 ACL public COLUMN komponen_penilaian.bobot_persen postgres
+256; 1259 51828 SEQUENCE public komponen_penilaian_id_komponen_seq postgres
+7593; 0 0 ACL public SEQUENCE komponen_penilaian_id_komponen_seq postgres
+257; 1259 51829 TABLE public konfirmasi_data postgres
+7594; 0 0 ACL public TABLE konfirmasi_data postgres
+7595; 0 0 ACL public COLUMN konfirmasi_data.id_konfirmasi postgres
+7596; 0 0 ACL public COLUMN konfirmasi_data.id_periode_update postgres
+7597; 0 0 ACL public COLUMN konfirmasi_data.id_siswa postgres
+7598; 0 0 ACL public COLUMN konfirmasi_data.status postgres
+7599; 0 0 ACL public COLUMN konfirmasi_data.dikonfirmasi_pada postgres
+7600; 0 0 ACL public COLUMN konfirmasi_data.catatan postgres
+258; 1259 51840 SEQUENCE public konfirmasi_data_id_konfirmasi_seq postgres
+7601; 0 0 ACL public SEQUENCE konfirmasi_data_id_konfirmasi_seq postgres
+375; 1259 147515 TABLE public koreksi_nilai app_owner
+7602; 0 0 ACL public TABLE koreksi_nilai app_owner
+7603; 0 0 ACL public COLUMN koreksi_nilai.id_penilaian app_owner
+7604; 0 0 ACL public COLUMN koreksi_nilai.nilai_lama app_owner
+7605; 0 0 ACL public COLUMN koreksi_nilai.nilai_baru app_owner
+7606; 0 0 ACL public COLUMN koreksi_nilai.alasan app_owner
+7607; 0 0 ACL public COLUMN koreksi_nilai.id_pengaju app_owner
+7608; 0 0 ACL public COLUMN koreksi_nilai.status app_owner
+7609; 0 0 ACL public COLUMN koreksi_nilai.id_pemutus app_owner
+7610; 0 0 ACL public COLUMN koreksi_nilai.catatan_pemutus app_owner
+7611; 0 0 ACL public COLUMN koreksi_nilai.diputuskan_pada app_owner
+374; 1259 147514 SEQUENCE public koreksi_nilai_id_koreksi_seq app_owner
+7612; 0 0 SEQUENCE OWNED BY public koreksi_nilai_id_koreksi_seq app_owner
+7613; 0 0 ACL public SEQUENCE koreksi_nilai_id_koreksi_seq app_owner
+259; 1259 51841 TABLE public kota postgres
+7614; 0 0 ACL public TABLE kota postgres
+7615; 0 0 ACL public COLUMN kota.id_provinsi postgres
+7616; 0 0 ACL public COLUMN kota.nama_kota postgres
+260; 1259 51847 SEQUENCE public kota_id_kota_seq postgres
+7617; 0 0 ACL public SEQUENCE kota_id_kota_seq postgres
+261; 1259 51848 TABLE public log_audit postgres
+7618; 0 0 ACL public TABLE log_audit postgres
+262; 1259 51859 SEQUENCE public log_audit_id_log_seq postgres
+7619; 0 0 ACL public SEQUENCE log_audit_id_log_seq postgres
+263; 1259 51860 TABLE public log_login postgres
+7620; 0 0 ACL public TABLE log_login postgres
+7621; 0 0 ACL public COLUMN log_login.id_log_login postgres
+264; 1259 51868 SEQUENCE public log_login_id_log_login_seq postgres
+7622; 0 0 ACL public SEQUENCE log_login_id_log_login_seq postgres
+266; 1259 51876 SEQUENCE public mata_pelajaran_id_mata_pelajaran_seq postgres
+7623; 0 0 ACL public SEQUENCE mata_pelajaran_id_mata_pelajaran_seq postgres
+267; 1259 51877 TABLE public migrations postgres
+7624; 0 0 ACL public TABLE migrations postgres
+7625; 0 0 ACL public COLUMN migrations.migration postgres
+7626; 0 0 ACL public COLUMN migrations.batch postgres
+268; 1259 51883 SEQUENCE public migrations_id_seq postgres
+7627; 0 0 SEQUENCE OWNED BY public migrations_id_seq postgres
+7628; 0 0 ACL public SEQUENCE migrations_id_seq postgres
+269; 1259 51884 TABLE public mutasi_siswa postgres
+7629; 0 0 ACL public TABLE mutasi_siswa postgres
+7630; 0 0 ACL public COLUMN mutasi_siswa.id_siswa postgres
+7631; 0 0 ACL public COLUMN mutasi_siswa.id_pengaju postgres
+7632; 0 0 ACL public COLUMN mutasi_siswa.id_penyetuju postgres
+7633; 0 0 ACL public COLUMN mutasi_siswa.id_sekolah_tujuan postgres
+7634; 0 0 ACL public COLUMN mutasi_siswa.jenis postgres
+7635; 0 0 ACL public COLUMN mutasi_siswa.alasan postgres
+7636; 0 0 ACL public COLUMN mutasi_siswa.status postgres
+7637; 0 0 ACL public COLUMN mutasi_siswa.tgl_pengajuan postgres
+7638; 0 0 ACL public COLUMN mutasi_siswa.tgl_keputusan postgres
+7639; 0 0 ACL public COLUMN mutasi_siswa.id_sekolah_asal postgres
+7640; 0 0 ACL public COLUMN mutasi_siswa.id_kelas_tujuan postgres
+7641; 0 0 ACL public COLUMN mutasi_siswa.nisn_baru postgres
+7642; 0 0 ACL public COLUMN mutasi_siswa.nama_siswa_baru postgres
+7643; 0 0 ACL public COLUMN mutasi_siswa.jenis_kelamin_baru postgres
+7644; 0 0 ACL public COLUMN mutasi_siswa.tempat_lahir_baru postgres
+7645; 0 0 ACL public COLUMN mutasi_siswa.tanggal_lahir_baru postgres
+7646; 0 0 ACL public COLUMN mutasi_siswa.email_baru postgres
+7647; 0 0 ACL public COLUMN mutasi_siswa.no_telepon_baru postgres
+7648; 0 0 ACL public COLUMN mutasi_siswa.tanggal_efektif postgres
+7649; 0 0 ACL public COLUMN mutasi_siswa.path_lampiran postgres
+7650; 0 0 ACL public COLUMN mutasi_siswa.nama_lampiran postgres
+7651; 0 0 ACL public COLUMN mutasi_siswa.catatan_keputusan postgres
+7652; 0 0 ACL public COLUMN mutasi_siswa.nama_sekolah_tujuan postgres
+7653; 0 0 ACL public COLUMN mutasi_siswa.id_perekomendasi postgres
+7654; 0 0 ACL public COLUMN mutasi_siswa.status_rekomendasi postgres
+7655; 0 0 ACL public COLUMN mutasi_siswa.catatan_rekomendasi postgres
+7656; 0 0 ACL public COLUMN mutasi_siswa.direkomendasikan_pada postgres
+270; 1259 51896 SEQUENCE public mutasi_siswa_id_mutasi_seq postgres
+7657; 0 0 ACL public SEQUENCE mutasi_siswa_id_mutasi_seq postgres
+367; 1259 147412 MATERIALIZED VIEW public mv_rekap_kehadiran_harian app_owner
+7658; 0 0 ACL public TABLE mv_rekap_kehadiran_harian app_owner
+385; 1259 147665 TABLE public nilai_ekskul app_owner
+7659; 0 0 ACL public TABLE nilai_ekskul app_owner
+384; 1259 147664 SEQUENCE public nilai_ekskul_id_nilai_ekskul_seq app_owner
+7660; 0 0 SEQUENCE OWNED BY public nilai_ekskul_id_nilai_ekskul_seq app_owner
+7661; 0 0 ACL public SEQUENCE nilai_ekskul_id_nilai_ekskul_seq app_owner
+271; 1259 51897 TABLE public nilai_siswa postgres
+7662; 0 0 ACL public TABLE nilai_siswa postgres
+272; 1259 51910 SEQUENCE public nilai_siswa_id_nilai_seq postgres
+7663; 0 0 ACL public SEQUENCE nilai_siswa_id_nilai_seq postgres
+273; 1259 51911 TABLE public notifikasi postgres
+7664; 0 0 ACL public COLUMN notifikasi.id_notifikasi postgres
+7665; 0 0 ACL public COLUMN notifikasi.id_pengguna postgres
+7666; 0 0 ACL public COLUMN notifikasi.judul postgres
+7667; 0 0 ACL public COLUMN notifikasi.pesan postgres
+7668; 0 0 ACL public COLUMN notifikasi.dibaca postgres
+7669; 0 0 ACL public COLUMN notifikasi.dibuat_pada postgres
+274; 1259 51924 SEQUENCE public notifikasi_id_notifikasi_seq postgres
+7670; 0 0 ACL public SEQUENCE notifikasi_id_notifikasi_seq postgres
+275; 1259 51925 TABLE public orang_tua_wali postgres
+7671; 0 0 ACL public TABLE orang_tua_wali postgres
+7672; 0 0 ACL public COLUMN orang_tua_wali.id_orang_tua_wali postgres
+7673; 0 0 ACL public COLUMN orang_tua_wali.id_siswa postgres
+7674; 0 0 ACL public COLUMN orang_tua_wali.hubungan postgres
+7675; 0 0 ACL public COLUMN orang_tua_wali.nama_lengkap postgres
+7676; 0 0 ACL public COLUMN orang_tua_wali.id_pekerjaan postgres
+7677; 0 0 ACL public COLUMN orang_tua_wali.no_telepon postgres
+7678; 0 0 ACL public COLUMN orang_tua_wali.email postgres
+7679; 0 0 ACL public COLUMN orang_tua_wali.alamat postgres
+276; 1259 51935 SEQUENCE public orang_tua_wali_id_orang_tua_wali_seq postgres
+7680; 0 0 ACL public SEQUENCE orang_tua_wali_id_orang_tua_wali_seq postgres
+277; 1259 51936 TABLE public password_reset_tokens postgres
+7681; 0 0 ACL public TABLE password_reset_tokens postgres
+278; 1259 51943 TABLE public pekerjaan postgres
+7682; 0 0 ACL public TABLE pekerjaan postgres
+7683; 0 0 ACL public COLUMN pekerjaan.id_pekerjaan postgres
+7684; 0 0 ACL public COLUMN pekerjaan.nama_pekerjaan postgres
+279; 1259 51950 SEQUENCE public pekerjaan_id_pekerjaan_seq postgres
+7685; 0 0 ACL public SEQUENCE pekerjaan_id_pekerjaan_seq postgres
+280; 1259 51951 TABLE public pendaftaran_ppdb postgres
+7686; 0 0 ACL public TABLE pendaftaran_ppdb postgres
+7687; 0 0 ACL public COLUMN pendaftaran_ppdb.id_pendaftaran postgres
+7688; 0 0 ACL public COLUMN pendaftaran_ppdb.sekolah_asal postgres
+7689; 0 0 ACL public COLUMN pendaftaran_ppdb.status_pendaftaran postgres
+7690; 0 0 ACL public COLUMN pendaftaran_ppdb.catatan_verifikasi postgres
+7691; 0 0 ACL public COLUMN pendaftaran_ppdb.id_pengguna_pemeriksa postgres
+7692; 0 0 ACL public COLUMN pendaftaran_ppdb.diajukan_pada postgres
+7693; 0 0 ACL public COLUMN pendaftaran_ppdb.diperiksa_pada postgres
+7694; 0 0 ACL public COLUMN pendaftaran_ppdb.id_kelas_diterima postgres
+281; 1259 51970 SEQUENCE public pendaftaran_ppdb_id_pendaftaran_seq postgres
+7695; 0 0 ACL public SEQUENCE pendaftaran_ppdb_id_pendaftaran_seq postgres
+282; 1259 51971 TABLE public pengajuan_perubahan postgres
+7696; 0 0 ACL public TABLE pengajuan_perubahan postgres
+7697; 0 0 ACL public COLUMN pengajuan_perubahan.id_pengajuan postgres
+7698; 0 0 ACL public COLUMN pengajuan_perubahan.id_siswa postgres
+7699; 0 0 ACL public COLUMN pengajuan_perubahan.id_periode_update postgres
+7700; 0 0 ACL public COLUMN pengajuan_perubahan.status_pengajuan postgres
+283; 1259 51983 SEQUENCE public pengajuan_perubahan_id_pengajuan_seq postgres
+7701; 0 0 ACL public SEQUENCE pengajuan_perubahan_id_pengajuan_seq postgres
+284; 1259 51984 TABLE public pengaturan_sistem postgres
+7702; 0 0 ACL public TABLE pengaturan_sistem postgres
+7703; 0 0 ACL public COLUMN pengaturan_sistem.id_pengaturan postgres
+7704; 0 0 ACL public COLUMN pengaturan_sistem.id_pengguna_pengubah postgres
+7705; 0 0 ACL public COLUMN pengaturan_sistem.kunci postgres
+7706; 0 0 ACL public COLUMN pengaturan_sistem.nilai postgres
+7707; 0 0 ACL public COLUMN pengaturan_sistem.deskripsi postgres
+7708; 0 0 ACL public COLUMN pengaturan_sistem.tgl_diubah postgres
+285; 1259 51993 SEQUENCE public pengaturan_sistem_id_pengaturan_seq postgres
+7709; 0 0 ACL public SEQUENCE pengaturan_sistem_id_pengaturan_seq postgres
+286; 1259 51994 TABLE public pengguna postgres
+7710; 0 0 ACL public TABLE pengguna postgres
+7711; 0 0 ACL public COLUMN pengguna.id_pengguna postgres
+7712; 0 0 ACL public COLUMN pengguna.id_role postgres
+7713; 0 0 ACL public COLUMN pengguna.username postgres
+7714; 0 0 ACL public COLUMN pengguna.password_hash postgres
+7715; 0 0 ACL public COLUMN pengguna.is_aktif postgres
+7716; 0 0 ACL public COLUMN pengguna.terakhir_login postgres
+7717; 0 0 ACL public COLUMN pengguna.dibuat_pada postgres
+7718; 0 0 ACL public COLUMN pengguna.diubah_pada postgres
+287; 1259 52007 SEQUENCE public pengguna_id_pengguna_seq postgres
+7719; 0 0 ACL public SEQUENCE pengguna_id_pengguna_seq postgres
+349; 1259 147080 TABLE public pengguna_role postgres
+7720; 0 0 ACL public TABLE pengguna_role postgres
+7721; 0 0 ACL public COLUMN pengguna_role.id_pengguna postgres
+7722; 0 0 ACL public COLUMN pengguna_role.id_role postgres
+402; 1259 148108 TABLE public pengumuman app_owner
+7723; 0 0 ACL public TABLE pengumuman app_owner
+401; 1259 148107 SEQUENCE public pengumuman_id_pengumuman_seq app_owner
+7724; 0 0 SEQUENCE OWNED BY public pengumuman_id_pengumuman_seq app_owner
+7725; 0 0 ACL public SEQUENCE pengumuman_id_pengumuman_seq app_owner
+406; 1259 148162 TABLE public pengumuman_sasaran_kelas app_owner
+7726; 0 0 ACL public TABLE pengumuman_sasaran_kelas app_owner
+405; 1259 148161 SEQUENCE public pengumuman_sasaran_kelas_id_sasaran_kelas_seq app_owner
+7727; 0 0 SEQUENCE OWNED BY public pengumuman_sasaran_kelas_id_sasaran_kelas_seq app_owner
+7728; 0 0 ACL public SEQUENCE pengumuman_sasaran_kelas_id_sasaran_kelas_seq app_owner
+404; 1259 148140 TABLE public pengumuman_sasaran_role app_owner
+7729; 0 0 ACL public TABLE pengumuman_sasaran_role app_owner
+403; 1259 148139 SEQUENCE public pengumuman_sasaran_role_id_sasaran_role_seq app_owner
+7730; 0 0 SEQUENCE OWNED BY public pengumuman_sasaran_role_id_sasaran_role_seq app_owner
+7731; 0 0 ACL public SEQUENCE pengumuman_sasaran_role_id_sasaran_role_seq app_owner
+377; 1259 147555 TABLE public penilaian_kepribadian app_owner
+7732; 0 0 ACL public TABLE penilaian_kepribadian app_owner
+7733; 0 0 ACL public COLUMN penilaian_kepribadian.id_keanggotaan app_owner
+7734; 0 0 ACL public COLUMN penilaian_kepribadian.id_periode_penilaian app_owner
+7735; 0 0 ACL public COLUMN penilaian_kepribadian.perilaku app_owner
+7736; 0 0 ACL public COLUMN penilaian_kepribadian.kerajinan app_owner
+7737; 0 0 ACL public COLUMN penilaian_kepribadian.kerapian app_owner
+7738; 0 0 ACL public COLUMN penilaian_kepribadian.kebersihan app_owner
+7739; 0 0 ACL public COLUMN penilaian_kepribadian.id_penginput app_owner
+7740; 0 0 ACL public COLUMN penilaian_kepribadian.diperbarui_pada app_owner
+7741; 0 0 ACL public COLUMN penilaian_kepribadian.predikat_sikap_spiritual app_owner
+7742; 0 0 ACL public COLUMN penilaian_kepribadian.deskripsi_sikap_spiritual app_owner
+7743; 0 0 ACL public COLUMN penilaian_kepribadian.predikat_sikap_sosial app_owner
+7744; 0 0 ACL public COLUMN penilaian_kepribadian.deskripsi_sikap_sosial app_owner
+376; 1259 147554 SEQUENCE public penilaian_kepribadian_id_penilaian_kepribadian_seq app_owner
+7745; 0 0 SEQUENCE OWNED BY public penilaian_kepribadian_id_penilaian_kepribadian_seq app_owner
+7746; 0 0 ACL public SEQUENCE penilaian_kepribadian_id_penilaian_kepribadian_seq app_owner
+372; 1259 147473 SEQUENCE public penilaian_mapel_id_penilaian_seq app_owner
+7747; 0 0 SEQUENCE OWNED BY public penilaian_mapel_id_penilaian_seq app_owner
+7748; 0 0 ACL public SEQUENCE penilaian_mapel_id_penilaian_seq app_owner
+359; 1259 147266 SEQUENCE public penugasan_mengajar_id_penugasan_mengajar_seq postgres
+7749; 0 0 SEQUENCE OWNED BY public penugasan_mengajar_id_penugasan_mengajar_seq postgres
+7750; 0 0 ACL public SEQUENCE penugasan_mengajar_id_penugasan_mengajar_seq postgres
+289; 1259 52017 SEQUENCE public penugasan_wali_kelas_id_penugasan_wali_kelas_seq postgres
+7751; 0 0 ACL public SEQUENCE penugasan_wali_kelas_id_penugasan_wali_kelas_seq postgres
+370; 1259 147442 SEQUENCE public periode_penilaian_id_periode_penilaian_seq app_owner
+7752; 0 0 SEQUENCE OWNED BY public periode_penilaian_id_periode_penilaian_seq app_owner
+7753; 0 0 ACL public SEQUENCE periode_penilaian_id_periode_penilaian_seq app_owner
+290; 1259 52018 TABLE public periode_update postgres
+7754; 0 0 ACL public TABLE periode_update postgres
+7755; 0 0 ACL public COLUMN periode_update.id_periode_update postgres
+7756; 0 0 ACL public COLUMN periode_update.id_tahun_ajaran postgres
+7757; 0 0 ACL public COLUMN periode_update.nama_periode postgres
+7758; 0 0 ACL public COLUMN periode_update.tanggal_mulai postgres
+7759; 0 0 ACL public COLUMN periode_update.tanggal_selesai postgres
+7760; 0 0 ACL public COLUMN periode_update.status postgres
+7761; 0 0 ACL public COLUMN periode_update.dibuat_oleh postgres
+291; 1259 52030 SEQUENCE public periode_update_id_periode_update_seq postgres
+7762; 0 0 ACL public SEQUENCE periode_update_id_periode_update_seq postgres
+292; 1259 52031 TABLE public personal_access_tokens postgres
+7763; 0 0 ACL public TABLE personal_access_tokens postgres
+293; 1259 52041 SEQUENCE public personal_access_tokens_id_seq postgres
+7764; 0 0 SEQUENCE OWNED BY public personal_access_tokens_id_seq postgres
+7765; 0 0 ACL public SEQUENCE personal_access_tokens_id_seq postgres
+294; 1259 52042 TABLE public ppdb_alamat postgres
+7766; 0 0 ACL public TABLE ppdb_alamat postgres
+7767; 0 0 ACL public COLUMN ppdb_alamat.id_pendaftaran postgres
+7768; 0 0 ACL public COLUMN ppdb_alamat.kota postgres
+7769; 0 0 ACL public COLUMN ppdb_alamat.provinsi postgres
+295; 1259 52048 TABLE public ppdb_beasiswa postgres
+7770; 0 0 ACL public TABLE ppdb_beasiswa postgres
+296; 1259 52055 SEQUENCE public ppdb_beasiswa_id_beasiswa_seq postgres
+7771; 0 0 SEQUENCE OWNED BY public ppdb_beasiswa_id_beasiswa_seq postgres
+7772; 0 0 ACL public SEQUENCE ppdb_beasiswa_id_beasiswa_seq postgres
+297; 1259 52056 TABLE public ppdb_keluar postgres
+7773; 0 0 ACL public TABLE ppdb_keluar postgres
+298; 1259 52062 TABLE public ppdb_orang_tua postgres
+7774; 0 0 ACL public TABLE ppdb_orang_tua postgres
+299; 1259 52070 SEQUENCE public ppdb_orang_tua_id_orang_tua_seq postgres
+7775; 0 0 SEQUENCE OWNED BY public ppdb_orang_tua_id_orang_tua_seq postgres
+7776; 0 0 ACL public SEQUENCE ppdb_orang_tua_id_orang_tua_seq postgres
+300; 1259 52071 TABLE public ppdb_periodik postgres
+7777; 0 0 ACL public TABLE ppdb_periodik postgres
+301; 1259 52075 TABLE public ppdb_prestasi postgres
+7778; 0 0 ACL public TABLE ppdb_prestasi postgres
+302; 1259 52080 SEQUENCE public ppdb_prestasi_id_prestasi_seq postgres
+7779; 0 0 SEQUENCE OWNED BY public ppdb_prestasi_id_prestasi_seq postgres
+7780; 0 0 ACL public SEQUENCE ppdb_prestasi_id_prestasi_seq postgres
+387; 1259 147709 TABLE public prestasi_siswa app_owner
+7781; 0 0 ACL public TABLE prestasi_siswa app_owner
+386; 1259 147708 SEQUENCE public prestasi_siswa_id_prestasi_seq app_owner
+7782; 0 0 SEQUENCE OWNED BY public prestasi_siswa_id_prestasi_seq app_owner
+7783; 0 0 ACL public SEQUENCE prestasi_siswa_id_prestasi_seq app_owner
+303; 1259 52081 TABLE public provinsi postgres
+7784; 0 0 ACL public TABLE provinsi postgres
+7785; 0 0 ACL public COLUMN provinsi.nama_provinsi postgres
+304; 1259 52086 SEQUENCE public provinsi_id_provinsi_seq postgres
+7786; 0 0 ACL public SEQUENCE provinsi_id_provinsi_seq postgres
+305; 1259 52087 TABLE public rapor app_owner
+7787; 0 0 ACL public TABLE rapor app_owner
+7788; 0 0 ACL public COLUMN rapor.id_rapor app_owner
+7789; 0 0 ACL public COLUMN rapor.id_anggota app_owner
+7790; 0 0 ACL public COLUMN rapor.id_semester app_owner
+7791; 0 0 ACL public COLUMN rapor.rata_rata app_owner
+7792; 0 0 ACL public COLUMN rapor.jumlah_sakit app_owner
+7793; 0 0 ACL public COLUMN rapor.jumlah_izin app_owner
+7794; 0 0 ACL public COLUMN rapor.jumlah_alpa app_owner
+7795; 0 0 ACL public COLUMN rapor.catatan_wali app_owner
+7796; 0 0 ACL public COLUMN rapor.status_rapor app_owner
+7797; 0 0 ACL public COLUMN rapor.tgl_dibuat app_owner
+7798; 0 0 ACL public COLUMN rapor.id_keanggotaan app_owner
+7799; 0 0 ACL public COLUMN rapor.id_periode_penilaian app_owner
+7800; 0 0 ACL public COLUMN rapor.nomor_urut app_owner
+7801; 0 0 ACL public COLUMN rapor.fase app_owner
+7802; 0 0 ACL public COLUMN rapor.status app_owner
+7803; 0 0 ACL public COLUMN rapor.jumlah_terlambat app_owner
+7804; 0 0 ACL public COLUMN rapor.id_wali_kelas_snapshot app_owner
+7805; 0 0 ACL public COLUMN rapor.nama_wali_snapshot app_owner
+7806; 0 0 ACL public COLUMN rapor.nama_kelas_snapshot app_owner
+7807; 0 0 ACL public COLUMN rapor.nis_snapshot app_owner
+7808; 0 0 ACL public COLUMN rapor.nisn_snapshot app_owner
+7809; 0 0 ACL public COLUMN rapor.nama_siswa_snapshot app_owner
+7810; 0 0 ACL public COLUMN rapor.perilaku_snapshot app_owner
+7811; 0 0 ACL public COLUMN rapor.kerajinan_snapshot app_owner
+7812; 0 0 ACL public COLUMN rapor.kerapian_snapshot app_owner
+7813; 0 0 ACL public COLUMN rapor.kebersihan_snapshot app_owner
+7814; 0 0 ACL public COLUMN rapor.ekstrakurikuler_snapshot app_owner
+7815; 0 0 ACL public COLUMN rapor.prestasi_snapshot app_owner
+7816; 0 0 ACL public COLUMN rapor.difinalisasi_oleh app_owner
+7817; 0 0 ACL public COLUMN rapor.difinalisasi_pada app_owner
+7818; 0 0 ACL public COLUMN rapor.diajukan_oleh app_owner
+7819; 0 0 ACL public COLUMN rapor.diajukan_pada app_owner
+7820; 0 0 ACL public COLUMN rapor.disahkan_oleh app_owner
+7821; 0 0 ACL public COLUMN rapor.disahkan_pada app_owner
+7822; 0 0 ACL public COLUMN rapor.dirilis_oleh app_owner
+7823; 0 0 ACL public COLUMN rapor.dirilis_pada app_owner
+7824; 0 0 ACL public COLUMN rapor.nomor_dokumen app_owner
+7825; 0 0 ACL public COLUMN rapor.kode_verifikasi app_owner
+7826; 0 0 ACL public COLUMN rapor.hash_dokumen app_owner
+7827; 0 0 ACL public COLUMN rapor.draf_diperbarui_pada app_owner
+7828; 0 0 ACL public COLUMN rapor.predikat_sikap_spiritual_snapshot app_owner
+7829; 0 0 ACL public COLUMN rapor.deskripsi_sikap_spiritual_snapshot app_owner
+7830; 0 0 ACL public COLUMN rapor.predikat_sikap_sosial_snapshot app_owner
+7831; 0 0 ACL public COLUMN rapor.deskripsi_sikap_sosial_snapshot app_owner
+306; 1259 52108 SEQUENCE public rapor_id_rapor_seq app_owner
+7832; 0 0 ACL public SEQUENCE rapor_id_rapor_seq app_owner
+307; 1259 52109 TABLE public ref_alasan_pengembalian postgres
+7833; 0 0 ACL public TABLE ref_alasan_pengembalian postgres
+7834; 0 0 ACL public COLUMN ref_alasan_pengembalian.id_alasan postgres
+308; 1259 52114 SEQUENCE public ref_alasan_pengembalian_id_alasan_seq postgres
+7835; 0 0 ACL public SEQUENCE ref_alasan_pengembalian_id_alasan_seq postgres
+309; 1259 52124 TABLE public ref_field_data postgres
+7836; 0 0 ACL public TABLE ref_field_data postgres
+7837; 0 0 ACL public COLUMN ref_field_data.id_field postgres
+7838; 0 0 ACL public COLUMN ref_field_data.id_jenis_dokumen_bukti postgres
+7839; 0 0 ACL public COLUMN ref_field_data.nama_tabel postgres
+7840; 0 0 ACL public COLUMN ref_field_data.nama_kolom postgres
+7841; 0 0 ACL public COLUMN ref_field_data.label_field postgres
+7842; 0 0 ACL public COLUMN ref_field_data.boleh_diubah_siswa postgres
+7843; 0 0 ACL public COLUMN ref_field_data.perlu_bukti postgres
+310; 1259 52135 SEQUENCE public ref_field_data_id_field_seq postgres
+7844; 0 0 ACL public SEQUENCE ref_field_data_id_field_seq postgres
+311; 1259 52136 TABLE public role postgres
+7845; 0 0 ACL public TABLE role postgres
+7846; 0 0 ACL public COLUMN role.id_role postgres
+7847; 0 0 ACL public COLUMN role.nama_role postgres
+352; 1259 147115 TABLE public role_hak_akses postgres
+7848; 0 0 ACL public TABLE role_hak_akses postgres
+312; 1259 52148 SEQUENCE public role_id_role_seq postgres
+7849; 0 0 ACL public SEQUENCE role_id_role_seq postgres
+354; 1259 147169 TABLE public rumpun_mapel postgres
+7850; 0 0 ACL public TABLE rumpun_mapel postgres
+353; 1259 147168 SEQUENCE public rumpun_mapel_id_rumpun_seq postgres
+7851; 0 0 SEQUENCE OWNED BY public rumpun_mapel_id_rumpun_seq postgres
+7852; 0 0 ACL public SEQUENCE rumpun_mapel_id_rumpun_seq postgres
+313; 1259 52149 TABLE public sekolah postgres
+7853; 0 0 ACL public TABLE sekolah postgres
+7854; 0 0 ACL public COLUMN sekolah.id_sekolah postgres
+7855; 0 0 ACL public COLUMN sekolah.nama_sekolah postgres
+7856; 0 0 ACL public COLUMN sekolah.is_aktif postgres
+314; 1259 52158 SEQUENCE public sekolah_id_sekolah_seq postgres
+7857; 0 0 ACL public SEQUENCE sekolah_id_sekolah_seq postgres
+315; 1259 52159 TABLE public semester postgres
+7858; 0 0 ACL public TABLE semester postgres
+7859; 0 0 ACL public COLUMN semester.id_semester postgres
+7860; 0 0 ACL public COLUMN semester.id_tahun_ajaran postgres
+7861; 0 0 ACL public COLUMN semester.nama_semester postgres
+7862; 0 0 ACL public COLUMN semester.tanggal_mulai postgres
+7863; 0 0 ACL public COLUMN semester.tanggal_selesai postgres
+7864; 0 0 ACL public COLUMN semester.is_aktif postgres
+316; 1259 52168 SEQUENCE public semester_id_semester_seq postgres
+7865; 0 0 ACL public SEQUENCE semester_id_semester_seq postgres
+317; 1259 52169 TABLE public sesi_absensi app_owner
+7866; 0 0 ACL public TABLE sesi_absensi app_owner
+7867; 0 0 ACL public COLUMN sesi_absensi.id_sesi app_owner
+7868; 0 0 ACL public COLUMN sesi_absensi.id_jadwal app_owner
+7869; 0 0 ACL public COLUMN sesi_absensi.tanggal app_owner
+7870; 0 0 ACL public COLUMN sesi_absensi.id_kelas app_owner
+7871; 0 0 ACL public COLUMN sesi_absensi.id_semester app_owner
+318; 1259 52181 SEQUENCE public sesi_absensi_id_sesi_seq app_owner
+7872; 0 0 ACL public SEQUENCE sesi_absensi_id_sesi_seq app_owner
+319; 1259 52182 TABLE public sessions postgres
+7873; 0 0 ACL public TABLE sessions postgres
+320; 1259 52190 TABLE public siswa postgres
+7874; 0 0 ACL public TABLE siswa postgres
+7875; 0 0 ACL public COLUMN siswa.id_siswa postgres
+7876; 0 0 ACL public COLUMN siswa.id_pengguna postgres
+7877; 0 0 ACL public COLUMN siswa.id_status_siswa postgres
+7878; 0 0 ACL public COLUMN siswa.id_agama postgres
+7879; 0 0 ACL public COLUMN siswa.id_sekolah_asal postgres
+7880; 0 0 ACL public COLUMN siswa.nis postgres
+7881; 0 0 ACL public COLUMN siswa.nisn postgres
+7882; 0 0 ACL public COLUMN siswa.nik postgres
+7883; 0 0 ACL public COLUMN siswa.nama_lengkap postgres
+7884; 0 0 ACL public COLUMN siswa.jenis_kelamin postgres
+7885; 0 0 ACL public COLUMN siswa.tempat_lahir postgres
+7886; 0 0 ACL public COLUMN siswa.tanggal_lahir postgres
+7887; 0 0 ACL public COLUMN siswa.email postgres
+7888; 0 0 ACL public COLUMN siswa.no_telepon postgres
+7889; 0 0 ACL public COLUMN siswa.tanggal_masuk postgres
+7890; 0 0 ACL public COLUMN siswa.dibuat_pada postgres
+7891; 0 0 ACL public COLUMN siswa.diubah_pada postgres
+321; 1259 52202 SEQUENCE public siswa_id_siswa_seq postgres
+7892; 0 0 ACL public SEQUENCE siswa_id_siswa_seq postgres
+369; 1259 147424 TABLE public skala_deskripsi_capaian app_owner
+7893; 0 0 ACL public TABLE skala_deskripsi_capaian app_owner
+368; 1259 147423 SEQUENCE public skala_deskripsi_capaian_id_skala_seq app_owner
+7894; 0 0 SEQUENCE OWNED BY public skala_deskripsi_capaian_id_skala_seq app_owner
+7895; 0 0 ACL public SEQUENCE skala_deskripsi_capaian_id_skala_seq app_owner
+322; 1259 52203 TABLE public skala_predikat postgres
+7896; 0 0 ACL public TABLE skala_predikat postgres
+7897; 0 0 ACL public COLUMN skala_predikat.id_predikat postgres
+7898; 0 0 ACL public COLUMN skala_predikat.huruf postgres
+7899; 0 0 ACL public COLUMN skala_predikat.nilai_min postgres
+7900; 0 0 ACL public COLUMN skala_predikat.nilai_maks postgres
+7901; 0 0 ACL public COLUMN skala_predikat.deskripsi postgres
+323; 1259 52211 SEQUENCE public skala_predikat_id_predikat_seq postgres
+7902; 0 0 ACL public SEQUENCE skala_predikat_id_predikat_seq postgres
+356; 1259 147180 TABLE public slot_waktu postgres
+7903; 0 0 ACL public TABLE slot_waktu postgres
+355; 1259 147179 SEQUENCE public slot_waktu_id_slot_waktu_seq postgres
+7904; 0 0 SEQUENCE OWNED BY public slot_waktu_id_slot_waktu_seq postgres
+7905; 0 0 ACL public SEQUENCE slot_waktu_id_slot_waktu_seq postgres
+324; 1259 52212 TABLE public staf postgres
+7906; 0 0 ACL public TABLE staf postgres
+7907; 0 0 ACL public COLUMN staf.id_staf postgres
+7908; 0 0 ACL public COLUMN staf.id_pengguna postgres
+7909; 0 0 ACL public COLUMN staf.nama_staf postgres
+7910; 0 0 ACL public COLUMN staf.jabatan postgres
+7911; 0 0 ACL public COLUMN staf.no_telepon postgres
+7912; 0 0 ACL public COLUMN staf.is_aktif postgres
+325; 1259 52221 SEQUENCE public staf_id_staf_seq postgres
+7913; 0 0 ACL public SEQUENCE staf_id_staf_seq postgres
+326; 1259 52222 TABLE public status_kehadiran app_owner
+7914; 0 0 ACL public TABLE status_kehadiran app_owner
+7915; 0 0 ACL public COLUMN status_kehadiran.id_status_hadir app_owner
+327; 1259 52228 SEQUENCE public status_kehadiran_id_status_hadir_seq app_owner
+7916; 0 0 ACL public SEQUENCE status_kehadiran_id_status_hadir_seq app_owner
+328; 1259 52229 TABLE public status_siswa postgres
+7917; 0 0 ACL public TABLE status_siswa postgres
+7918; 0 0 ACL public COLUMN status_siswa.id_status_siswa postgres
+7919; 0 0 ACL public COLUMN status_siswa.kode_status postgres
+7920; 0 0 ACL public COLUMN status_siswa.nama_status postgres
+329; 1259 52237 SEQUENCE public status_siswa_id_status_siswa_seq postgres
+7921; 0 0 ACL public SEQUENCE status_siswa_id_status_siswa_seq postgres
+330; 1259 52238 TABLE public tahun_ajaran postgres
+7922; 0 0 ACL public TABLE tahun_ajaran postgres
+7923; 0 0 ACL public COLUMN tahun_ajaran.id_tahun_ajaran postgres
+7924; 0 0 ACL public COLUMN tahun_ajaran.nama_tahun_ajaran postgres
+7925; 0 0 ACL public COLUMN tahun_ajaran.tanggal_mulai postgres
+7926; 0 0 ACL public COLUMN tahun_ajaran.tanggal_selesai postgres
+7927; 0 0 ACL public COLUMN tahun_ajaran.is_aktif postgres
+7928; 0 0 ACL public COLUMN tahun_ajaran.dibuat_via_wizard postgres
+331; 1259 52248 SEQUENCE public tahun_ajaran_id_tahun_ajaran_seq postgres
+7929; 0 0 ACL public SEQUENCE tahun_ajaran_id_tahun_ajaran_seq postgres
+392; 1259 147897 TABLE public tanda_tangan_dokumen app_owner
+7930; 0 0 ACL public TABLE tanda_tangan_dokumen app_owner
+391; 1259 147896 SEQUENCE public tanda_tangan_dokumen_id_seq app_owner
+7931; 0 0 SEQUENCE OWNED BY public tanda_tangan_dokumen_id_seq app_owner
+7932; 0 0 ACL public SEQUENCE tanda_tangan_dokumen_id_seq app_owner
+390; 1259 147866 TABLE public tanda_tangan_pengguna app_owner
+7933; 0 0 ACL public TABLE tanda_tangan_pengguna app_owner
+7934; 0 0 ACL public COLUMN tanda_tangan_pengguna.id_pengguna app_owner
+7935; 0 0 ACL public COLUMN tanda_tangan_pengguna.path_berkas app_owner
+7936; 0 0 ACL public COLUMN tanda_tangan_pengguna.is_aktif app_owner
+7937; 0 0 ACL public COLUMN tanda_tangan_pengguna.dibuat_pada app_owner
+389; 1259 147865 SEQUENCE public tanda_tangan_pengguna_id_tanda_tangan_seq app_owner
+7938; 0 0 SEQUENCE OWNED BY public tanda_tangan_pengguna_id_tanda_tangan_seq app_owner
+7939; 0 0 ACL public SEQUENCE tanda_tangan_pengguna_id_tanda_tangan_seq app_owner
+332; 1259 52249 TABLE public tingkat postgres
+7940; 0 0 ACL public TABLE tingkat postgres
+7941; 0 0 ACL public COLUMN tingkat.id_tingkat postgres
+7942; 0 0 ACL public COLUMN tingkat.nama_tingkat postgres
+333; 1259 52256 SEQUENCE public tingkat_id_tingkat_seq postgres
+7943; 0 0 ACL public SEQUENCE tingkat_id_tingkat_seq postgres
+395; 1259 147964 TABLE public urutan_dokumen app_owner
+7944; 0 0 ACL public TABLE urutan_dokumen app_owner
+334; 1259 52267 TABLE public verifikasi_pendaftaran postgres
+7945; 0 0 ACL public TABLE verifikasi_pendaftaran postgres
+7946; 0 0 ACL public COLUMN verifikasi_pendaftaran.id_pendaftaran postgres
+7947; 0 0 ACL public COLUMN verifikasi_pendaftaran.id_petugas postgres
+7948; 0 0 ACL public COLUMN verifikasi_pendaftaran.id_alasan postgres
+7949; 0 0 ACL public COLUMN verifikasi_pendaftaran.hasil postgres
+7950; 0 0 ACL public COLUMN verifikasi_pendaftaran.catatan postgres
+7951; 0 0 ACL public COLUMN verifikasi_pendaftaran.tgl_verifikasi postgres
+335; 1259 52278 SEQUENCE public verifikasi_pendaftaran_id_verifikasi_seq postgres
+7952; 0 0 ACL public SEQUENCE verifikasi_pendaftaran_id_verifikasi_seq postgres
+364; 1259 147397 VIEW public vw_anomali_absensi_harian app_owner
+7953; 0 0 ACL public TABLE vw_anomali_absensi_harian app_owner
+336; 1259 52279 VIEW public vw_antrean_verifikasi postgres
+337; 1259 52284 VIEW public vw_dashboard_kepsek postgres
+338; 1259 52289 VIEW public vw_jadwal_kelas_lengkap postgres
+339; 1259 52294 VIEW public vw_kelengkapan_data_kelas postgres
+340; 1259 52299 VIEW public vw_log_audit_ringkas postgres
+341; 1259 52303 VIEW public vw_nilai_rata_siswa postgres
+396; 1259 147976 VIEW public vw_nomor_urut_kelas postgres
+7954; 0 0 ACL public TABLE vw_nomor_urut_kelas postgres
+342; 1259 52308 VIEW public vw_progres_konfirmasi_kelas postgres
+343; 1259 52313 VIEW public vw_rapor_siap_cetak postgres
+344; 1259 52317 VIEW public vw_rekap_absensi_siswa app_owner
+7955; 0 0 ACL public TABLE vw_rekap_absensi_siswa app_owner
+366; 1259 147407 VIEW public vw_rekap_kehadiran_siswa app_owner
+7956; 0 0 ACL public TABLE vw_rekap_kehadiran_siswa app_owner
+345; 1259 52322 VIEW public vw_rekap_nilai_kelas postgres
+363; 1259 147392 VIEW public vw_ringkasan_sesi_absensi app_owner
+7957; 0 0 ACL public TABLE vw_ringkasan_sesi_absensi app_owner
+346; 1259 52327 VIEW public vw_riwayat_mutasi postgres
+365; 1259 147402 VIEW public vw_sesi_belum_diabsen app_owner
+7958; 0 0 ACL public TABLE vw_sesi_belum_diabsen app_owner
+347; 1259 52332 VIEW public vw_siswa_belum_konfirmasi postgres
+348; 1259 52337 VIEW public vw_statistik_ppdb postgres
+7959; 0 0 ACL public TABLE vw_statistik_ppdb postgres
+5855; 2604 147941 DEFAULT public cetak_dokumen id_cetak app_owner
+5836; 2604 147590 DEFAULT public ekstrakurikuler id_ekskul app_owner
+5820; 2604 147106 DEFAULT public hak_akses id_hak_akses postgres
+5845; 2604 147643 DEFAULT public impor_baris id_impor_baris app_owner
+5838; 2604 147603 DEFAULT public impor_batch id_impor_batch app_owner
+5825; 2604 147346 DEFAULT public izin_hari_penuh id_izin app_owner
+5756; 2604 52343 DEFAULT public jurusan id_jurusan postgres
+5864; 2604 148072 DEFAULT public kartu_cetak_ulang id_permintaan app_owner
+5859; 2604 148027 DEFAULT public kartu_pelajar id_kartu app_owner
+5831; 2604 147518 DEFAULT public koreksi_nilai id_koreksi app_owner
+5770; 2604 52344 DEFAULT public migrations id postgres
+5846; 2604 147668 DEFAULT public nilai_ekskul id_nilai_ekskul app_owner
+5868; 2604 148111 DEFAULT public pengumuman id_pengumuman app_owner
+5874; 2604 148165 DEFAULT public pengumuman_sasaran_kelas id_sasaran_kelas app_owner
+5873; 2604 148143 DEFAULT public pengumuman_sasaran_role id_sasaran_role app_owner
+5834; 2604 147558 DEFAULT public penilaian_kepribadian id_penilaian_kepribadian app_owner
+5829; 2604 147477 DEFAULT public penilaian_mapel id_penilaian app_owner
+5824; 2604 147270 DEFAULT public penugasan_mengajar id_penugasan_mengajar postgres
+5827; 2604 147446 DEFAULT public periode_penilaian id_periode_penilaian app_owner
+5791; 2604 52345 DEFAULT public personal_access_tokens id postgres
+5792; 2604 52346 DEFAULT public ppdb_beasiswa id_beasiswa postgres
+5793; 2604 52347 DEFAULT public ppdb_orang_tua id_orang_tua postgres
+5794; 2604 52348 DEFAULT public ppdb_prestasi id_prestasi postgres
+5847; 2604 147712 DEFAULT public prestasi_siswa id_prestasi app_owner
+5821; 2604 147172 DEFAULT public rumpun_mapel id_rumpun postgres
+5826; 2604 147427 DEFAULT public skala_deskripsi_capaian id_skala app_owner
+5822; 2604 147183 DEFAULT public slot_waktu id_slot_waktu postgres
+5852; 2604 147900 DEFAULT public tanda_tangan_dokumen id app_owner
+5849; 2604 147869 DEFAULT public tanda_tangan_pengguna id_tanda_tangan app_owner
+7113; 0 740672 TABLE DATA app_owner routine_default_execute_acl_snapshot_20261228 app_owner
+7114; 0 740681 TABLE DATA app_owner routine_definition_snapshot_20261228 app_owner
+7112; 0 740660 TABLE DATA app_owner routine_execute_acl_snapshot_20261228 app_owner
+6945; 0 51559 TABLE DATA public agama postgres
+6947; 0 51567 TABLE DATA public alamat_siswa postgres
+6949; 0 51576 TABLE DATA public cache postgres
+6950; 0 51584 TABLE DATA public cache_locks postgres
+6951; 0 51592 TABLE DATA public catatan_wali_kelas postgres
+7100; 0 147938 TABLE DATA public cetak_dokumen app_owner
+6953; 0 51615 TABLE DATA public detail_absensi app_owner
+6955; 0 51627 TABLE DATA public detail_pengajuan postgres
+6957; 0 51636 TABLE DATA public detail_rapor app_owner
+6959; 0 51651 TABLE DATA public dokumen_siswa postgres
+7086; 0 147587 TABLE DATA public ekstrakurikuler app_owner
+6961; 0 51691 TABLE DATA public guru postgres
+7062; 0 147103 TABLE DATA public hak_akses postgres
+7090; 0 147640 TABLE DATA public impor_baris app_owner
+7088; 0 147600 TABLE DATA public impor_batch app_owner
+7073; 0 147343 TABLE DATA public izin_hari_penuh app_owner
+6963; 0 51725 TABLE DATA public jadwal_pelajaran postgres
+6965; 0 51739 TABLE DATA public jenis_dokumen postgres
+6967; 0 51745 TABLE DATA public jenjang postgres
+6969; 0 51775 TABLE DATA public jurusan postgres
+7068; 0 147216 TABLE DATA public kalender_akademik postgres
+7105; 0 148069 TABLE DATA public kartu_cetak_ulang app_owner
+7103; 0 148024 TABLE DATA public kartu_pelajar app_owner
+6971; 0 51784 TABLE DATA public keanggotaan_kelas postgres
+6973; 0 51798 TABLE DATA public kecamatan postgres
+6975; 0 51805 TABLE DATA public kelas postgres
+7069; 0 147249 TABLE DATA public kelas_mapel postgres
+6977; 0 51814 TABLE DATA public kelurahan postgres
+6979; 0 51821 TABLE DATA public komponen_penilaian postgres
+6981; 0 51829 TABLE DATA public konfirmasi_data postgres
+7082; 0 147515 TABLE DATA public koreksi_nilai app_owner
+6983; 0 51841 TABLE DATA public kota postgres
+6985; 0 51848 TABLE DATA public log_audit postgres
+6987; 0 51860 TABLE DATA public log_login postgres
+6989; 0 51869 TABLE DATA public mata_pelajaran postgres
+6991; 0 51877 TABLE DATA public migrations postgres
+6993; 0 51884 TABLE DATA public mutasi_siswa postgres
+7092; 0 147665 TABLE DATA public nilai_ekskul app_owner
+6995; 0 51897 TABLE DATA public nilai_siswa postgres
+6997; 0 51911 TABLE DATA public notifikasi postgres
+6999; 0 51925 TABLE DATA public orang_tua_wali postgres
+7001; 0 51936 TABLE DATA public password_reset_tokens postgres
+7002; 0 51943 TABLE DATA public pekerjaan postgres
+7004; 0 51951 TABLE DATA public pendaftaran_ppdb postgres
+7006; 0 51971 TABLE DATA public pengajuan_perubahan postgres
+7008; 0 51984 TABLE DATA public pengaturan_sistem postgres
+7010; 0 51994 TABLE DATA public pengguna postgres
+7060; 0 147080 TABLE DATA public pengguna_role postgres
+7107; 0 148108 TABLE DATA public pengumuman app_owner
+7111; 0 148162 TABLE DATA public pengumuman_sasaran_kelas app_owner
+7109; 0 148140 TABLE DATA public pengumuman_sasaran_role app_owner
+7084; 0 147555 TABLE DATA public penilaian_kepribadian app_owner
+7080; 0 147474 TABLE DATA public penilaian_mapel app_owner
+7071; 0 147267 TABLE DATA public penugasan_mengajar postgres
+7012; 0 52008 TABLE DATA public penugasan_wali_kelas postgres
+7078; 0 147443 TABLE DATA public periode_penilaian app_owner
+7014; 0 52018 TABLE DATA public periode_update postgres
+7016; 0 52031 TABLE DATA public personal_access_tokens postgres
+7018; 0 52042 TABLE DATA public ppdb_alamat postgres
+7019; 0 52048 TABLE DATA public ppdb_beasiswa postgres
+7021; 0 52056 TABLE DATA public ppdb_keluar postgres
+7022; 0 52062 TABLE DATA public ppdb_orang_tua postgres
+7024; 0 52071 TABLE DATA public ppdb_periodik postgres
+7025; 0 52075 TABLE DATA public ppdb_prestasi postgres
+7094; 0 147709 TABLE DATA public prestasi_siswa app_owner
+7027; 0 52081 TABLE DATA public provinsi postgres
+7029; 0 52087 TABLE DATA public rapor app_owner
+7031; 0 52109 TABLE DATA public ref_alasan_pengembalian postgres
+7033; 0 52124 TABLE DATA public ref_field_data postgres
+7035; 0 52136 TABLE DATA public role postgres
+7063; 0 147115 TABLE DATA public role_hak_akses postgres
+7065; 0 147169 TABLE DATA public rumpun_mapel postgres
+7037; 0 52149 TABLE DATA public sekolah postgres
+7039; 0 52159 TABLE DATA public semester postgres
+7041; 0 52169 TABLE DATA public sesi_absensi app_owner
+7043; 0 52182 TABLE DATA public sessions postgres
+7044; 0 52190 TABLE DATA public siswa postgres
+7076; 0 147424 TABLE DATA public skala_deskripsi_capaian app_owner
+7046; 0 52203 TABLE DATA public skala_predikat postgres
+7067; 0 147180 TABLE DATA public slot_waktu postgres
+7048; 0 52212 TABLE DATA public staf postgres
+7050; 0 52222 TABLE DATA public status_kehadiran app_owner
+7052; 0 52229 TABLE DATA public status_siswa postgres
+7054; 0 52238 TABLE DATA public tahun_ajaran postgres
+7098; 0 147897 TABLE DATA public tanda_tangan_dokumen app_owner
+7096; 0 147866 TABLE DATA public tanda_tangan_pengguna app_owner
+7056; 0 52249 TABLE DATA public tingkat postgres
+7101; 0 147964 TABLE DATA public urutan_dokumen app_owner
+7058; 0 52267 TABLE DATA public verifikasi_pendaftaran postgres
+7960; 0 0 SEQUENCE SET public agama_id_agama_seq postgres
+7961; 0 0 SEQUENCE SET public alamat_siswa_id_alamat_seq postgres
+7962; 0 0 SEQUENCE SET public catatan_wali_kelas_id_catatan_seq postgres
+7963; 0 0 SEQUENCE SET public cetak_dokumen_id_cetak_seq app_owner
+7964; 0 0 SEQUENCE SET public detail_absensi_id_detail_absensi_seq app_owner
+7965; 0 0 SEQUENCE SET public detail_pengajuan_id_detail_pengajuan_seq postgres
+7966; 0 0 SEQUENCE SET public detail_rapor_id_detail_rapor_seq app_owner
+7967; 0 0 SEQUENCE SET public dokumen_siswa_id_dokumen_seq postgres
+7968; 0 0 SEQUENCE SET public ekstrakurikuler_id_ekskul_seq app_owner
+7969; 0 0 SEQUENCE SET public guru_id_guru_seq postgres
+7970; 0 0 SEQUENCE SET public hak_akses_id_hak_akses_seq postgres
+7971; 0 0 SEQUENCE SET public impor_baris_id_impor_baris_seq app_owner
+7972; 0 0 SEQUENCE SET public impor_batch_id_impor_batch_seq app_owner
+7973; 0 0 SEQUENCE SET public izin_hari_penuh_id_izin_seq app_owner
+7974; 0 0 SEQUENCE SET public jadwal_pelajaran_id_jadwal_seq postgres
+7975; 0 0 SEQUENCE SET public jenis_dokumen_id_jenis_dokumen_seq postgres
+7976; 0 0 SEQUENCE SET public jenjang_id_jenjang_seq postgres
+7977; 0 0 SEQUENCE SET public jurusan_id_jurusan_seq postgres
+7978; 0 0 SEQUENCE SET public kartu_cetak_ulang_id_permintaan_seq app_owner
+7979; 0 0 SEQUENCE SET public kartu_pelajar_id_kartu_seq app_owner
+7980; 0 0 SEQUENCE SET public keanggotaan_kelas_id_keanggotaan_seq postgres
+7981; 0 0 SEQUENCE SET public kecamatan_id_kecamatan_seq postgres
+7982; 0 0 SEQUENCE SET public kelas_id_kelas_seq postgres
+7983; 0 0 SEQUENCE SET public kelurahan_id_kelurahan_seq postgres
+7984; 0 0 SEQUENCE SET public komponen_penilaian_id_komponen_seq postgres
+7985; 0 0 SEQUENCE SET public konfirmasi_data_id_konfirmasi_seq postgres
+7986; 0 0 SEQUENCE SET public koreksi_nilai_id_koreksi_seq app_owner
+7987; 0 0 SEQUENCE SET public kota_id_kota_seq postgres
+7988; 0 0 SEQUENCE SET public log_audit_id_log_seq postgres
+7989; 0 0 SEQUENCE SET public log_login_id_log_login_seq postgres
+7990; 0 0 SEQUENCE SET public mata_pelajaran_id_mata_pelajaran_seq postgres
+7991; 0 0 SEQUENCE SET public migrations_id_seq postgres
+7992; 0 0 SEQUENCE SET public mutasi_siswa_id_mutasi_seq postgres
+7993; 0 0 SEQUENCE SET public nilai_ekskul_id_nilai_ekskul_seq app_owner
+7994; 0 0 SEQUENCE SET public nilai_siswa_id_nilai_seq postgres
+7995; 0 0 SEQUENCE SET public notifikasi_id_notifikasi_seq postgres
+7996; 0 0 SEQUENCE SET public orang_tua_wali_id_orang_tua_wali_seq postgres
+7997; 0 0 SEQUENCE SET public pekerjaan_id_pekerjaan_seq postgres
+7998; 0 0 SEQUENCE SET public pendaftaran_ppdb_id_pendaftaran_seq postgres
+7999; 0 0 SEQUENCE SET public pengajuan_perubahan_id_pengajuan_seq postgres
+8000; 0 0 SEQUENCE SET public pengaturan_sistem_id_pengaturan_seq postgres
+8001; 0 0 SEQUENCE SET public pengguna_id_pengguna_seq postgres
+8002; 0 0 SEQUENCE SET public pengumuman_id_pengumuman_seq app_owner
+8003; 0 0 SEQUENCE SET public pengumuman_sasaran_kelas_id_sasaran_kelas_seq app_owner
+8004; 0 0 SEQUENCE SET public pengumuman_sasaran_role_id_sasaran_role_seq app_owner
+8005; 0 0 SEQUENCE SET public penilaian_kepribadian_id_penilaian_kepribadian_seq app_owner
+8006; 0 0 SEQUENCE SET public penilaian_mapel_id_penilaian_seq app_owner
+8007; 0 0 SEQUENCE SET public penugasan_mengajar_id_penugasan_mengajar_seq postgres
+8008; 0 0 SEQUENCE SET public penugasan_wali_kelas_id_penugasan_wali_kelas_seq postgres
+8009; 0 0 SEQUENCE SET public periode_penilaian_id_periode_penilaian_seq app_owner
+8010; 0 0 SEQUENCE SET public periode_update_id_periode_update_seq postgres
+8011; 0 0 SEQUENCE SET public personal_access_tokens_id_seq postgres
+8012; 0 0 SEQUENCE SET public ppdb_beasiswa_id_beasiswa_seq postgres
+8013; 0 0 SEQUENCE SET public ppdb_orang_tua_id_orang_tua_seq postgres
+8014; 0 0 SEQUENCE SET public ppdb_prestasi_id_prestasi_seq postgres
+8015; 0 0 SEQUENCE SET public prestasi_siswa_id_prestasi_seq app_owner
+8016; 0 0 SEQUENCE SET public provinsi_id_provinsi_seq postgres
+8017; 0 0 SEQUENCE SET public rapor_id_rapor_seq app_owner
+8018; 0 0 SEQUENCE SET public ref_alasan_pengembalian_id_alasan_seq postgres
+8019; 0 0 SEQUENCE SET public ref_field_data_id_field_seq postgres
+8020; 0 0 SEQUENCE SET public role_id_role_seq postgres
+8021; 0 0 SEQUENCE SET public rumpun_mapel_id_rumpun_seq postgres
+8022; 0 0 SEQUENCE SET public sekolah_id_sekolah_seq postgres
+8023; 0 0 SEQUENCE SET public semester_id_semester_seq postgres
+8024; 0 0 SEQUENCE SET public sesi_absensi_id_sesi_seq app_owner
+8025; 0 0 SEQUENCE SET public siswa_id_siswa_seq postgres
+8026; 0 0 SEQUENCE SET public skala_deskripsi_capaian_id_skala_seq app_owner
+8027; 0 0 SEQUENCE SET public skala_predikat_id_predikat_seq postgres
+8028; 0 0 SEQUENCE SET public slot_waktu_id_slot_waktu_seq postgres
+8029; 0 0 SEQUENCE SET public staf_id_staf_seq postgres
+8030; 0 0 SEQUENCE SET public status_kehadiran_id_status_hadir_seq app_owner
+8031; 0 0 SEQUENCE SET public status_siswa_id_status_siswa_seq postgres
+8032; 0 0 SEQUENCE SET public tahun_ajaran_id_tahun_ajaran_seq postgres
+8033; 0 0 SEQUENCE SET public tanda_tangan_dokumen_id_seq app_owner
+8034; 0 0 SEQUENCE SET public tanda_tangan_pengguna_id_tanda_tangan_seq app_owner
+8035; 0 0 SEQUENCE SET public tingkat_id_tingkat_seq postgres
+8036; 0 0 SEQUENCE SET public verifikasi_pendaftaran_id_verifikasi_seq postgres
+6461; 2606 740680 CONSTRAINT app_owner routine_default_execute_acl_snapshot_20261228 routine_default_execute_acl_snapshot_20261228_pkey app_owner
+6463; 2606 740691 CONSTRAINT app_owner routine_definition_snapshot_20261228 routine_definition_snapshot_20261228_pkey app_owner
+6459; 2606 740671 CONSTRAINT app_owner routine_execute_acl_snapshot_20261228 routine_execute_acl_snapshot_20261228_pkey app_owner
+5989; 2606 52363 CONSTRAINT public agama agama_nama_agama_key postgres
+5991; 2606 52365 CONSTRAINT public agama agama_pkey postgres
+5994; 2606 52367 CONSTRAINT public alamat_siswa alamat_siswa_id_siswa_key postgres
+5996; 2606 52369 CONSTRAINT public alamat_siswa alamat_siswa_pkey postgres
+5998; 2606 52371 CONSTRAINT public cache cache_key_unique postgres
+6002; 2606 52373 CONSTRAINT public cache_locks cache_locks_key_unique postgres
+6004; 2606 52375 CONSTRAINT public cache_locks cache_locks_pkey postgres
+6000; 2606 52377 CONSTRAINT public cache cache_pkey postgres
+6006; 2606 52379 CONSTRAINT public catatan_wali_kelas catatan_wali_kelas_pkey postgres
+6421; 2606 147957 CONSTRAINT public cetak_dokumen cetak_dokumen_pkey app_owner
+6011; 2606 52385 CONSTRAINT public detail_absensi detail_absensi_id_sesi_id_siswa_key app_owner
+6013; 2606 52387 CONSTRAINT public detail_absensi detail_absensi_pkey app_owner
+6017; 2606 52389 CONSTRAINT public detail_pengajuan detail_pengajuan_id_pengajuan_nama_field_key postgres
+6019; 2606 52391 CONSTRAINT public detail_pengajuan detail_pengajuan_pkey postgres
+6021; 2606 148022 CONSTRAINT public detail_rapor detail_rapor_id_rapor_id_mapel_jenis_baris_key app_owner
+6023; 2606 52395 CONSTRAINT public detail_rapor detail_rapor_pkey app_owner
+6029; 2606 52399 CONSTRAINT public dokumen_siswa dokumen_siswa_pkey postgres
+6381; 2606 147598 CONSTRAINT public ekstrakurikuler ekstrakurikuler_nama_key app_owner
+6383; 2606 147596 CONSTRAINT public ekstrakurikuler ekstrakurikuler_pkey app_owner
+6272; 2606 52403 CONSTRAINT public skala_predikat ex_skala_predikat_tidak_tumpang_tindih postgres
+6292; 2606 52405 CONSTRAINT public tahun_ajaran ex_tahun_ajaran_tidak_tumpang_tindih postgres
+6033; 2606 147235 CONSTRAINT public guru guru_id_id_rumpun_uq postgres
+6035; 2606 52411 CONSTRAINT public guru guru_id_pengguna_key postgres
+6038; 2606 52413 CONSTRAINT public guru guru_nip_key postgres
+6040; 2606 52415 CONSTRAINT public guru guru_pkey postgres
+6313; 2606 147114 CONSTRAINT public hak_akses hak_akses_kode_unique postgres
+6315; 2606 147112 CONSTRAINT public hak_akses hak_akses_pkey postgres
+6388; 2606 147657 CONSTRAINT public impor_baris impor_baris_batch_nomor_uq app_owner
+6391; 2606 147655 CONSTRAINT public impor_baris impor_baris_pkey app_owner
+6385; 2606 147633 CONSTRAINT public impor_batch impor_batch_pkey app_owner
+6343; 2606 147358 CONSTRAINT public izin_hari_penuh izin_hari_penuh_pkey app_owner
+6345; 2606 147360 CONSTRAINT public izin_hari_penuh izin_hari_penuh_siswa_tanggal_uq app_owner
+6047; 2606 52423 CONSTRAINT public jadwal_pelajaran jadwal_pelajaran_pkey postgres
+6050; 2606 52425 CONSTRAINT public jenis_dokumen jenis_dokumen_nama_dokumen_key postgres
+6052; 2606 52427 CONSTRAINT public jenis_dokumen jenis_dokumen_pkey postgres
+6054; 2606 52429 CONSTRAINT public jenjang jenjang_nama_jenjang_key postgres
+6056; 2606 52431 CONSTRAINT public jenjang jenjang_pkey postgres
+6058; 2606 52437 CONSTRAINT public jurusan jurusan_kode_jurusan_unique postgres
+6060; 2606 52439 CONSTRAINT public jurusan jurusan_pkey postgres
+6330; 2606 147222 CONSTRAINT public kalender_akademik kalender_akademik_pkey postgres
+6439; 2606 148089 CONSTRAINT public kartu_cetak_ulang kartu_cetak_ulang_pkey app_owner
+6427; 2606 148050 CONSTRAINT public kartu_pelajar kartu_pelajar_kode_verifikasi_key app_owner
+6429; 2606 148048 CONSTRAINT public kartu_pelajar kartu_pelajar_nomor_kartu_key app_owner
+6431; 2606 148046 CONSTRAINT public kartu_pelajar kartu_pelajar_pkey app_owner
+6065; 2606 52441 CONSTRAINT public keanggotaan_kelas keanggotaan_kelas_pkey postgres
+6068; 2606 52443 CONSTRAINT public kecamatan kecamatan_id_kota_nama_kecamatan_key postgres
+6070; 2606 52445 CONSTRAINT public kecamatan kecamatan_pkey postgres
+6332; 2606 147255 CONSTRAINT public kelas_mapel kelas_mapel_pkey postgres
+6074; 2606 52447 CONSTRAINT public kelas kelas_pkey postgres
+6080; 2606 52449 CONSTRAINT public kelurahan kelurahan_id_kecamatan_nama_kelurahan_key postgres
+6082; 2606 52451 CONSTRAINT public kelurahan kelurahan_pkey postgres
+6084; 2606 52453 CONSTRAINT public komponen_penilaian komponen_penilaian_nama_komponen_key postgres
+6086; 2606 52455 CONSTRAINT public komponen_penilaian komponen_penilaian_pkey postgres
+6088; 2606 52457 CONSTRAINT public konfirmasi_data konfirmasi_data_id_periode_update_id_siswa_key postgres
+6090; 2606 52459 CONSTRAINT public konfirmasi_data konfirmasi_data_pkey postgres
+6369; 2606 147537 CONSTRAINT public koreksi_nilai koreksi_nilai_pkey app_owner
+6093; 2606 52461 CONSTRAINT public kota kota_id_provinsi_nama_kota_key postgres
+6095; 2606 52463 CONSTRAINT public kota kota_pkey postgres
+6097; 2606 52465 CONSTRAINT public log_audit log_audit_pkey postgres
+6100; 2606 52467 CONSTRAINT public log_login log_login_pkey postgres
+6103; 2606 147243 CONSTRAINT public mata_pelajaran mata_pelajaran_id_id_rumpun_uq postgres
+6106; 2606 52469 CONSTRAINT public mata_pelajaran mata_pelajaran_kode_mapel_key postgres
+6108; 2606 52471 CONSTRAINT public mata_pelajaran mata_pelajaran_nama_mapel_key postgres
+6110; 2606 52473 CONSTRAINT public mata_pelajaran mata_pelajaran_pkey postgres
+6112; 2606 52475 CONSTRAINT public migrations migrations_pkey postgres
+6114; 2606 52477 CONSTRAINT public mutasi_siswa mutasi_siswa_pkey postgres
+6393; 2606 147681 CONSTRAINT public nilai_ekskul nilai_ekskul_kunci_uq app_owner
+6395; 2606 147679 CONSTRAINT public nilai_ekskul nilai_ekskul_pkey app_owner
+6122; 2606 52479 CONSTRAINT public nilai_siswa nilai_siswa_id_anggota_id_mapel_id_semester_id_komponen_key postgres
+6124; 2606 52481 CONSTRAINT public nilai_siswa nilai_siswa_pkey postgres
+6130; 2606 52483 CONSTRAINT public notifikasi notifikasi_pkey postgres
+6133; 2606 52485 CONSTRAINT public orang_tua_wali orang_tua_wali_id_siswa_hubungan_key postgres
+6135; 2606 52487 CONSTRAINT public orang_tua_wali orang_tua_wali_pkey postgres
+6138; 2606 52489 CONSTRAINT public password_reset_tokens password_reset_tokens_pkey postgres
+6140; 2606 52491 CONSTRAINT public pekerjaan pekerjaan_nama_pekerjaan_key postgres
+6142; 2606 52493 CONSTRAINT public pekerjaan pekerjaan_pkey postgres
+6150; 2606 52495 CONSTRAINT public pendaftaran_ppdb pendaftaran_ppdb_nomor_pendaftaran_key postgres
+6152; 2606 52497 CONSTRAINT public pendaftaran_ppdb pendaftaran_ppdb_pkey postgres
+6155; 2606 52499 CONSTRAINT public pendaftaran_ppdb pendaftaran_ppdb_token_draf_unique postgres
+6162; 2606 52501 CONSTRAINT public pengajuan_perubahan pengajuan_perubahan_pkey postgres
+6165; 2606 52503 CONSTRAINT public pengaturan_sistem pengaturan_sistem_kunci_key postgres
+6167; 2606 52505 CONSTRAINT public pengaturan_sistem pengaturan_sistem_pkey postgres
+6170; 2606 52507 CONSTRAINT public pengguna pengguna_pkey postgres
+6311; 2606 147090 CONSTRAINT public pengguna_role pengguna_role_pkey postgres
+6172; 2606 52509 CONSTRAINT public pengguna pengguna_username_key postgres
+6446; 2606 148132 CONSTRAINT public pengumuman pengumuman_pkey app_owner
+6455; 2606 148172 CONSTRAINT public pengumuman_sasaran_kelas pengumuman_sasaran_kelas_id_pengumuman_id_kelas_key app_owner
+6457; 2606 148170 CONSTRAINT public pengumuman_sasaran_kelas pengumuman_sasaran_kelas_pkey app_owner
+6450; 2606 148150 CONSTRAINT public pengumuman_sasaran_role pengumuman_sasaran_role_id_pengumuman_id_role_key app_owner
+6452; 2606 148148 CONSTRAINT public pengumuman_sasaran_role pengumuman_sasaran_role_pkey app_owner
+6377; 2606 147570 CONSTRAINT public penilaian_kepribadian penilaian_kepribadian_kunci_uq app_owner
+6379; 2606 147568 CONSTRAINT public penilaian_kepribadian penilaian_kepribadian_pkey app_owner
+6364; 2606 147491 CONSTRAINT public penilaian_mapel penilaian_mapel_kunci_uq app_owner
+6367; 2606 147489 CONSTRAINT public penilaian_mapel penilaian_mapel_pkey app_owner
+6337; 2606 147301 CONSTRAINT public penugasan_mengajar penugasan_mengajar_kelas_mapel_semester_uq postgres
+6340; 2606 147279 CONSTRAINT public penugasan_mengajar penugasan_mengajar_pkey postgres
+6176; 2606 52511 CONSTRAINT public penugasan_wali_kelas penugasan_wali_kelas_id_kelas_id_semester_key postgres
+6179; 2606 52513 CONSTRAINT public penugasan_wali_kelas penugasan_wali_kelas_pkey postgres
+6356; 2606 147464 CONSTRAINT public periode_penilaian periode_penilaian_pkey app_owner
+6359; 2606 147466 CONSTRAINT public periode_penilaian periode_penilaian_urutan_uq app_owner
+6183; 2606 52515 CONSTRAINT public periode_update periode_update_pkey postgres
+6186; 2606 52517 CONSTRAINT public personal_access_tokens personal_access_tokens_pkey postgres
+6188; 2606 52519 CONSTRAINT public personal_access_tokens personal_access_tokens_token_unique postgres
+6191; 2606 52521 CONSTRAINT public ppdb_alamat ppdb_alamat_pkey postgres
+6194; 2606 52523 CONSTRAINT public ppdb_beasiswa ppdb_beasiswa_pkey postgres
+6196; 2606 52525 CONSTRAINT public ppdb_keluar ppdb_keluar_pkey postgres
+6199; 2606 52527 CONSTRAINT public ppdb_orang_tua ppdb_orang_tua_id_pendaftaran_hubungan_unique postgres
+6201; 2606 52529 CONSTRAINT public ppdb_orang_tua ppdb_orang_tua_pkey postgres
+6203; 2606 52531 CONSTRAINT public ppdb_periodik ppdb_periodik_pkey postgres
+6206; 2606 52533 CONSTRAINT public ppdb_prestasi ppdb_prestasi_pkey postgres
+6403; 2606 147724 CONSTRAINT public prestasi_siswa prestasi_siswa_pkey app_owner
+6208; 2606 52535 CONSTRAINT public provinsi provinsi_kode_provinsi_unique postgres
+6210; 2606 52537 CONSTRAINT public provinsi provinsi_nama_provinsi_key postgres
+6212; 2606 52539 CONSTRAINT public provinsi provinsi_pkey postgres
+6221; 2606 52543 CONSTRAINT public rapor rapor_pkey app_owner
+6224; 2606 52545 CONSTRAINT public ref_alasan_pengembalian ref_alasan_pengembalian_nama_alasan_key postgres
+6226; 2606 52547 CONSTRAINT public ref_alasan_pengembalian ref_alasan_pengembalian_pkey postgres
+6230; 2606 52553 CONSTRAINT public ref_field_data ref_field_data_nama_tabel_nama_kolom_key postgres
+6232; 2606 52555 CONSTRAINT public ref_field_data ref_field_data_pkey postgres
+6318; 2606 147121 CONSTRAINT public role_hak_akses role_hak_akses_pkey postgres
+6235; 2606 52559 CONSTRAINT public role role_nama_role_key postgres
+6237; 2606 52561 CONSTRAINT public role role_pkey postgres
+6320; 2606 147178 CONSTRAINT public rumpun_mapel rumpun_mapel_nama_unique postgres
+6322; 2606 147176 CONSTRAINT public rumpun_mapel rumpun_mapel_pkey postgres
+6239; 2606 52563 CONSTRAINT public sekolah sekolah_pkey postgres
+6243; 2606 52565 CONSTRAINT public semester semester_id_semester_unique postgres
+6245; 2606 52567 CONSTRAINT public semester semester_id_tahun_ajaran_nama_semester_key postgres
+6247; 2606 52569 CONSTRAINT public semester semester_pkey postgres
+6252; 2606 52571 CONSTRAINT public sesi_absensi sesi_absensi_id_jadwal_tanggal_key app_owner
+6255; 2606 52573 CONSTRAINT public sesi_absensi sesi_absensi_pkey app_owner
+6257; 2606 52575 CONSTRAINT public sessions sessions_pkey postgres
+6262; 2606 52577 CONSTRAINT public siswa siswa_id_pengguna_key postgres
+6264; 2606 52579 CONSTRAINT public siswa siswa_nik_key postgres
+6266; 2606 52581 CONSTRAINT public siswa siswa_nis_key postgres
+6268; 2606 52583 CONSTRAINT public siswa siswa_nisn_key postgres
+6270; 2606 52585 CONSTRAINT public siswa siswa_pkey postgres
+6350; 2606 147439 CONSTRAINT public skala_deskripsi_capaian skala_deskripsi_capaian_min_uq app_owner
+6352; 2606 147437 CONSTRAINT public skala_deskripsi_capaian skala_deskripsi_capaian_pkey app_owner
+6354; 2606 147441 CONSTRAINT public skala_deskripsi_capaian skala_deskripsi_capaian_tidak_tumpang_tindih app_owner
+6274; 2606 52587 CONSTRAINT public skala_predikat skala_predikat_huruf_key postgres
+6276; 2606 52589 CONSTRAINT public skala_predikat skala_predikat_pkey postgres
+6324; 2606 147197 CONSTRAINT public slot_waktu slot_waktu_jam_ke_unique postgres
+6326; 2606 147193 CONSTRAINT public slot_waktu slot_waktu_pkey postgres
+6328; 2606 147195 CONSTRAINT public slot_waktu slot_waktu_urutan_unique postgres
+6278; 2606 52591 CONSTRAINT public staf staf_id_pengguna_key postgres
+6280; 2606 52593 CONSTRAINT public staf staf_pkey postgres
+6282; 2606 52595 CONSTRAINT public status_kehadiran status_kehadiran_kode_key app_owner
+6284; 2606 52597 CONSTRAINT public status_kehadiran status_kehadiran_pkey app_owner
+6286; 2606 52599 CONSTRAINT public status_siswa status_siswa_kode_status_key postgres
+6288; 2606 52601 CONSTRAINT public status_siswa status_siswa_nama_status_key postgres
+6290; 2606 52603 CONSTRAINT public status_siswa status_siswa_pkey postgres
+6294; 2606 52605 CONSTRAINT public tahun_ajaran tahun_ajaran_nama_tahun_ajaran_key postgres
+6296; 2606 52607 CONSTRAINT public tahun_ajaran tahun_ajaran_pkey postgres
+6415; 2606 147923 CONSTRAINT public tanda_tangan_dokumen tanda_tangan_dokumen_path_berkas_salinan_key app_owner
+6417; 2606 147921 CONSTRAINT public tanda_tangan_dokumen tanda_tangan_dokumen_pkey app_owner
+6406; 2606 147888 CONSTRAINT public tanda_tangan_pengguna tanda_tangan_pengguna_path_berkas_key app_owner
+6408; 2606 147886 CONSTRAINT public tanda_tangan_pengguna tanda_tangan_pengguna_pkey app_owner
+6299; 2606 52609 CONSTRAINT public tingkat tingkat_nama_tingkat_key postgres
+6301; 2606 52611 CONSTRAINT public tingkat tingkat_pkey postgres
+6303; 2606 52613 CONSTRAINT public tingkat tingkat_urutan_key postgres
+6241; 2606 52615 CONSTRAINT public sekolah uq_sekolah_npsn postgres
+6425; 2606 147975 CONSTRAINT public urutan_dokumen urutan_dokumen_pkey app_owner
+6308; 2606 52621 CONSTRAINT public verifikasi_pendaftaran verifikasi_pendaftaran_pkey postgres
+6422; 1259 147963 INDEX public cetak_dokumen_riwayat_p6_idx app_owner
+6014; 1259 147340 INDEX public detail_absensi_siswa_tanggal_p4_idx app_owner
+6024; 1259 147864 INDEX public detail_rapor_urutan_p6_idx app_owner
+6036; 1259 147236 INDEX public guru_id_rumpun_idx postgres
+6389; 1259 147663 INDEX public impor_baris_batch_status_idx app_owner
+6346; 1259 147371 INDEX public izin_hari_penuh_tanggal_p4_idx app_owner
+6041; 1259 147321 INDEX public jadwal_guru_p3_idx postgres
+6042; 1259 147326 INDEX public jadwal_guru_slot_p3_uq postgres
+6043; 1259 147319 INDEX public jadwal_kelas_p3_idx postgres
+6044; 1259 147325 INDEX public jadwal_kelas_slot_p3_uq postgres
+6045; 1259 147320 INDEX public jadwal_mapel_p3_idx postgres
+6048; 1259 147317 INDEX public jadwal_penugasan_mengajar_p3_idx postgres
+6437; 1259 148105 INDEX public kartu_cetak_ulang_menunggu_uq app_owner
+6440; 1259 148106 INDEX public kartu_cetak_ulang_status_idx app_owner
+6432; 1259 148066 INDEX public kartu_pelajar_siswa_aktif_uq app_owner
+6433; 1259 148067 INDEX public kartu_pelajar_status_tahun_idx app_owner
+6061; 1259 52622 INDEX public keanggotaan_kelas_id_kelas_id_semester_index postgres
+6062; 1259 52623 INDEX public keanggotaan_kelas_id_siswa_id_semester_index postgres
+6063; 1259 52624 INDEX public keanggotaan_kelas_one_active_per_semester postgres
+6071; 1259 52625 INDEX public kelas_id_jurusan_index postgres
+6072; 1259 52626 INDEX public kelas_id_tahun_ajaran_nama_kelas_unique postgres
+6075; 1259 580904 INDEX public kelas_tahun_tingkat_jurusan_nomor_unique postgres
+6370; 1259 147553 INDEX public koreksi_nilai_satu_menunggu_uq app_owner
+6104; 1259 147244 INDEX public mata_pelajaran_id_rumpun_idx postgres
+6115; 1259 148219 INDEX public mutasi_siswa_rekomendasi_status_idx postgres
+6348; 1259 147420 INDEX public mv_rekap_kehadiran_harian_siswa_tanggal_uq app_owner
+6396; 1259 147707 INDEX public nilai_ekskul_semester_ekskul_idx app_owner
+6091; 1259 148244 INDEX public p9_fk_0049da3db4964a30_idx postgres
+6030; 1259 148231 INDEX public p9_fk_05a540351638d398_idx postgres
+6371; 1259 148246 INDEX public p9_fk_087437f4e5e6e058_idx app_owner
+6116; 1259 148251 INDEX public p9_fk_088e7e4966167529_idx postgres
+6397; 1259 148257 INDEX public p9_fk_0925753920faed45_idx app_owner
+6374; 1259 148274 INDEX public p9_fk_093ca55f1b3c3864_idx app_owner
+6258; 1259 148294 INDEX public p9_fk_0d470fc4ca26d41f_idx postgres
+6157; 1259 148268 INDEX public p9_fk_0dbcfb666a4f4469_idx postgres
+6411; 1259 148297 INDEX public p9_fk_0eddede3eeefbe80_idx app_owner
+6180; 1259 148280 INDEX public p9_fk_0f6fa95bd0829285_idx postgres
+6297; 1259 148298 INDEX public p9_fk_12db4b2025656192_idx postgres
+6304; 1259 148299 INDEX public p9_fk_1460c8bbd386da1e_idx postgres
+6434; 1259 148238 INDEX public p9_fk_164f767b7166fb32_idx app_owner
+6213; 1259 148289 INDEX public p9_fk_27d70b00863397c5_idx app_owner
+6181; 1259 148279 INDEX public p9_fk_2807480e0a04337a_idx postgres
+6259; 1259 148293 INDEX public p9_fk_2cafd6c7ceddc586_idx postgres
+6412; 1259 148296 INDEX public p9_fk_350092395fbdf1e4_idx app_owner
+6101; 1259 148249 INDEX public p9_fk_3f532a91e206d059_idx postgres
+6131; 1259 148262 INDEX public p9_fk_400ad7569f06d7d8_idx postgres
+6136; 1259 148263 INDEX public p9_fk_41f8315dbcc7896d_idx postgres
+6168; 1259 148272 INDEX public p9_fk_44970fa04cbe62dc_idx postgres
+6214; 1259 148288 INDEX public p9_fk_471b7f656745a521_idx app_owner
+6228; 1259 148290 INDEX public p9_fk_4b846bd0adcffad4_idx postgres
+6435; 1259 148237 INDEX public p9_fk_4d5dc6fe0c3ea5f8_idx app_owner
+6144; 1259 148266 INDEX public p9_fk_4ddfd763f589695f_idx postgres
+6305; 1259 148301 INDEX public p9_fk_5076bdbbf068638e_idx postgres
+6215; 1259 148287 INDEX public p9_fk_5530470902afbc56_idx app_owner
+6400; 1259 148284 INDEX public p9_fk_5abbe905877c0b5c_idx app_owner
+6117; 1259 148254 INDEX public p9_fk_5d6ad3f442a75a68_idx postgres
+6204; 1259 148283 INDEX public p9_fk_646e3f18e3fbe0f0_idx postgres
+6197; 1259 148282 INDEX public p9_fk_6a3e87bedf235515_idx postgres
+6145; 1259 148264 INDEX public p9_fk_6a72ed7571d72c33_idx postgres
+6125; 1259 148258 INDEX public p9_fk_6a846bfcd8bdbda0_idx postgres
+6031; 1259 148230 INDEX public p9_fk_6ca36ee2148e762a_idx postgres
+6441; 1259 148235 INDEX public p9_fk_7491cb60972d967b_idx app_owner
+6436; 1259 148239 INDEX public p9_fk_7492a6cfd1fd2230_idx app_owner
+6360; 1259 148277 INDEX public p9_fk_76689c9cd5f50a0b_idx app_owner
+6173; 1259 148278 INDEX public p9_fk_7ac1e5ebe56d5def_idx postgres
+6066; 1259 148240 INDEX public p9_fk_7ea7aa16246a0ac9_idx postgres
+6442; 1259 148236 INDEX public p9_fk_81ce6ca45c10e96f_idx app_owner
+6146; 1259 148265 INDEX public p9_fk_87c99f3903423869_idx postgres
+6126; 1259 148261 INDEX public p9_fk_883c5af9526da332_idx postgres
+6192; 1259 148281 INDEX public p9_fk_899788103e2f023d_idx postgres
+6158; 1259 148270 INDEX public p9_fk_9010c2af7d661a70_idx postgres
+6398; 1259 148256 INDEX public p9_fk_92e4b8cbb1462c6a_idx app_owner
+6007; 1259 148223 INDEX public p9_fk_995fe487011744e4_idx postgres
+6098; 1259 148248 INDEX public p9_fk_99ac1884c66198f2_idx postgres
+6159; 1259 148267 INDEX public p9_fk_9a79ad705ef86df4_idx postgres
+6386; 1259 148232 INDEX public p9_fk_9e2fcfb824ea5d19_idx app_owner
+6216; 1259 148286 INDEX public p9_fk_9f99f31d642e2e0e_idx app_owner
+6025; 1259 148229 INDEX public p9_fk_a1b8d7966e30f16e_idx app_owner
+6248; 1259 148292 INDEX public p9_fk_a26c5937ef821623_idx app_owner
+6444; 1259 148273 INDEX public p9_fk_a40cbc8fae8b69c2_idx app_owner
+6160; 1259 148269 INDEX public p9_fk_a6f59ed828731fca_idx postgres
+6401; 1259 148285 INDEX public p9_fk_a789063aeb5afde0_idx app_owner
+6260; 1259 148295 INDEX public p9_fk_aa23bb39f980f324_idx postgres
+6076; 1259 148241 INDEX public p9_fk_b0ba3bd9788e1b87_idx postgres
+6372; 1259 148245 INDEX public p9_fk_b33fb76a7803cbb6_idx app_owner
+6423; 1259 148225 INDEX public p9_fk_b55ee0f5b2b5c815_idx app_owner
+6306; 1259 148300 INDEX public p9_fk_b713431a2b927158_idx postgres
+6127; 1259 148260 INDEX public p9_fk_c0b015f7ab36b383_idx postgres
+6443; 1259 148234 INDEX public p9_fk_c0ee318749fa7c8f_idx app_owner
+6163; 1259 148271 INDEX public p9_fk_c57a51ab24d911a5_idx postgres
+6347; 1259 148233 INDEX public p9_fk_c6371b9618d6f9b3_idx app_owner
+6077; 1259 148242 INDEX public p9_fk_cd25a6c86dac2dc0_idx postgres
+6361; 1259 148276 INDEX public p9_fk_cffc3e8781c7d330_idx app_owner
+6128; 1259 148259 INDEX public p9_fk_d13af773b35554cf_idx postgres
+6333; 1259 148243 INDEX public p9_fk_d2e9e95c293d30f0_idx postgres
+6015; 1259 148226 INDEX public p9_fk_d6677aee01578f2d_idx app_owner
+6008; 1259 148222 INDEX public p9_fk_d7291a97913260bc_idx postgres
+6118; 1259 148252 INDEX public p9_fk_dd4d80f56ef9b6cf_idx postgres
+6373; 1259 148247 INDEX public p9_fk_e083870f157c4f65_idx app_owner
+6026; 1259 148228 INDEX public p9_fk_e40560f2e10886e0_idx app_owner
+6375; 1259 148275 INDEX public p9_fk_e482c25371cadfed_idx app_owner
+6119; 1259 148250 INDEX public p9_fk_ef2e48aec193a0c8_idx postgres
+6249; 1259 148291 INDEX public p9_fk_f10a416180deac6e_idx app_owner
+6009; 1259 148224 INDEX public p9_fk_f4a25bb90550315c_idx postgres
+6027; 1259 148227 INDEX public p9_fk_f543dbe07da25c57_idx app_owner
+6399; 1259 148255 INDEX public p9_fk_fc6b2d3260a93116_idx app_owner
+6120; 1259 148253 INDEX public p9_fk_fd6c73d113666152_idx postgres
+6147; 1259 52627 INDEX public pendaftaran_ppdb_nik_terkirim_unique postgres
+6148; 1259 52628 INDEX public pendaftaran_ppdb_nisn_terkirim_unique postgres
+6153; 1259 52629 INDEX public pendaftaran_ppdb_status_pendaftaran_index postgres
+6309; 1259 147101 INDEX public pengguna_role_id_role_index postgres
+6453; 1259 148184 INDEX public pengumuman_sasaran_kelas_id_idx app_owner
+6448; 1259 148183 INDEX public pengumuman_sasaran_role_id_idx app_owner
+6447; 1259 148138 INDEX public pengumuman_status_tayang_idx app_owner
+6362; 1259 147513 INDEX public penilaian_mapel_keanggotaan_periode_idx app_owner
+6365; 1259 147512 INDEX public penilaian_mapel_penugasan_periode_idx app_owner
+6334; 1259 147303 INDEX public penugasan_mengajar_guru_rumpun_idx postgres
+6335; 1259 147302 INDEX public penugasan_mengajar_guru_semester_idx postgres
+6338; 1259 147304 INDEX public penugasan_mengajar_mapel_rumpun_idx postgres
+6341; 1259 147305 INDEX public penugasan_mengajar_semester_idx postgres
+6174; 1259 147329 INDEX public penugasan_wali_kelas_guru_semester_p3_uq postgres
+6177; 1259 147328 INDEX public penugasan_wali_kelas_kelas_semester_p3_uq postgres
+6357; 1259 147472 INDEX public periode_penilaian_semester_status_idx app_owner
+6184; 1259 52630 INDEX public personal_access_tokens_expires_at_index postgres
+6189; 1259 52631 INDEX public personal_access_tokens_tokenable_type_tokenable_id_index postgres
+6404; 1259 147740 INDEX public prestasi_siswa_semester_siswa_idx app_owner
+6217; 1259 147835 INDEX public rapor_keanggotaan_periode_p6_uq app_owner
+6218; 1259 147837 INDEX public rapor_kode_verifikasi_p6_uq app_owner
+6219; 1259 147836 INDEX public rapor_nomor_dokumen_p6_uq app_owner
+6222; 1259 147838 INDEX public rapor_status_periode_p6_idx app_owner
+6316; 1259 147132 INDEX public role_hak_akses_id_hak_akses_index postgres
+6250; 1259 52632 INDEX public sesi_absensi_harian_kelas_tanggal_unique app_owner
+6253; 1259 52633 INDEX public sesi_absensi_id_kelas_id_semester_tanggal_index app_owner
+6413; 1259 147936 INDEX public tanda_tangan_dokumen_dokumen_p6_idx app_owner
+6418; 1259 147934 INDEX public tanda_tangan_dokumen_satu_berlaku_p6_uq app_owner
+6419; 1259 147935 INDEX public tanda_tangan_dokumen_verifikasi_p6_idx app_owner
+6409; 1259 147895 INDEX public tanda_tangan_pengguna_riwayat_p6_idx app_owner
+6410; 1259 147894 INDEX public tanda_tangan_pengguna_satu_aktif_p6_uq app_owner
+5992; 1259 52634 INDEX public uq_agama_id_agama postgres
+6078; 1259 52635 INDEX public uq_kelas_id_kelas postgres
+6143; 1259 52636 INDEX public uq_pekerjaan_id_pekerjaan postgres
+6156; 1259 52637 INDEX public uq_pendaftaran_ppdb_id postgres
+6227; 1259 52638 INDEX public uq_ref_alasan_pengembalian_id postgres
+6233; 1259 52639 INDEX public uq_ref_field_data_tabel_kolom postgres
+6602; 2620 147388 TRIGGER public detail_absensi audit_detail_absensi_p4 app_owner
+6641; 2620 147389 TRIGGER public izin_hari_penuh audit_izin_hari_penuh_p4 app_owner
+6636; 2620 147387 TRIGGER public sesi_absensi audit_sesi_absensi_p4 app_owner
+6604; 2620 148305 TRIGGER public detail_rapor trg_00_kunci_sumber_rapor_detail_p9 app_owner
+6658; 2620 148308 TRIGGER public nilai_ekskul trg_00_kunci_sumber_rapor_ekskul_p9 app_owner
+6650; 2620 148307 TRIGGER public penilaian_kepribadian trg_00_kunci_sumber_rapor_kepribadian_p9 app_owner
+6643; 2620 148306 TRIGGER public penilaian_mapel trg_00_kunci_sumber_rapor_mapel_p9 app_owner
+6603; 2620 147383 TRIGGER public detail_absensi trg_absensi_validasi_detail app_owner
+6642; 2620 147385 TRIGGER public izin_hari_penuh trg_absensi_validasi_izin app_owner
+6637; 2620 147381 TRIGGER public sesi_absensi trg_absensi_validasi_sesi app_owner
+6600; 2620 52640 TRIGGER public agama trg_audit_agama postgres
+6601; 2620 52641 TRIGGER public alamat_siswa trg_audit_alamat_siswa postgres
+6666; 2620 148017 TRIGGER public cetak_dokumen trg_audit_cetak_dokumen_p6 app_owner
+6606; 2620 52642 TRIGGER public dokumen_siswa trg_audit_dokumen_siswa postgres
+6656; 2620 147765 TRIGGER public ekstrakurikuler trg_audit_ekstrakurikuler app_owner
+6657; 2620 147768 TRIGGER public impor_batch trg_audit_impor_batch app_owner
+6609; 2620 52643 TRIGGER public jenis_dokumen trg_audit_jenis_dokumen postgres
+6668; 2620 148206 TRIGGER public kartu_cetak_ulang trg_audit_kartu_cetak_ulang_p7 app_owner
+6667; 2620 148205 TRIGGER public kartu_pelajar trg_audit_kartu_pelajar_p7 app_owner
+6610; 2620 52644 TRIGGER public keanggotaan_kelas trg_audit_keanggotaan_kelas postgres
+6611; 2620 52645 TRIGGER public kelas trg_audit_kelas postgres
+6613; 2620 52646 TRIGGER public konfirmasi_data trg_audit_konfirmasi_data postgres
+6648; 2620 147763 TRIGGER public koreksi_nilai trg_audit_koreksi_nilai app_owner
+6617; 2620 52647 TRIGGER public mutasi_siswa trg_audit_mutasi_siswa postgres
+6659; 2620 147766 TRIGGER public nilai_ekskul trg_audit_nilai_ekskul app_owner
+6618; 2620 52648 TRIGGER public nilai_siswa trg_audit_nilai_siswa postgres
+6619; 2620 52649 TRIGGER public orang_tua_wali trg_audit_orang_tua_wali postgres
+6620; 2620 52650 TRIGGER public pekerjaan trg_audit_pekerjaan postgres
+6621; 2620 52651 TRIGGER public pendaftaran_ppdb trg_audit_pendaftaran_ppdb postgres
+6622; 2620 52652 TRIGGER public pengajuan_perubahan trg_audit_pengajuan_perubahan postgres
+6623; 2620 293678 TRIGGER public pengaturan_sistem trg_audit_pengaturan_sistem postgres
+6624; 2620 52653 TRIGGER public pengguna trg_audit_pengguna postgres
+6671; 2620 148209 TRIGGER public pengumuman_sasaran_kelas trg_audit_pengumuman_kelas_p7 app_owner
+6669; 2620 148207 TRIGGER public pengumuman trg_audit_pengumuman_p7 app_owner
+6670; 2620 148208 TRIGGER public pengumuman_sasaran_role trg_audit_pengumuman_role_p7 app_owner
+6651; 2620 147764 TRIGGER public penilaian_kepribadian trg_audit_penilaian_kepribadian app_owner
+6644; 2620 147762 TRIGGER public penilaian_mapel trg_audit_penilaian_mapel app_owner
+6625; 2620 52654 TRIGGER public penugasan_wali_kelas trg_audit_penugasan_wali_kelas postgres
+6627; 2620 52655 TRIGGER public periode_update trg_audit_periode_update postgres
+6663; 2620 147767 TRIGGER public prestasi_siswa trg_audit_prestasi_siswa app_owner
+6629; 2620 52656 TRIGGER public rapor trg_audit_rapor app_owner
+6631; 2620 52657 TRIGGER public ref_alasan_pengembalian trg_audit_ref_alasan_pengembalian postgres
+6632; 2620 52659 TRIGGER public ref_field_data trg_audit_ref_field_data postgres
+6633; 2620 52660 TRIGGER public sekolah trg_audit_sekolah postgres
+6634; 2620 52661 TRIGGER public semester trg_audit_semester postgres
+6638; 2620 52662 TRIGGER public siswa trg_audit_siswa postgres
+6639; 2620 52663 TRIGGER public status_siswa trg_audit_status_siswa postgres
+6640; 2620 52664 TRIGGER public tahun_ajaran trg_audit_tahun_ajaran postgres
+6665; 2620 148016 TRIGGER public tanda_tangan_dokumen trg_audit_tanda_tangan_dokumen_p6 app_owner
+6664; 2620 148015 TRIGGER public tanda_tangan_pengguna trg_audit_tanda_tangan_pengguna_p6 app_owner
+6614; 2620 52665 TRIGGER public konfirmasi_data trg_blokir_update_konfirmasi postgres
+6615; 2620 52666 TRIGGER public log_audit trg_blokir_update_log_audit postgres
+6616; 2620 52667 TRIGGER public log_login trg_blokir_update_log_login postgres
+6608; 2620 147335 TRIGGER public jadwal_pelajaran trg_jadwal_validasi postgres
+6612; 2620 597974 TRIGGER public kelas trg_kelas_sinkron_identitas postgres
+6628; 2620 52668 TRIGGER public periode_update trg_konfirmasi_auto postgres
+6649; 2620 147757 TRIGGER public koreksi_nilai trg_koreksi_nilai_validasi app_owner
+6605; 2620 148011 TRIGGER public detail_rapor trg_kunci_detail_rapor_final_p6 app_owner
+6660; 2620 148014 TRIGGER public nilai_ekskul trg_kunci_ekskul_rapor_p6 app_owner
+6652; 2620 148013 TRIGGER public penilaian_kepribadian trg_kunci_kepribadian_rapor_p6 app_owner
+6645; 2620 148012 TRIGGER public penilaian_mapel trg_kunci_penilaian_mapel_rapor_p6 app_owner
+6630; 2620 148010 TRIGGER public rapor trg_kunci_rapor_final_p6 app_owner
+6661; 2620 147761 TRIGGER public nilai_ekskul trg_nilai_ekskul_kunci_rapor app_owner
+6662; 2620 147760 TRIGGER public nilai_ekskul trg_nilai_ekskul_validasi app_owner
+6653; 2620 147759 TRIGGER public penilaian_kepribadian trg_penilaian_kepribadian_kunci_rapor app_owner
+6654; 2620 331051 TRIGGER public penilaian_kepribadian trg_penilaian_kepribadian_tandai_pembaruan app_owner
+6655; 2620 147758 TRIGGER public penilaian_kepribadian trg_penilaian_kepribadian_validasi app_owner
+6646; 2620 147756 TRIGGER public penilaian_mapel trg_penilaian_mapel_kunci_rapor app_owner
+6647; 2620 147755 TRIGGER public penilaian_mapel trg_penilaian_mapel_validasi app_owner
+6607; 2620 147145 TRIGGER public guru trg_sinkron_role_guru postgres
+6635; 2620 147147 TRIGGER public semester trg_sinkron_role_semester postgres
+6626; 2620 147146 TRIGGER public penugasan_wali_kelas trg_sinkron_role_wali postgres
+6464; 2606 52669 FK CONSTRAINT public alamat_siswa alamat_siswa_id_siswa_fkey postgres
+6465; 2606 52674 FK CONSTRAINT public catatan_wali_kelas catatan_wali_kelas_id_guru_fkey postgres
+6466; 2606 52679 FK CONSTRAINT public catatan_wali_kelas catatan_wali_kelas_id_siswa_fkey postgres
+6467; 2606 52684 FK CONSTRAINT public catatan_wali_kelas catatan_wali_kelas_id_tahun_ajaran_fkey postgres
+6588; 2606 147958 FK CONSTRAINT public cetak_dokumen cetak_dokumen_id_pencetak_fkey app_owner
+6468; 2606 52699 FK CONSTRAINT public detail_absensi detail_absensi_id_sesi_fkey app_owner
+6469; 2606 52704 FK CONSTRAINT public detail_absensi detail_absensi_id_siswa_fkey app_owner
+6470; 2606 52709 FK CONSTRAINT public detail_absensi detail_absensi_id_status_hadir_fkey app_owner
+6471; 2606 52714 FK CONSTRAINT public detail_pengajuan detail_pengajuan_id_pengajuan_fkey postgres
+6472; 2606 52719 FK CONSTRAINT public detail_rapor detail_rapor_id_mapel_fkey app_owner
+6473; 2606 147859 FK CONSTRAINT public detail_rapor detail_rapor_id_mata_pelajaran_p6_fkey app_owner
+6474; 2606 52724 FK CONSTRAINT public detail_rapor detail_rapor_id_predikat_fkey app_owner
+6475; 2606 52729 FK CONSTRAINT public detail_rapor detail_rapor_id_rapor_fkey app_owner
+6476; 2606 52744 FK CONSTRAINT public dokumen_siswa dokumen_siswa_id_pendaftaran_fkey postgres
+6477; 2606 52749 FK CONSTRAINT public dokumen_siswa dokumen_siswa_id_siswa_fkey postgres
+6489; 2606 52769 FK CONSTRAINT public kelas fk_kelas_tahun_ajaran postgres
+6548; 2606 52774 FK CONSTRAINT public tingkat fk_tingkat_jenjang postgres
+6478; 2606 52779 FK CONSTRAINT public guru guru_id_pengguna_fkey postgres
+6479; 2606 147229 FK CONSTRAINT public guru guru_id_rumpun_fk postgres
+6576; 2606 147658 FK CONSTRAINT public impor_baris impor_baris_id_impor_batch_fkey app_owner
+6575; 2606 147634 FK CONSTRAINT public impor_batch impor_batch_id_pengunggah_fkey app_owner
+6562; 2606 147366 FK CONSTRAINT public izin_hari_penuh izin_hari_penuh_id_pencatat_fkey app_owner
+6563; 2606 147361 FK CONSTRAINT public izin_hari_penuh izin_hari_penuh_id_siswa_fkey app_owner
+6480; 2606 52804 FK CONSTRAINT public jadwal_pelajaran jadwal_pelajaran_id_guru_fkey postgres
+6481; 2606 52809 FK CONSTRAINT public jadwal_pelajaran jadwal_pelajaran_id_kelas_fkey postgres
+6482; 2606 52814 FK CONSTRAINT public jadwal_pelajaran jadwal_pelajaran_id_mata_pelajaran_fkey postgres
+6483; 2606 52819 FK CONSTRAINT public jadwal_pelajaran jadwal_pelajaran_id_semester_fkey postgres
+6484; 2606 147307 FK CONSTRAINT public jadwal_pelajaran jadwal_penugasan_mengajar_fk postgres
+6592; 2606 148090 FK CONSTRAINT public kartu_cetak_ulang kartu_cetak_ulang_id_kartu_fkey app_owner
+6593; 2606 148095 FK CONSTRAINT public kartu_cetak_ulang kartu_cetak_ulang_id_pengaju_fkey app_owner
+6594; 2606 148100 FK CONSTRAINT public kartu_cetak_ulang kartu_cetak_ulang_id_penyetuju_fkey app_owner
+6589; 2606 148061 FK CONSTRAINT public kartu_pelajar kartu_pelajar_dicetak_oleh_fkey app_owner
+6590; 2606 148056 FK CONSTRAINT public kartu_pelajar kartu_pelajar_id_penyetuju_cetak_ulang_fkey app_owner
+6591; 2606 148051 FK CONSTRAINT public kartu_pelajar kartu_pelajar_id_siswa_fkey app_owner
+6485; 2606 52824 FK CONSTRAINT public keanggotaan_kelas keanggotaan_kelas_id_kelas_fkey postgres
+6486; 2606 52829 FK CONSTRAINT public keanggotaan_kelas keanggotaan_kelas_id_semester_fkey postgres
+6487; 2606 52834 FK CONSTRAINT public keanggotaan_kelas keanggotaan_kelas_id_siswa_fkey postgres
+6488; 2606 52839 FK CONSTRAINT public kecamatan kecamatan_id_kota_fkey postgres
+6490; 2606 52844 FK CONSTRAINT public kelas kelas_id_jurusan_foreign postgres
+6491; 2606 52849 FK CONSTRAINT public kelas kelas_id_tingkat_fkey postgres
+6556; 2606 147256 FK CONSTRAINT public kelas_mapel kelas_mapel_id_kelas_foreign postgres
+6557; 2606 147261 FK CONSTRAINT public kelas_mapel kelas_mapel_id_mata_pelajaran_foreign postgres
+6492; 2606 52854 FK CONSTRAINT public kelurahan kelurahan_id_kecamatan_fkey postgres
+6493; 2606 52859 FK CONSTRAINT public konfirmasi_data konfirmasi_data_id_periode_update_fkey postgres
+6494; 2606 52864 FK CONSTRAINT public konfirmasi_data konfirmasi_data_id_siswa_fkey postgres
+6569; 2606 147548 FK CONSTRAINT public koreksi_nilai koreksi_nilai_id_pemutus_fkey app_owner
+6570; 2606 147543 FK CONSTRAINT public koreksi_nilai koreksi_nilai_id_pengaju_fkey app_owner
+6571; 2606 147538 FK CONSTRAINT public koreksi_nilai koreksi_nilai_id_penilaian_fkey app_owner
+6495; 2606 52869 FK CONSTRAINT public kota kota_id_provinsi_fkey postgres
+6496; 2606 52874 FK CONSTRAINT public log_audit log_audit_id_pengguna_pengubah_fkey postgres
+6497; 2606 52879 FK CONSTRAINT public log_login log_login_id_pengguna_fkey postgres
+6498; 2606 147237 FK CONSTRAINT public mata_pelajaran mata_pelajaran_id_rumpun_fk postgres
+6499; 2606 52884 FK CONSTRAINT public mutasi_siswa mutasi_siswa_id_pengaju_fkey postgres
+6500; 2606 52889 FK CONSTRAINT public mutasi_siswa mutasi_siswa_id_penyetuju_fkey postgres
+6501; 2606 148213 FK CONSTRAINT public mutasi_siswa mutasi_siswa_id_perekomendasi_fkey postgres
+6502; 2606 52894 FK CONSTRAINT public mutasi_siswa mutasi_siswa_id_sekolah_tujuan_fkey postgres
+6503; 2606 52899 FK CONSTRAINT public mutasi_siswa mutasi_siswa_id_siswa_fkey postgres
+6577; 2606 147687 FK CONSTRAINT public nilai_ekskul nilai_ekskul_id_ekskul_fkey app_owner
+6578; 2606 147702 FK CONSTRAINT public nilai_ekskul nilai_ekskul_id_impor_batch_fkey app_owner
+6579; 2606 147697 FK CONSTRAINT public nilai_ekskul nilai_ekskul_id_penginput_fkey app_owner
+6580; 2606 147692 FK CONSTRAINT public nilai_ekskul nilai_ekskul_id_semester_fkey app_owner
+6581; 2606 147682 FK CONSTRAINT public nilai_ekskul nilai_ekskul_id_siswa_fkey app_owner
+6504; 2606 52904 FK CONSTRAINT public nilai_siswa nilai_siswa_id_anggota_fkey postgres
+6505; 2606 52909 FK CONSTRAINT public nilai_siswa nilai_siswa_id_komponen_fkey postgres
+6506; 2606 52914 FK CONSTRAINT public nilai_siswa nilai_siswa_id_mapel_fkey postgres
+6507; 2606 52919 FK CONSTRAINT public nilai_siswa nilai_siswa_id_penginput_fkey postgres
+6508; 2606 52924 FK CONSTRAINT public nilai_siswa nilai_siswa_id_semester_fkey postgres
+6509; 2606 52929 FK CONSTRAINT public notifikasi notifikasi_id_pengguna_fkey postgres
+6510; 2606 52934 FK CONSTRAINT public orang_tua_wali orang_tua_wali_id_pekerjaan_fkey postgres
+6511; 2606 52939 FK CONSTRAINT public orang_tua_wali orang_tua_wali_id_siswa_fkey postgres
+6512; 2606 52944 FK CONSTRAINT public pendaftaran_ppdb pendaftaran_ppdb_id_agama_foreign postgres
+6513; 2606 52949 FK CONSTRAINT public pendaftaran_ppdb pendaftaran_ppdb_id_kelas_diterima_foreign postgres
+6514; 2606 52954 FK CONSTRAINT public pendaftaran_ppdb pendaftaran_ppdb_id_pengguna_pemeriksa_fkey postgres
+6515; 2606 52959 FK CONSTRAINT public pengajuan_perubahan pengajuan_perubahan_id_alasan_pengembalian_foreign postgres
+6516; 2606 52964 FK CONSTRAINT public pengajuan_perubahan pengajuan_perubahan_id_pemeriksa_fkey postgres
+6517; 2606 52969 FK CONSTRAINT public pengajuan_perubahan pengajuan_perubahan_id_periode_update_fkey postgres
+6518; 2606 52974 FK CONSTRAINT public pengajuan_perubahan pengajuan_perubahan_id_siswa_fkey postgres
+6519; 2606 52979 FK CONSTRAINT public pengaturan_sistem pengaturan_sistem_id_pengguna_pengubah_fkey postgres
+6520; 2606 52984 FK CONSTRAINT public pengguna pengguna_id_role_fkey postgres
+6552; 2606 147091 FK CONSTRAINT public pengguna_role pengguna_role_id_pengguna_foreign postgres
+6553; 2606 147096 FK CONSTRAINT public pengguna_role pengguna_role_id_role_foreign postgres
+6595; 2606 148133 FK CONSTRAINT public pengumuman pengumuman_id_pembuat_fkey app_owner
+6598; 2606 148178 FK CONSTRAINT public pengumuman_sasaran_kelas pengumuman_sasaran_kelas_id_kelas_fkey app_owner
+6599; 2606 148173 FK CONSTRAINT public pengumuman_sasaran_kelas pengumuman_sasaran_kelas_id_pengumuman_fkey app_owner
+6596; 2606 148151 FK CONSTRAINT public pengumuman_sasaran_role pengumuman_sasaran_role_id_pengumuman_fkey app_owner
+6597; 2606 148156 FK CONSTRAINT public pengumuman_sasaran_role pengumuman_sasaran_role_id_role_fkey app_owner
+6572; 2606 147571 FK CONSTRAINT public penilaian_kepribadian penilaian_kepribadian_id_keanggotaan_fkey app_owner
+6573; 2606 147581 FK CONSTRAINT public penilaian_kepribadian penilaian_kepribadian_id_penginput_fkey app_owner
+6574; 2606 147576 FK CONSTRAINT public penilaian_kepribadian penilaian_kepribadian_id_periode_penilaian_fkey app_owner
+6565; 2606 147492 FK CONSTRAINT public penilaian_mapel penilaian_mapel_id_keanggotaan_fkey app_owner
+6566; 2606 147507 FK CONSTRAINT public penilaian_mapel penilaian_mapel_id_penginput_fkey app_owner
+6567; 2606 147497 FK CONSTRAINT public penilaian_mapel penilaian_mapel_id_penugasan_mengajar_fkey app_owner
+6568; 2606 147502 FK CONSTRAINT public penilaian_mapel penilaian_mapel_id_periode_penilaian_fkey app_owner
+6558; 2606 147280 FK CONSTRAINT public penugasan_mengajar penugasan_mengajar_guru_rumpun_fk postgres
+6559; 2606 147295 FK CONSTRAINT public penugasan_mengajar penugasan_mengajar_id_semester_foreign postgres
+6560; 2606 147290 FK CONSTRAINT public penugasan_mengajar penugasan_mengajar_kelas_mapel_fk postgres
+6561; 2606 147285 FK CONSTRAINT public penugasan_mengajar penugasan_mengajar_mapel_rumpun_fk postgres
+6521; 2606 52989 FK CONSTRAINT public penugasan_wali_kelas penugasan_wali_kelas_id_guru_fkey postgres
+6522; 2606 52994 FK CONSTRAINT public penugasan_wali_kelas penugasan_wali_kelas_id_kelas_fkey postgres
+6523; 2606 52999 FK CONSTRAINT public penugasan_wali_kelas penugasan_wali_kelas_id_semester_fkey postgres
+6564; 2606 147467 FK CONSTRAINT public periode_penilaian periode_penilaian_id_semester_fkey app_owner
+6524; 2606 53004 FK CONSTRAINT public periode_update periode_update_dibuat_oleh_fkey postgres
+6525; 2606 53009 FK CONSTRAINT public periode_update periode_update_id_tahun_ajaran_fkey postgres
+6526; 2606 53014 FK CONSTRAINT public ppdb_alamat ppdb_alamat_id_pendaftaran_foreign postgres
+6527; 2606 53019 FK CONSTRAINT public ppdb_beasiswa ppdb_beasiswa_id_pendaftaran_foreign postgres
+6528; 2606 53024 FK CONSTRAINT public ppdb_keluar ppdb_keluar_id_pendaftaran_foreign postgres
+6529; 2606 53029 FK CONSTRAINT public ppdb_orang_tua ppdb_orang_tua_id_pekerjaan_foreign postgres
+6530; 2606 53034 FK CONSTRAINT public ppdb_orang_tua ppdb_orang_tua_id_pendaftaran_foreign postgres
+6531; 2606 53039 FK CONSTRAINT public ppdb_periodik ppdb_periodik_id_pendaftaran_foreign postgres
+6532; 2606 53044 FK CONSTRAINT public ppdb_prestasi ppdb_prestasi_id_pendaftaran_foreign postgres
+6582; 2606 147735 FK CONSTRAINT public prestasi_siswa prestasi_siswa_id_pencatat_fkey app_owner
+6583; 2606 147730 FK CONSTRAINT public prestasi_siswa prestasi_siswa_id_semester_fkey app_owner
+6584; 2606 147725 FK CONSTRAINT public prestasi_siswa prestasi_siswa_id_siswa_fkey app_owner
+6533; 2606 53049 FK CONSTRAINT public rapor rapor_id_anggota_fkey app_owner
+6534; 2606 53054 FK CONSTRAINT public rapor rapor_id_penyusun_fkey app_owner
+6535; 2606 147819 FK CONSTRAINT public rapor rapor_id_periode_penilaian_fkey app_owner
+6536; 2606 53059 FK CONSTRAINT public rapor rapor_id_semester_fkey app_owner
+6537; 2606 53069 FK CONSTRAINT public ref_field_data ref_field_data_id_jenis_dokumen_bukti_fkey postgres
+6554; 2606 147127 FK CONSTRAINT public role_hak_akses role_hak_akses_id_hak_akses_foreign postgres
+6555; 2606 147122 FK CONSTRAINT public role_hak_akses role_hak_akses_id_role_foreign postgres
+6538; 2606 53084 FK CONSTRAINT public semester semester_id_tahun_ajaran_fkey postgres
+6539; 2606 53089 FK CONSTRAINT public sesi_absensi sesi_absensi_id_guru_pencatat_fkey app_owner
+6540; 2606 53094 FK CONSTRAINT public sesi_absensi sesi_absensi_id_jadwal_fkey app_owner
+6541; 2606 53099 FK CONSTRAINT public sesi_absensi sesi_absensi_id_kelas_foreign app_owner
+6542; 2606 53104 FK CONSTRAINT public sesi_absensi sesi_absensi_id_semester_foreign app_owner
+6543; 2606 53109 FK CONSTRAINT public siswa siswa_id_agama_fkey postgres
+6544; 2606 53114 FK CONSTRAINT public siswa siswa_id_pengguna_fkey postgres
+6545; 2606 53119 FK CONSTRAINT public siswa siswa_id_sekolah_asal_fkey postgres
+6546; 2606 53124 FK CONSTRAINT public siswa siswa_id_status_siswa_fkey postgres
+6547; 2606 53129 FK CONSTRAINT public staf staf_id_pengguna_fkey postgres
+6586; 2606 147929 FK CONSTRAINT public tanda_tangan_dokumen tanda_tangan_dokumen_dibatalkan_oleh_fkey app_owner
+6587; 2606 147924 FK CONSTRAINT public tanda_tangan_dokumen tanda_tangan_dokumen_id_pengguna_fkey app_owner
+6585; 2606 147889 FK CONSTRAINT public tanda_tangan_pengguna tanda_tangan_pengguna_id_pengguna_fkey app_owner
+6549; 2606 53134 FK CONSTRAINT public verifikasi_pendaftaran verifikasi_pendaftaran_id_alasan_fkey postgres
+6550; 2606 53139 FK CONSTRAINT public verifikasi_pendaftaran verifikasi_pendaftaran_id_pendaftaran_fkey postgres
+6551; 2606 53144 FK CONSTRAINT public verifikasi_pendaftaran verifikasi_pendaftaran_id_petugas_fkey postgres
+6857; 0 147938 ROW SECURITY public cetak_dokumen app_owner
+6919; 3256 148009 POLICY public cetak_dokumen cetak_dokumen_admin_select_p6 app_owner
+6944; 3256 677752 POLICY public cetak_dokumen cetak_dokumen_siswa_card_insert_v3 app_owner
+6936; 3256 148210 POLICY public cetak_dokumen cetak_dokumen_staff_insert_p7 app_owner
+6926; 3256 148006 POLICY public cetak_dokumen cetak_dokumen_tu_insert_p6 app_owner
+6839; 0 51615 ROW SECURITY public detail_absensi app_owner
+6868; 3256 147153 POLICY public detail_absensi detail_absensi_guru_mapel_all app_owner
+6875; 3256 147156 POLICY public detail_absensi detail_absensi_pks_ks_select app_owner
+6876; 3256 147157 POLICY public detail_absensi detail_absensi_siswa_select app_owner
+6869; 3256 147154 POLICY public detail_absensi detail_absensi_wali_select app_owner
+6874; 3256 147155 POLICY public detail_absensi detail_absensi_wali_update app_owner
+6840; 0 51636 ROW SECURITY public detail_rapor app_owner
+6885; 3256 147165 POLICY public detail_rapor detail_rapor_kepsek_select app_owner
+6886; 3256 147166 POLICY public detail_rapor detail_rapor_pks_kurikulum_select app_owner
+6888; 3256 147167 POLICY public detail_rapor detail_rapor_siswa_select app_owner
+6884; 3256 147164 POLICY public detail_rapor detail_rapor_tu_select app_owner
+6883; 3256 147163 POLICY public detail_rapor detail_rapor_wali_select app_owner
+6908; 3256 147786 POLICY public ekstrakurikuler ekskul_pks_all app_owner
+6909; 3256 147787 POLICY public ekstrakurikuler ekskul_read app_owner
+6850; 0 147587 ROW SECURITY public ekstrakurikuler app_owner
+6852; 0 147640 ROW SECURITY public impor_baris app_owner
+6915; 3256 147799 POLICY public impor_baris impor_baris_batch_owner_all app_owner
+6851; 0 147600 ROW SECURITY public impor_batch app_owner
+6913; 3256 147797 POLICY public impor_batch impor_batch_owner_all app_owner
+6914; 3256 147798 POLICY public impor_batch impor_batch_pks_select app_owner
+6844; 0 147343 ROW SECURITY public izin_hari_penuh app_owner
+6892; 3256 147378 POLICY public izin_hari_penuh izin_hari_penuh_guru_select app_owner
+6890; 3256 147376 POLICY public izin_hari_penuh izin_hari_penuh_pks_select app_owner
+6891; 3256 147377 POLICY public izin_hari_penuh izin_hari_penuh_siswa_select app_owner
+6889; 3256 147375 POLICY public izin_hari_penuh izin_hari_penuh_wali_all app_owner
+6860; 0 148069 ROW SECURITY public kartu_cetak_ulang app_owner
+6928; 3256 148197 POLICY public kartu_cetak_ulang kartu_cetak_ulang_pks_select_p7 app_owner
+6929; 3256 148198 POLICY public kartu_cetak_ulang kartu_cetak_ulang_pks_update_p7 app_owner
+6927; 3256 148196 POLICY public kartu_cetak_ulang kartu_cetak_ulang_tu_insert_p7 app_owner
+6881; 3256 148195 POLICY public kartu_cetak_ulang kartu_cetak_ulang_tu_select_p7 app_owner
+6859; 0 148024 ROW SECURITY public kartu_pelajar app_owner
+6871; 3256 148192 POLICY public kartu_pelajar kartu_pelajar_pks_select_p7 app_owner
+6872; 3256 148193 POLICY public kartu_pelajar kartu_pelajar_pks_update_p7 app_owner
+6873; 3256 148194 POLICY public kartu_pelajar kartu_pelajar_siswa_select_p7 app_owner
+6920; 3256 148190 POLICY public kartu_pelajar kartu_pelajar_tu_select_p7 app_owner
+6870; 3256 148191 POLICY public kartu_pelajar kartu_pelajar_tu_update_p7 app_owner
+6907; 3256 147785 POLICY public penilaian_kepribadian kepribadian_management_select app_owner
+6906; 3256 147782 POLICY public penilaian_kepribadian kepribadian_wali_all app_owner
+6903; 3256 147779 POLICY public koreksi_nilai koreksi_guru_insert app_owner
+6902; 3256 147778 POLICY public koreksi_nilai koreksi_guru_select app_owner
+6848; 0 147515 ROW SECURITY public koreksi_nilai app_owner
+6904; 3256 147780 POLICY public koreksi_nilai koreksi_pks_select app_owner
+6905; 3256 147781 POLICY public koreksi_nilai koreksi_pks_update app_owner
+6853; 0 147665 ROW SECURITY public nilai_ekskul app_owner
+6910; 3256 147788 POLICY public nilai_ekskul nilai_ekskul_pks_all app_owner
+6912; 3256 147792 POLICY public nilai_ekskul nilai_ekskul_read app_owner
+6911; 3256 147789 POLICY public nilai_ekskul nilai_ekskul_wali_all app_owner
+6940; 3256 293675 POLICY public pengaturan_sistem pengaturan_admin_teknis postgres
+6942; 3256 580910 POLICY public pengaturan_sistem pengaturan_app_login_ppdb_target postgres
+6938; 3256 293673 POLICY public pengaturan_sistem pengaturan_app_login_select postgres
+6939; 3256 293674 POLICY public pengaturan_sistem pengaturan_app_owner_paths postgres
+6841; 0 51984 ROW SECURITY public pengaturan_sistem postgres
+6943; 3256 580911 POLICY public pengaturan_sistem pengaturan_target_ppdb postgres
+6941; 3256 293676 POLICY public pengaturan_sistem pengaturan_tu_identitas postgres
+6861; 0 148108 ROW SECURITY public pengumuman app_owner
+6931; 3256 148200 POLICY public pengumuman pengumuman_manage_p7 app_owner
+6863; 0 148162 ROW SECURITY public pengumuman_sasaran_kelas app_owner
+6935; 3256 148204 POLICY public pengumuman_sasaran_kelas pengumuman_sasaran_kelas_manage_p7 app_owner
+6934; 3256 148203 POLICY public pengumuman_sasaran_kelas pengumuman_sasaran_kelas_visible_p7 app_owner
+6862; 0 148140 ROW SECURITY public pengumuman_sasaran_role app_owner
+6933; 3256 148202 POLICY public pengumuman_sasaran_role pengumuman_sasaran_role_manage_p7 app_owner
+6932; 3256 148201 POLICY public pengumuman_sasaran_role pengumuman_sasaran_role_visible_p7 app_owner
+6930; 3256 148199 POLICY public pengumuman pengumuman_visible_p7 app_owner
+6899; 3256 147773 POLICY public penilaian_mapel penilaian_guru_all app_owner
+6849; 0 147555 ROW SECURITY public penilaian_kepribadian app_owner
+6901; 3256 147777 POLICY public penilaian_mapel penilaian_management_select app_owner
+6847; 0 147474 ROW SECURITY public penilaian_mapel app_owner
+6900; 3256 147775 POLICY public penilaian_mapel penilaian_wali_select app_owner
+6846; 0 147443 ROW SECURITY public periode_penilaian app_owner
+6895; 3256 147771 POLICY public periode_penilaian periode_pks_all app_owner
+6896; 3256 147772 POLICY public periode_penilaian periode_read app_owner
+6887; 3256 147793 POLICY public prestasi_siswa prestasi_pks_all app_owner
+6898; 3256 147796 POLICY public prestasi_siswa prestasi_read app_owner
+6854; 0 147709 ROW SECURITY public prestasi_siswa app_owner
+6897; 3256 147794 POLICY public prestasi_siswa prestasi_wali_select app_owner
+6842; 0 52087 ROW SECURITY public rapor app_owner
+6879; 3256 147160 POLICY public rapor rapor_kepsek_select app_owner
+6880; 3256 147161 POLICY public rapor rapor_pks_kurikulum_select app_owner
+6882; 3256 147162 POLICY public rapor rapor_siswa_select app_owner
+6878; 3256 147159 POLICY public rapor rapor_tu_select app_owner
+6877; 3256 147158 POLICY public rapor rapor_wali_select app_owner
+6843; 0 52169 ROW SECURITY public sesi_absensi app_owner
+6937; 3256 148302 POLICY public sesi_absensi sesi_absensi_guru_mapel_all app_owner
+6866; 3256 147151 POLICY public sesi_absensi sesi_absensi_pks_ks_select app_owner
+6867; 3256 147152 POLICY public sesi_absensi sesi_absensi_siswa_select app_owner
+6864; 3256 147149 POLICY public sesi_absensi sesi_absensi_wali_select app_owner
+6865; 3256 147150 POLICY public sesi_absensi sesi_absensi_wali_update app_owner
+6845; 0 147424 ROW SECURITY public skala_deskripsi_capaian app_owner
+6893; 3256 147769 POLICY public skala_deskripsi_capaian skala_deskripsi_pks_all app_owner
+6894; 3256 147770 POLICY public skala_deskripsi_capaian skala_deskripsi_read app_owner
+6856; 0 147897 ROW SECURITY public tanda_tangan_dokumen app_owner
+6924; 3256 148002 POLICY public tanda_tangan_dokumen tanda_tangan_dokumen_kepsek_insert_p6 app_owner
+6923; 3256 148001 POLICY public tanda_tangan_dokumen tanda_tangan_dokumen_kepsek_p6 app_owner
+6925; 3256 148003 POLICY public tanda_tangan_dokumen tanda_tangan_dokumen_tu_select_p6 app_owner
+6922; 3256 148000 POLICY public tanda_tangan_dokumen tanda_tangan_dokumen_wali_insert_p6 app_owner
+6921; 3256 147999 POLICY public tanda_tangan_dokumen tanda_tangan_dokumen_wali_p6 app_owner
+6855; 0 147866 ROW SECURITY public tanda_tangan_pengguna app_owner
+6917; 3256 147997 POLICY public tanda_tangan_pengguna tanda_tangan_pengguna_self_insert_p6 app_owner
+6916; 3256 147996 POLICY public tanda_tangan_pengguna tanda_tangan_pengguna_self_select_p6 app_owner
+6918; 3256 147998 POLICY public tanda_tangan_pengguna tanda_tangan_pengguna_self_update_p6 app_owner
+6858; 0 147964 ROW SECURITY public urutan_dokumen app_owner
+2940; 826 740695 DEFAULT ACL - DEFAULT PRIVILEGES FOR FUNCTIONS app_owner
+7074; 0 147412 MATERIALIZED VIEW DATA public mv_rekap_kehadiran_harian app_owner

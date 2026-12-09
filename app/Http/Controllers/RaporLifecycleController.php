@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Services\RaporLifecycleService;
 use App\Services\RaporPdfService;
+use App\Support\FaseRapor;
+use App\Support\KelasOperasional;
+use App\Support\TahunAjaranStatus;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -17,19 +20,29 @@ class RaporLifecycleController extends Controller
     public function index(Request $request)
     {
         $role = (string) session('role_aktif', session('role', ''));
-        $periods = DB::table('periode_penilaian as pp')
+        $arsip = $request->boolean('arsip');
+        $periodQuery = DB::table('periode_penilaian as pp')
             ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
+            ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'sm.id_tahun_ajaran')
+            ->whereIn('pp.jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->orderBy('sm.tanggal_mulai', 'desc')
-            ->orderBy('pp.urutan')
-            ->get([
-                'pp.id_periode_penilaian',
-                'pp.judul_rapor',
-                'pp.status',
-                'pp.id_semester',
-                'sm.nama_semester',
-                'sm.id_tahun_ajaran',
-                'sm.is_aktif',
-            ]);
+            ->orderBy('pp.urutan');
+        TahunAjaranStatus::batasiQuery(
+            $periodQuery,
+            'ta',
+            $arsip ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+        );
+        $periods = $periodQuery->get([
+            'pp.id_periode_penilaian',
+            'pp.judul_rapor',
+            'pp.templat',
+            'pp.jenis',
+            'pp.status',
+            'pp.id_semester',
+            'sm.nama_semester',
+            'sm.id_tahun_ajaran',
+            'sm.is_aktif',
+        ]);
 
         $requestedPeriodId = $request->integer('id_periode');
         $selectedPeriod = $requestedPeriodId > 0
@@ -41,7 +54,7 @@ class RaporLifecycleController extends Controller
             ? 'Periode rapor tidak ditemukan.'
             : null;
 
-        $classes = DB::table('kelas as k')
+        $classesQuery = DB::table('kelas as k')
             ->join('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
             ->when($selectedPeriod, function ($query) use ($selectedPeriod): void {
                 $query->where('k.id_tahun_ajaran', $selectedPeriod->id_tahun_ajaran);
@@ -58,8 +71,9 @@ class RaporLifecycleController extends Controller
             })
             ->orderBy('ta.tanggal_mulai', 'desc')
             ->orderBy('k.nama_kelas')
-            ->distinct()
-            ->get(['k.id_kelas', 'k.nama_kelas', 'ta.nama_tahun_ajaran', 'ta.tanggal_mulai']);
+            ->distinct();
+        KelasOperasional::batasi($classesQuery, 'k');
+        $classes = $classesQuery->get(['k.id_kelas', 'k.nama_kelas', 'ta.nama_tahun_ajaran', 'ta.tanggal_mulai']);
 
         $classId = $requestedClassId;
         if ($classId > 0 && $selectedPeriod && ! $classes->contains(
@@ -108,7 +122,14 @@ class RaporLifecycleController extends Controller
                     ->get(['mp.id_mata_pelajaran', 'mp.nama_mapel', 'mp.punya_praktikum']);
                 $subjectCount = $subjectRows->count();
 
-                $missingByStudent = $this->missingReportItems($classId, $periodId, (int) $selectedPeriod->id_semester, $reports, $subjectRows);
+                $missingByStudent = $this->missingReportItems(
+                    $classId,
+                    $periodId,
+                    (int) $selectedPeriod->id_semester,
+                    $reports,
+                    $subjectRows,
+                    $selectedPeriod
+                );
 
                 foreach ($reports as $report) {
                     $missingItems = $missingByStudent[(int) $report->id_siswa] ?? [];
@@ -166,6 +187,11 @@ class RaporLifecycleController extends Controller
             $approvalClasses = $this->kelasDenganRaporDiajukan($periodId);
         }
 
+        $selectedClass = $classes->firstWhere('id_kelas', $classId);
+        $fase = $selectedPeriod && $selectedClass
+            ? FaseRapor::label($selectedClass->nama_kelas, $selectedPeriod->nama_semester)
+            : null;
+
         return view('rapor.workflow', [
             'role' => $role,
             'classes' => $classes,
@@ -179,8 +205,10 @@ class RaporLifecycleController extends Controller
             'draftNeedsUpdate' => $draftNeedsUpdate,
             'selectedClass' => $classId,
             'selectedPeriod' => $periodId,
+            'fase' => $fase,
             'selectionError' => $selectionError,
             'approvalResults' => session('approval_results', []),
+            'arsip' => $arsip,
         ]);
     }
 
@@ -268,27 +296,41 @@ class RaporLifecycleController extends Controller
             ]);
         }
 
-        $results = [];
-        foreach ($classIds as $classId) {
-            try {
-                $count = $service->approve(
-                    (int) $classId,
-                    (int) $data['id_periode'],
-                    (int) session('id_pengguna')
-                );
-                $results[] = [
-                    'class_id' => (int) $classId,
-                    'success' => true,
-                    'message' => "{$count} rapor disahkan.",
-                ];
-            } catch (Throwable $exception) {
-                report($exception);
-                $results[] = [
+        try {
+            $batchResults = $service->approveBatch(
+                array_map('intval', $classIds),
+                (int) $data['id_periode'],
+                (int) session('id_pengguna')
+            );
+        } catch (Throwable $exception) {
+            report($exception);
+            $batchResults = array_map(
+                static fn ($classId): array => [
                     'class_id' => (int) $classId,
                     'success' => false,
-                    'message' => $this->exceptionMessage($exception),
-                ];
+                    'count' => 0,
+                    'exception' => $exception,
+                ],
+                $classIds
+            );
+        }
+
+        $results = [];
+        foreach ($batchResults as $batchResult) {
+            $exception = $batchResult['exception'] ?? null;
+            if ($exception instanceof Throwable) {
+                report($exception);
             }
+
+            $results[] = [
+                'class_id' => $batchResult['class_id'],
+                'success' => $batchResult['success'],
+                'message' => $batchResult['success']
+                    ? "{$batchResult['count']} rapor disahkan."
+                    : ($exception instanceof Throwable
+                        ? $this->exceptionMessage($exception)
+                        : 'Pengesahan kelas gagal.'),
+            ];
         }
 
         return $this->backToWorkflow($request)->with('approval_results', $results);
@@ -350,6 +392,7 @@ class RaporLifecycleController extends Controller
         return view('rapor.verifikasi', [
             'status' => $result['status'],
             'jenisDokumen' => $result['jenis'],
+            'kartu' => $result['kartu'] ?? null,
         ]);
     }
 
@@ -380,6 +423,7 @@ class RaporLifecycleController extends Controller
         return redirect()->route($this->workflowRoute(), array_filter([
             'id_kelas' => is_array($classId) ? null : ($request->integer('id_kelas') ?: null),
             'id_periode' => $request->integer('id_periode') ?: null,
+            'arsip' => $request->boolean('arsip') ? 1 : null,
         ]));
     }
 
@@ -394,8 +438,14 @@ class RaporLifecycleController extends Controller
         };
     }
 
-    private function missingReportItems(int $classId, int $periodId, int $semesterId, $reports, $subjectRows): array
-    {
+    private function missingReportItems(
+        int $classId,
+        int $periodId,
+        int $semesterId,
+        $reports,
+        $subjectRows,
+        object $period
+    ): array {
         if (DB::getDriverName() === 'pgsql') {
             $missing = DB::select(
                 'SELECT id_siswa, item_kurang
@@ -445,6 +495,10 @@ class RaporLifecycleController extends Controller
                 'kerajinan',
                 'kerapian',
                 'kebersihan',
+                'predikat_sikap_spiritual',
+                'deskripsi_sikap_spiritual',
+                'predikat_sikap_sosial',
+                'deskripsi_sikap_sosial',
             ])
             ->keyBy('id_keanggotaan');
 
@@ -472,6 +526,15 @@ class RaporLifecycleController extends Controller
                 || $personality->kerapian === null
                 || $personality->kebersihan === null) {
                 $items[] = 'Kepribadian belum lengkap';
+            }
+
+            if ($period->templat === 'lengkap'
+                && (! $personality
+                   || $personality->predikat_sikap_spiritual === null
+                   || $personality->deskripsi_sikap_spiritual === null
+                   || $personality->predikat_sikap_sosial === null
+                   || $personality->deskripsi_sikap_sosial === null)) {
+                $items[] = 'Sikap spiritual dan sosial belum lengkap';
             }
 
             if ($items !== []) {

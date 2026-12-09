@@ -3,20 +3,6 @@
 @section('heading', 'Kepribadian Siswa')
 @section('sub', 'Isi penilaian per periode untuk siswa di kelas perwalian.')
 @section('content')
-@if (session('success'))
-    <div class="mb-4 rounded-lg bg-leaf/10 p-3 text-sm text-leaf">{{ session('success') }}</div>
-@endif
-
-@if ($errors->any())
-    <div class="mb-4 rounded-lg bg-bad/10 p-3 text-sm text-bad">
-        <ul class="list-inside list-disc">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
 @if (! $class)
     <div class="card"><p class="text-sm text-mute">Belum ada kelas perwalian pada semester aktif.</p></div>
 @elseif (! $period)
@@ -47,13 +33,13 @@
     <div class="mb-5 grid gap-4 lg:grid-cols-2">
         <section class="card">
             <h2 class="sec-title">Impor Kepribadian</h2>
-            <p class="mb-3 text-sm text-mute">Unduh templat berisi siswa kelas ini, isi empat nilai A–D, lalu pratinjau sebelum menerapkan.</p>
+            <p class="mb-3 text-sm text-mute">Unduh templat berisi siswa kelas ini, isi empat nilai A–D, lalu pratinjau sebelum menerapkan. Sikap spiritual dan sosial dilengkapi pada periode UAS.</p>
             <a class="btn btn-secondary mb-4" href="{{ route('wali.penilaian-impor.kepribadian.template', ['id_kelas' => $class->id_kelas, 'id_periode_penilaian' => $period->id_periode_penilaian]) }}">Unduh Templat</a>
             <form method="POST" action="{{ route('wali.penilaian-impor.kepribadian.upload') }}" enctype="multipart/form-data" class="space-y-3">
                 @csrf
                 <input type="hidden" name="id_kelas" value="{{ $class->id_kelas }}">
                 <input type="hidden" name="id_periode_penilaian" value="{{ $period->id_periode_penilaian }}">
-                <input class="input" type="file" name="file" accept=".csv,.xlsx" required>
+                <x-file-dropzone label="File penilaian kepribadian CSV atau XLSX" hint="Unduh templat sebelum mengimpor." name="file" accept=".csv,.xlsx" required data-nama="File penilaian kepribadian" />
                 <button class="btn btn-primary" type="submit">Pratinjau Impor</button>
             </form>
         </section>
@@ -65,7 +51,7 @@
                 @csrf
                 <input type="hidden" name="id_kelas" value="{{ $class->id_kelas }}">
                 <input type="hidden" name="id_semester" value="{{ $class->id_semester }}">
-                <input class="input" type="file" name="file" accept=".csv,.xlsx" required>
+                <x-file-dropzone label="File nilai ekstrakurikuler CSV atau XLSX" hint="Unduh templat sebelum mengimpor." name="file" accept=".csv,.xlsx" required data-nama="File nilai ekstrakurikuler" />
                 <button class="btn btn-primary" type="submit">Pratinjau Impor</button>
             </form>
         </section>
@@ -106,13 +92,19 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[880px] text-left text-sm">
+            <table class="w-full {{ $period->templat === 'lengkap' ? 'min-w-[1800px]' : 'min-w-[880px]' }} text-left text-sm">
                 <thead>
                     <tr class="border-b border-line text-mute">
                         <th class="py-2 pr-3">Siswa</th>
                         @foreach (['perilaku' => 'Perilaku', 'kerajinan' => 'Kerajinan', 'kerapian' => 'Kerapian', 'kebersihan' => 'Kebersihan'] as $field => $label)
                             <th class="py-2 pr-3">{{ $label }}</th>
                         @endforeach
+                        @if ($period->templat === 'lengkap')
+                            <th class="py-2 pr-3">Predikat Sikap Spiritual</th>
+                            <th class="py-2 pr-3">Deskripsi Sikap Spiritual</th>
+                            <th class="py-2 pr-3">Predikat Sikap Sosial</th>
+                            <th class="py-2 pr-3">Deskripsi Sikap Sosial</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -132,9 +124,25 @@
                                     </select>
                                 </td>
                             @endforeach
+                            @if ($period->templat === 'lengkap')
+                                @foreach (['predikat_sikap_spiritual', 'deskripsi_sikap_spiritual', 'predikat_sikap_sosial', 'deskripsi_sikap_sosial'] as $field)
+                                    <td class="py-3 pr-3">
+                                        @if (str_starts_with($field, 'predikat_'))
+                                            <select class="input w-24" name="nilai[{{ $student->id_keanggotaan }}][{{ $field }}]" required @disabled(! $periodOpen)>
+                                                <option value="">Pilih</option>
+                                                @foreach (['A', 'B', 'C', 'D'] as $grade)
+                                                    <option value="{{ $grade }}" @selected(old('nilai.'.$student->id_keanggotaan.'.'.$field, $student->{$field}) === $grade)>{{ $grade }}</option>
+                                                @endforeach
+                                            </select>
+                                        @else
+                                            <textarea class="input min-w-72" rows="2" maxlength="1000" name="nilai[{{ $student->id_keanggotaan }}][{{ $field }}]" required @disabled(! $periodOpen)>{{ old('nilai.'.$student->id_keanggotaan.'.'.$field, $student->{$field}) }}</textarea>
+                                        @endif
+                                    </td>
+                                @endforeach
+                            @endif
                         </tr>
                     @empty
-                        <tr><td class="py-5 text-center text-mute" colspan="5">Belum ada siswa aktif untuk kelas ini.</td></tr>
+                        <tr><td class="py-5 text-center text-mute" colspan="{{ $period->templat === 'lengkap' ? 9 : 5 }}">Belum ada siswa aktif untuk kelas ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -78,11 +78,96 @@ class PostgresDraftReportPreviewTest extends TestCase
                     's.id_siswa',
                     'kk.id_keanggotaan',
                     'kk.id_semester',
+                    'pw.id_kelas',
                     'pp.id_periode_penilaian',
                     'sm.tanggal_mulai',
                 ]);
 
-            $this->assertNotNull($target, 'The fictional X MIA 2 report fixture must exist.');
+            $this->assertNotNull($target, 'The fictional XII MIA 7 report fixture must exist.');
+
+            $attendance = $connection->selectOne(
+                <<<'SQL'
+                    SELECT days.day::date AS tanggal,
+                           EXTRACT(ISODOW FROM days.day)::integer AS hari,
+                           pm.id_penugasan_mengajar,
+                           pm.id_mata_pelajaran,
+                           pm.id_guru,
+                           sw.mulai,
+                           sw.selesai
+                    FROM generate_series(?::date, ?::date, interval '1 day') AS days(day)
+                    JOIN public.penugasan_mengajar AS pm
+                      ON pm.id_kelas = ?
+                     AND pm.id_semester = ?
+                    JOIN public.slot_waktu AS sw ON sw.jam_ke = 1
+                    WHERE public.fn_hari_efektif(days.day::date)
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM public.jadwal_pelajaran AS class_schedule
+                          WHERE class_schedule.id_kelas = pm.id_kelas
+                            AND class_schedule.id_semester = pm.id_semester
+                            AND class_schedule.hari = EXTRACT(ISODOW FROM days.day)::integer
+                      )
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM public.jadwal_pelajaran AS teacher_schedule
+                          WHERE teacher_schedule.id_guru = pm.id_guru
+                            AND teacher_schedule.id_semester = pm.id_semester
+                            AND teacher_schedule.hari = EXTRACT(ISODOW FROM days.day)::integer
+                            AND teacher_schedule.jam_ke = 1
+                      )
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM public.sesi_absensi AS existing_session
+                          JOIN public.detail_absensi AS existing_attendance
+                            ON existing_attendance.id_sesi = existing_session.id_sesi
+                          WHERE existing_session.id_kelas = pm.id_kelas
+                            AND existing_session.id_semester = pm.id_semester
+                            AND existing_session.tanggal = days.day::date
+                            AND existing_attendance.id_siswa = ?
+                      )
+                    ORDER BY days.day, pm.id_penugasan_mengajar
+                    LIMIT 1
+                    SQL,
+                [$target->tanggal_mulai, '2026-10-30', $target->id_kelas, $target->id_semester, $target->id_siswa]
+            );
+            $this->assertNotNull($attendance, 'A free effective day and teacher slot are required for the attendance fixture.');
+
+            $cutoff = (string) $connection->selectOne('SELECT CURRENT_DATE::text AS today')->today;
+            $baselineAttendance = $connection->selectOne(
+                'SELECT * FROM public.fn_rekap_kehadiran(?, ?::date, ?::date)',
+                [$target->id_siswa, $target->tanggal_mulai, $cutoff]
+            );
+
+            $idJadwal = $connection->table('jadwal_pelajaran')->insertGetId([
+                'id_kelas' => $target->id_kelas,
+                'id_semester' => $target->id_semester,
+                'id_mata_pelajaran' => $attendance->id_mata_pelajaran,
+                'id_guru' => $attendance->id_guru,
+                'id_penugasan_mengajar' => $attendance->id_penugasan_mengajar,
+                'jam_ke' => 1,
+                'hari' => $attendance->hari,
+                'jam_mulai' => $attendance->mulai,
+                'jam_selesai' => $attendance->selesai,
+                'ruang' => null,
+            ], 'id_jadwal');
+            $idSesi = $connection->table('sesi_absensi')->insertGetId([
+                'id_jadwal' => $idJadwal,
+                'id_guru_pencatat' => $attendance->id_guru,
+                'tanggal' => $attendance->tanggal,
+                'status_sesi' => 'selesai',
+                'id_kelas' => $target->id_kelas,
+                'id_semester' => $target->id_semester,
+            ], 'id_sesi');
+            $idSakit = $connection->table('status_kehadiran')->where('kode', 'S')->value('id_status_hadir');
+            $this->assertNotNull($idSakit);
+            $connection->table('detail_absensi')->insert([
+                'id_sesi' => $idSesi,
+                'id_siswa' => $target->id_siswa,
+                'id_status_hadir' => $idSakit,
+                'keterangan' => 'Hari sakit untuk uji pratinjau rapor.',
+                'waktu_dicatat' => now(),
+            ]);
+
             $this->assertSame(
                 0,
                 $connection->table('rapor')
@@ -94,7 +179,7 @@ class PostgresDraftReportPreviewTest extends TestCase
 
             $connection->table('periode_penilaian')
                 ->where('id_periode_penilaian', $target->id_periode_penilaian)
-                ->update(['tanggal_cutoff' => now()->toDateString()]);
+                ->update(['tanggal_cutoff' => $cutoff]);
 
             $connection->table('penilaian_kepribadian')->insert([
                 'id_keanggotaan' => $target->id_keanggotaan,
@@ -130,10 +215,10 @@ class PostgresDraftReportPreviewTest extends TestCase
                 'kebersihan' => 'D',
             ], $content['kepribadian']);
             $this->assertSame([
-                'sakit' => 1,
-                'izin' => 0,
-                'alpa' => 0,
-                'terlambat' => 0,
+                'sakit' => (int) $baselineAttendance->sakit + 1,
+                'izin' => (int) $baselineAttendance->izin,
+                'alpa' => (int) $baselineAttendance->alpa,
+                'terlambat' => (int) $baselineAttendance->terlambat,
             ], $content['kehadiran']);
 
             session([

@@ -41,7 +41,7 @@ class PostgresZDemoReportLifecycleTest extends TestCase
 
         $owner = DB::connection('pgsql_owner');
         $maintenance = DB::connection('pgsql_maintenance');
-        $classId = (int) $owner->table('kelas')->where('nama_kelas', 'XII.3')->value('id_kelas');
+        $classId = (int) $owner->table('kelas')->where('nama_kelas', 'XII MIA 3')->value('id_kelas');
         $period = $owner->table('periode_penilaian as pp')
             ->join('semester as sm', 'sm.id_semester', '=', 'pp.id_semester')
             ->where('sm.is_aktif', true)
@@ -88,7 +88,7 @@ class PostgresZDemoReportLifecycleTest extends TestCase
                 ]);
 
             $exitCode = Artisan::call('demo:lengkapi-nilai', [
-                '--kelas' => 'XII.3',
+                '--kelas' => 'XII MIA 3',
                 '--periode' => 2,
             ]);
             $this->assertSame(Command::SUCCESS, $exitCode, Artisan::output());
@@ -185,7 +185,7 @@ class PostgresZDemoReportLifecycleTest extends TestCase
                 'semester' => $period->id_semester,
                 'periode' => $period->id_periode_penilaian,
             ]))->assertOk()
-                ->assertSeeText(['XII.3', 'KEPRIBADIAN', 'KETIDAKHADIRAN']);
+                ->assertSeeText(['XII MIA 3', 'KEPRIBADIAN', 'KETIDAKHADIRAN']);
         } finally {
             $maintenance->table('periode_penilaian')
                 ->where('id_periode_penilaian', $period->id_periode_penilaian)

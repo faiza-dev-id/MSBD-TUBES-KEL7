@@ -3,7 +3,7 @@
     // Menu "Ganti Sandi" hanya untuk role di config/sekolah.php ('role_ganti_sandi')
     $akun = in_array($role, config('sekolah.role_ganti_sandi_sendiri', []), true) ? ['Akun', [['Ganti Sandi', 'akun.sandi']]] : null;
     $kelasMenu = ['Kelas', [['Daftar Kelas & Wali', 'akademik.kelas'], ['Kenaikan Kelas', 'akademik.kenaikan']]];
-    $akademikMenu = ['Akademik', [['Konfigurasi Akademik', 'akademik.konfigurasi'], ['Jadwal Pelajaran', 'akademik.jadwal'], ['Periode & Nilai', 'akademik.penilaian.index']]];
+    $akademikMenu = ['Akademik', [['Konfigurasi Akademik', 'akademik.konfigurasi'], ['Jadwal Pelajaran', 'akademik.jadwal'], ['Periode & Nilai', 'akademik.penilaian.index'], ['Target PPDB', 'akademik.ppdb-target']]];
     $roleDashboardMenu = ['Utama', [['Dashboard', 'role.dashboard']]];
     $pengumumanMenu = ['Informasi', [['Pengumuman', 'pengumuman.index']]];
 
@@ -12,7 +12,7 @@
         'wali_kelas' => [['Wali Kelas', [['Dashboard', 'wali.dashboard'], ['Daftar Siswa Kelas', 'guru.kelas'], ['Kelengkapan Data', 'guru.kelengkapan'], ['Validasi Pengajuan', 'guru.pengajuan'], ['Catatan Wali Kelas', 'guru.catatan'], ['Izin/Sakit Sehari', 'wali.izin-hari-penuh'], ['Koreksi Absensi', 'absensi.koreksi'], ['Kepribadian Siswa', 'wali.penilaian-kepribadian'], ['Legger', 'legger.index'], ['Rapor & Finalisasi', 'guru.rapor'], ['Tanda Tangan Saya', 'wali.tanda-tangan']]], $pengumumanMenu, $akun],
         'tu'     => [
             ['Utama', [['Meja TU', 'tu.dashboard']]],
-            ['PPDB', [['Antrean Verifikasi', 'tu.antrean']]],
+            ['PPDB', [['Antrean Verifikasi', 'tu.antrean'], ['Tahun Ajaran Target', 'tu.ppdb-target']]],
             ['Data Siswa', [['Data Induk Siswa', 'tu.siswa'], ['Periode Update', 'tu.periode'], ['Proses Rapor', 'tu.rapor.alur'], ['Kartu Pelajar', 'tu.kartu'], ['Legger', 'legger.index'], ['Reset Sandi Akun', 'tu.reset'], ['Mutasi Siswa', 'tu.mutasi']]],
             ['Pengaturan', [['Cap dan Identitas Dokumen', 'tu.identitas-dokumen']]],
             $pengumumanMenu, $akun,
@@ -30,7 +30,7 @@
         'guru_mapel' => [['Guru Mapel', [['Dashboard', 'guru.dashboard'], ['Absensi per Jam', 'guru.absensi'], ['Input Nilai', 'guru.nilai']]], $pengumumanMenu, $akun],
         'pks_kesiswaan' => [['Kesiswaan', [['Dashboard', 'kesiswaan.dashboard'], ['Koreksi Absensi', 'absensi.koreksi'], ['Ekstrakurikuler', 'kesiswaan.ekstrakurikuler'], ['Prestasi Siswa', 'kesiswaan.prestasi'], ['Rekomendasi Mutasi', 'kesiswaan.mutasi'], ['Kartu Pelajar', 'kesiswaan.kartu']]], $pengumumanMenu, $akun],
         'pks_kurikulum' => [['Utama', [['Dashboard', 'kurikulum.dashboard']]], $kelasMenu, $akademikMenu, ['Rapor', [['Buka Kembali Rapor', 'akademik.rapor.alur'], ['Legger', 'legger.index']]], $pengumumanMenu, $akun],
-        'pks_sarpras' => [['Utama', [['Dashboard', 'sarpras.dashboard']]], $pengumumanMenu],
+        'pks_sarpras' => [['Utama', [['Dashboard', 'sarpras.dashboard'], ['Kondisi & Fasilitas Kelas', 'sarpras.kondisi-kelas']]], $pengumumanMenu],
         default  => [],
     };
 
@@ -47,12 +47,12 @@
         'absensi.koreksi' => 'edit',
         'kesiswaan.ekstrakurikuler' => 'list', 'kesiswaan.prestasi' => 'book', 'kesiswaan.mutasi' => 'trend', 'kesiswaan.kartu' => 'idcard',
         'legger.index' => 'chart', 'pengumuman.index' => 'bell',
-        'tu.dashboard' => 'home', 'tu.antrean' => 'clipboard', 'tu.siswa' => 'folder', 'tu.periode' => 'clock', 'tu.rapor.alur' => 'book', 'tu.kartu' => 'idcard', 'tu.reset' => 'key', 'tu.identitas-dokumen' => 'gear',
+        'tu.dashboard' => 'home', 'tu.antrean' => 'clipboard', 'tu.ppdb-target' => 'calendar', 'tu.siswa' => 'folder', 'tu.periode' => 'clock', 'tu.rapor.alur' => 'book', 'tu.kartu' => 'idcard', 'tu.reset' => 'key', 'tu.kelas-nama-cetak' => 'edit', 'tu.identitas-dokumen' => 'gear',
         'tu.mutasi' => 'trend', 'kepsek.mutasi' => 'trend', 'kepsek.tanda-tangan.index' => 'edit',
         'akademik.kelas' => 'cap', 'akademik.kenaikan' => 'trend',
-        'akademik.konfigurasi' => 'sliders', 'akademik.jadwal' => 'grid', 'akademik.penilaian.index' => 'chart',
+        'akademik.konfigurasi' => 'sliders', 'akademik.ppdb-target' => 'calendar', 'akademik.jadwal' => 'grid', 'akademik.penilaian.index' => 'chart',
         'kepsek.dashboard' => 'chart', 'kepsek.rapor.alur' => 'book', 'akademik.rapor.alur' => 'book',
-        'admin.dashboard' => 'home', 'kurikulum.dashboard' => 'home', 'kesiswaan.dashboard' => 'home', 'sarpras.dashboard' => 'home', 'wali.dashboard' => 'home', 'guru.dashboard' => 'home',
+        'admin.dashboard' => 'home', 'kurikulum.dashboard' => 'home', 'kesiswaan.dashboard' => 'home', 'sarpras.dashboard' => 'home', 'sarpras.kondisi-kelas' => 'sliders', 'wali.dashboard' => 'home', 'guru.dashboard' => 'home',
         'admin.pengguna' => 'user', 'admin.staf' => 'briefcase', 'admin.reset-sandi' => 'key', 'admin.log' => 'key',
         'admin.audit' => 'file', 'admin.pengaturan' => 'gear', 'admin.referensi' => 'database', 'admin.impor-data-master' => 'database',
         'akun.sandi' => 'lock',
@@ -195,7 +195,6 @@
                 <h1 class="text-2xl sm:text-3xl font-bold leading-tight">@yield('heading')</h1>
                 @hasSection('sub') <p class="text-mute mt-1.5 max-w-2xl">@yield('sub')</p> @endif
             </div>
-            <x-pesan />
             @yield('content')
         </div>
     </main>

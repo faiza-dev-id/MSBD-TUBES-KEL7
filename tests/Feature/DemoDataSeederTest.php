@@ -49,6 +49,7 @@ it('seeds the requested 2026/2027 academic-year and annual update dates', functi
         $table->unsignedBigInteger('id_tahun_ajaran');
         $table->unsignedBigInteger('id_tingkat')->nullable();
         $table->unsignedBigInteger('id_jurusan')->nullable();
+        $table->unsignedSmallInteger('nomor_paralel')->nullable();
         $table->unsignedInteger('kapasitas');
         $table->boolean('is_aktif');
     });
@@ -73,9 +74,17 @@ it('seeds the requested 2026/2027 academic-year and annual update dates', functi
     $this->assertDatabaseHas('semester', [
         'id_tahun_ajaran' => $yearId,
         'nama_semester' => 'Ganjil',
-        'tanggal_mulai' => '2026-07-13',
-        'tanggal_selesai' => '2026-12-18',
+        'tanggal_mulai' => '2026-07-01',
+        'tanggal_selesai' => '2026-12-31',
         'is_aktif' => true,
+    ]);
+
+    $this->assertDatabaseHas('semester', [
+        'id_tahun_ajaran' => $yearId,
+        'nama_semester' => 'Genap',
+        'tanggal_mulai' => '2027-01-01',
+        'tanggal_selesai' => '2027-06-30',
+        'is_aktif' => false,
     ]);
 
     $this->assertDatabaseHas('periode_update', [
@@ -84,4 +93,21 @@ it('seeds the requested 2026/2027 academic-year and annual update dates', functi
         'tanggal_selesai' => '2027-06-30',
         'status' => 'aktif',
     ]);
+
+    $this->assertDatabaseCount('kelas', 120);
+    $this->assertSame(
+        0,
+        DB::table('kelas')
+            ->where('id_tahun_ajaran', $yearId)
+            ->where(function ($query): void {
+                $query->whereNull('nomor_paralel');
+            })
+            ->count(),
+    );
+    $this->assertDatabaseHas('kelas', [
+        'id_tahun_ajaran' => $yearId,
+        'nama_kelas' => 'XII MIA 7',
+        'nomor_paralel' => 7,
+    ]);
+    $this->assertFalse(Schema::hasColumn('kelas', 'nama_cetak'));
 });

@@ -1,0 +1,52 @@
+QR KARTU PELAJAR PUBLIK - FOLLOW-UP
+Tanggal: 2026-12-09
+Database: msbd_scratch_e2e_finish_20261209_0621
+
+Temuan awal
+-----------
+Perintah:
+  $env:RUN_LIVE_PGSQL_P7_TEST = '1'
+  $env:LIVE_PGSQL_DATABASE = 'msbd_scratch_e2e_finish_20261209_0621'
+  php artisan test tests/Integration/PostgresP7FeatureTest.php
+
+Keluaran awal: 1 test, 0 passed, 51 assertions, exit 1.
+Assertion route publik setelah status kartu diubah menjadi `dicabut` menemukan
+HTML menampilkan `TIDAK BERLAKU`, padahal SPEC Bagian 6.3 menetapkan status
+publik `DIBATALKAN` untuk dokumen yang tidak lagi berlaku.
+
+Perbaikan
+---------
+- Migration baru `2026_12_29_000014_map_revoked_cards_to_cancelled_verification`
+  memetakan status kartu `hilang` dan `dicabut` menjadi `DIBATALKAN`.
+- Template verifikasi tetap memberi keterangan khusus bahwa kartu telah dicabut
+  atau dilaporkan hilang.
+- Migration lama tidak diubah; migration dijalankan hanya pada database scratch.
+
+Verifikasi
+----------
+- Migration baru diterapkan: DONE.
+- Route PostgreSQL setelah perbaikan:
+  * kartu aktif: HTTP 200, status `VALID`;
+  * kartu `dicabut`: HTTP 200, status `DIBATALKAN`, pesan sesuai, tanpa nama lengkap;
+  * kartu `hilang`: HTTP 200, status `DIBATALKAN`, pesan sesuai, tanpa nama lengkap;
+  * kode 32 karakter heksadesimal yang tidak dikenal: HTTP 200, status `TIDAK DITEMUKAN`.
+- `php artisan test tests/Integration/PostgresP7FeatureTest.php`: 1/1 lulus,
+  70 assertions, exit 0.
+- Rollback terarah migration 000014: DONE; apply ulang: DONE.
+- Tes setelah rollback/apply ulang: 1/1 lulus, 70 assertions, exit 0.
+- Harness kanonis pertama exit 1 karena `LARAVEL_STORAGE_PATH` tidak diset:
+  SQLite 357/357 lulus; PostgreSQL 29/32 lulus dengan 3 error guard yang meminta
+  cloned storage. Ini kegagalan konfigurasi harness, bukan aplikasi.
+- Rerun harness dengan cloned storage pada fresh scratch
+  `msbd_scratch_qrcardfresh_20261209_0745`: seluruh migration fresh dan DCL
+  selesai, `migrate` menyatakan `Nothing to migrate`; SQLite 357/357 lulus,
+  4.093 assertions, 0 skipped; PostgreSQL 32/32 lulus, 1.762 assertions,
+  0 skipped; exit 0.
+
+Lingkup/batas
+-------------
+Pengujian route/HTML dilakukan lewat tes integrasi Laravel dengan PostgreSQL,
+bukan Playwright atau review visual. Semua fixture berada di transaksi yang
+di-rollback. Tidak ada perubahan pada database utama, `.env`, atau storage utama.
+Database fresh scratch dipertahankan untuk inspeksi. E2E global dan matriks
+route-role tetap PARTIAL/FAIL.

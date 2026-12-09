@@ -1,0 +1,10 @@
+pks-kurikulum-invalid-login=PASS rejected
+node : pks-kurikulum-browser=FAIL reason=page.waitForURL: Timeout 15000ms exceeded.
+At line:2 char:1835
++ ... .0.1:8081'; node docs\bukti\e2e\pks-kurikulum-browser-smoke.cjs 2>&1  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (pks-kurikulum-b...000ms exceeded.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+=========================== logs ===========================
+waiting for navigation until "domcontentloaded"
+============================================================

@@ -3,20 +3,6 @@
 @section('heading', 'Penilaian Akademik')
 @section('sub', 'Atur periode, pantau progres nilai, dan putuskan permintaan koreksi.')
 @section('content')
-@if (session('success'))
-    <div class="mb-4 rounded-lg bg-leaf/10 p-3 text-sm text-leaf">{{ session('success') }}</div>
-@endif
-
-@if ($errors->any())
-    <div class="mb-4 rounded-lg bg-bad/10 p-3 text-sm text-bad">
-        <ul class="list-inside list-disc">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
 @if (! $semester)
     <div class="card"><p class="text-sm text-mute">Belum ada semester aktif.</p></div>
 @else
@@ -28,7 +14,7 @@
             </div>
             <form method="POST" action="{{ route('akademik.penilaian.periode-standar') }}">
                 @csrf
-                <button class="btn btn-primary" type="submit">Buat 6 Periode Standar</button>
+                <button class="btn btn-primary" type="submit">Buat 3 Periode Standar</button>
             </form>
         </div>
 
@@ -45,12 +31,10 @@
                         <label class="text-xs text-mute">Judul rapor
                             <input class="input mt-1" name="judul_rapor" maxlength="120" value="{{ $period->judul_rapor }}" required>
                         </label>
-                        <label class="text-xs text-mute">Templat
-                            <select class="input mt-1" name="templat" required>
-                                <option value="ringkas" @selected($period->templat === 'ringkas')>Ringkas</option>
-                                <option value="lengkap" @selected($period->templat === 'lengkap')>Lengkap</option>
-                            </select>
-                        </label>
+                        <p class="text-xs text-mute">
+                            Templat laporan
+                            <span class="mt-1 block font-semibold text-ink">{{ $period->jenis === 'uas' ? 'Lengkap' : 'Ringkas' }}</span>
+                        </p>
                         <label class="text-xs text-mute">Status
                             <select class="input mt-1" name="status" required>
                                 @foreach (['belum_dibuka' => 'Belum dibuka', 'dibuka' => 'Dibuka', 'ditutup' => 'Ditutup'] as $value => $label)
@@ -74,7 +58,7 @@
                     </div>
                 </form>
             @empty
-                <p class="py-4 text-sm text-mute">Periode belum dibuat. Gunakan tombol untuk menambahkan enam periode standar.</p>
+                <p class="py-4 text-sm text-mute">Periode belum dibuat. Gunakan tombol untuk menambahkan tiga periode standar.</p>
             @endforelse
         </div>
     </section>

@@ -1,0 +1,29 @@
+# Parameterized assessment-template browser checks
+
+Database: msbd_scratch_e2e_route_matrix_20261208_2310
+Application connections: 13/13 verified on the scratch database
+Storage: matched clone at %TEMP%\msbd-e2e-route-matrix-storage-20261208-2310
+Readiness: GET /masuk returned HTTP 200
+Command result: 16 checks, 0 failures, exit 0
+
+The 14 permitted resource contexts all returned HTTP 200, text/csv UTF-8,
+the expected CSV header, and one roster row:
+
+Grade template (6):
+- demo_kepsek, assignment 11
+- demo_pks_kurikulum, assignment 3
+- demo_pks_kesiswaan, assignment 20
+- demo_pks_sarpras, assignment 14
+- demo_wali_kelas, assignment 1
+- demo_guru_mapel, assignment 6
+
+Personality and extracurricular templates (4 contexts each):
+- demo_kepsek, class 129
+- demo_pks_kurikulum, class 130
+- demo_pks_kesiswaan, class 131
+- demo_wali_kelas, class 83
+
+All template requests used period 8, semester 1. The period was opened through
+the PKS Kurikulum UI for the checks, restored through the UI, and read back as
+status=belum_dibuka with null input dates. This scratch-only test did not
+change production source, grants, .env, or the primary database/storage.

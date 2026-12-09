@@ -38,7 +38,7 @@
         <div class="card mb-4 bg-white text-sm text-mute">Tidak ada periode update yang sedang aktif, sehingga status konfirmasi belum dapat ditampilkan.</div>
     @endif
 
-    <div class="grid grid-cols-3 gap-3 mb-6">
+    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <x-stat :angka="$hitung['konfirmasi'] ?? 0" label="Sudah konfirmasi" motion />
         <x-stat :angka="($hitung['menunggu'] ?? 0) + ($hitung['disetujui'] ?? 0) + ($hitung['ditolak'] ?? 0) + ($hitung['ubah'] ?? 0)" label="Pengajuan perubahan" motion />
         <x-stat :angka="$hitung['belum'] ?? 0" label="Belum merespons" motion />

@@ -1,0 +1,7 @@
+﻿database=msbd_scratch_e2e_route_matrix_20261208_2310
+storage=paired scratch clone
+route=/api/kabupaten/{provinsi}
+case=existing_province status=200 items=1 shape=True result=FAIL
+case=unknown_numeric_province status=200 items=1 shape= result=FAIL
+case=non_numeric_province status=404 items= shape= result=PASS
+checks=3 failures=2 exit_code=1

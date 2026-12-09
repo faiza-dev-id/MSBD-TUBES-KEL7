@@ -1,0 +1,38 @@
+MATRIKS ROUTE PROFIL SISWA — 2026-12-09
+
+Route: GET /siswa/profil
+Target: http://127.0.0.1:8087
+Database: msbd_scratch_e2e_route_matrix_20261208_2310
+Storage: clone pasangan msbd-e2e-route-matrix-storage-20261208-2310
+Browser: Playwright 1.65.2, Chromium headless
+Credential: DEMO_ROLE_PASSWORD from local .env; value intentionally not recorded.
+
+Precondition: 13/13 application connections were verified against the named
+scratch database and paired storage clone. GET /masuk returned HTTP 200.
+
+Command:
+node docs\bukti\e2e\student-profile-route-role-smoke.cjs
+
+Actual output:
+{"name":"guest-profile-access-denied","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_admin","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_kepsek","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_pks_kurikulum","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_pks_kesiswaan","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_pks_sarpras","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_tu","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_wali_kelas","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_wali_kelas_2","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_guru_mapel","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_guru_fisika","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_guru_inggris","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_guru_mandarin","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_guru_informatika","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_guru_agama","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_guru_pancasila","result":"PASS","status":404,"expectedStatus":404}
+{"name":"profile-route-demo_siswa","result":"PASS","status":200,"expectedStatus":200}
+{"name":"profile-route-demo_siswa_rapor","result":"PASS","status":200,"expectedStatus":200}
+{"summary":true,"database":"msbd_scratch_e2e_route_matrix_20261208_2310","tests":18,"passed":18,"failures":0,"exit_code":0}
+
+Coverage is limited to this one route and these demo personas. It does not
+complete the 245-route-by-role matrix. No data/file writes were performed.

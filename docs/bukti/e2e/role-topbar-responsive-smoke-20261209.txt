@@ -1,0 +1,51 @@
+Responsive topbar checks across role types — 2026-12-09
+
+Isolation and startup
+- Scratch database: msbd_scratch_qrcardfresh_20261209_0745.
+- Cloned storage: C:\Users\hanna\AppData\Local\Temp\msbd-e2e-runall-finish-storage-20261209-0621.
+- Preflight: 13/13 PostgreSQL application connections resolved to the scratch database with expected roles; storagePath matched the clone.
+- Server: http://127.0.0.1:8096; GET /up returned HTTP 200. Login pages and role dashboards returned the expected paths.
+- Node.js v25.6.1; Playwright 1.65.2; Chromium headless.
+- The demo password was loaded process-locally from .env and never printed. The file was not changed.
+
+Final browser result
+--------------------
+Each representative role passed login, desktop header controls/geometry, and mobile header controls/geometry:
+- demo_admin: 5/5 PASS
+- demo_kepsek: 5/5 PASS
+- demo_pks_kurikulum: 5/5 PASS
+- demo_pks_kesiswaan: 5/5 PASS
+- demo_pks_sarpras: 5/5 PASS
+- demo_tu: 5/5 PASS
+- demo_wali_kelas: 5/5 PASS
+- demo_guru_mapel: 5/5 PASS
+- demo_siswa: 5/5 PASS
+roles=9 checks=45 failures=0
+test_exit_code=0
+
+Measured viewports and scope
+----------------------------
+- Desktop 1440x900; mobile 390x844.
+- All nine role types showed the notification link and avatar; desktop showed user/role text and menu toggle; mobile showed menu/notification/avatar and hid full user text. Any role-switch selector was absent or hidden on mobile.
+- For each header, header scrollWidth matched clientWidth and the brand ended before the right-side controls. No horizontal header overflow or overlap was observed.
+- This was automated DOM visibility/geometry testing; no new screenshots were captured for these roles. The prior Kepsek screenshot review remains the only full visual screenshot review.
+- Login/audit and last-login side effects were confined to the scratch database. No business form was submitted and no test business data was created.
+
+Harness attempts and cleanup
+----------------------------
+- Two earlier runs did not complete because the test harness attempted to click the logout form while it was first scoped inside the header, then while the mobile sidebar was closed. The final responsive test removed that unrelated logout action; no application code changed.
+- The PHP server was stopped and port 8096 was verified closed.
+- The primary database/storage and .env were not changed.
+
+Verdict
+-------
+environment:
+  docker: UNAVAILABLE — Docker CLI missing
+  node: AVAILABLE — v25.6.1
+  playwright: AVAILABLE — 1.65.2; Chromium headless launched
+  infra-tier: PRIMARY — local PostgreSQL scratch; 13/13 connections verified
+  browser-tier: PRIMARY — Playwright
+startup: PASS — PHP built-in server; /up returned HTTP 200 and nine role logins reached expected dashboards
+integration: UNVERIFIED — no integration suite was run for this responsive-header check
+e2e: PASS (focused) — exit_code: 0, passed: 45, failed: 0; nine role types at two viewport sizes
+overall: PARTIAL/FAIL — responsive checks passed, but screenshot review of other role headers and full R0-R9/route-role coverage remain incomplete

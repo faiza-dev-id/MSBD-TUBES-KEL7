@@ -479,6 +479,7 @@ class PageControllerTest extends TestCase
                 'skala_predikat',
                 'komponen_penilaian',
                 'mata_pelajaran',
+                'ruang',
                 'kelas',
                 'semester',
                 'tahun_ajaran',
@@ -659,6 +660,12 @@ class PageControllerTest extends TestCase
         Schema::create('kelas', function (Blueprint $table) {
             $table->id('id_kelas');
             $table->string('nama_kelas');
+            $table->unsignedBigInteger('id_ruang')->nullable();
+        });
+
+        Schema::create('ruang', function (Blueprint $table) {
+            $table->id('id_ruang');
+            $table->string('nama');
         });
 
         Schema::create('penugasan_wali_kelas', function (Blueprint $table) {

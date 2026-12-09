@@ -1,0 +1,34 @@
+QR report public verification - scratch validation
+Date: 2026-12-09
+
+Behavior verified through the public Laravel route with real PostgreSQL integration:
+- Released report QR: VALID and the valid-document explanation is rendered.
+- Reopened/revoked report QR: DIBATALKAN and the revoked-document explanation is rendered.
+- Well-formed unknown QR: TIDAK DITEMUKAN and the missing-code explanation is rendered.
+
+The revoked QR case exposed a wrapper defect: reopening a report clears rapor.kode_verifikasi while the cancelled signature retains kode_verifikasi_snapshot. fn_verifikasi_dokumen previously searched only the current report code, so it could not surface fn_verifikasi_rapor's DIBATALKAN result. Migration 2026_12_29_000013 now recognizes cancelled report signature snapshots while preserving existing valid report and student-card lookup behavior.
+
+Initial canonical attempt:
+- Scratch: msbd_scratch_qrverify_20261209_065018
+- SQLite: 357/357 tests, 4,093 assertions, 0 skipped.
+- PostgreSQL: 31/32 passed, 1 test error, 1,682 assertions; exit 1.
+- Cause: the new integration assertion referenced kode_verifikasi without selecting it in that test fixture. The test query was corrected to include r.kode_verifikasi. This was a test-harness error, not an application failure.
+- The script dropped this named scratch database after the failed run.
+
+Final canonical fresh-scratch run:
+- Scratch: msbd_scratch_qrverify_20261209_065724; paired cloned storage; official scripts/run-all-tests.ps1 harness.
+- Migration 2026_12_29_000013 applied; subsequent migration check reported Nothing to migrate.
+- SQLite: 357/357 tests, 4,093 assertions, 0 skipped.
+- PostgreSQL integration: 32/32 tests, 1,707 assertions, 0 skipped.
+- Harness exit code: 0. The script dropped the named scratch database after the run.
+
+Upgrade/reversal check:
+- Existing scratch: msbd_scratch_e2e_finish_20261209_0621.
+- Preflight verified current_database matched the scratch name, current_user was app_owner, and migration 000013 was applied.
+- migrate:rollback --step=1 removed only migration 000013; read-back showed migration_applied=false.
+- migrate reapplied migration 000013; read-back showed migration_applied=true; a final migrate reported Nothing to migrate.
+- No primary database, .env, or primary storage was changed.
+
+The focused SQLite feature test tests/Feature/VerifikasiPublikTest.php also passed 5/5 tests, 19 assertions, exit 0.
+The later combined canonical rerun after notification integration assertions also passed: SQLite 357/357 tests, 4,093 assertions; PostgreSQL 32/32 tests, 1,749 assertions; 0 skipped, exit 0. See notification-topbar-single-read-integration-20261209.txt.
+Overall browser E2E remains PARTIAL: this evidence covers public report QR statuses, not every R0-R9 flow or the full route-role matrix.

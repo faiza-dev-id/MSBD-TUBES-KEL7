@@ -33,6 +33,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
         Schema::dropIfExists('penugasan_wali_kelas');
         Schema::dropIfExists('log_audit');
         Schema::dropIfExists('keanggotaan_kelas');
+        Schema::dropIfExists('kelas_mapel');
         Schema::dropIfExists('kelas');
         Schema::dropIfExists('semester');
         Schema::dropIfExists('tahun_ajaran');
@@ -61,6 +62,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             $table->unsignedBigInteger('id_tahun_ajaran');
             $table->string('nama_semester', 80);
             $table->date('tanggal_mulai');
+            $table->date('tanggal_selesai');
             $table->boolean('is_aktif')->default(false);
             $table->foreign('id_tahun_ajaran')->references('id_tahun_ajaran')->on('tahun_ajaran');
         });
@@ -94,6 +96,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             $table->unsignedBigInteger('id_tahun_ajaran')->nullable();
             $table->unsignedBigInteger('id_tingkat')->nullable();
             $table->unsignedBigInteger('id_jurusan')->nullable();
+            $table->unsignedSmallInteger('nomor_paralel')->nullable();
             $table->integer('kapasitas')->nullable();
             $table->boolean('is_aktif')->default(true);
             $table->foreign('id_tahun_ajaran')->references('id_tahun_ajaran')->on('tahun_ajaran')->nullOnDelete();
@@ -159,8 +162,8 @@ class KelasKenaikanKelasFeatureTest extends TestCase
         ]);
 
         DB::table('semester')->insert([
-            ['id_semester' => ($idTahun * 10) + 1, 'id_tahun_ajaran' => $idTahun, 'nama_semester' => 'Ganjil', 'tanggal_mulai' => $mulai, 'is_aktif' => true],
-            ['id_semester' => ($idTahun * 10) + 2, 'id_tahun_ajaran' => $idTahun, 'nama_semester' => 'Genap', 'tanggal_mulai' => $selesai, 'is_aktif' => false],
+            ['id_semester' => ($idTahun * 10) + 1, 'id_tahun_ajaran' => $idTahun, 'nama_semester' => 'Ganjil', 'tanggal_mulai' => $mulai, 'tanggal_selesai' => $selesai, 'is_aktif' => true],
+            ['id_semester' => ($idTahun * 10) + 2, 'id_tahun_ajaran' => $idTahun, 'nama_semester' => 'Genap', 'tanggal_mulai' => $selesai, 'tanggal_selesai' => date('Y-m-d', strtotime($selesai.' +1 year')), 'is_aktif' => false],
         ]);
     }
 
@@ -184,7 +187,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
 
     public function test_kelas_yang_sudah_ada_dapat_diubah_duplikat_ditolak_dan_identitas_berisi_siswa_dikunci(): void
     {
-        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+        $this->seedYear(2025, '2026/2027', '2026-07-01', '2027-06-30');
 
         Schema::create('penugasan_wali_kelas', function (Blueprint $table) {
             $table->id('id_penugasan_wali_kelas');
@@ -267,7 +270,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
 
     public function test_kelas_baru_tidak_dapat_dibuat_melalui_form_manajemen_kelas(): void
     {
-        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+        $this->seedYear(2025, '2026/2027', '2026-07-01', '2027-06-30');
 
         $this->withoutMiddleware([EnsureRole::class, CheckPermission::class])
             ->post(route('akademik.kelas.wali'), [
@@ -286,7 +289,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
 
     public function test_daftar_kelas_dapat_difilter_berdasarkan_tingkat_dan_jurusan(): void
     {
-        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+        $this->seedYear(2025, '2026/2027', '2026-07-01', '2027-06-30');
 
         Schema::create('role', function (Blueprint $table) {
             $table->id('id_role');
@@ -315,13 +318,20 @@ class KelasKenaikanKelasFeatureTest extends TestCase
         });
 
         DB::table('kelas')->insert([
-            ['id_kelas' => 1, 'nama_kelas' => 'X MIA 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'kapasitas' => 32, 'is_aktif' => true],
-            ['id_kelas' => 2, 'nama_kelas' => 'X MIA 2', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'kapasitas' => 32, 'is_aktif' => true],
-            ['id_kelas' => 3, 'nama_kelas' => 'X MIA 10', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'kapasitas' => 32, 'is_aktif' => true],
-            ['id_kelas' => 4, 'nama_kelas' => 'X IIS 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 2, 'kapasitas' => 32, 'is_aktif' => true],
-            ['id_kelas' => 5, 'nama_kelas' => 'XI MIA 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 2, 'id_jurusan' => 1, 'kapasitas' => 32, 'is_aktif' => true],
-            ['id_kelas' => 6, 'nama_kelas' => 'XI IIS 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 2, 'id_jurusan' => 2, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 1, 'nama_kelas' => 'X MIA 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 2, 'nama_kelas' => 'X MIA 2', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nomor_paralel' => 2, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 3, 'nama_kelas' => 'X MIA 10', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nomor_paralel' => 10, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 4, 'nama_kelas' => 'X IIS 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 2, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 5, 'nama_kelas' => 'XI MIA 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 2, 'id_jurusan' => 1, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 6, 'nama_kelas' => 'XI IIS 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 2, 'id_jurusan' => 2, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
         ]);
+        Schema::create('kelas_mapel', function (Blueprint $table): void {
+            $table->unsignedBigInteger('id_kelas');
+        });
+        DB::table('kelas_mapel')->insert(array_map(
+            static fn (int $idKelas): array => ['id_kelas' => $idKelas],
+            [1, 2, 3, 4, 5, 6],
+        ));
 
         $controller = new KelasController;
         $kelasUntukFilter = fn (array $filters) => $controller->index(Request::create(
@@ -350,7 +360,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
 
     public function test_seluruh_kelas_standar_dibuat_dan_proses_ulang_tidak_menggandakan(): void
     {
-        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+        $this->seedYear(2025, '2026/2027', '2026-07-01', '2027-06-30');
 
         $hasil = (new KelasMassalService)->buat(2025);
 
@@ -359,6 +369,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
         $this->assertSame(120, $hasil['total']);
         $this->assertDatabaseCount('kelas', 120);
         $this->assertDatabaseHas('kelas', ['nama_kelas' => 'X MIA 1', 'id_tingkat' => 1, 'id_jurusan' => 1]);
+        $this->assertDatabaseHas('kelas', ['nama_kelas' => 'X MIA 1', 'nomor_paralel' => 1]);
         $this->assertDatabaseHas('kelas', ['nama_kelas' => 'X MIA 20']);
         $this->assertDatabaseHas('kelas', ['nama_kelas' => 'XI IIS 1', 'id_tingkat' => 2, 'id_jurusan' => 2]);
         $this->assertDatabaseHas('kelas', ['nama_kelas' => 'XII IIS 20', 'id_tingkat' => 3, 'id_jurusan' => 2]);
@@ -469,7 +480,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
         $this->assertSame(41, $barisByAsal['X IIS 1']['kelas_asal']['id']);
     }
 
-    public function test_kelas_tujuan_yang_tidak_tersedia_menolak_seluruh_proses(): void
+    public function test_kelas_tujuan_yang_tidak_tersedia_dibuat_saat_proses_dan_pemanggilan_ulang_idempoten(): void
     {
         $this->seedYear(2024, '2024/2025', '2024-07-01', '2025-06-30');
         $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
@@ -484,10 +495,125 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             ['id_keanggotaan' => 50, 'id_siswa' => $idSiswa, 'id_kelas' => 50, 'id_semester' => 20241, 'tanggal_mulai' => '2024-07-01', 'tanggal_selesai' => null, 'status' => 'aktif'],
         ]);
 
-        $this->expectException(ValidationException::class);
-        (new KenaikanKelasService)->proses(2024, [$idSiswa]);
+        $service = new KenaikanKelasService;
+        $rencana = $service->pratinjau(2024);
+        $this->assertSame(1, $rencana['jumlah_kelas_akan_dibuat']);
+        $this->assertSame(1, $rencana['jumlah_siswa_dipindah']);
+        $this->assertDatabaseCount('kelas', 2);
 
-        $this->assertDatabaseCount('keanggotaan_kelas', 1);
+        $hasil = $service->proses(2024, [$idSiswa]);
+
+        $this->assertSame(1, $hasil['naik']);
+        $this->assertSame(1, $hasil['kelas_dibuat']);
+        $this->assertDatabaseHas('kelas', [
+            'nama_kelas' => 'XI MIA 1',
+            'id_tahun_ajaran' => 2025,
+            'nomor_paralel' => 1,
+        ]);
+        $this->assertDatabaseHas('keanggotaan_kelas', [
+            'id_siswa' => $idSiswa,
+            'id_kelas' => DB::table('kelas')->where('nama_kelas', 'XI MIA 1')->value('id_kelas'),
+            'id_semester' => 20251,
+            'status' => 'aktif',
+        ]);
+
+        $hasilUlang = $service->proses(2024, [$idSiswa]);
+        $this->assertSame(0, $hasilUlang['naik']);
+        $this->assertSame(0, $hasilUlang['kelas_dibuat']);
+        $this->assertDatabaseCount('kelas', 3);
+        $this->assertDatabaseCount('keanggotaan_kelas', 2);
+    }
+
+    public function test_ringkasan_preview_mengikuti_filter_tingkat(): void
+    {
+        $this->seedYear(2024, '2024/2025', '2024-07-01', '2025-06-30');
+        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+
+        DB::table('kelas')->insert([
+            ['id_kelas' => 55, 'nama_kelas' => 'X MIA 1', 'id_tahun_ajaran' => 2024, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
+            ['id_kelas' => 56, 'nama_kelas' => 'XI MIA 1', 'id_tahun_ajaran' => 2024, 'id_tingkat' => 2, 'id_jurusan' => 1, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
+        ]);
+
+        $siswa = $this->attachStudents(['Siswa Tingkat X', 'Siswa Tingkat XI']);
+        DB::table('keanggotaan_kelas')->insert([
+            ['id_keanggotaan' => 55, 'id_siswa' => $siswa[0], 'id_kelas' => 55, 'id_semester' => 20241, 'tanggal_mulai' => '2024-07-01', 'status' => 'aktif'],
+            ['id_keanggotaan' => 56, 'id_siswa' => $siswa[1], 'id_kelas' => 56, 'id_semester' => 20241, 'tanggal_mulai' => '2024-07-01', 'status' => 'aktif'],
+        ]);
+
+        $view = app(\App\Http\Controllers\Tu\PageController::class)->kenaikan(
+            Request::create('/tu/kenaikan', 'GET', ['tahun_ajaran' => 2024, 'tingkat' => 'X']),
+            new KenaikanKelasService
+        );
+        $rencana = $view->getData()['rencana'];
+
+        $this->assertCount(1, $rencana['baris']);
+        $this->assertSame(1, $rencana['jumlah_siswa']);
+        $this->assertSame(1, $rencana['jumlah_siswa_dipindah']);
+        $this->assertSame(1, $rencana['jumlah_kelas_akan_dibuat']);
+    }
+
+    public function test_pemetaan_tujuan_dapat_diubah_per_kelas(): void
+    {
+        $this->seedYear(2024, '2024/2025', '2024-07-01', '2025-06-30');
+        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+
+        DB::table('kelas')->insert([
+            ['id_kelas' => 52, 'nama_kelas' => 'X MIA 1', 'id_tahun_ajaran' => 2024, 'id_tingkat' => 1, 'id_jurusan' => 1, 'nomor_paralel' => 1, 'kapasitas' => 32, 'is_aktif' => true],
+        ]);
+
+        $idSiswa = $this->attachStudents(['Siswa dengan pemetaan khusus'])[0];
+        DB::table('keanggotaan_kelas')->insert([
+            ['id_keanggotaan' => 52, 'id_siswa' => $idSiswa, 'id_kelas' => 52, 'id_semester' => 20241, 'tanggal_mulai' => '2024-07-01', 'tanggal_selesai' => null, 'status' => 'aktif'],
+        ]);
+
+        $service = new KenaikanKelasService;
+        $pemetaan = [52 => ['id_jurusan' => 2, 'nomor_paralel' => 7]];
+        $rencana = $service->pratinjau(2024, $pemetaan);
+        $this->assertSame('XI IIS 7', $rencana['baris'][0]['kelas_tujuan']['nama']);
+
+        $hasil = $service->proses(2024, [$idSiswa], null, null, $pemetaan);
+
+        $this->assertSame(1, $hasil['kelas_dibuat']);
+        $this->assertDatabaseHas('kelas', [
+            'nama_kelas' => 'XI IIS 7',
+            'id_tahun_ajaran' => 2025,
+            'id_tingkat' => 2,
+            'id_jurusan' => 2,
+            'nomor_paralel' => 7,
+        ]);
+        $this->assertDatabaseHas('keanggotaan_kelas', [
+            'id_siswa' => $idSiswa,
+            'id_kelas' => DB::table('kelas')->where('nama_kelas', 'XI IIS 7')->value('id_kelas'),
+            'status' => 'aktif',
+        ]);
+    }
+
+    public function test_semua_keanggotaan_aktif_asal_ditutup_dan_siswa_xii_ditandai_lulus(): void
+    {
+        $this->seedYear(2024, '2024/2025', '2024-07-01', '2025-06-30');
+        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+
+        DB::table('kelas')->insert([
+            ['id_kelas' => 53, 'nama_kelas' => 'XII MIA 7', 'id_tahun_ajaran' => 2024, 'id_tingkat' => 3, 'id_jurusan' => 1, 'nomor_paralel' => 7, 'kapasitas' => 32, 'is_aktif' => true],
+        ]);
+
+        $idSiswa = $this->attachStudents(['Lulusan XII'])[0];
+        DB::table('siswa')->where('id_siswa', $idSiswa)->update(['id_status_siswa' => 1]);
+        DB::table('keanggotaan_kelas')->insert([
+            ['id_keanggotaan' => 53, 'id_siswa' => $idSiswa, 'id_kelas' => 53, 'id_semester' => 20241, 'tanggal_mulai' => '2024-07-01', 'tanggal_selesai' => null, 'status' => 'aktif'],
+            ['id_keanggotaan' => 54, 'id_siswa' => $idSiswa, 'id_kelas' => 53, 'id_semester' => 20242, 'tanggal_mulai' => '2025-01-01', 'tanggal_selesai' => null, 'status' => 'aktif'],
+        ]);
+
+        $hasil = (new KenaikanKelasService)->proses(2024, [$idSiswa]);
+
+        $this->assertSame(1, $hasil['lulus']);
+        $this->assertSame(0, $hasil['siswa_dipindah']);
+        $this->assertDatabaseHas('keanggotaan_kelas', ['id_keanggotaan' => 53, 'status' => 'lulus']);
+        $this->assertDatabaseHas('keanggotaan_kelas', ['id_keanggotaan' => 54, 'status' => 'lulus']);
+        $this->assertDatabaseHas('siswa', [
+            'id_siswa' => $idSiswa,
+            'id_status_siswa' => 4,
+        ]);
     }
 
     public function test_siswa_yang_tidak_dipilih_tidak_naik_dan_riwayat_lama_tidak_tertimpa(): void
@@ -541,7 +667,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
         $this->assertNotNull($rows[0]->tanggal_selesai);
     }
 
-    public function test_halaman_kenaikan_menjelaskan_prasyarat_kelas_dan_menonaktifkan_proses(): void
+    public function test_halaman_kenaikan_menampilkan_pemetaan_dan_mengizinkan_pembuatan_kelas_otomatis(): void
     {
         $this->withoutVite();
 
@@ -573,9 +699,12 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             ->withSession(['id_pengguna' => 1, 'role' => 'pks_kurikulum'])
             ->get(route('akademik.kenaikan', ['tahun_ajaran' => 2024]))
             ->assertOk()
-            ->assertSee('Sebelum memproses, siapkan kelas tujuan')
-            ->assertSee(route('akademik.kelas', ['semester' => 20251]), false)
-            ->assertSee('disabled', false);
+            ->assertSee('XI MIA 1')
+            ->assertSee('akan dibuat saat proses')
+            ->assertSee('Jurusan tujuan')
+            ->assertSee('Nomor paralel tujuan')
+            ->assertSee('kelas akan dibuat')
+            ->assertDontSee('disabled', false);
     }
 
     public function test_pks_kurikulum_dapat_memproses_kenaikan_kelas_melalui_rute_form(): void
@@ -605,13 +734,16 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             ->post(route('akademik.kenaikan.simpan'), [
                 'id_tahun_ajaran' => 2024,
                 'id_siswa' => [$idSiswa],
+                'pemetaan_kelas' => [
+                    81 => ['id_jurusan' => 2, 'nomor_paralel' => 7],
+                ],
             ])
             ->assertRedirect(route('akademik.kenaikan', ['tahun_ajaran' => 2024]))
-            ->assertSessionHas('success', 'Kenaikan kelas diproses: 1 naik kelas, 0 tidak naik, 0 lulus.');
+            ->assertSessionHas('success', 'Kenaikan kelas diproses: 1 naik kelas, 0 tidak naik, 0 lulus. 1 kelas tujuan dibuat otomatis.');
 
         $this->assertDatabaseHas('keanggotaan_kelas', [
             'id_siswa' => $idSiswa,
-            'id_kelas' => 83,
+            'id_kelas' => DB::table('kelas')->where('nama_kelas', 'XI IIS 7')->value('id_kelas'),
             'id_semester' => 20251,
             'status' => 'aktif',
         ]);
@@ -678,7 +810,7 @@ class KelasKenaikanKelasFeatureTest extends TestCase
 
     public function test_wali_kelas_hanya_menangani_siswa_di_kelas_yang_diampu(): void
     {
-        $this->seedYear(2025, '2025/2026', '2025-07-01', '2026-06-30');
+        $this->seedYear(2025, '2026/2027', '2026-07-01', '2027-06-30');
         DB::table('kelas')->insert([
             ['id_kelas' => 50, 'nama_kelas' => 'X MIA 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 1, 'is_aktif' => true],
             ['id_kelas' => 51, 'nama_kelas' => 'X IIS 1', 'id_tahun_ajaran' => 2025, 'id_tingkat' => 1, 'id_jurusan' => 2, 'is_aktif' => true],
@@ -706,8 +838,8 @@ class KelasKenaikanKelasFeatureTest extends TestCase
             'id_semester' => 20251,
         ]);
         DB::table('keanggotaan_kelas')->insert([
-            ['id_siswa' => $siswa[0], 'id_kelas' => 50, 'id_semester' => 20251, 'tanggal_mulai' => '2025-07-01', 'status' => 'aktif'],
-            ['id_siswa' => $siswa[1], 'id_kelas' => 51, 'id_semester' => 20251, 'tanggal_mulai' => '2025-07-01', 'status' => 'aktif'],
+            ['id_siswa' => $siswa[0], 'id_kelas' => 50, 'id_semester' => 20251, 'tanggal_mulai' => '2026-07-01', 'status' => 'aktif'],
+            ['id_siswa' => $siswa[1], 'id_kelas' => 51, 'id_semester' => 20251, 'tanggal_mulai' => '2026-07-01', 'status' => 'aktif'],
         ]);
 
         $service = new PengajuanPerubahanService;

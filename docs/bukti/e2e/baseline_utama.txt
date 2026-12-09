@@ -1,0 +1,153 @@
+E0 — Baseline read-only database utama dan storage
+
+Git/runtime:
+Branch: rombak-v3
+HEAD: b34dce9 docs(db): record native PostgreSQL P0 validation
+PHP CLI: 8.4.12
+PostgreSQL client: 18.6
+
+git status --short sebelum berkas E2E dibuat:
+ M docs/RUNBOOK_PENERAPAN.md
+ M docs/bukti/31-routine-execution-matrix-post-hardening.txt
+ M docs/bukti/tcl_aplikasi.txt
+ D opencode.json
+ M resources/views/kartu/digital.blade.php
+ M resources/views/rapor/pdf.blade.php
+?? docs/PROMPT_UJI_E2E_V2.md
+Perubahan lokal tersebut bukan bagian pekerjaan E2E dan tidak diubah.
+
+Database:
+DB_DATABASE=msbd_tubes_kel7
+Koneksi=pgsql_maintenance
+current_database=msbd_tubes_kel7
+server_version=18.6
+Pemeriksaan memakai transaksi SET TRANSACTION READ ONLY.
+Tabel dasar public=89
+View=19
+Materialized view=1
+Routine public total=289 (termasuk anggota extension btree_gist)
+Routine aplikasi non-anggota btree_gist=77
+Trigger non-internal=72
+Policy RLS=81
+Extension pada database utama=btree_gist,plpgsql
+Role aplikasi yang ditemukan=9/9:
+role_admin, role_guru_mapel, role_kepsek, role_pks_kesiswaan,
+role_pks_kurikulum, role_pks_sarpras, role_siswa, role_tu, role_wali_kelas
+Migration terakhir menurut ledger=2026_12_28_000002_harden_routine_execute_privileges
+Jumlah baris ledger migrations=133
+Migration Pending (hasil php artisan migrate:status, exit 0):
+2026_12_18_000002_grant_teacher_grade_timestamp_insert
+2026_12_19_000001_normalize_academic_year_semester_dates
+2026_12_20_000001_guard_academic_semester_dates
+2026_12_22_000004_cleanup_future_academic_year_seed_data
+2026_12_24_000001_harden_public_routine_execution
+Tidak ada migration yang dijalankan pada database utama.
+
+Jumlah baris per tabel public:
+agama=7
+alamat_siswa=33
+cache=8
+cache_locks=0
+catatan_wali_kelas=3
+cetak_dokumen=20
+detail_absensi=97
+detail_pengajuan=1
+detail_rapor=567
+dokumen_siswa=133
+ekstrakurikuler=2
+guru=13
+hak_akses=67
+impor_baris=32
+impor_batch=1
+izin_hari_penuh=0
+jadwal_pelajaran=41
+jenis_dokumen=5
+jenjang=1
+jurusan=2
+kalender_akademik=0
+kartu_cetak_ulang=0
+kartu_pelajar=2
+keanggotaan_kelas=34
+kecamatan=1
+kelas=240
+kelas_mapel=29
+kelurahan=1
+komponen_penilaian=4
+konfirmasi_data=69
+koreksi_nilai=0
+kota=514
+log_audit=3023
+log_login=400
+mata_pelajaran=17
+migrations=133
+mutasi_siswa=1
+nilai_ekskul=0
+nilai_siswa=15
+notifikasi=11
+orang_tua_wali=98
+password_reset_tokens=0
+pekerjaan=15
+pendaftaran_ppdb=35
+pengajuan_perubahan=1
+pengaturan_sistem=16
+pengguna=51
+pengguna_role=57
+pengumuman=1
+pengumuman_sasaran_kelas=0
+pengumuman_sasaran_role=9
+penilaian_kepribadian=33
+penilaian_mapel=464
+penugasan_mengajar=29
+penugasan_wali_kelas=2
+periode_penilaian=6
+periode_update=2
+personal_access_tokens=0
+ppdb_alamat=35
+ppdb_beasiswa=0
+ppdb_keluar=0
+ppdb_orang_tua=104
+ppdb_periodik=35
+ppdb_prestasi=0
+prestasi_siswa=0
+provinsi=38
+rapor=37
+ref_alasan_pengembalian=5
+ref_field_data=29
+role=9
+role_hak_akses=105
+rumpun_mapel=13
+sekolah=7
+semester=2
+sesi_absensi=4
+sessions=6
+siswa=35
+skala_deskripsi_capaian=4
+skala_predikat=4
+slot_waktu=8
+staf=6
+status_kehadiran=5
+status_siswa=10
+tahun_ajaran=3
+tanda_tangan_dokumen=66
+tanda_tangan_pengguna=5
+tingkat=3
+urutan_dokumen=2
+verifikasi_pendaftaran=2
+
+Storage utama (hash manifest SHA-256 atas path relatif, ukuran, dan SHA-256 isi tiap berkas):
+storage/app/private: 12.939 berkas; 5.849.842 byte;
+manifest_sha256=C3DB962FB322E08A9D882C09C9F6DE5183470345C668C38B3F71A0AD8A9E31BC
+storage/app/public: 2 berkas; 109.792 byte;
+manifest_sha256=8D285A3E501ECB6338E1F4F9BB624F12A3FB9BD1ACC4B10F26ADEC9323F2431D
+
+Catatan restore klon:
+Database utama masih memiliki extension contrib btree_gist. Kebijakan proyek melarang
+penggunaan extension contrib; restore ke klon harus mengecualikan entry extension/comment
+dan ACL milik anggota extension saja, tanpa membuat extension. Perbandingan routine harus
+membandingkan routine aplikasi non-anggota extension agar tetap bermakna.
+
+Kesalahan percobaan non-mutating:
+Pemanggilan inline php artisan tinker --execute gagal parse sebelum menjalankan query.
+Pengambilan baseline kemudian dilakukan melalui baseline_utama.php yang ditampilkan
+sebelum eksekusi, memverifikasi DB_DATABASE/current_database, dan memakai transaksi
+READ ONLY. Keluaran eksekusi berikutnya sukses.

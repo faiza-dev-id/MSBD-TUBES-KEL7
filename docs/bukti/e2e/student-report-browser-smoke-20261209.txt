@@ -1,0 +1,50 @@
+UJI BROWSER RAPOR SISWA — 2026-12-09
+
+Target: http://127.0.0.1:8087
+Database: msbd_scratch_e2e_route_matrix_20261208_2310
+Storage: clone pasangan msbd-e2e-route-matrix-storage-20261208-2310
+Browser: Playwright 1.65.2, Chromium headless
+Fixture reports: own=1 (demo_siswa_rapor), other=4 (demo_siswa)
+Unreleased period: semester=1, period=8
+Credential: DEMO_ROLE_PASSWORD from local .env; value intentionally not recorded.
+
+Precondition: this scratch server had a prior 13/13 application-connection
+preflight and an HTTP 200 readiness check. The test script requires the
+E2E_EXPECTED_DATABASE value to use the msbd_scratch_ prefix.
+
+Command:
+node docs\bukti\e2e\student-report-browser-smoke.cjs
+
+Run configuration:
+- E2E_BASE_URL=http://127.0.0.1:8087
+- E2E_EXPECTED_DATABASE=msbd_scratch_e2e_route_matrix_20261208_2310
+- E2E_OWN_REPORT_ID=1
+- E2E_OTHER_REPORT_ID=4
+- E2E_SEMESTER_ID=1
+- E2E_UNRELEASED_PERIOD_ID=8
+- DEMO_ROLE_PASSWORD loaded without printing its value
+- PLAYWRIGHT_NODE_MODULES points to the installed Playwright 1.65.2 package
+
+Actual output:
+{"name":"student-report-page-renders-read-only-content","result":"PASS","status":200,"headingAndFieldsPresent":true}
+{"name":"student-report-is-labeled-nonofficial","result":"PASS"}
+{"name":"unreleased-period-is-disabled","result":"PASS","disabledPeriodCount":2}
+{"name":"student-report-has-no-print-or-download-action","result":"PASS","pdfLinks":0,"actionableElements":0}
+{"name":"student-view-omits-official-document-fields","result":"PASS"}
+{"name":"direct-unreleased-period-request-is-rejected","result":"PASS","status":404}
+{"name":"student-cannot-request-own-report-pdf","result":"PASS","status":404}
+{"name":"student-cannot-request-another-students-report-pdf","result":"PASS","status":404}
+{"name":"tu-can-download-a-valid-official-report-pdf","result":"PASS","status":200,"contentType":"application/pdf","bytes":112451,"pdfHeader":"%PDF","scratchOnly":true}
+{"summary":true,"database":"msbd_scratch_e2e_route_matrix_20261208_2310","tests":9,"passed":9,"failures":0,"exit_code":0}
+
+The same 9-check script was rerun once after strengthening the print/download
+control assertion; both runs passed. Scratch read-back after the final run:
+role_saat_cetak=tu, report id=1, jumlah_cetak=4, lembar_maks=1. These are
+accumulated scratch audit rows from the exploratory and repeat runs. No
+student PDF request succeeded.
+
+Result: focused student-report flow PASS, 9/9, exit 0. This does not complete
+the broader R9 checklist, visual review, or 245-route-by-role matrix. No
+production source, migration, .env, main database, or primary storage changed.
+After the run, the port-8087 server was stopped and the port was verified not
+to be listening. The scratch database and paired storage clone were retained.

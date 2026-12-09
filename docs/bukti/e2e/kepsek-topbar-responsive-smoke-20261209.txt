@@ -1,0 +1,56 @@
+Review browser topbar Kepala Sekolah
+Tanggal: 2026-12-09
+
+Isolasi dan startup
+- Database: msbd_scratch_qrcardfresh_20261209_0745.
+- Storage: cloned storage `msbd-e2e-runall-finish-storage-20261209-0621`.
+- Preflight: seluruh 13 koneksi aplikasi menunjuk ke database scratch yang sama;
+  storagePath cocok dengan clone. Exit 0.
+- Server: http://127.0.0.1:8096; GET /masuk HTTP 200.
+- Runtime browser: Playwright 1.65.2, Chromium headless.
+
+Output final
+------------
+login_page=PASS
+kepsek_login_redirect=PASS post=302 route=/kepsek
+desktop_header_controls=PASS
+desktop_header_fits=PASS {"viewportWidth":1440,"documentWidth":1440,"headerWidth":1440,"brand":{"left":124,"right":352.40625,"width":228.40625,"height":36},"actions":{"left":1072.09375,"right":1416,"width":343.90625,"height":40}}
+mobile_header_controls=PASS
+mobile_header_fits=PASS {"viewportWidth":390,"documentWidth":390,"headerWidth":390,"brand":{"left":116,"right":274,"width":158,"height":20},"actions":{"left":286,"right":374,"width":88,"height":40},"roleFormVisible":false}
+mobile_menu_opens=PASS {"left":0,"right":288,"width":288}
+logout_returns_to_login=PASS
+checks=8 failures=0
+Exit code: 0.
+
+Review visual
+-------------
+- Desktop 1440x900: header shows brand, academic clock, role selector/change button,
+  notification bell/badge, user name/role, and avatar. No overlap or horizontal
+  viewport overflow was visible.
+- Mobile 390x844: header fits the viewport without horizontal overflow; brand text
+  is truncated, role selector and full user label are hidden at the mobile
+  breakpoint, while menu button, notification bell/badge, and avatar remain
+  visible. This is the rendered responsive behavior.
+- Mobile sidebar opens to 288 px and the overlay is displayed. The screenshot
+  includes the full page; only the header/sidebar responsive appearance was
+  reviewed.
+- Screenshot files: `kepsek-topbar-desktop-20261209.png`,
+  `kepsek-topbar-mobile-20261209.png`, and
+  `kepsek-topbar-mobile-menu-20261209.png`.
+
+Harness attempt and cleanup
+---------------------------
+- The first run reported 7 passes and 1 failure because it measured the sidebar
+  during its 200 ms CSS transition (left=-288). The application was not changed;
+  the test was updated to wait for the transition, then the full run passed.
+- Server process was stopped and port 8096 was verified closed.
+- The flow logged in and out using the demo Kepsek account; authentication audit
+  and last-login effects are confined to the scratch database. No business
+  fixture was inserted. `.env`, primary database, and primary storage were not
+  modified.
+
+Scope
+-----
+One role (Kepsek) and two viewport sizes were checked. This does not verify
+header behavior for every role, all R0 journeys, or the complete route-role
+matrix. Overall E2E remains PARTIAL/FAIL.

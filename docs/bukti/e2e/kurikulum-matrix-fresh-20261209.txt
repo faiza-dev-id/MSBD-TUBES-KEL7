@@ -1,0 +1,20 @@
+pks-kurikulum-invalid-login=PASS rejected
+pks-kurikulum-login=PASS route=/kurikulum
+pks-kurikulum-page=PASS route=/kurikulum status=200 marker=Kurikulum
+pks-kurikulum-page=PASS route=/akademik/kelas status=200 marker=Kelas
+pks-kurikulum-page=PASS route=/akademik/kenaikan status=200 marker=Kenaikan Kelas
+pks-kurikulum-page=PASS route=/akademik/konfigurasi status=200 marker=Konfigurasi
+pks-kurikulum-page=PASS route=/akademik/konfigurasi/tahun-ajaran status=200 marker=Tahun Ajaran
+pks-kurikulum-page=PASS route=/akademik/konfigurasi/semester status=200 marker=Semester
+pks-kurikulum-page=PASS route=/akademik/konfigurasi/mapel status=200 marker=Mata Pelajaran
+pks-kurikulum-page=PASS route=/akademik/jadwal status=200 marker=Jadwal
+pks-kurikulum-page=PASS route=/akademik/penilaian status=200 marker=Penilaian Akademik
+pks-kurikulum-page=PASS route=/akademik/ppdb-target status=200 marker=Tahun Ajaran Target PPDB
+pks-kurikulum-page=PASS route=/akademik/rapor/alur status=200 marker=Pilih kelas dan periode
+pks-kurikulum-page=PASS route=/legger status=200 marker=Legger Penilaian
+pks-kurikulum-page=PASS route=/pengumuman status=200 marker=Pengumuman
+kenaikan-filter=PASS years=2; execute=NOT PERFORMED
+schedule-nonacademic-subject-toggle=PASS
+schedule-pdf=PASS bytes=979873
+report-reopen-form=PASS; submit=NOT PERFORMED
+pks-kurikulum-browser=PASS non-destructive workflow checks complete

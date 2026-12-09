@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\FaseRapor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use JsonException;
@@ -97,65 +98,167 @@ class RaporLifecycleService
 
     public function approve(int $idKelas, int $idPeriode, int $idPengguna): int
     {
-        $paths = [];
+        $result = $this->approveBatch([$idKelas], $idPeriode, $idPengguna)[0];
 
-        try {
-            return DB::transaction(function () use ($idKelas, $idPeriode, $idPengguna, &$paths): int {
-                $signature = $this->activeSignature($idPengguna);
-                $principalName = DB::table('staf')
-                    ->where('id_pengguna', $idPengguna)
-                    ->where('is_aktif', true)
-                    ->value('nama_staf');
+        if (! $result['success']) {
+            if ($result['exception'] instanceof Throwable) {
+                throw $result['exception'];
+            }
 
-                if (! is_string($principalName) || trim($principalName) === '') {
-                    throw new RuntimeException('Nama Kepala Sekolah aktif tidak ditemukan.');
+            throw new RuntimeException('Pengesahan rapor gagal tanpa rincian kesalahan.');
+        }
+
+        return $result['count'];
+    }
+
+    /**
+     * @return list<array{class_id: int, success: bool, count: int, exception: Throwable|null}>
+     */
+    public function approveBatch(array $classIds, int $idPeriode, int $idPengguna): array
+    {
+        $classIds = array_values(array_unique(array_map(static function ($classId): int {
+            $validatedId = filter_var($classId, FILTER_VALIDATE_INT);
+
+            if ($validatedId === false || $validatedId < 1) {
+                throw new \InvalidArgumentException('ID kelas untuk pengesahan harus berupa bilangan positif.');
+            }
+
+            return $validatedId;
+        }, $classIds)));
+
+        if ($classIds === []) {
+            throw new RuntimeException('Tidak ada kelas dengan rapor yang dapat disahkan.');
+        }
+
+        $connection = DB::connection();
+
+        if ($connection->getDriverName() !== 'pgsql') {
+            throw new RuntimeException('Pengesahan batch rapor memerlukan koneksi PostgreSQL.');
+        }
+
+        $outerTransactionLevel = $connection->transactionLevel();
+        $retryCount = 0;
+
+        while (true) {
+            $paths = [];
+
+            try {
+                return $connection->transaction(function () use (
+                    $connection,
+                    $classIds,
+                    $idPeriode,
+                    $idPengguna,
+                    $outerTransactionLevel,
+                    &$paths
+                ): array {
+                    if ($outerTransactionLevel === 0) {
+                        $connection->statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+                    } else {
+                        $isolation = $connection->selectOne(
+                            'SHOW transaction_isolation'
+                        )->transaction_isolation;
+                        if ($isolation !== 'repeatable read') {
+                            throw new RuntimeException(
+                                'Transaksi pemanggil harus menggunakan isolasi REPEATABLE READ untuk pengesahan batch.'
+                            );
+                        }
+                    }
+
+                    $context = $connection->selectOne(<<<'SQL'
+                        SELECT current_setting('app.user_id', true) AS user_id,
+                               current_setting('app.username', true) AS username,
+                               current_setting('app.role', true) AS active_role
+                        SQL);
+
+                    if (
+                        (string) ($context->user_id ?? '') !== (string) $idPengguna
+                        || ! is_string($context->username ?? null)
+                        || ($context->active_role ?? null) !== 'kepsek'
+                    ) {
+                        throw new RuntimeException('Konteks pengguna Kepala Sekolah tidak aktif pada koneksi PostgreSQL.');
+                    }
+
+                    $connection->selectOne(
+                        "SELECT set_config('app.user_id', ?, true),
+                                set_config('app.username', ?, true),
+                                set_config('app.role', ?, true)",
+                        [(string) $context->user_id, $context->username, $context->active_role]
+                    );
+
+                    $signature = $this->activeSignature($idPengguna);
+                    $principalName = DB::table('staf')
+                        ->where('id_pengguna', $idPengguna)
+                        ->where('is_aktif', true)
+                        ->value('nama_staf');
+
+                    if (! is_string($principalName) || trim($principalName) === '') {
+                        throw new RuntimeException('Nama Kepala Sekolah aktif tidak ditemukan.');
+                    }
+
+                    $results = [];
+                    foreach ($classIds as $idKelas) {
+                        $classPaths = [];
+
+                        try {
+                            $count = $connection->transaction(function () use (
+                                $idKelas,
+                                $idPeriode,
+                                $idPengguna,
+                                $principalName,
+                                $signature,
+                                &$classPaths
+                            ): int {
+                                return $this->approveClass(
+                                    $idKelas,
+                                    $idPeriode,
+                                    $idPengguna,
+                                    $principalName,
+                                    $signature->path_berkas,
+                                    $classPaths
+                                );
+                            });
+
+                            $paths = array_merge($paths, $classPaths);
+                            $connection->afterRollBack(
+                                fn () => $this->removeUncommittedCopies($classPaths)
+                            );
+                            $results[] = [
+                                'class_id' => $idKelas,
+                                'success' => true,
+                                'count' => $count,
+                                'exception' => null,
+                            ];
+                        } catch (Throwable $exception) {
+                            $this->removeUncommittedCopies($classPaths);
+
+                            if ($this->isRetryableTransactionError($exception)) {
+                                throw $exception;
+                            }
+
+                            $results[] = [
+                                'class_id' => $idKelas,
+                                'success' => false,
+                                'count' => 0,
+                                'exception' => $exception,
+                            ];
+                        }
+                    }
+
+                    return $results;
+                }, 1);
+            } catch (Throwable $exception) {
+                $this->removeUncommittedCopies($paths);
+
+                if (
+                    $outerTransactionLevel > 0
+                    || ! $this->isRetryableTransactionError($exception)
+                    || $retryCount >= 3
+                ) {
+                    throw $exception;
                 }
 
-                $reportIds = DB::table('rapor as r')
-                    ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
-                    ->where('kk.id_kelas', $idKelas)
-                    ->where('r.id_periode_penilaian', $idPeriode)
-                    ->where('r.status', 'diajukan')
-                    ->orderBy('r.id_rapor')
-                    ->pluck('r.id_rapor')
-                    ->map(static fn ($id): int => (int) $id)
-                    ->all();
-
-                if ($reportIds === []) {
-                    throw new RuntimeException('Tidak ada rapor yang diajukan untuk disahkan.');
-                }
-
-                $hashes = [];
-                foreach ($reportIds as $idRapor) {
-                    $paths[] = $this->addDocumentSignature(
-                        $idRapor,
-                        $idPengguna,
-                        'kepsek',
-                        $principalName,
-                        'Kepala Sekolah',
-                        $signature->path_berkas
-                    );
-                    $hashes[$idRapor] = $this->contentHash($idRapor);
-                    DB::statement(
-                        'CALL public.sp_simpan_hash_rapor(?, ?, ?)',
-                        [$idRapor, $hashes[$idRapor], $idPengguna]
-                    );
-                    DB::select(
-                        'SELECT set_config(?, ?, true)',
-                        ['app.rapor_hash_'.$idRapor, $hashes[$idRapor]]
-                    );
-                }
-
-                DB::statement(
-                    'CALL public.sp_sahkan_rapor(?, ?, ?)',
-                    [$idKelas, $idPeriode, $idPengguna]
-                );
-
-                return count($reportIds);
-            });
-        } catch (Throwable $exception) {
-            $this->removeUncommittedCopies($paths);
-            throw $exception;
+                $retryCount++;
+            }
         }
     }
 
@@ -182,7 +285,7 @@ class RaporLifecycleService
     /**
      * Verifikasi publik dokumen (rapor maupun kartu pelajar) berdasarkan kode.
      *
-     * @return array{status: string, jenis: string|null}
+     * @return array{status: string, jenis: string|null, kartu: array{inisial: string, kelas: string, berlaku_sampai: ?string}|null}
      */
     public function verifyDocument(string $kode): array
     {
@@ -191,10 +294,31 @@ class RaporLifecycleService
                 'SELECT * FROM public.fn_verifikasi_dokumen(?)',
                 [$kode]
             );
+            $status = $result?->status ?? 'TIDAK DITEMUKAN';
+            $jenis = $result?->jenis_dokumen ?? null;
+            $kartu = null;
+
+            if ($jenis === 'kartu_pelajar' && $status === 'VALID') {
+                $summary = DB::selectOne(
+                    'SELECT * FROM public.fn_ringkasan_kartu_verifikasi(?)',
+                    [$kode]
+                );
+
+                if (! $summary) {
+                    throw new RuntimeException('Ringkasan aman kartu pelajar tidak ditemukan.');
+                }
+
+                $kartu = [
+                    'inisial' => $summary->inisial,
+                    'kelas' => $summary->nama_kelas ?: '-',
+                    'berlaku_sampai' => $summary->berlaku_sampai,
+                ];
+            }
 
             return [
-                'status' => $result?->status ?? 'TIDAK DITEMUKAN',
-                'jenis' => $result?->jenis_dokumen ?? null,
+                'status' => $status,
+                'jenis' => $jenis,
+                'kartu' => $kartu,
             ];
         }
 
@@ -203,6 +327,7 @@ class RaporLifecycleService
         return [
             'status' => $result?->status ?? 'TIDAK DITEMUKAN',
             'jenis' => $result ? 'rapor' : null,
+            'kartu' => null,
         ];
     }
 
@@ -231,6 +356,7 @@ class RaporLifecycleService
 
         $draft = DB::table('rapor as r')
             ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+            ->join('kelas as k', 'k.id_kelas', '=', 'kk.id_kelas')
             ->join('periode_penilaian as pp', 'pp.id_periode_penilaian', '=', 'r.id_periode_penilaian')
             ->join('semester as sm', 'sm.id_semester', '=', 'r.id_semester')
             ->where('r.id_rapor', $idRapor)
@@ -239,11 +365,18 @@ class RaporLifecycleService
                 'kk.id_keanggotaan',
                 'kk.id_siswa',
                 'r.id_periode_penilaian',
+                'k.nama_kelas',
+                'sm.nama_semester',
                 'sm.tanggal_mulai',
                 'pp.tanggal_cutoff',
             ]);
 
         if ($draft) {
+            $fase = FaseRapor::kode($draft->nama_kelas, $draft->nama_semester);
+            if ($fase !== null && isset($content['identitas']) && is_array($content['identitas'])) {
+                $content['identitas']['fase'] = $fase;
+            }
+
             $personality = DB::table('penilaian_kepribadian')
                 ->where('id_keanggotaan', $draft->id_keanggotaan)
                 ->where('id_periode_penilaian', $draft->id_periode_penilaian)
@@ -270,6 +403,76 @@ class RaporLifecycleService
                 ];
             }
         }
+
+        return $content;
+    }
+
+    public function presentationContent(int $idRapor): array
+    {
+        $content = $this->content($idRapor);
+        $existingAttitudes = $content['sikap'] ?? [];
+        $spiritual = $existingAttitudes['spiritual'] ?? [];
+        $social = $existingAttitudes['sosial'] ?? [];
+        $spiritualPredicate = $spiritual['predikat'] ?? null;
+        $spiritualDescription = $spiritual['deskripsi'] ?? null;
+        $socialPredicate = $social['predikat'] ?? null;
+        $socialDescription = $social['deskripsi'] ?? null;
+
+        if ($spiritualPredicate !== null && $spiritualDescription !== null
+            && $socialPredicate !== null && $socialDescription !== null) {
+            return $content;
+        }
+
+        if (session('role_aktif', session('role')) !== 'siswa') {
+            $report = DB::table('rapor')
+                ->where('id_rapor', $idRapor)
+                ->first([
+                    'id_keanggotaan',
+                    'id_periode_penilaian',
+                    'status',
+                    'predikat_sikap_spiritual_snapshot',
+                    'deskripsi_sikap_spiritual_snapshot',
+                    'predikat_sikap_sosial_snapshot',
+                    'deskripsi_sikap_sosial_snapshot',
+                ]);
+
+            if (! $report) {
+                throw new RuntimeException('Rapor tidak ditemukan.');
+            }
+
+            $spiritualPredicate ??= $report->predikat_sikap_spiritual_snapshot;
+            $spiritualDescription ??= $report->deskripsi_sikap_spiritual_snapshot;
+            $socialPredicate ??= $report->predikat_sikap_sosial_snapshot;
+            $socialDescription ??= $report->deskripsi_sikap_sosial_snapshot;
+
+            if ($report->status === 'draf') {
+                $assessment = DB::table('penilaian_kepribadian')
+                    ->where('id_keanggotaan', $report->id_keanggotaan)
+                    ->where('id_periode_penilaian', $report->id_periode_penilaian)
+                    ->first([
+                        'predikat_sikap_spiritual',
+                        'deskripsi_sikap_spiritual',
+                        'predikat_sikap_sosial',
+                        'deskripsi_sikap_sosial',
+                    ]);
+                $spiritualPredicate ??= $assessment?->predikat_sikap_spiritual;
+                $spiritualDescription ??= $assessment?->deskripsi_sikap_spiritual;
+                $socialPredicate ??= $assessment?->predikat_sikap_sosial;
+                $socialDescription ??= $assessment?->deskripsi_sikap_sosial;
+            }
+        }
+
+        $legacyPersonality = $content['kepribadian'] ?? [];
+        $content['sikap'] = [
+            'spiritual' => [
+                'predikat' => $spiritualPredicate ?? ($legacyPersonality['perilaku'] ?? null),
+                'deskripsi' => $spiritualDescription,
+            ],
+            'sosial' => [
+                'predikat' => $socialPredicate ?? ($legacyPersonality['kerajinan'] ?? null),
+                'deskripsi' => $socialDescription,
+            ],
+        ];
 
         return $content;
     }
@@ -329,6 +532,56 @@ class RaporLifecycleService
         return $copyPath;
     }
 
+    private function approveClass(
+        int $idKelas,
+        int $idPeriode,
+        int $idPengguna,
+        string $principalName,
+        string $signaturePath,
+        array &$paths
+    ): int {
+        $reportIds = DB::table('rapor as r')
+            ->join('keanggotaan_kelas as kk', 'kk.id_keanggotaan', '=', 'r.id_keanggotaan')
+            ->where('kk.id_kelas', $idKelas)
+            ->where('r.id_periode_penilaian', $idPeriode)
+            ->where('r.status', 'diajukan')
+            ->orderBy('r.id_rapor')
+            ->pluck('r.id_rapor')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        if ($reportIds === []) {
+            throw new RuntimeException('Tidak ada rapor yang diajukan untuk disahkan.');
+        }
+
+        foreach ($reportIds as $idRapor) {
+            $paths[] = $this->addDocumentSignature(
+                $idRapor,
+                $idPengguna,
+                'kepsek',
+                $principalName,
+                'Kepala Sekolah',
+                $signaturePath
+            );
+            $hash = $this->contentHash($idRapor);
+            DB::statement(
+                'CALL public.sp_simpan_hash_rapor(?, ?, ?)',
+                [$idRapor, $hash, $idPengguna]
+            );
+            DB::select(
+                'SELECT set_config(?, ?, true)',
+                ['app.rapor_hash_'.$idRapor, $hash]
+            );
+        }
+
+        DB::statement(
+            'CALL public.sp_sahkan_rapor(?, ?, ?)',
+            [$idKelas, $idPeriode, $idPengguna]
+        );
+
+        return count($reportIds);
+    }
+
     private function canonicalJson(array $value): string
     {
         $canonical = $this->canonicalize($value);
@@ -370,5 +623,21 @@ class RaporLifecycleService
                 report(new RuntimeException("Gagal membersihkan salinan tanda tangan {$path}."));
             }
         }
+    }
+
+    private function isRetryableTransactionError(Throwable $exception): bool
+    {
+        for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {
+            if (! $cause instanceof \PDOException) {
+                continue;
+            }
+
+            $sqlState = $cause->errorInfo[0] ?? $cause->getCode();
+            if (in_array((string) $sqlState, ['40001', '40P01'], true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

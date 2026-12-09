@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Siswa;
 use App\Services\KelasMassalService;
 use App\Support\AuditCatat;
+use App\Support\KelasOperasional;
+use App\Support\TahunAjaranStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -24,15 +26,18 @@ class KelasController extends Controller
 {
     public function index(Request $r)
     {
-        $semesters = $this->daftarSemester();
+        $arsip = $r->boolean('arsip');
+        $semesters = $this->daftarSemester($arsip);
         $sem = $this->pilihSemester($r, $semesters);
         $filters = $r->validate([
             'tingkat' => ['nullable', Rule::in(['X', 'XI', 'XII'])],
             'jurusan' => ['nullable', Rule::in(['MIA', 'IIS'])],
+            'semua_kelas' => ['sometimes', 'boolean'],
         ]);
         $filterTingkat = $filters['tingkat'] ?? null;
         $filterJurusan = $filters['jurusan'] ?? null;
-        $kelas = $sem ? $this->daftarKelas($sem, $filterTingkat, $filterJurusan) : collect();
+        $semuaKelas = $r->boolean('semua_kelas');
+        $kelas = $sem ? $this->daftarKelas($sem, $filterTingkat, $filterJurusan, $semuaKelas) : collect();
         $guru = DB::table('guru as g')
             ->join('pengguna as p', 'p.id_pengguna', '=', 'g.id_pengguna')
             ->join('pengguna_role as pr', 'pr.id_pengguna', '=', 'p.id_pengguna')
@@ -43,14 +48,20 @@ class KelasController extends Controller
             ->distinct()
             ->orderBy('g.nama_guru')
             ->get(['g.id_guru', 'g.nama_guru', 'r.nama_role']);
-        $tahunAjaran = DB::table('tahun_ajaran')
+        $tahunQuery = DB::table('tahun_ajaran');
+        TahunAjaranStatus::batasiQuery(
+            $tahunQuery,
+            'tahun_ajaran',
+            $arsip ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+        );
+        $tahunAjaran = $tahunQuery
             ->orderByDesc('tanggal_mulai')
             ->get(['id_tahun_ajaran', 'nama_tahun_ajaran', 'is_aktif']);
         $tingkat = DB::table('tingkat')->orderBy('urutan')->get(['id_tingkat', 'nama_tingkat', 'urutan']);
         $jurusan = DB::table('jurusan')->where('is_aktif', true)->orderBy('kode_jurusan')->get(['id_jurusan', 'kode_jurusan', 'nama_jurusan']);
 
         return view('tu.kelas', compact(
-            'semesters', 'sem', 'kelas', 'guru', 'tahunAjaran', 'tingkat', 'jurusan', 'filterTingkat', 'filterJurusan'
+            'semesters', 'sem', 'kelas', 'guru', 'tahunAjaran', 'tingkat', 'jurusan', 'filterTingkat', 'filterJurusan', 'arsip', 'semuaKelas'
         ));
     }
 
@@ -117,7 +128,10 @@ class KelasController extends Controller
             return back()->withInput()->withErrors(['id_kelas' => 'Kelas ini baru saja diberi wali oleh pengguna lain. Muat ulang halaman.']);
         }
 
-        return redirect()->route('akademik.kelas', ['semester' => $d['id_semester']])->with('success', $pesan);
+        return redirect()->route('akademik.kelas', [
+            'semester' => $d['id_semester'],
+            'arsip' => $r->boolean('arsip') ? 1 : null,
+        ])->with('success', $pesan);
     }
 
     public function cabut(Request $r, int $id)
@@ -153,7 +167,10 @@ class KelasController extends Controller
         });
         abort_unless($baris, 404);
 
-        return redirect()->route('akademik.kelas', ['semester' => $baris->id_semester])
+        return redirect()->route('akademik.kelas', [
+            'semester' => $baris->id_semester,
+            'arsip' => $r->boolean('arsip') ? 1 : null,
+        ])
             ->with('success', "Wali kelas {$baris->nama_kelas} dicabut.");
     }
 
@@ -161,6 +178,17 @@ class KelasController extends Controller
     public function simpan(Request $r)
     {
         $r->merge(['nama_kelas' => trim((string) $r->input('nama_kelas'))]);
+        $nomorParalel = $r->input('nomor_paralel');
+        if (is_numeric($nomorParalel) && $r->filled('id_tingkat') && $r->filled('id_jurusan')) {
+            $namaTingkat = DB::table('tingkat')->where('id_tingkat', $r->input('id_tingkat'))->value('nama_tingkat');
+            $kodeJurusan = DB::table('jurusan')->where('id_jurusan', $r->input('id_jurusan'))->value('kode_jurusan');
+
+            if ($namaTingkat && $kodeJurusan) {
+                $r->merge([
+                    'nama_kelas' => strtoupper($namaTingkat).' '.strtoupper($kodeJurusan).' '.(int) $nomorParalel,
+                ]);
+            }
+        }
         $id = $r->input('id_kelas') ? (int) $r->input('id_kelas') : null;
 
         $d = $r->validate([
@@ -174,10 +202,30 @@ class KelasController extends Controller
             'id_tahun_ajaran' => 'required|integer|exists:tahun_ajaran,id_tahun_ajaran',
             'id_tingkat' => 'required|integer|exists:tingkat,id_tingkat',
             'id_jurusan' => 'required|integer|exists:jurusan,id_jurusan',
+            'nomor_paralel' => [
+                'nullable', 'integer', 'min:1', 'max:32767',
+                Rule::unique('kelas', 'nomor_paralel')
+                    ->where(fn ($q) => $q
+                        ->where('id_tahun_ajaran', $r->input('id_tahun_ajaran'))
+                        ->where('id_tingkat', $r->input('id_tingkat'))
+                        ->where('id_jurusan', $r->input('id_jurusan')))
+                    ->ignore($id, 'id_kelas'),
+            ],
             'kapasitas' => 'nullable|integer|min:1|max:100',
             'id_guru' => 'nullable|integer|exists:guru,id_guru',
             'id_semester' => 'nullable|integer|exists:semester,id_semester',
         ]);
+
+        $tahun = TahunAjaranStatus::batasiQuery(
+            DB::table('tahun_ajaran')->where('id_tahun_ajaran', $d['id_tahun_ajaran']),
+            'tahun_ajaran',
+            $r->boolean('arsip') ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+        );
+        if (! $tahun->exists()) {
+            throw ValidationException::withMessages([
+                'id_tahun_ajaran' => 'Pilih tahun ajaran berjalan atau arsip yang sedang ditampilkan.',
+            ]);
+        }
 
         $id = (int) $d['id_kelas'];
         $sem = $this->semesterUntukTahun((int) $d['id_tahun_ajaran'], (int) ($d['id_semester'] ?? 0));
@@ -196,7 +244,8 @@ class KelasController extends Controller
                 $identitasBerubah = $kelas->nama_kelas !== $nama
                     || (int) $kelas->id_tahun_ajaran !== (int) $d['id_tahun_ajaran']
                     || (int) $kelas->id_tingkat !== (int) $d['id_tingkat']
-                    || (int) $kelas->id_jurusan !== (int) $d['id_jurusan'];
+                    || (int) $kelas->id_jurusan !== (int) $d['id_jurusan']
+                    || (int) $kelas->nomor_paralel !== (int) ($d['nomor_paralel'] ?? 0);
 
                 if ($identitasBerubah && DB::table('keanggotaan_kelas')->where('id_kelas', $id)->exists()) {
                     throw ValidationException::withMessages([
@@ -210,6 +259,7 @@ class KelasController extends Controller
                     'id_tahun_ajaran' => (int) $d['id_tahun_ajaran'],
                     'id_tingkat' => (int) $d['id_tingkat'],
                     'id_jurusan' => (int) $d['id_jurusan'],
+                    'nomor_paralel' => isset($d['nomor_paralel']) ? (int) $d['nomor_paralel'] : null,
                     'kapasitas' => ! empty($d['kapasitas']) ? (int) $d['kapasitas'] : null,
                 ]);
 
@@ -223,6 +273,7 @@ class KelasController extends Controller
                         'id_tahun_ajaran' => $kelas->id_tahun_ajaran,
                         'id_tingkat' => $kelas->id_tingkat,
                         'id_jurusan' => $kelas->id_jurusan,
+                        'nomor_paralel' => $kelas->nomor_paralel,
                         'kapasitas' => $kelas->kapasitas,
                     ],
                     [
@@ -230,6 +281,7 @@ class KelasController extends Controller
                         'id_tahun_ajaran' => (int) $d['id_tahun_ajaran'],
                         'id_tingkat' => (int) $d['id_tingkat'],
                         'id_jurusan' => (int) $d['id_jurusan'],
+                        'nomor_paralel' => isset($d['nomor_paralel']) ? (int) $d['nomor_paralel'] : null,
                         'kapasitas' => ! empty($d['kapasitas']) ? (int) $d['kapasitas'] : null,
                     ]);
 
@@ -248,7 +300,10 @@ class KelasController extends Controller
         }
 
         return redirect()
-            ->route('akademik.kelas', array_filter(['semester' => $sem?->id_semester ?? ($d['id_semester'] ?? null)]))
+            ->route('akademik.kelas', array_filter([
+                'semester' => $sem?->id_semester ?? ($d['id_semester'] ?? null),
+                'arsip' => $r->boolean('arsip') ? 1 : null,
+            ]))
             ->with('success', $pesan);
     }
 
@@ -296,15 +351,19 @@ class KelasController extends Controller
         $pesan .= ". Total kelas standar: {$hasil['total']}.";
 
         return redirect()
-            ->route('akademik.kelas', array_filter(['semester' => $d['id_semester'] ?? null]))
+            ->route('akademik.kelas', array_filter([
+                'semester' => $d['id_semester'] ?? null,
+                'arsip' => $r->boolean('arsip') ? 1 : null,
+            ]))
             ->with('success', $pesan);
     }
 
     public function detail(Request $r, int $id)
     {
         [$kelas, $semesters, $sem, $wali, $siswa, $cari] = $this->dataDetail($r, $id);
+        $arsip = $r->boolean('arsip');
 
-        return view('tu.kelas-detail', compact('kelas', 'semesters', 'sem', 'wali', 'siswa', 'cari'));
+        return view('tu.kelas-detail', compact('kelas', 'semesters', 'sem', 'wali', 'siswa', 'cari', 'arsip'));
     }
 
     /** Rekap data induk & periodik siswa per kelas untuk pemutakhiran Dapodik (PDF A4 landscape). */
@@ -333,12 +392,18 @@ class KelasController extends Controller
 
     /* ---------------- helper ---------------- */
 
-    private function daftarSemester()
+    private function daftarSemester(bool $arsip = false)
     {
-        return DB::table('semester as s')
+        $query = DB::table('semester as s')
             ->join('tahun_ajaran as t', 't.id_tahun_ajaran', '=', 's.id_tahun_ajaran')
-            ->orderByDesc('t.tanggal_mulai')->orderByDesc('s.tanggal_mulai')
-            ->get(['s.id_semester', 's.nama_semester', 's.is_aktif', 't.id_tahun_ajaran', 't.nama_tahun_ajaran']);
+            ->orderByDesc('t.tanggal_mulai')->orderByDesc('s.tanggal_mulai');
+        TahunAjaranStatus::batasiQuery(
+            $query,
+            't',
+            $arsip ? TahunAjaranStatus::SELESAI : TahunAjaranStatus::BERJALAN,
+        );
+
+        return $query->get(['s.id_semester', 's.nama_semester', 's.is_aktif', 't.id_tahun_ajaran', 't.nama_tahun_ajaran']);
     }
 
     /** Semester dari ?semester=, jika tidak ada pakai yang aktif, lalu yang terbaru. */
@@ -351,9 +416,9 @@ class KelasController extends Controller
             ?? $semesters->first();
     }
 
-    private function daftarKelas($sem, ?string $filterTingkat = null, ?string $filterJurusan = null)
+    private function daftarKelas($sem, ?string $filterTingkat = null, ?string $filterJurusan = null, bool $semuaKelas = false)
     {
-        return DB::table('kelas as k')
+        $query = DB::table('kelas as k')
             ->leftJoin('tingkat as t', 't.id_tingkat', '=', 'k.id_tingkat')
             ->leftJoin('jurusan as j', 'j.id_jurusan', '=', 'k.id_jurusan')
             ->leftJoin('tahun_ajaran as ta', 'ta.id_tahun_ajaran', '=', 'k.id_tahun_ajaran')
@@ -364,12 +429,16 @@ class KelasController extends Controller
             ->where('k.is_aktif', true)
             ->where(fn ($q) => $q->where('k.id_tahun_ajaran', $sem->id_tahun_ajaran)->orWhereNull('k.id_tahun_ajaran'))
             ->when($filterTingkat, fn ($q, $tingkat) => $q->where('t.nama_tingkat', $tingkat))
-            ->when($filterJurusan, fn ($q, $jurusan) => $q->where('j.kode_jurusan', $jurusan))
-            ->selectRaw("k.id_kelas, k.nama_kelas, k.kapasitas, k.id_tahun_ajaran, k.id_tingkat, k.id_jurusan,
+            ->when($filterJurusan, fn ($q, $jurusan) => $q->where('j.kode_jurusan', $jurusan));
+        if (! $semuaKelas) {
+            KelasOperasional::batasi($query, 'k');
+        }
+
+        return $query->selectRaw("k.id_kelas, k.nama_kelas, k.nomor_paralel, k.kapasitas, k.id_tahun_ajaran, k.id_tingkat, k.id_jurusan,
                 ta.nama_tahun_ajaran, t.nama_tingkat, t.urutan as urutan_tingkat, j.nama_jurusan, j.kode_jurusan,
                 pw.id_penugasan_wali_kelas, g.id_guru, g.nama_guru, r.nama_role as role_wali,
                 (select count(*) from keanggotaan_kelas kk where kk.id_kelas = k.id_kelas and kk.id_semester = ? and kk.status = 'aktif') as jumlah",
-                [$sem->id_semester])
+            [$sem->id_semester])
             ->leftJoin('pengguna as p', 'p.id_pengguna', '=', 'g.id_pengguna')
             ->leftJoin('role as r', 'r.id_role', '=', 'p.id_role')
             ->get()
@@ -384,7 +453,7 @@ class KelasController extends Controller
                     '%02d-%02d-%02d',
                     $kelas->urutan_tingkat ?? 99,
                     $urutanJurusan,
-                    (int) preg_replace('/^.*\s/', '', $kelas->nama_kelas)
+                    $kelas->nomor_paralel ?? (int) preg_replace('/^.*\s/', '', $kelas->nama_kelas)
                 );
             })
             ->values();
@@ -591,7 +660,7 @@ class KelasController extends Controller
                 't.nama_tingkat', 'j.nama_jurusan', 'j.kode_jurusan']);
         abort_unless($kelas, 404);
 
-        $semesters = $this->daftarSemester();
+        $semesters = $this->daftarSemester($r->boolean('arsip'));
         $sem = $this->pilihSemester($r, $semesters);
         $cari = $semuaSiswa ? '' : trim((string) $r->query('cari', ''));
         $like = '%'.addcslashes($cari, '%_\\').'%';

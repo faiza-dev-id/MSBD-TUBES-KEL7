@@ -701,6 +701,7 @@ class Nomor3PengajuanPerubahanDataSiswaTest extends TestCase
         Schema::create('semester', function (Blueprint $table) {
             $table->id('id_semester');
             $table->date('tanggal_mulai');
+            $table->date('tanggal_selesai');
             $table->boolean('is_aktif')->default(false);
         });
         Schema::create('guru', function (Blueprint $table) {
@@ -728,7 +729,8 @@ class Nomor3PengajuanPerubahanDataSiswaTest extends TestCase
 
         DB::table('semester')->insert([
             'id_semester' => 1,
-            'tanggal_mulai' => '2026-01-01',
+            'tanggal_mulai' => today()->subDay()->toDateString(),
+            'tanggal_selesai' => today()->addDay()->toDateString(),
             'is_aktif' => true,
         ]);
         DB::table('guru')->insert([
@@ -912,6 +914,7 @@ class Nomor3PengajuanPerubahanDataSiswaTest extends TestCase
         Schema::create('semester', function (Blueprint $table) {
             $table->id('id_semester');
             $table->date('tanggal_mulai');
+            $table->date('tanggal_selesai');
             $table->boolean('is_aktif')->default(false);
         });
         Schema::create('guru', function (Blueprint $table) {
@@ -939,7 +942,8 @@ class Nomor3PengajuanPerubahanDataSiswaTest extends TestCase
         DB::table('pengguna')->where('id_pengguna', 20)->update(['id_role' => 2]);
         DB::table('semester')->insert([
             'id_semester' => 1,
-            'tanggal_mulai' => '2026-01-01',
+            'tanggal_mulai' => today()->subDay()->toDateString(),
+            'tanggal_selesai' => today()->addDay()->toDateString(),
             'is_aktif' => true,
         ]);
         DB::table('guru')->insert([
@@ -1035,6 +1039,7 @@ class Nomor3PengajuanPerubahanDataSiswaTest extends TestCase
         Schema::create('semester', function (Blueprint $table) {
             $table->id('id_semester');
             $table->date('tanggal_mulai');
+            $table->date('tanggal_selesai');
             $table->boolean('is_aktif')->default(false);
         });
         Schema::create('guru', function (Blueprint $table) {
@@ -1060,7 +1065,8 @@ class Nomor3PengajuanPerubahanDataSiswaTest extends TestCase
         });
         DB::table('semester')->insert([
             'id_semester' => 1,
-            'tanggal_mulai' => '2026-01-01',
+            'tanggal_mulai' => today()->subDay()->toDateString(),
+            'tanggal_selesai' => today()->addDay()->toDateString(),
             'is_aktif' => true,
         ]);
         DB::table('guru')->insert([
@@ -1182,11 +1188,13 @@ class Nomor3PengajuanPerubahanDataSiswaTest extends TestCase
             $table->id('id_tahun_ajaran');
             $table->string('nama_tahun_ajaran');
             $table->date('tanggal_mulai');
+            $table->date('tanggal_selesai');
             $table->boolean('is_aktif')->default(false);
         });
         Schema::create('semester', function (Blueprint $table) {
             $table->id('id_semester');
             $table->date('tanggal_mulai');
+            $table->date('tanggal_selesai');
             $table->boolean('is_aktif')->default(false);
         });
         Schema::create('guru', function (Blueprint $table) {
@@ -1224,11 +1232,13 @@ class Nomor3PengajuanPerubahanDataSiswaTest extends TestCase
             'id_tahun_ajaran' => 1,
             'nama_tahun_ajaran' => '2026/2027',
             'tanggal_mulai' => '2026-07-01',
+            'tanggal_selesai' => '2027-06-30',
             'is_aktif' => true,
         ]);
         DB::table('semester')->insert([
             'id_semester' => 1,
-            'tanggal_mulai' => '2026-07-01',
+            'tanggal_mulai' => today()->subDay()->toDateString(),
+            'tanggal_selesai' => today()->addDay()->toDateString(),
             'is_aktif' => true,
         ]);
         DB::table('guru')->insert([

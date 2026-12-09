@@ -24,12 +24,6 @@
     ];
 @endphp
 
-@if (session('success'))
-    <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800" role="status">{{ session('success') }}</div>
-@endif
-@if ($errors->has('rapor'))
-    <div class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">{{ $errors->first('rapor') }}</div>
-@endif
 @if ($selectionError)
     <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{{ $selectionError }}</div>
 @endif
@@ -50,7 +44,17 @@
 
 <section class="card">
     <h2 class="sec-title">Pilih kelas dan periode</h2>
-    <form method="GET" action="{{ route($routePrefix) }}" class="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
+    <form method="GET" action="{{ route($routePrefix) }}" class="grid gap-3 md:grid-cols-[1fr_1fr_1fr_auto]">
+        <div>
+            <label class="label" for="arsip">Tahun ajaran</label>
+            <select class="input" id="arsip" name="arsip">
+                <option value="0" @selected(!$arsip)>Berjalan</option>
+                <option value="1" @selected($arsip)>Arsip</option>
+            </select>
+            @if ($fase)
+                <p class="mt-1 text-xs text-mute">Fase: <span class="font-semibold text-ink">{{ $fase }}</span></p>
+            @endif
+        </div>
         <div>
             <label class="label" for="id_kelas">Kelas{{ $role === 'kepsek' ? ' (opsional)' : '' }}</label>
             <select class="input" id="id_kelas" name="id_kelas" @required($role !== 'kepsek')>
@@ -99,6 +103,7 @@
             <form method="POST" action="{{ route('kepsek.rapor.sahkan') }}" class="mt-4" data-pengesahan-kepsek data-validasi>
                 @csrf
                 <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
 
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <div class="min-w-60 flex-1">
@@ -152,6 +157,7 @@
                         @csrf
                         <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
                         <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                        <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
                         <button class="btn btn-ghost">Buat / perbarui draf</button>
                     </form>
                     @if ($draftNeedsUpdate)
@@ -161,6 +167,7 @@
                         @csrf
                         <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
                         <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                        <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
                         <button class="btn btn-flame">Finalisasi + tanda tangan</button>
                     </form>
                 </div>
@@ -170,12 +177,14 @@
                         @csrf
                         <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
                         <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                        <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
                         <button class="btn btn-ghost">Ajukan ke Kepala Sekolah</button>
                     </form>
                     <form method="POST" action="{{ route($actionRoutes[$role]['release']) }}" data-validasi data-konfirmasi="Rapor disahkan akan terlihat dan dapat diunduh oleh siswa.">
                         @csrf
                         <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
                         <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                        <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
                         <button class="btn btn-flame">Rilis kepada siswa</button>
                     </form>
                 </div>
@@ -184,6 +193,7 @@
                     @csrf
                     <input type="hidden" name="id_kelas" value="{{ $selectedClass }}">
                     <input type="hidden" name="id_periode" value="{{ $selectedPeriod }}">
+                    <input type="hidden" name="arsip" value="{{ $arsip ? 1 : 0 }}">
                     <div>
                         <label class="label" for="alasan">Alasan membuka kembali</label>
                         <input class="input" id="alasan" name="alasan" minlength="10" maxlength="1000" required>

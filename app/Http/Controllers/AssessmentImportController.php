@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ApplyAssessmentImportRequest;
 use App\Http\Requests\AssessmentImportRequest;
 use App\Services\AssessmentImportService;
+use App\Support\TahunAjaranStatus;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 class AssessmentImportController extends Controller
@@ -48,7 +51,7 @@ class AssessmentImportController extends Controller
     {
         $role = (string) $request->attributes->get('role_aktif');
         $semesterId = (int) ($request->query('id_semester')
-            ?: DB::table('semester')->where('is_aktif', true)->value('id_semester'));
+            ?: TahunAjaranStatus::semesterAktifId());
 
         return $this->csvResponse(
             $imports->extracurricularTemplate(
@@ -68,7 +71,7 @@ class AssessmentImportController extends Controller
         $data = $request->validated();
         $role = (string) $request->attributes->get('role_aktif');
         $semesterId = (int) ($data['id_semester']
-            ?? DB::table('semester')->where('is_aktif', true)->value('id_semester'));
+            ?? TahunAjaranStatus::semesterAktifId());
 
         $batchId = $imports->previewExtracurricular(
             $data['file'],
@@ -129,10 +132,22 @@ class AssessmentImportController extends Controller
         $record = $this->ownedBatch($request, $batch, $role);
         abort_unless($record->status === 'pratinjau', 404);
 
-        DB::statement('CALL public.sp_terapkan_impor(?, ?)', [
-            $record->id_impor_batch,
-            $request->boolean('batalkan_bila_gagal'),
-        ]);
+        try {
+            DB::statement('CALL public.sp_terapkan_impor(?, ?)', [
+                $record->id_impor_batch,
+                $request->boolean('batalkan_bila_gagal'),
+            ]);
+        } catch (QueryException $exception) {
+            $message = (string) ($exception->errorInfo[2] ?? $exception->getMessage());
+            $message = preg_split('/(?:\r?\n|CONTEXT:)/', $message)[0] ?? $message;
+            $message = preg_replace('/^ERROR:\s*/', '', trim($message));
+
+            throw ValidationException::withMessages([
+                'impor' => $message !== ''
+                    ? $message
+                    : 'Batch impor tidak dapat diterapkan. Silakan periksa pratinjau dan data impor.',
+            ]);
+        }
 
         return redirect()
             ->route($this->previewRoute($role, $record->jenis), $record->id_impor_batch)

@@ -1,0 +1,39 @@
+R1 Admin master CSV import focused rerun — 2026-12-09
+
+Isolation
+- Database: msbd_scratch_e2e_rerun_20261208_2050.
+- Storage: cloned path e2e-storage-rerun-20261208-2050.
+- Preflight and postflight: 13/13 configured PostgreSQL connections resolved to the scratch database.
+- Runtime readiness: GET /up, /masuk, /images/logo.png, and /images/sekolah.jpeg returned HTTP 200.
+- Server: php -S 127.0.0.1:8081 -t public docs\bukti\e2e\e2e-server.php; stopped after testing; port 8081 closed.
+- Versions: PHP 8.4.12, PostgreSQL 18.6, Node.js v25.6.1, Playwright 1.65.2 / headless Chromium.
+- Demo password was read from DEMO_ROLE_PASSWORD for browser login and was not printed.
+
+Validation commands and results
+- php artisan test tests\Feature\GuruPenilaianTest.php — exit 0; 18 passed, 95 assertions.
+- RUN_LIVE_PGSQL_ASSESSMENT_TEST=1 with LIVE_PGSQL_DATABASE=msbd_scratch_e2e_rerun_20261208_2050:
+  php artisan test tests\Integration\PostgresAssessmentImportTest.php — exit 0; 1 passed, 20 assertions.
+- vendor\bin\pint --test on changed PHP files — passed.
+- node --check docs\bukti\e2e\admin-master-import-browser-smoke.cjs — exit 0.
+- git diff --check — passed after final documentation updates.
+- npm run build and the full php artisan test suite were not run; this focused change did not modify frontend build assets.
+
+Final browser run
+- Runner: node docs\bukti\e2e\admin-master-import-browser-smoke.cjs, invoked with the scratch configuration and DEMO_ROLE_PASSWORD.
+- Summary: 8 checks, 8 PASS, 0 FAIL, 0 skipped; exit_code 0.
+- Admin login: PASS, reached /admin.
+- Guru template download: PASS, HTTP 200; header NIP,Nama,Email,Telepon,Rumpun.
+- Invalid header: PASS, HTTP 302 back to form; validation message was visible.
+- Mixed CSV preview: PASS, HTTP 302 to batch 35; both valid and failed rows were visible.
+- Cancel-all request: PASS, HTTP 302 and the rollback validation message was visible.
+- Valid one-row CSV preview: PASS, HTTP 302 to batch 36; one valid row was visible.
+- Valid apply/read-back: PASS, HTTP 302; applied status was visible.
+- Browser page errors: PASS, count 0.
+- Read-back: batch 35 remained pratinjau with 1 valid and 1 failed row; no rollback teacher was created. Batch 36 was diterapkan with 1 valid row and JSON object context; its synthetic teacher was present.
+- The final server invocation used public as document root. An earlier run without -t public returned 404 for existing logo/background files; the corrected run returned 200 for both.
+
+Scratch cleanup and remaining scope
+- The run series left 9 synthetic E2E-r1fix% batch records and 3 synthetic E2E-r1fix% teacher rows in the scratch database.
+- Targeted cleanup was attempted only on this scratch database, but PostgreSQL rejected deletion from impor_baris with SQLSTATE 42501. The transactions rolled back; no privileges or triggers were changed and the scratch database was not dropped.
+- This focused task changed the importer files and evidence documentation only; .env, the primary database, and primary storage were untouched. Other unrelated pending worktree changes were preserved and not included in a commit.
+- This closes the focused Admin master-import smoke only. The overall E2E remains PARTIAL/FAIL: the R1 checklist and remaining R0-R9 flows and route-role matrix are incomplete.

@@ -1,0 +1,19 @@
+pks-kesiswaan-login-payload=credentials-present; values-hidden
+pks-kesiswaan-login=PASS status=302 path=/kesiswaan
+pks-kesiswaan-page=PASS route=/kesiswaan status=200
+pks-kesiswaan-page=PASS route=/absensi/koreksi status=200
+absence-correction=READ_ONLY rows=1
+pks-kesiswaan-page=PASS route=/kesiswaan/ekstrakurikuler status=200
+extracurricular=READ_ONLY add_forms=1 template=available
+extracurricular-template=PASS status=200 type=text/csv; charset=UTF-8
+pks-kesiswaan-page=PASS route=/kesiswaan/prestasi status=200
+achievement-form=READ_ONLY student_options=33
+node : pks-kesiswaan-browser=FAIL reason=Created achievement was not visible after redirect.
+At line:2 char:1130
++ ...  display.'; node docs\bukti\e2e\pks-kesiswaan-browser-smoke.cjs 2>&1  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (pks-kesiswaan-b...after redirect.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+0 !== 1

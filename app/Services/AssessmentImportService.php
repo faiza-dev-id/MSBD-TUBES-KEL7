@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\TahunAjaranStatus;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -381,7 +382,7 @@ class AssessmentImportService
         }
 
         $class = $this->extracurricularClass($semesterId, $classId, $userId, $role);
-        abort_unless(DB::table('semester')->where('id_semester', $semesterId)->where('is_aktif', true)->exists(), 404);
+        abort_unless(TahunAjaranStatus::semesterAktifId() === $semesterId, 404);
         $allStudents = $this->semesterMemberships($semesterId);
         $classStudents = $class
             ? $this->studentIdentityMaps($allStudents->where('id_kelas', $class->id_kelas))
@@ -776,7 +777,7 @@ class AssessmentImportService
                 'baris_valid' => $validCount,
                 'baris_gagal' => $failedCount,
                 'status' => 'pratinjau',
-                'konteks' => json_encode($context, JSON_THROW_ON_ERROR),
+                'konteks' => json_encode((object) $context, JSON_THROW_ON_ERROR),
             ], 'id_impor_batch');
 
             foreach (array_chunk($rows, 250) as $chunk) {
@@ -820,7 +821,7 @@ class AssessmentImportService
             ->where('g.id_pengguna', $userId)
             ->where('g.is_aktif', true)
             ->where('pw.id_kelas', $classId)
-            ->where('sm.is_aktif', true)
+            ->where('sm.id_semester', TahunAjaranStatus::semesterAktifId())
             ->first(['pw.id_kelas', 'pw.id_semester']);
     }
 
@@ -829,6 +830,7 @@ class AssessmentImportService
         $period = DB::table('periode_penilaian')
             ->where('id_periode_penilaian', $periodId)
             ->where('id_semester', $semesterId)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->first();
         abort_unless($period, 404);
 
@@ -952,6 +954,7 @@ class AssessmentImportService
         $period = DB::table('periode_penilaian')
             ->where('id_periode_penilaian', $periodId)
             ->where('id_semester', $assignment->id_semester)
+            ->whereIn('jenis', ['sumatif_1', 'sumatif_2', 'uas'])
             ->first();
         abort_unless($period, 404);
 

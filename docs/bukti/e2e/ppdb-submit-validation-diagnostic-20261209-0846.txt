@@ -1,0 +1,38 @@
+=== environment and isolation ===
+scratch_database=msbd_scratch_ppdb_diag_20261209_0840
+application_connections=13/13 PASS; isolated storage clone verified by the E2E preflight
+startup=/up HTTP 200; /ppdb HTTP 200
+runner_syntax=node --check PASS
+server_ports=8097,8098; both verified closed after the run
+﻿=== runner output ===
+operator_login_page=PASS http=200
+target_setting_page_and_initially_empty=PASS http=200 target=NULL
+target_year_saved_in_scratch=PASS year_id=3
+public_form_loads=PASS http=200
+target_year_classes_available=PASS classes=120
+province_and_city_selected=PASS
+step_one_validation_passes=PASS
+step_two_validation_passes=PASS
+four_fictitious_pdf_files_selected=PASS
+review_step_reached=PASS
+review_consents_and_fictitious_parent=PASS
+required_gender_is_submitted=PASS
+submission_redirects_to_status=PASS path=/ppdb/status
+status_page_confirms_pending_applicant=PASS
+one_public_post_to_ppdb=PASS requests=POST /_boost/browser-logs|POST /ppdb
+ppdb_post_returns_redirect=PASS responses=POST /ppdb http=302
+no_unhandled_page_errors=PASS errors=0
+applicant_nisn=8202612091
+checks=17 failures=0
+=== stderr ===
+runner_exit_code=0
+
+=== server-side and persistence read-back ===
+POST /ppdb status=302 redirect_path=/ppdb/status route=ppdb.store validation_errors=none
+scratch_read_back=2 registrations total; 1 pending registration (the new fictitious submission)
+prior_failed_harness_runs=validation error field jenis_kelamin; the radio value was absent from submitted FormData
+runner_correction=select fictitious gender radio and assert jenis_kelamin is present in FormData
+scratch_database_cleanup=PASS
+cloned_storage_cleanup=PASS; 13611 files removed
+production_source_or_env_changes=none
+screenshot=ppdb-submit-status-20261209-0846.png

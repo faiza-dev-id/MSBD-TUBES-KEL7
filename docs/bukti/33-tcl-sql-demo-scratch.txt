@@ -1,0 +1,62 @@
+DO
+ set_config
+------------
+ 6
+(1 row)
+
+   set_config
+-----------------
+ demo-tcl-fiktif
+(1 row)
+
+ set_config
+------------
+ tu
+(1 row)
+
+BEGIN
+SET
+SAVEPOINT
+CALL
+ sementara_naik_kelas
+----------------------
+                    1
+(1 row)
+
+ROLLBACK
+ dipulihkan_aktif
+------------------
+                1
+(1 row)
+
+COMMIT
+BEGIN
+SET
+ set_config
+------------
+ 6
+(1 row)
+
+   set_config
+-----------------
+ demo-tcl-fiktif
+(1 row)
+
+ set_config
+------------
+ tu
+(1 row)
+
+INSERT 0 1
+SAVEPOINT
+CALL
+ id_siswa | id_kelas | id_semester | status
+----------+----------+-------------+--------
+       19 |        1 |           1 | aktif
+(1 row)
+
+ROLLBACK
+ siswa_fiktif_tersisa
+----------------------
+                    0
+(1 row)

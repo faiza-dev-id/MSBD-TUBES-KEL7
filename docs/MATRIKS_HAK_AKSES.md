@@ -84,6 +84,7 @@ Matriks ini merekam permission yang diberikan pada database. Pembatasan route da
 | pengumuman | `pengumuman.lihat` | Melihat pengumuman |
 | penugasan | `penugasan.kelola` | Mengelola penugasan mengajar dan wali kelas |
 | periode_penilaian | `periode_penilaian.kelola` | Mengelola periode penilaian |
+| ppdb | `ppdb.target.kelola` | Mengatur tahun ajaran target PPDB |
 | rapor | `rapor.buka_kembali` | Membuka kembali rapor |
 | rapor | `rapor.pratinjau` | Melihat pratinjau rapor |
 | siswa | `siswa.lihat_semua` | Melihat semua data siswa |
@@ -95,7 +96,7 @@ Matriks ini merekam permission yang diberikan pada database. Pembatasan route da
 | jadwal | `jadwal.lihat_semua` | Melihat seluruh jadwal |
 | pengumuman | `pengumuman.kelola` | Mengelola pengumuman |
 | pengumuman | `pengumuman.lihat` | Melihat pengumuman |
-| ruang | `ruang.kelola` | Mengelola ruang |
+| kelas | `ruang.kelola` | Mengelola kapasitas, kondisi, dan keterangan fasilitas ruang per kelas aktif |
 
 ## Siswa
 
@@ -103,7 +104,7 @@ Matriks ini merekam permission yang diberikan pada database. Pembatasan route da
 |---|---|---|
 | absensi | `absensi.lihat_sendiri` | Melihat absensi sendiri |
 | jadwal | `jadwal.lihat_sendiri` | Melihat jadwal sendiri |
-| kartu | `kartu.lihat_sendiri` | Melihat kartu sendiri |
+| kartu | `kartu.lihat_sendiri` | Melihat dan mengunduh PDF dua sisi kartu sendiri yang sudah diterbitkan |
 | pengumuman | `pengumuman.lihat` | Melihat pengumuman |
 | rapor | `rapor.lihat_sendiri` | Melihat isi rapor sendiri yang dirilis melalui web (tanpa unduh/cetak PDF) |
 
@@ -123,6 +124,7 @@ Matriks ini merekam permission yang diberikan pada database. Pembatasan route da
 | pengajuan_perubahan | `pengajuan_perubahan.setujui` | Menyetujui pengajuan perubahan data |
 | pengumuman | `pengumuman.lihat` | Melihat pengumuman |
 | pengaturan | `pengaturan.kelola` | Mengelola cap, logo, dan identitas dokumen sekolah |
+| ppdb | `ppdb.target.kelola` | Mengatur tahun ajaran target PPDB |
 | ppdb | `ppdb.statistik` | Melihat statistik PPDB |
 | ppdb | `ppdb.verifikasi` | Memverifikasi pendaftaran PPDB |
 | rapor | `rapor.ajukan` | Mengajukan rapor |
