@@ -1,0 +1,30 @@
+# R1 Admin — perbaikan privilege no_telepon (2026-12-09)
+
+Lingkungan: database scratch `msbd_scratch_e2e_route_matrix_20261208_2310`, cloned storage pasangan, PHP 8.4.12, PostgreSQL 18.6, Node.js 25.6.1, Playwright 1.65.2. Server `127.0.0.1:8087`; `/up` mengembalikan HTTP 200. Tidak ada perubahan pada `.env`, database utama, atau storage utama.
+
+## Bukti upgrade
+
+- Backup sebelum perubahan: `C:\Users\hanna\AppData\Local\Temp\msbd_scratch_e2e_route_matrix_before_admin_staff_grant_20261209.dump` (908.424 byte).
+- Sebelum migration, regression assertion terhadap INSERT `staf.no_telepon` gagal pada scratch (1 tes gagal, exit 1), mereproduksi privilege yang hilang.
+- Perintah `php artisan migrate --database=pgsql_owner --path=database/migrations/2026_12_29_000012_grant_admin_staff_phone_privileges.php --force` menerapkan migration `2026_12_29_000012_grant_admin_staff_phone_privileges` dengan status `DONE`, exit 0.
+- `PostgresRoleWorkflowTest`: 1/1 tes lulus, 399 assertions, 0 skipped, exit 0. Assertion mengonfirmasi privilege INSERT dan UPDATE kolom `staf.no_telepon` untuk `role_admin`.
+
+## Browser Admin
+
+Rerun diperluas setelah perbaikan komponen `x-field`: Admin membuat akun Tata Usaha sintetis dan membaca kembali datanya; form edit menampilkan nama serta username yang tersimpan; perubahan nomor telepon berhasil disimpan dan dibaca kembali; akun kemudian dihapus dan dipastikan tidak tersisa. Hasil browser: **3/3 PASS, 0 gagal, exit 0**, seluruhnya pada database scratch.
+
+Server dihentikan setelah pengujian. Akun uji fiktif dihapus dan read-back menunjukkan 0 baris tersisa.
+
+## Fresh schema dan suite kanonis — rerun final
+
+Database scratch baru: `msbd_scratch_admin_grant_suite_20261209_db0d32dc`. Migration `000012` berjalan pada rangkaian fresh migration dan verifikasi berikutnya menghasilkan `Nothing to migrate`. Rerun final setelah perbaikan form:
+
+- SQLite: 356/356 tes, 4.080 assertions, 0 skipped, exit 0.
+- PostgreSQL integration: 32/32 tes, 1.698 assertions, 0 skipped, exit 0.
+- `scripts/run-all-tests.ps1`: exit 0.
+
+Percobaan pertama suite kanonis tidak mengatur `LARAVEL_STORAGE_PATH`: 29/32 tes PostgreSQL lulus dan tiga tes berhenti pada guard storage clone. Rerun dengan cloned storage lulus seluruhnya. `npm run build` setelah perubahan komponen juga exit 0 (324 modules transformed; hanya warning opsional `fontaine`).
+
+Percobaan pertama suite kanonis tanpa `LARAVEL_STORAGE_PATH` adalah masalah konfigurasi pengujian, bukan kegagalan aplikasi.
+
+E2E-025 dan E2E-026 ditutup. Cakupan R1 lain dan matriks E2E penuh tetap belum selesai; status keseluruhan tetap **PARTIAL/FAIL**.

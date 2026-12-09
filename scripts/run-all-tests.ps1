@@ -1,6 +1,7 @@
 param(
     [ValidatePattern('^msbd_scratch_[A-Za-z0-9_]+$')]
     [string]$ScratchDatabase = 'msbd_scratch_p9run',
+    [string]$StorageClone,
     [switch]$DropDatabase
 )
 
@@ -190,6 +191,13 @@ try {
     )
     foreach ($name in $databaseEnv) {
         Set-Item "Env:\$name" $ScratchDatabase
+    }
+    if ($StorageClone) {
+        $resolvedStorageClone = (Resolve-Path $StorageClone).Path
+        if (-not (Test-Path (Join-Path $resolvedStorageClone 'app'))) {
+            throw "Storage clone '$resolvedStorageClone' tidak mempunyai folder app."
+        }
+        Set-Item 'Env:\LARAVEL_STORAGE_PATH' $resolvedStorageClone
     }
     Set-Item 'Env:\LIVE_PGSQL_DATABASE' $ScratchDatabase
     # Seeder demo memakai cache; sebelum DCL diterapkan, role login belum punya

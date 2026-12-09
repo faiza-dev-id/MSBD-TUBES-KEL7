@@ -1,0 +1,53 @@
+Valid PPDB submission follow-up — 2026-12-08
+
+Isolation
+- Database target: msbd_scratch_e2e_demo_grades_followup_20261208.
+- All 13 configured PostgreSQL connections and the paired cloned storage path passed e2e-connections-check.php before server startup.
+- The server was started on 127.0.0.1:8083 using the cloned storage path and stopped after the browser flow.
+- No request was directed to the main database or primary storage. No .env file or PostgreSQL role password was changed.
+
+Browser flow
+- GET /ppdb rendered successfully. With no ppdb.tahun_ajaran_target setting, the form showed no class option.
+- Logged in as a synthetic PKS Kurikulum operator on the scratch clone. Saved 2026/2027 through the target-selection form as test-only configuration; this is not a school-approved target.
+- The public form then listed active classes. Selected X MIA 1 and completed all required fields with fictitious test data.
+- Uploaded four minimal, fictitious PDF files through the browser file inputs: Kartu Keluarga, Akta Kelahiran, Ijazah/SKL, and Pas Foto 3x4.
+- Submitted the form. The browser redirected to Cek Status Pendaftaran and displayed “Menunggu verifikasi”, the applicant, and the registration timeline.
+- A follow-up browser assertion returned the expected page title/path, submitted=true, syntheticApplicantVisible=true, and statusTimelineVisible=true.
+
+Database and storage read-back
+- PostgreSQL maintenance-role read-back confirmed status_pendaftaran=menunggu, kelas_tujuan=X MIA 1, and 4 dokumen_siswa rows.
+- All 4 paths existed on the paired cloned private storage disk.
+- The applicant account created by submission was inactive, as expected while awaiting verification.
+- An initial read-back through pgsql_owner could not read dokumen_siswa (SQLSTATE 42501); the scratch-only pgsql_maintenance read-back succeeded.
+
+Cleanup and remaining limitations
+- The test-only target setting was removed and the synthetic operator was deactivated.
+- The submitted registration, four documents, and inactive applicant account remain in this scratch clone. A precise cleanup transaction rolled back because deleting the parent registration invoked an FK cascade to dokumen_siswa and failed with SQLSTATE 42501 despite explicitly deleting child rows first. No privilege, constraint, or trigger was changed to bypass this restriction. Do not reuse this clone as a clean fixture.
+- Browser responses included 404s for /images/logo.png and /images/sekolah.jpeg. The branding/visual state therefore remains unverified; no image files were copied from primary storage.
+- The first Playwright snippet raised ReferenceError after submission when formatting its result (URL is unavailable in that runner). The browser had already redirected successfully; the follow-up assertion completed successfully.
+- This focused browser flow is not a full route-role matrix or full E2E pass. All other documented gaps remain open.
+
+Follow-up: initial TU review — 2026-12-08
+
+Isolation and startup
+- The configured environment initially resolved to `msbd_tubes_kel7`; no server was started until process-local overrides were applied.
+- Set process-only database overrides so all 13 PostgreSQL connections resolved to `msbd_scratch_e2e_demo_grades_followup_20261208`. A read-only `current_database()` check passed for all 13 connections.
+- Set `LARAVEL_STORAGE_PATH` to the paired clone under session storage. No `.env` file, role password, primary database, or primary storage was changed.
+- Started Laravel on `127.0.0.1:8083`; GET `/masuk` returned HTTP 200. The server was stopped after the browser flow and the port was verified free.
+
+Browser review
+- Created a temporary, fictitious TU login only in the scratch database. It successfully logged in and reached `/tu`.
+- Opened `/tu/verifikasi/2`; the page rendered the three expected decisions and the four uploaded documents.
+- Selected **Terima berkas**. The browser returned to the verification page and displayed “Berkas diterima dan menunggu pengesahan.”
+- Selected **Sahkan & buat akun siswa**. The browser displayed “Pendaftaran disahkan dan akun siswa berhasil dibuat.” with no validation errors.
+
+Read-back and cleanup
+- Read-only maintenance connection confirmed the intermediate `diverifikasi` status, four `valid` documents, and one verification record. After final approval, registration ID 2 had status `diterima`, accepted class `X MIA 1`, an active student account, four documents linked to the student, and an active membership in the active semester.
+- The temporary TU account was deactivated after the test. The registration, documents, and inactive test account remain in the scratch clone; the clone is not a clean fixture.
+- The final acceptance/creation state is intentionally retained as fictitious scratch test data; the NISN/password are not reproduced here.
+- No Laravel test suite was run for this browser-only follow-up. The overall E2E status remains **PARTIAL/FAIL**.
+
+Student login after acceptance
+- Through the TU reset-sandi page, generated a one-time temporary password for the accepted synthetic student. The password met the expected format; it was used only in the browser flow and was not copied to logs or evidence.
+- Logged out of TU and logged in as the student with the temporary password. The browser reached `/siswa` with page title “Beranda · SMA SWASTA METHODIST - 2”; dashboard displayed class `X MIA 1` and status **Aktif**.
+- The test TU account was deactivated again. The synthetic accepted student remains active in scratch as test data.

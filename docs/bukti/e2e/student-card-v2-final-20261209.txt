@@ -1,0 +1,4 @@
+student-card-pdf-browser-smoke=FAIL reason=locator.waitFor: Timeout 15000ms exceeded.
+Call log:
+[2m  - waiting for getByText('Cap dan identitas dokumen berhasil disimpan.') to be visible[22m
+

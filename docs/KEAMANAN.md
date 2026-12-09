@@ -27,6 +27,8 @@ Tes PostgreSQL opt-in berada pada `tests/Integration`. Jalankan hanya setelah `D
 
 Migration hardening dan `database/sql/dcl/02_privileges.sql` mencabut `EXECUTE` dari `PUBLIC` secara umum lalu memberi grant eksplisit sesuai kebutuhan. Pengecualian `PUBLIC` yang tersisa disengaja: 12 helper RLS diperlukan saat policy mengevaluasi kepemilikan/relasi sesi; tiga fungsi verifikasi dokumen, kartu, dan rapor diperlukan untuk pemeriksaan QR publik tanpa login dan mengembalikan hasil verifikasi terbatas. Routine lain hanya dapat dipanggil role yang memiliki grant eksplisit. Matriks role-routine dan uji penolakan disimpan di `docs/bukti/31-routine-execution-matrix-post-hardening.txt`.
 
+`role_kepsek` memiliki pengecualian EXECUTE yang dibatasi pada `sp_sahkan_rapor` dan `sp_simpan_hash_rapor`, sesuai hak `rapor.sahkan` dan alur tanda tangan. Keduanya `SECURITY DEFINER` dan memvalidasi identitas pengguna serta role aktif dari konteks aplikasi; routine hash juga memvalidasi format hash. Tes integrasi menetapkan allowlist ini secara eksplisit dan menolak hak EXECUTE Kepsek pada procedure lain. Karena itu, larangan umum atas semua grant `role_kepsek` ke `sp_*` bertentangan dengan alur bisnis dan tidak boleh diterapkan sebagai REVOKE massal.
+
 `app_owner` adalah principal tepercaya untuk migrasi dan pemeliharaan; tabel ber-RLS tidak memakai `FORCE ROW LEVEL SECURITY` agar pemeliharaan terkontrol dan routine `SECURITY DEFINER` dapat bekerja tanpa tersaring oleh policy pemanggil. Akun ini tidak untuk trafik pengguna dan harus dijaga lebih ketat daripada role aplikasi. Grant internal `EXECUTE` diberikan hanya pada dependency yang memang diperlukan, termasuk fungsi yang dipakai untuk me-refresh materialized view rekap kehadiran.
 
 ## GRANT per tabel/kolom

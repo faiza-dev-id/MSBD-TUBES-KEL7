@@ -890,3 +890,460 @@ P9 dimulai setelah penyelesaian P8; status dan bukti validasi dicatat di bawah.
 - Harness penuh pada scratch, exit 0: SQLite **354/354 lulus, 4.066 assertions, 0 gagal, 0 skipped**; integrasi PostgreSQL **31/31 lulus, 1.658 assertions, 0 gagal, 0 skipped**. `db:cek-role` pada database scratch **12/12 PASS**; migrasi dan DCL berhasil.
 - `npm run build` exit 0; Vite memberi peringatan opsional bahwa `fontaine` tidak terpasang. Laravel Pint `--test` untuk berkas PHP/Blade terkait dan `git diff --check` lulus setelah format diperbaiki.
 - Tes integrasi role dan rapor di atas lulus, tetapi bukan pengganti E2E browser lengkap per role. E2E yang tersedia masih mencatat sebagian alur sebagai PARTIAL/FAIL; karena itu seluruh alur interaktif role belum dapat diklaim terverifikasi normal. `.env` dan password role tidak diubah.
+
+## Perbaikan login dashboard PKS Kurikulum, Wali Kelas, dan Guru Mapel
+
+- Log aplikasi utama menunjukkan SQLSTATE `42501` pada query dashboard `vw_sesi_belum_diabsen`; akar masalahnya role database tidak memiliki EXECUTE `public.fn_hari_efektif(date)`.
+- Pemeriksaan read-only sebelum perbaikan pada `msbd_tubes_kel7` menunjukkan privilege `role_pks_kurikulum`, `role_wali_kelas`, dan `role_guru_mapel` bernilai `false`, serta migration grant belum tercatat.
+- Setelah persetujuan pengguna, backup baru dibuat: `backup/preapply/msbd_msbd_tubes_kel7_20261208_181853.dump`, 1.059.950 byte; `pg_restore --list` lulus.
+- Hanya migration `2026_12_29_000001_grant_effective_day_to_attendance_readers` diterapkan ke database utama menggunakan `--path`; statusnya Ran Batch 68. Lima migration Pending dari daftar sebelumnya dan `2026_12_29_000002` tetap Pending.
+- Verifikasi pascapenerapan: EXECUTE true untuk tiga role yang terdampak serta dua role pembaca lain; `db:cek-role` **12/12 PASS**. Integrasi dashboard pada scratch: **10/10 lulus, 497 assertions, 0 skipped, exit 0**.
+- Tidak mengubah `.env`, password, atau data akun. Tidak melakukan submit login di database utama agar tidak membuat log login/perubahan `terakhir_login`; hasil menetapkan akar masalah dan akses DB sudah diperbaiki, sedangkan percobaan login aktual pengguna tetap perlu dilakukan ulang. Bukti lengkap: `docs/bukti/e2e/login-role-fix-20261208.txt`.
+
+## Tindak lanjut review keamanan database
+
+- Review tidak menemukan kerentanan eksploitasi yang terkonfirmasi pada baris yang ditinjau; temuan adalah kesenjangan verifikasi dan konflik kriteria hak akses.
+- `role_kepsek` memang perlu `EXECUTE` pada `sp_sahkan_rapor` dan `sp_simpan_hash_rapor` untuk alur pengesahan/tanda tangan. Kedua procedure memvalidasi identitas dan role aktif. DCL serta `docs/KEAMANAN.md` kini menyatakan pengecualian minimum ini; tes `PostgresRoutineExecutionHardeningTest` mengunci allowlist Kepsek agar tidak bertambah diam-diam.
+- Tes PostgreSQL hardening pada scratch upgrade **2/2 lulus, 247 assertions, 0 skipped, exit 0**; `DatabaseRoleConnectionConfigTest` **11/11 lulus, 85 assertions, exit 0**; Pint dan `git diff --check` lulus. Bukti matrix mengunci `KEPSEK_PROCEDURE_EXECUTE_ALLOWLIST=sp_sahkan_rapor,sp_simpan_hash_rapor`.
+- Sebelum penerapan, `migrate:status` read-only pada `msbd_tubes_kel7` menunjukkan enam Pending. Setelah persetujuan eksplisit, backup baru dibuat dan divalidasi (`backup/preapply/msbd_msbd_tubes_kel7_20261208_183807.dump`, 1.060.772 byte; SHA-256 `F079C2CAE1064D0B7848BBEE9330F08834E6745696C22D58118706F28BBF4105`). Clone dari backup menerima hanya migration `2026_12_29_000002_align_assessment_periods_and_report_phases` dengan sukses.
+- Migration target kemudian diterapkan sendiri ke database utama: **DONE, Batch 69**. Sesudahnya hanya lima migration lama yang tetap Pending. `db:cek-role` pada database utama **12/12 PASS**; tidak ada migration lain, rollback, perubahan `.env`, atau perubahan password.
+- Verifikasi baca-saja pasca-penerapan pada database utama: dua semester masing-masing memiliki satu Sumatif 1, Sumatif 2, dan UAS; tidak ada jenis aktif `harian`/`uts`; kedua label UAS cocok dengan jenis semester. Bukti query dan output: `docs/bukti/assessment_periods_postapply_20261208.sql` dan `.txt`.
+- Uji P6 pada clone dari backup memiliki satu kegagalan fixture: tanggal rapor demo aktual `2026-12-07` berbeda dari tanggal seed tetap yang diasert (`2026-10-30`). Migration tidak mengubah `tanggal_rapor`; tes tidak dilemahkan. Tes finalisasi pada clone lulus 1/1 (49 assertions). Pada scratch kanonis dengan storage clone, tes P6 terpilih lulus 2/2 (267 assertions). Test harness P6 kini secara eksplisit diarahkan ke `LARAVEL_STORAGE_PATH` agar tidak mengakses storage utama.
+- Audit katalog `btree_gist` pada database utama dilakukan read-only: versi 1.8, owner `postgres`, 212 routine, 26 opclass, 12 operator, 26 opfamily, dan 12 tipe anggota. Dependensi non-extension yang tercatat hanya katalog internal `pg_amop`/`pg_amproc`; tidak muncul tabel, constraint, atau trigger aplikasi. Sesuai pilihan pengguna, extension tidak diubah/dihapus; penghapusan memerlukan persetujuan terpisah.
+- Lima migration Pending yang lebih lama tetap di luar lingkup; khususnya cleanup data masa depan tidak dijalankan. `btree_gist` masih terpasang dan E2E browser sebelumnya masih PARTIAL/FAIL; karena itu proyek tidak dinyatakan “aman sepenuhnya”. Bukti rinci terdapat di `docs/RUNBOOK_PENERAPAN.md` dan `docs/bukti/`.
+
+## Perbaikan siklus akun Admin pada scratch — 2026-12-08
+
+- Browser di `msbd_scratch_e2e_rerun_20261208_2050` membuktikan 11 halaman Admin HTTP 200, pembuatan/baca ulang akun, reset sandi, login akun yang direset ke `/wali`, serta hapus/baca ulang akun uji: semua PASS, exit 0. Sandi hasil reset tidak dicatat.
+- Login negatif ditolak dan 17/17 akun demo berhasil membuka dashboard yang diharapkan pada server scratch, 0 kegagalan, exit 0.
+- Perbaikan hapus akun menambahkan migration `2026_12_29_000008`–`000011`. PostgreSQL FK memakai `SELECT ... FOR KEY SHARE`; SELECT kolom saja tidak cukup sehingga ditambahkan UPDATE kolom FK minimum. Cascade `notifikasi` memerlukan DELETE untuk `app_owner`; `role_admin` tetap tidak memperoleh DELETE langsung.
+- Run browser antara masih gagal `42501` pada FK `mutasi_siswa.id_pengaju`, `nilai_siswa.id_penginput`, dan cascade `notifikasi`; setelah migration diterapkan seluruhnya pada scratch, penghapusan berhasil. Grant sementara untuk probe row-lock dicabut.
+- DCL berhasil diaplikasikan ulang di scratch tanpa error SQL; privilege UPDATE row-lock, DELETE notifikasi untuk owner, dan EXECUTE routine untuk role Admin terverifikasi. Browser create/reset/delete kembali lulus setelah DCL tersebut.
+- `php artisan test tests/Feature/Admin/PenggunaControllerTest.php`: **10/10 lulus, 56 assertions, exit 0**. Pint `--test`, `php -l` migration 000009–000011, serta `git diff --check` lulus. Tidak ada `.env`, password role, atau database utama yang diubah.
+- Bukti: `docs/bukti/e2e/admin-account-cleanup-rerun-20261208.txt`. E2E lengkap sembilan role, seluruh form/menu, API dan alur lintas-role tetap belum selesai; status keseluruhan PARTIAL/FAIL.
+
+## Rerun browser smoke Kepsek, Kurikulum, dan Kesiswaan — 2026-12-08
+
+- Rerun 17 akun demo: **17/17 dashboard lulus**, login invalid ditolak, 0 gagal, exit 0.
+- Kepsek: clone storage tidak memiliki file untuk tanda tangan aktif demo, sehingga smoke awal timeout. Pengujian browser menggambar/menyimpan tanda tangan sintetis, membaca ulang PNG privat (HTTP 200, MIME image/png, magic bytes valid), mencabut, memverifikasi tidak aktif, lalu menyimpan ulang signature sintetis. Smoke sesudahnya lulus; antrean persetujuan kosong, periode arsip kosong, opsi Legger tidak tersedia, dan link PDF preview 0 sehingga bagian tersebut UNVERIFIED.
+- PKS Kurikulum: **13 halaman HTTP 200**; filter kenaikan PASS; pemilih kegiatan nonakademik PASS; PDF jadwal memiliki `application/pdf`, magic `%PDF`, ukuran 979.873 byte; form buka kembali rapor menampilkan minlength. Eksekusi bisnis tidak dilakukan.
+- PKS Kesiswaan: **7 halaman HTTP 200**; template CSV HTTP 200; CRUD prestasi create/update/delete PASS dan data fiktif dibersihkan. Percobaan awal tampak gagal karena test harness mencocokkan marker pada teks `article`, padahal nilai ada dalam atribut input; query di bawah role database mengonfirmasi row tersimpan dan terlihat. Harness diperbaiki untuk memeriksa nilai form dan flash success; tidak ada perubahan aplikasi.
+- Bukti perintah dan batas cakupan: `docs/bukti/e2e/role-smokes-rerun-20261208.txt`. Pengujian lengkap seluruh kontrol, API, alur lintas-role, dan sembilan role tetap belum tuntas; status tetap PARTIAL/FAIL.
+
+## Rerun seluruh tautan sidebar — sembilan role — 2026-12-08
+
+- `node docs/bukti/e2e/menu-route-smoke.cjs` dijalankan pada server `127.0.0.1:8081`, dengan seluruh koneksi aplikasi dan storage clone diarahkan ke `msbd_scratch_e2e_rerun_20261208_2050`.
+- Hasil aktual: **79 route sidebar diperiksa, 79 HTTP 200, 0 gagal, exit 0**. Per role: Admin 10, Kepala Sekolah 9, PKS Kurikulum 10, PKS Kesiswaan 7, PKS Sarpras 3, Tata Usaha 13, Wali Kelas 13, Guru Mapel 4, Siswa 10.
+- Keluaran persis disimpan di `docs/bukti/e2e/sidebar-route-smoke-rerun-20261208.txt`; ringkasan rute dan keterbatasan ada di `docs/bukti/e2e/MATRIKS_ROUTE_ROLE.md`.
+- Ini hanya smoke GET untuk tautan sidebar. Route tak tertaut, uji akses negatif per role, API, operasi tulis, form, upload/download selain yang dicatat terpisah, dan alur lintas-role tetap belum terverifikasi. E2E keseluruhan tetap **PARTIAL/FAIL**, bukan selesai.
+
+## Validasi scratch kanonis dan penguatan uji TCL — 2026-12-08
+
+- Percobaan suite pertama membangun scratch baru, tetapi integrasi PostgreSQL berhenti dengan **28 lulus, 3 error, 0 skipped, exit 1** karena tiga tes memerlukan `LARAVEL_STORAGE_PATH`. Sesudah storage clone proses dibuat dan diverifikasi, satu suite kanonis penuh lulus; berikutnya tes TCL diperluas dan diuji ulang pada scratch baru.
+- Run pertama setelah test TCL diperluas menghasilkan **30/31 lulus, 1 gagal, exit 1**: tes mengharapkan Laravel mengirim event `ROLLBACK` terpisah setelah deferred COMMIT gagal. Runtime PostgreSQL menunjukkan COMMIT gagal dan transaksi sudah berakhir tanpa event rollback terpisah; assertion dikoreksi untuk memeriksa transaksi PDO berakhir dan data/file tidak tersisa, bukan melemahkan pemeriksaan hasil.
+- `tests/Integration/PostgresZzzRaporBatchTclTest.php` kini menambahkan verifikasi runtime untuk tiga keadaan: kegagalan satu kelas yang dipulihkan ke savepoint sementara dua kelas lain disahkan; kegagalan deferred constraint saat COMMIT yang membatalkan seluruh transaksi; dan retry untuk SQLSTATE serialisasi `40001` serta deadlock `40P01`. Tes memeriksa status data, tidak adanya tanda tangan yatim, keadaan transaksi PDO sesudah COMMIT gagal, urutan retry, serta kontrol transaksi yang terekam dari koneksi Laravel/PostgreSQL.
+- Pada fatal deferred-trigger, PostgreSQL membatalkan transaksi saat COMMIT gagal; Laravel tidak mengirim perintah `ROLLBACK` terpisah dalam jalur ini. Tes karena itu memverifikasi bahwa PDO tidak lagi berada dalam transaksi, status tetap `diajukan`, dan tidak ada salinan tanda tangan yatim. Jalur retry yang terjadi di dalam callback merekam dua `ROLLBACK` penuh, tiga `BEGIN`, dan satu `COMMIT`.
+- Harness kanonis terakhir `scripts\run-all-tests.ps1 -ScratchDatabase msbd_scratch_tclfinal_20261208_203726` exit **0**: SQLite **356/356 lulus, 4.080 assertions, 0 skipped**; integrasi PostgreSQL **31/31 lulus, 1.687 assertions, 0 skipped**. Semua migration, seeder, DCL, dan pemeriksaan `Nothing to migrate` selesai pada scratch baru. Tidak ada perubahan pada database utama, `.env`, atau password role.
+- Bukti perintah suite: `docs/bukti/e2e/canonical-scratch-suite-20261208_203726.txt`. Bukti transaksi: `docs/bukti/tcl_aplikasi.txt`. Browser masih hanya memverifikasi navigasi sidebar untuk sembilan role dan skenario terdokumentasi lainnya; E2E lengkap formulir/API/alur bisnis tetap **PARTIAL/FAIL**.
+
+## PKS Sarpras — workflow kondisi kelas dan pengumuman — 2026-12-08
+
+- Sebelum browser write, `php docs/bukti/e2e/e2e-connections-check.php` exit 0 dan memverifikasi 13/13 koneksi aplikasi menggunakan `msbd_scratch_e2e_rerun_20261208_2050`; `LARAVEL_STORAGE_PATH` menunjuk ke cloned storage. Database utama dan storage utama tidak dipakai.
+- `node --check docs/bukti/e2e/pks-sarpras-browser-workflow.cjs`: exit 0. `node docs/bukti/e2e/pks-sarpras-browser-workflow.cjs`: exit 0 pada rerun final. Hasil: validasi kondisi tanpa catatan lulus; perubahan kondisi/fasilitas terbaca kembali; fixture dipulihkan dan nilai aslinya dibaca ulang.
+- Pengumuman tanpa sasaran ditolak; pengumuman uji fiktif bertarget Siswa tersimpan dan terbaca; Guru Mapel menerima HTTP 403 untuk aksi arsip; Siswa melihat pengumuman aktif. Pengarsipan lewat form UI sukses dan pengumuman tidak lagi terlihat oleh Siswa.
+- Percobaan antara menemukan kesalahan harness: PATCH langsung tidak mencocokkan form POST + `_method=PATCH`, token CSRF Guru berada di input tersembunyi, dan selector read-back kondisi perlu mengambil leluhur `<tr>`. Harness diperbaiki, resource ditutup dalam `finally`, serta rerun final lulus. Tidak ada bug aplikasi terkonfirmasi dari kegagalan-kegagalan harness tersebut.
+- Bukti final: `docs/bukti/e2e/pks-sarpras-browser-workflow-rerun7-20261208.txt`; uraian scope: `docs/bukti/e2e/pks_sarpras.md`. Cakupan fasilitas/pengumuman dan pemeriksaan visual belum menyeluruh; E2E sembilan role tetap **PARTIAL/FAIL**. Tidak ada commit karena worktree mengandung banyak perubahan terdahulu yang bukan bagian eksklusif dari langkah ini.
+
+## Siswa — smoke halaman rapor dan kartu — 2026-12-08
+
+- Preflight ulang membuktikan 13/13 koneksi aplikasi menuju `msbd_scratch_e2e_rerun_20261208_2050` dan storage clone; tidak ada browser write selain autentikasi.
+- Inline Playwright smoke exit 0 untuk akun `demo_siswa` dan `demo_siswa_rapor`: keduanya membuka `/siswa/rapor` dan `/siswa/kartu` dengan HTTP 200; halaman rapor menampilkan informasi. Namun kartu belum diterbitkan pada kedua fixture, sehingga tidak ada tampilan kartu maupun PDF untuk divalidasi (UNVERIFIED).
+- Output: `docs/bukti/e2e/siswa-personal-smoke-inline-20261208.txt`; ringkasan role: `docs/bukti/e2e/siswa.md`. Siklus penerbitan kartu oleh TU, validasi PDF/QR, akses dokumen milik siswa lain melalui UI, dan seluruh alur PPDB masih belum selesai. E2E keseluruhan tetap **PARTIAL/FAIL**.
+
+## Validasi susulan E2E P6–P8 — 2026-12-08
+
+- Dengan database dan storage clone yang berpasangan, `PostgresP6ReportLifecycleTest.php` lulus **2/2 tes, 267 assertions, 0 skipped, exit 0**; `PostgresP7FeatureTest.php` lulus **1/1, 57 assertions, 0 skipped, exit 0** pada `msbd_scratch_tclfinal_20261208_203726`.
+- `PostgresP8DashboardTest.php` lulus **10/10, 497 assertions, 0 skipped, exit 0** pada `msbd_scratch_e2e_all_20261208_2025` dengan storage clone pasangannya.
+- Rerun P6 dengan storage dari database lain gagal karena tanda tangan fixture tidak ditemukan; pemilihan storage pasangan yang benar menyelesaikan kegagalan. Rerun P8 pada scratch yang sudah dipakai gagal karena tes sebelumnya mengonsumsi periode kosong; run pada scratch baru lulus.
+- Follow-up siklus rapor memakai backup terverifikasi dari `msbd_scratch_fresh`, dipulihkan ke clone baru `msbd_scratch_e2e_reportflow_standard_followup_20261208`; migration `2026_12_29_000002_align_assessment_periods_and_report_phases` diterapkan hanya pada clone. Periode aktif Ganjil/Genap terverifikasi sebagai `sumatif_1`, `sumatif_2`, dan `uas`; signature Kepsek sintetis dibuat di storage clone.
+- `PostgresZDemoReportLifecycleTest.php` pada clone standar tersebut lulus **1/1 tes, 20 assertions, 0 skipped, exit 0**. Finalisasi, pengajuan, pengesahan, PDF/catatan cetak, rilis, dan tampilan rapor siswa untuk periode standar berhasil. Run lama pada fixture `harian` tetap dicatat sebagai ketidakcocokan fixture, bukan hasil siklus standar.
+- Pengisian nilai demo pada clone `msbd_scratch_e2e_grade_20261208_2210` gagal dengan SQLSTATE `P0001` karena rapor semester telah mengunci nilai; database tersebut sudah termutasi oleh percobaan siklus rapor.
+- Follow-up pada fixture scratch baru menyelesaikan kesalahan fixture pengisian nilai: `PostgresDemoCompleteGradesTest.php` lulus **1/1, 9 assertions, 0 skipped, exit 0** di `msbd_scratch_e2e_demo_grades_followup_20261208`; pengisian lengkap/idempoten dan penolakan edit periode yang sudah dirilis terverifikasi.
+- Cakupan role inti pada clone standar: `PostgresRoleWorkflowTest.php` **1/1, 397 assertions**, `PostgresDraftReportPreviewTest.php` **1/1, 12 assertions**, `PostgresAssessmentImportTest.php` **1/1, 20 assertions**, `PostgresReportWorkflowTest.php` **1/1, 6 assertions**, dan uji privasi laporan siswa **1/1, 13 assertions**; semuanya 0 skipped, exit 0.
+- Fresh scratch terpisah `msbd_scratch_e2e_role_validation_20261208` telah dimigrasikan dan memverifikasi **3 periode standar aktif**. `PostgresP8DashboardTest.php` lulus **10/10, 501 assertions, 0 skipped, exit 0**, termasuk dashboard role, input nilai Guru Mapel, dan pemeriksaan sumber PostgreSQL/akses.
+- Bukti perintah, keluaran, dan batas: `docs/bukti/e2e/reportflow-followup-20261208.txt`. Tidak ada source code atau migration file yang diubah pada validasi ini. Database/storage utama, `.env`, dan password role tidak disentuh.
+- E2E keseluruhan tetap **PARTIAL/FAIL**. Matriks 245 route × role, checklist R0–R9, API, izin negatif, dan pemeriksaan visual masih terbuka. Worktree telah memuat banyak perubahan terdahulu; tidak dibuat commit campuran.
+
+## Follow-up browser PPDB valid — 2026-12-08
+
+- Database `msbd_scratch_e2e_demo_grades_followup_20261208` dan storage pasangannya diverifikasi sebelum server/browser dipakai: **13/13 koneksi PASS**.
+- Form PPDB publik membuktikan target kosong tidak menghasilkan pilihan kelas. Operator PKS Kurikulum sintetis kemudian menyimpan 2026/2027 hanya pada clone untuk kebutuhan uji; ini bukan penetapan target resmi sekolah. Formulir browser menampilkan kelas aktif setelah konfigurasi tersebut.
+- Pengiriman dengan data fiktif, kelas `X MIA 1`, dan empat PDF sintetis berhasil. Halaman status menampilkan **Menunggu verifikasi** dan timeline; read-back PostgreSQL mengonfirmasi status `menunggu`, kelas tujuan, empat baris dokumen, serta **4/4 file** pada cloned private storage.
+- Akun operator uji dinonaktifkan dan target PPDB uji dihapus. Pendaftaran, dokumen, serta akun siswa nonaktif yang dibuat saat submit tetap ada di clone karena penghapusan parent ditolak FK cascade dengan SQLSTATE `42501`; cleanup di-rollback dan tidak ada hak/constraint yang diubah. Jangan pakai clone ini sebagai fixture bersih.
+- Browser mencatat HTTP 404 pada `/images/logo.png` dan `/images/sekolah.jpeg`; visual branding belum dapat dinyatakan lulus. Satu skrip assertion pasca-submit mengalami `ReferenceError` saat membentuk URL, tetapi browser sudah berada pada halaman status dan assertion lanjutan sukses.
+- Bukti terperinci: `docs/bukti/e2e/ppdb-valid-submit-followup-20261208.txt`. Tidak ada source code, migration, `.env`, database utama, atau storage utama yang diubah. E2E keseluruhan tetap **PARTIAL/FAIL**.
+
+## Follow-up verifikasi awal PPDB oleh TU — 2026-12-08
+
+- Database `msbd_scratch_e2e_demo_grades_followup_20261208` dan storage clone pasangannya digunakan. Override hanya berlaku pada proses pengujian: seluruh 13 koneksi PostgreSQL terbukti terhubung ke scratch; tidak ada `.env` yang diubah. Server lokal port 8083 merespons HTTP 200 dan dihentikan setelah alur.
+- Akun TU sintetis sementara berhasil login, membuka `/tu`, lalu memeriksa pendaftaran sintetis ID 2 pada `/tu/verifikasi/2`. Aksi browser **Terima berkas** menampilkan pesan sukses dan mengubah status dari `menunggu` menjadi `diverifikasi`.
+- Read-back tahap awal melalui `pgsql_maintenance`: empat dokumen menjadi `valid` dan satu catatan verifikasi tercatat; belum ada akun/data siswa sebelum keputusan akhir.
+- Aksi browser **Sahkan & buat akun siswa** berhasil. Browser menampilkan pesan sukses tanpa validasi error. Read-back akhir menunjukkan status `diterima`, `id_kelas_diterima` menunjuk kelas `X MIA 1`, akun siswa aktif, empat dokumen tertaut ke siswa, dan satu keanggotaan aktif pada semester aktif.
+- Melalui halaman reset sandi TU, sandi sementara dibuat dan tidak dicatat di bukti. Login browser siswa dengan sandi tersebut berhasil menuju `/siswa`; dashboard menampilkan kelas `X MIA 1` dan status **Aktif**.
+- Akun TU uji dinonaktifkan setelah tes. Pendaftaran, dokumen, akun siswa aktif fiktif, serta akun TU nonaktif tetap ada di clone, sehingga database ini bukan fixture bersih. Tidak ada perubahan pada source code, migration, database utama, storage utama, atau password role.
+- Tidak ada suite automated yang dijalankan pada follow-up browser ini. Bukti: `docs/bukti/e2e/ppdb-valid-submit-followup-20261208.txt`. Matriks seluruh role, form, API, izin negatif, dan visual tetap belum lengkap; E2E keseluruhan tetap **PARTIAL/FAIL**.
+
+## Validasi suite kanonis dan build — 2026-12-08 22:58
+
+- Percobaan pertama `scripts\run-all-tests.ps1 -ScratchDatabase msbd_scratch_e2e_final_20261208_2258 -DropDatabase` exit **1**: SQLite **356/356 lulus, 4.080 assertions, 0 skipped**; PostgreSQL **28/31 lulus, 1.405 assertions, 3 error**. Semua error integrasi terkait `LARAVEL_STORAGE_PATH` yang belum menunjuk storage clone pada dua tes P6 dan satu tes P8. Harness menghapus scratch percobaan.
+- Rerun dengan `LARAVEL_STORAGE_PATH` diarahkan ke salinan sementara storage clone dan scratch baru `msbd_scratch_e2e_final2_20261208_2258`: seluruh migration, seeder, DCL, dan pemeriksaan `Nothing to migrate` berhasil; SQLite **356/356 lulus, 4.080 assertions, 0 skipped**; integrasi PostgreSQL **31/31 lulus, 1.687 assertions, 0 skipped**; exit **0**. Harness menghapus scratch setelah tes; salinan storage sementara juga dihapus.
+- `npm run build`: exit **0**, Vite mentransformasi 324 modul. Peringatan opsional: paket `fontaine` tidak terpasang.
+- Tidak ada source code, migration, `.env`, database utama, atau storage utama yang diubah. Output dan kegagalan percobaan pertama: `docs/bukti/e2e/canonical-scratch-suite-final-20261208_2258.txt`.
+- E2E browser lengkap tetap **PARTIAL/FAIL**; matriks 245 route × 9 role, API, izin negatif, dan checklist visual belum seluruhnya diverifikasi.
+
+## Validasi lanjutan setelah perbaikan middleware role — 2026-12-09
+
+- Regenerasi `docs/bukti/e2e/routes.json` menghasilkan 245 route, tanpa BOM UTF-8. Skrip `route-role-read-smoke.cjs` lolos pemeriksaan sintaks Node.
+- Smoke Playwright memakai server lokal `127.0.0.1:8084` yang sebelumnya telah dikonfirmasi membuka `/masuk` dengan HTTP 200. Rerun GET statis melaporkan **81 route × 9 akun + tamu = 810 cek, 0 gagal, exit 0**. Ada **15 UNVERIFIED_RESOURCE**: template impor memerlukan parameter konteks dan PDF kartu siswa tidak tersedia karena fixture belum menerbitkan kartu. Cakupan tidak mencakup route dinamis, API, atau operasi tulis.
+- Suite kanonis scratch baru `msbd_scratch_e2e_final3_20261209_0412`: SQLite **356/356 lulus, 4.080 assertion, 0 skipped**; integrasi PostgreSQL **32/32 lulus, 1.696 assertion, 0 skipped**; exit **0**. Migration, seeder, DCL, dan `Nothing to migrate` berhasil; harness menghapus scratch.
+- Klon storage uji dibuat dari storage E2E terdahulu ke direktori sementara, berisi 356 file (2.549.874 byte), dan dipakai hanya melalui `LARAVEL_STORAGE_PATH`. Database/storage utama dan `.env` tidak digunakan untuk penulisan. Output persis: `docs/bukti/e2e/canonical-scratch-suite-final-20261209_0412.txt`.
+- `npm run build` exit **0** (324 modul; warning opsional `fontaine`); `php -l`, Pint `--test` pada middleware/routes/tes regresi, dan `git diff --check` lulus.
+- Perubahan middleware nested role dan pembatasan dashboard Kepsek kini lolos tes PostgreSQL penuh. Tidak ada commit karena worktree berisi perubahan lain yang tidak eksklusif pada langkah ini.
+- **Status keseluruhan masih PARTIAL/FAIL.** Hasil ini cukup untuk melanjutkan validasi, tetapi belum memenuhi seluruh matriks 245 route × 9 role, API, interaksi form, alur R0–R9, izin negatif lengkap, dan checklist visual.
+
+## E2E follow-up — kartu pelajar TU dan siswa (2026-12-09)
+
+- Pengujian memakai `msbd_scratch_e2e_cardflow_20261209_0418` dan storage clone pasangannya. Sebelum browser write, **13/13 koneksi PostgreSQL aplikasi** diverifikasi menunjuk ke scratch dan pemeriksaan sintaks `node --check` lulus. Server `127.0.0.1:8086` siap; GET `/masuk` menghasilkan HTTP 200.
+- Alur Playwright terfokus lulus **6/6, 0 gagal, exit 0**: TU mengunggah cap PNG sintetis, menerbitkan kartu siswa demo, mencetak PDF TU (157.286 byte, `%PDF`), siswa melihat dua sisi digital dengan foto, cap, tanda tangan Kepsek, dan QR, siswa mengunduh PDF miliknya (HTTP 200, `application/pdf`, `%PDF`), serta siswa kedua tanpa kartu mendapat HTTP 404. Bukti: `docs/bukti/e2e/student-card-pdf-browser-smoke-20261209.txt`.
+- Pemeriksaan Poppler tambahan pada PDF hasil unduhan mengonfirmasi **1 halaman A4**, teks sisi depan dan label biodata sisi belakang, serta 6 objek gambar tersemat. Kode kartu scratch menghasilkan status fungsi verifikasi `VALID`; route verifikasi publik HTTP 200 dan memuat status valid. Dua unduhan siswa (alur browser dan inspeksi lanjutan) tercatat pada `cetak_dokumen`, masing-masing `jumlah_lembar=1`. Rincian: `docs/bukti/e2e/student-card-pdf-inspection-20261209.txt`. Ini belum menggantikan pemeriksaan screenshot/visual terhadap crop, alignment, dan responsivitas; QR image juga tidak didekode langsung.
+- Upaya awal menyiapkan foto melalui `app_owner` ditolak PostgreSQL (`permission denied for table dokumen_siswa`). Fixture lalu dibuat dengan koneksi maintenance yang diverifikasi hanya menuju scratch; **tidak ada grant** yang ditambahkan. Satu probe PHP berikutnya exit 255 karena belum mengatur `LARAVEL_STORAGE_PATH`; diulang dengan storage clone dan lulus. Pemeriksaan awal fungsi foto tanpa konteks role TU menghasilkan `NULL`; setelah mengatur konteks `app.user_id`/role dalam transaksi rollback, lookup path lulus. Probe teks PDF awal juga keliru mengharapkan label QR sebagai teks dan exit 1; QR merupakan gambar tersemat, dan validitas route diverifikasi terpisah.
+- Setelah pengujian, server dihentikan, database scratch dihapus dari koneksi maintenance ke `postgres` setelah pemeriksaan nama `msbd_scratch_*`, dan storage clone serta PNG/PDF/log sementara dihapus. `.env`, source code, migration, database utama, dan storage utama tidak diubah.
+- Cakupan ini menutup hanya alur penerbitan/cetak kartu TU serta akses kartu siswa terpilih. Matriks 245 route × role, API/form lain, izin negatif lengkap, semua alur R0–R9, serta checklist screenshot/responsivitas masih belum lengkap; E2E keseluruhan **tetap PARTIAL/FAIL**. Tidak dibuat commit karena worktree sudah memuat perubahan lain yang tidak eksklusif pada follow-up ini.
+
+## E2E follow-up — konteks templat impor multi-role (2026-12-09)
+
+- Pada `msbd_scratch_e2e_route_matrix_20261208_2310`, seluruh 13 koneksi aplikasi kembali diverifikasi pada scratch dan storage clone pasangan digunakan. Server port 8087 siap (`GET /masuk` HTTP 200).
+- Uji Playwright parameterized membuktikan **14/14 route templat yang sebelumnya UNVERIFIED_RESOURCE** dapat diakses dalam konteks penugasan yang benar: enam templat nilai guru untuk enam akun demo yang memiliki role/assignment Guru Mapel, serta empat konteks wali kelas untuk masing-masing templat kepribadian dan ekskul. Semua respons HTTP 200, `text/csv`, header sesuai, dan satu baris roster; termasuk akun multi-role Kepsek dan PKS.
+- Periode 8 dibuka melalui UI PKS Kurikulum untuk tes dan dipulihkan melalui UI. Read-back maintenance pada database scratch mengonfirmasi kembali `belum_dibuka` dengan tanggal input `NULL`. Rangkaian keseluruhan **16 cek, 0 gagal, exit 0** (14 resource, buka periode, pulihkan periode).
+- Bukti ringkas dan pemetaan akun/ID ada di `docs/bukti/e2e/assessment-template-role-matrix-20261209.txt`. Follow-up ini menjawab 14 resource template dari smoke route lama; resource kartu siswa diuji terpisah pada bagian kartu di atas. Matriks 245 route × role selain resource tersebut, API/form lain, izin negatif penuh, dan alur visual R0–R9 tetap terbuka.
+
+## E2E follow-up — baca rapor siswa dan batas PDF (2026-12-09)
+
+- Pengujian Playwright dilanjutkan pada server `127.0.0.1:8087`, database scratch `msbd_scratch_e2e_route_matrix_20261208_2310`, dan storage clone pasangan. Preflight 13/13 koneksi aplikasi serta readiness HTTP 200 sudah tercatat untuk scratch ini.
+- Siswa membuka halaman rapor baca-saja: HTTP 200, isi rapor tampil dengan penanda “bukan dokumen resmi”, periode belum dirilis disabled, tanpa tombol/tautan cetak/unduh, serta tanpa field dokumen resmi yang diuji. Akses langsung ke periode belum dirilis, PDF rapor milik sendiri, dan PDF milik siswa lain masing-masing ditolak HTTP 404.
+- Akun TU berhasil mengunduh PDF resmi HTTP 200 (`application/pdf`, 112.451 byte, `%PDF`). Read-back `cetak_dokumen` pada scratch menunjukkan 4 audit cetak untuk rapor tersebut, seluruhnya oleh role `tu`, maksimum 1 lembar. **9/9 checks, 0 gagal, exit 0** pada kedua eksekusi skrip.
+- Skrip dan keluaran: `docs/bukti/e2e/student-report-browser-smoke.cjs` dan `docs/bukti/e2e/student-report-browser-smoke-20261209.txt`. Dua eksekusi skrip masing-masing mencatat request PDF TU pada audit scratch; data utama/storage utama, `.env`, source produksi, dan migration tidak diubah.
+- Setelah pengujian, server port 8087 dihentikan dan port diverifikasi tidak lagi listen. Database scratch serta storage clone pasangan dipertahankan untuk alur E2E berikutnya.
+- Ini melengkapi sebagian alur rapor R9, bukan checklist R9 penuh. Matriks 245 route × role, workflow R0–R9 lain, API/form, dan review visual/responsif halaman lain masih terbuka; status E2E keseluruhan tetap **PARTIAL/FAIL**. Tidak dibuat commit karena worktree berisi perubahan lain yang tidak eksklusif pada follow-up ini.
+
+## E2E follow-up — profil siswa dan ketersediaan unggah foto (2026-12-09)
+
+- Scratch `msbd_scratch_e2e_route_matrix_20261208_2310` dan storage clone pasangan dipakai ulang. Preflight aktual memverifikasi **13/13 koneksi aplikasi** menuju scratch dengan role yang diharapkan; server port 8087 siap (`GET /masuk` HTTP 200).
+- Browser guest dan akun TU ditolak dari `/siswa/profil` dengan HTTP 404; akun siswa demo membuka halaman profil HTTP 200 dan bagian profil, rincian data master, serta arsip dokumen PPDB tampil. Hasil final **4 checks, 0 gagal, 1 GAP, exit 0**.
+- Route yang sama diuji pada guest dan seluruh 17 akun demo: **18/18 lulus, exit 0**; 15 akun non-siswa mendapat 404 dan kedua akun siswa mendapat 200. Cakupan ini hanya satu route dan tidak melengkapi matriks global. Bukti: `docs/bukti/e2e/student-profile-route-role-smoke-20261209.txt`.
+- Tidak ada input berkas atau aksi unggah foto di halaman profil siswa. Checklist manual meminta uji unggah pas foto, tetapi SPEC tidak mendefinisikan alur self-service tersebut; ini dicatat sebagai scope/fitur belum tersedia, bukan sebagai uji unggah yang lulus. Tidak dilakukan upload maupun perubahan data.
+- Percobaan pertama mengharapkan guest diarahkan ke login dan exit 1 karena middleware memilih HTTP 404. Assertion test diperbaiki agar menerima 404 tersembunyi atau redirect login; rerun lulus. Ini koreksi ekspektasi test, bukan kegagalan aplikasi.
+- Bukti dan skrip: `docs/bukti/e2e/student-profile-browser-smoke-20261209.txt` dan `docs/bukti/e2e/student-profile-browser-smoke.cjs`. E2E penuh tetap **PARTIAL/FAIL**; R9 masih terbuka untuk unggah foto (jika diputuskan sebagai fitur), review visual/responsif halaman lain, serta matriks route-role penuh.
+- Server port 8087 dihentikan setelah run dan diverifikasi tidak listen; database scratch dan storage clone tetap dipertahankan.
+
+## E2E follow-up — privasi dokumen siswa (2026-12-09)
+
+- Pada scratch yang sama, dibuat satu PDF sintetis untuk `demo_siswa` pada cloned private storage dan satu baris dokumen scratch. Playwright menguji tampilan profil, preview inline serta unduhan berkas milik sendiri, penolakan akses siswa lain, serta penolakan guest dan TU.
+- Hasil **6/6 PASS, 0 gagal, exit 0**: pemilik menerima PDF 1.145 byte (`application/pdf`, `%PDF`) untuk preview dan download; siswa lain mendapat 403; guest dan TU mendapat 404.
+- Cleanup terverifikasi: satu baris sintetis dihapus, tidak ada baris tersisa, dan file tepat pada path clone dihapus. Server 8087 dihentikan serta port diverifikasi tidak listen. Audit rutin scratch tetap bukan data utama.
+- Bukti dan skrip: `docs/bukti/e2e/student-document-preview-browser-smoke-20261209.txt` dan `docs/bukti/e2e/student-document-preview-browser-smoke.cjs`. Ini menambah satu flow privasi dokumen, bukan menutup R9 atau matriks 245 route × 9 role; keseluruhan E2E tetap **PARTIAL/FAIL**.
+
+## E2E follow-up — review visual/responsif rapor siswa (2026-12-09)
+
+- Dengan server pada port 8087 dan scratch/storage clone yang sama, Playwright membuka rapor pada desktop 1440 px dan mobile 390 px, lalu menyimpan screenshot untuk review visual.
+- Kedua pemeriksaan lulus (**2/2, 0 gagal, exit 0**). Lebar dokumen sama dengan viewport pada kedua ukuran. Di mobile, tabel nilai memiliki viewport 316 px, konten 780 px, dan `overflow-x: auto`; screenshot visual mengonfirmasi konten tabel dapat digeser tanpa membuat halaman melebar.
+- Bukti: `docs/bukti/e2e/student-report-responsive-smoke.cjs`, `docs/bukti/e2e/student-report-responsive-smoke-20261209.txt`, `docs/bukti/e2e/student-report-desktop-20261209.png`, dan `docs/bukti/e2e/student-report-mobile-20261209.png`.
+- Ini hanya review visual/responsif untuk halaman rapor siswa, bukan seluruh UI. Checklist R9, matriks 245 route × 9 role, serta workflow lain tetap terbuka; keseluruhan E2E tetap **PARTIAL/FAIL**. Server dihentikan dan port 8087 diverifikasi tidak listen. Tidak ada perubahan pada source produksi, migration, `.env`, database utama, atau storage utama.
+
+## E2E follow-up — recheck pembuatan akun Admin (2026-12-09)
+
+- Pada scratch `msbd_scratch_e2e_route_matrix_20261208_2310` dan storage clone pasangan, preflight **13/13 koneksi** lulus; login Admin dan form tambah akun terbuka. Submit akun Tata Usaha sintetis gagal dengan HTTP 500, SQLSTATE `42501` (`permission denied for table staf`), exit 1.
+- Laravel error log menunjukkan insert mencakup `no_telepon`. Probe privilege maintenance bersifat read-only dan menunjukkan `role_admin` tidak memiliki INSERT/UPDATE pada `staf.no_telepon`; `app_login` juga tidak memiliki INSERT. Migration multi-role tercatat applied tetapi grant pada `staf` tidak mencakup kolom ini.
+- Run ditandai **FAIL**, bukan diabaikan. Cleanup dan read-back memastikan akun sintetis tidak tersisa (`pengguna` count 0); server port 8087 dihentikan dan port tidak lagi listen. Tidak ada perubahan source, migration, `.env`, database utama, atau storage utama.
+- Bukti: `docs/bukti/e2e/admin-account-browser-smoke.cjs` dan `docs/bukti/e2e/admin-account-browser-smoke-20261209.txt`. Temuan terbuka E2E-025 memerlukan koreksi melalui migration baru/perubahan alur simpan dan rerun. R1 serta E2E keseluruhan tetap **PARTIAL/FAIL**; worktree berisi perubahan lain sehingga tidak dibuat commit campuran.
+
+## E2E follow-up — review responsif profil siswa (2026-12-09)
+
+- Dengan scratch/storage clone yang sama, Playwright membuka `/siswa/profil` pada desktop 1440 px dan mobile 390 px. **2/2 checks lulus, 0 gagal, exit 0**; semua bagian profil yang diuji tetap tampil dan lebar dokumen tidak melewati viewport.
+- Review screenshot mengonfirmasi kartu rincian profil tersusun ulang menjadi kolom pada mobile; tidak ada scroll horizontal pada halaman. Bukti: `docs/bukti/e2e/student-profile-responsive-smoke.cjs`, `docs/bukti/e2e/student-profile-responsive-smoke-20261209.txt`, `docs/bukti/e2e/student-profile-desktop-20261209.png`, dan `docs/bukti/e2e/student-profile-mobile-20261209.png`.
+- Ini hanya review visual/responsif halaman profil. Matriks route-role, form/API, dan workflow R0–R9 lainnya tetap terbuka; keseluruhan tetap **PARTIAL/FAIL**. Server dihentikan dan port 8087 diverifikasi tidak listen.
+
+## E2E follow-up — route siswa lintas-role (2026-12-09)
+
+- Playwright menguji enam halaman GET siswa (`/profil`, `/konfirmasi`, `/pengajuan-perubahan`, `/jadwal`, `/kehadiran`, `/rapor`) untuk guest dan seluruh 17 akun demo: **108/108 checks PASS, 0 gagal, exit 0**.
+- Guest dan 15 akun non-siswa mendapat HTTP 404 pada semua enam route; kedua akun siswa mendapat HTTP 200 pada keenam halaman. Ini hanya grup route siswa yang dipilih, bukan matriks global 245 route × 9 role.
+- Bukti: `docs/bukti/e2e/student-role-route-matrix-smoke.cjs` dan `docs/bukti/e2e/student-role-route-matrix-smoke-20261209.txt`. Tidak ada aksi bisnis tulis; audit login dapat tercatat pada scratch. Server dihentikan dan port 8087 diverifikasi tidak listen. R0–R9 dan matriks penuh tetap **PARTIAL/FAIL**.
+
+## E2E follow-up — perbaikan E2E-025 dan rerun Admin (2026-12-09)
+
+- Akar masalah R1 Admin diperbaiki lewat migration baru `2026_12_29_000012_grant_admin_staff_phone_privileges.php`: `role_admin` memperoleh privilege kolom minimum INSERT/UPDATE pada `public.staf.no_telepon`. Tidak ada migration lama, `.env`, source controller, database utama, atau storage utama yang diubah.
+- Sebelum upgrade, regression test gagal pada assertion privilege; setelah migration, `PostgresRoleWorkflowTest` lulus **1/1 tes, 399 assertions, 0 skipped, exit 0**. Migration diterapkan pada `msbd_scratch_e2e_route_matrix_20261208_2310`; backup sebelum perubahan: `%TEMP%\msbd_scratch_e2e_route_matrix_before_admin_staff_grant_20261209.dump` (908.424 byte).
+- Rerun browser menggunakan database dan cloned storage pasangan: Admin membuat akun Tata Usaha sintetis dan membacanya kembali; form edit menampilkan nama/username yang tersimpan; perubahan nomor telepon tersimpan dan terbaca kembali; akun dihapus dan dipastikan tidak tersisa (**3/3 PASS, 0 gagal, exit 0**). Server port 8087 dihentikan sesudah tes.
+- Browser mengungkap E2E-026: komponen bersama `x-field` mengabaikan prop `value` dari pemanggil. Perbaikan `old($name, $value)` memastikan nilai model tampil ketika tidak ada input lama; regresi edit/update/read-back lulus.
+- Fresh scratch `msbd_scratch_admin_grant_suite_20261209_db0d32dc` membangun schema dan menjalankan seluruh migration, termasuk `000012`; verifikasi migration berikutnya menunjukkan `Nothing to migrate`. Suite kanonis dijalankan ulang setelah perbaikan: SQLite **356/356 tes, 4.080 assertions** serta PostgreSQL **32/32 tes, 1.698 assertions**, 0 skipped, exit 0. Percobaan suite pertama tanpa `LARAVEL_STORAGE_PATH` berhenti pada tiga guard cloned-storage; rerun dengan storage clone lulus seluruhnya. `npm run build` setelah perubahan juga exit 0 (324 modules transformed; warning opsional `fontaine`).
+- E2E-025 dan E2E-026 ditutup dan dicatat pada `docs/bukti/e2e/TEMUAN.md`. Detail browser dan suite ada di `docs/bukti/e2e/admin-account-browser-smoke-postgrant-20261209.txt`. Perubahan assertion regresi privilege dicatat di `tests/Integration/PostgresRoleWorkflowTest.php`.
+- Cakupan ini menutup kegagalan pembuatan akun tersebut saja. Checklist R1 dan workflow R0–R9 lain serta matriks 245 route × 9 role tetap belum lengkap; keseluruhan E2E masih **PARTIAL/FAIL**.
+
+## E2E follow-up — CRUD prestasi R4 pada scratch (2026-12-09)
+
+- Preflight memverifikasi **13/13 koneksi aplikasi** menuju `msbd_scratch_admin_grant_suite_20261209_db0d32dc`; cloned storage dipasangkan dan server `/masuk` serta `/up` memberi HTTP 200.
+- Rerun browser membuat prestasi fiktif, membaca kembali daftar, memperbarui dan membaca kembali, lalu menghapusnya: **CRUD PASS, exit 0**. Semua halaman R4 yang diuji HTTP 200; template CSV ekskul mengembalikan `text/csv`.
+- Browser run awal ternyata gagal pada harness: ia membaca `body.innerText()` tepat setelah redirect, sebelum toast ter-hydrate. GET berikutnya mengonfirmasi record tersimpan dan terlihat. Harness kini memeriksa JSON payload toast dan menunggu toast terlihat, bukan melemahkan assertion. Tidak ada perubahan production code atau grant.
+- Query maintenance setelah tes, dengan database eksplisit bernama `msbd_scratch_*`, mengonfirmasi **0** record `uji_e2e_r4_` tersisa. Port 8081 dan 8087 ditutup; tidak ada perubahan `.env`, database utama, atau storage utama. Bukti output: `docs/bukti/e2e/pks-kesiswaan-browser-smoke-final-20261209.txt`.
+- E2E-016 ditutup. R4 tetap parsial karena koreksi absensi, CRUD ekstrakurikuler/impor, keputusan mutasi/cetak ulang, pengumuman, serta review visual belum diverifikasi. Matriks route-role global dan alur R0–R9 lainnya tetap **PARTIAL/FAIL**.
+
+## E2E follow-up — rerun GET statis route-role (2026-12-09)
+
+- Perbaikan harness mengisi seluruh argumen `resultRow()` untuk catatan guest; sebelumnya kolom `activeRole` dan `result` guest bergeser. `node --check docs/bukti/e2e/route-role-read-smoke.cjs` lulus.
+- Preflight mengonfirmasi **13/13 koneksi aplikasi** menuju `msbd_scratch_e2e_route_matrix_20261208_2310` dan storage clone pasangannya. GET `/masuk` dan `/up` memberi HTTP 200; sesudah tes server dihentikan dan port 8081 diverifikasi tertutup.
+- Login smoke pada scratch menolak kredensial invalid dan membuka dashboard untuk **17/17 akun demo**, 0 gagal, exit 0.
+- Rerun GET statis menguji **81 route** untuk guest dan sembilan akun role: **810 checks, 0 gagal, 15 UNVERIFIED_RESOURCE, exit 0**. Setiap baris evidence berhasil diparse; ada 810 baris hasil, 0 baris malformed, dan tidak ada mismatch `activeRole` guest. Hasil lengkap: `docs/bukti/e2e/route-role-read-smoke-rerun-2-20261209.txt`.
+- Percobaan route smoke sebelum rerun final berhenti exit 1 pada `page.waitForURL` ketika login; percobaan itu dicatat di `docs/bukti/e2e/route-role-read-smoke-rerun-20261209.txt`. Login smoke terpisah 17/17 kemudian lulus dan rerun penuh berhasil; penyebab timing pada percobaan pertama belum dapat direproduksi.
+- Lima belas status `UNVERIFIED_RESOURCE` tidak dihitung lulus; konteks impor dan PDF kartu memiliki pemeriksaan follow-up tersendiri. GET statis mengecualikan route dinamis, API, dan operasi tulis. Karena itu matriks 245 route × 9 role serta alur R0–R9 tetap belum lengkap; keseluruhan E2E **PARTIAL/FAIL**.
+- `.env`, database utama, storage utama, dan data bisnis tidak diubah. Tidak ada commit karena worktree memuat perubahan campuran yang tidak aman untuk dikomit sebagai satu perubahan.
+
+## E2E follow-up — GET API ber-token dan wilayah dinamis (2026-12-09)
+
+- API GET memakai `auth:sanctum`; login web tidak menyediakan kredensial API. Smoke memakai `/api/login` dan bearer token untuk role, lalu memanggil `/api/logout` saat cleanup. Token tidak dicetak ke output.
+- Tujuh API GET statis diuji terhadap guest dan sembilan role demo dalam dua batch karena endpoint login membatasi lima percobaan per menit: **63 cek role-route unik dan 14 request guest (guest diulang per batch), total 77 request, 0 gagal, 0 UNVERIFIED, exit 0**. Endpoint berizin mengembalikan HTTP 200; request tanpa izin/tanpa autentikasi ditolak.
+- Sembilan token berhasil dibuat dan sembilan dicabut. Query maintenance yang koneksinya diarahkan secara eksplisit ke `msbd_scratch_e2e_route_matrix_20261208_2310` mengonfirmasi **0 token tersisa**. `id_semester=1` dipakai untuk endpoint rekap absensi yang mewajibkan parameter itu.
+- Route publik berparameter `/api/kabupaten/1` memberi HTTP 200 dan satu hasil pada data scratch; bukti: `docs/bukti/e2e/api-kabupaten-dynamic-smoke-20261209.txt`. Bukti API: `docs/bukti/e2e/route-role-api-read-smoke-batch-1-fixed-20261209.txt` dan `docs/bukti/e2e/route-role-api-read-smoke-batch-2-20261209.txt`.
+- Percobaan awal berbasis sesi web mencatat HTTP 401 pada endpoint API berizin; setelah membaca kontrak `AuthController`, harness beralih ke bearer token (bukan perubahan aplikasi). Percobaan token pertama terkena HTTP 429 setelah lima login; rerun dibagi sesuai batas throttle. Batch pertama tanpa `id_semester` mendapat HTTP 422 dan kemudian lulus dengan parameter valid.
+- Satu query hitung token awal berjalan tanpa override koneksi dan hanya melakukan `SELECT count` pada koneksi default; tidak ada write/DDL. Semua pemeriksaan lanjutan menyatakan database secara eksplisit dan mengonfirmasi scratch yang dituju. Login API membuat catatan audit/perubahan `terakhir_login` hanya pada scratch; tidak ada data bisnis yang ditambahkan.
+- Server port 8081 dihentikan dan port diverifikasi tertutup. `.env`, database utama, dan storage utama tidak diubah. Cakupan ini hanya menambah sebagian GET API; seluruh matriks 245 route × 9 role dan alur R0–R9 tetap **PARTIAL/FAIL**.
+
+## E2E follow-up — suite PostgreSQL scratch kanonis dan login demo (2026-12-09)
+
+- Run memakai database scratch baru `msbd_scratch_e2e_finish_20261209_0621` dan cloned storage pasangan `C:\Users\hanna\AppData\Local\Temp\msbd-e2e-runall-finish-storage-20261209-0621` (360 file, 2.207.874 byte; seluruh hash SHA-256 cocok). Harness resmi `scripts/run-all-tests.ps1` membuat schema checkpoint, menjalankan migration dan seeder, menerapkan DCL, memastikan tidak ada migration tertunda, lalu menjalankan kedua suite.
+- Hasil kanonis: SQLite **356/356 tes, 4.080 assertions, 0 skipped**; integrasi PostgreSQL **32/32 tes, 1.698 assertions, 0 skipped**; harness exit **0**. Bukti mentah: `docs/bukti/e2e/postgres-scratch-full-suite-official-20261209_0621.txt`.
+- Pemeriksaan setelah suite: **13/13 koneksi aplikasi** menunjuk database scratch; pemeriksaan role PostgreSQL **12/12 PASS** (semua `rolsuper=false`, `bypassrls=false`, probe izin sesuai); `migrate` menghasilkan `Nothing to migrate` dan 12 migration terbaru berstatus `Ran`, termasuk `2026_12_29_000012`. Exit code tiap pemeriksaan 0. Bukti: `docs/bukti/e2e/postgres-scratch-role-migration-check-20261209_0621.txt`.
+- Server browser scratch di port 8092 memberi `/masuk` HTTP 200 dan dihentikan; port dipastikan tertutup. Login smoke final menolak kredensial invalid dan membuka dashboard untuk **17/17 akun demo**, `failures=0`, exit 0. Bukti: `docs/bukti/e2e/login-smoke-fresh-scratch-final-20261209_0621.txt`.
+- Dua percobaan login awal disimpan, bukan dihapus: percobaan pertama belum dapat memuat Playwright karena path modul salah (`login-smoke-fresh-scratch-20261209_0621.txt`); percobaan kedua membuka 17 dashboard tetapi assertion invalid-login membaca halaman sebelum navigasi selesai (`login-smoke-fresh-scratch-rerun-20261209_0621.txt`). Harness diperbaiki agar menunggu navigasi form, lalu seluruh 18 checks lulus; tidak ada ekspektasi yang dikurangi dan tidak ada perubahan aplikasi produksi.
+- Rerun GET statis route-role pada scratch kanonis meliputi 81 route web × (guest + sembilan akun role): **810 checks, 0 gagal, 15 UNVERIFIED_RESOURCE, exit 0**. Dua percobaan sebelum final berhenti saat login tidak tersubmit; harness kini menunggu `load` penuh dan memasang wait URL sebelum submit. Status 15 konteks-resource tetap tidak dihitung lulus. Bukti gagal dan final: `route-role-read-smoke-final-scratch-20261209_0621.txt` dan `route-role-read-smoke-final-scratch-rerun2-20261209_0621.txt`.
+- Percobaan integrasi sebelumnya juga tetap dilaporkan: clone yang sudah termutasi memberi 30/32 lulus dan 2 gagal (`postgres-integration-scratch-verify-20261209_0607.txt`); direct run fresh tanpa langkah DCL memberi 19 lulus, 6 gagal pada 32 tes (`postgres-integration-fresh-scratch-20261209_0612.txt`). Keduanya tidak dipakai sebagai hasil kanonis; harness resmi dengan DCL pada scratch segar lulus penuh. Percobaan setup migrasi manual tersimpan di `postgres-fresh-migrate-seed-*.txt`.
+- Tidak ada perubahan `.env`, database utama, storage utama, atau data bisnis utama. Scratch dan cloned storage dipertahankan untuk validasi lanjutan. Tidak dibuat commit karena worktree sudah berisi perubahan campuran yang tidak aman untuk dikomit bersama.
+- Status akhir E2E **PARTIAL/FAIL**, bukan selesai: matriks penuh 245 route × 9 role dan sejumlah alur checklist R0–R9 masih belum diverifikasi. Suite backend, role PostgreSQL, migrasi scratch, dan smoke login demo yang disebut di atas lulus pada fixture kanonis.
+
+## E2E follow-up - regresi sesi role dan logout (2026-12-09)
+
+- Menambahkan tes regresi pada `tests/Feature/RoleAuthorizationTest.php`: logout menginvalidasi sesi, mengirim header no-cache, dan akses route Kepala Sekolah setelah logout tetap 404. Percobaan targeted pertama gagal karena assertion membandingkan `Cache-Control` secara persis sementara framework menambah direktif `private` dan mengubah urutan; assertion diperbaiki untuk memverifikasi seluruh direktif wajib tanpa bergantung urutan.
+- Hasil akhir: `php artisan test tests\Feature\RoleAuthorizationTest.php` **12/12 lulus, 2.075 assertions, exit 0**; `php artisan test` **357/357 lulus, 4.093 assertions, exit 0**; Pint dan `git diff --check` lulus.
+- Browser smoke multi-role/logout final pada database scratch dan cloned storage **10/10 checks, 0 gagal, exit 0**: login Kepsek, switch Guru Mapel, auto-selection saat membuka route role yang dimiliki, switch kembali, logout redirect, no-store, dan 404 setelah logout. Bukti: `docs/bukti/e2e/role-switch-logout-smoke-fresh-scratch-final-20261209_0621.txt`. Run awal yang memakai assertion role lama dan run yang mengambil nilai password tanpa parsing dotenv tetap disimpan sebagai kegagalan harness; rerun memuat dotenv dengan parser Laravel dan memverifikasi hash akun scratch tanpa menampilkan credential.
+- R0 tetap belum lengkap: unggah PPDB via dropzone, QR dibatalkan/tidak ditemukan, notifikasi topbar, dan alur publik lainnya belum diverifikasi; item checklist tetap tidak dicentang.
+- Server scratch port 8094 dihentikan dengan PID yang diverifikasi dan port dipastikan tertutup. Tes Pest berjalan pada lingkungan test SQLite; browser hanya mengubah audit login dan `terakhir_login` di scratch. Tidak ada perubahan production code, `.env`, database utama, atau storage utama.
+- Belum dibuat commit: worktree berisi perubahan campuran dari pekerjaan sebelumnya. E2E keseluruhan dan matriks route-role tetap **PARTIAL/FAIL**.
+
+## E2E follow-up - halaman notifikasi Kepsek (2026-12-09)
+
+- Browser login Kepsek lalu membuka `/notifikasi` pada scratch kanonis: **5/5 checks, 0 gagal, exit 0**. Halaman HTTP 200, ringkasan unread cocok dengan satu badge item belum dibaca, dan tombol "Tandai semua dibaca" tersedia. Bukti awal read-only: `docs/bukti/e2e/notification-page-smoke-fresh-scratch-20261209_0621.txt`.
+- Rerun browser menekan "Tandai semua dibaca": POST redirect HTTP 302, **7/7 checks, 0 gagal, exit 0**; read-back lanjutan memastikan seluruh badge berstatus dibaca dan tombol hilang (**5/5 checks, exit 0**). Satu notifikasi milik demo Kepsek kini berstatus dibaca hanya pada scratch. Bukti: `docs/bukti/e2e/notification-mark-all-browser-smoke-fresh-scratch-20261209_0621.txt`; skrip: `docs/bukti/e2e/notification-mark-all-browser-smoke.cjs`.
+- Bukti: `docs/bukti/e2e/notification-page-smoke-fresh-scratch-20261209_0621.txt`; skrip: `docs/bukti/e2e/notification-page-smoke.cjs`. Login hanya mengubah audit dan `terakhir_login` di scratch; server port 8094 dihentikan dan port diverifikasi tertutup.
+- Query diagnostik langsung yang hanya membaca hitungan melalui koneksi `pgsql` di luar request/session ditolak SQLSTATE `42501` pada tabel `notifikasi`. Jalur UI terautentikasi lulus; tidak ada grant atau data yang diubah. Query tersebut tidak diperlakukan sebagai defect aplikasi.
+- R0 tetap parsial karena aksi tandai satu notifikasi, notifikasi topbar, QR tidak valid/dibatalkan, serta seluruh visual dan alur publik lainnya belum tuntas. Seluruh E2E tetap **PARTIAL/FAIL**.
+
+## E2E follow-up - QR rapor publik (2026-12-09)
+
+- Validasi integrasi PostgreSQL menemukan wrapper `fn_verifikasi_dokumen` hanya mencari `rapor.kode_verifikasi` aktif, padahal prosedur buka kembali mereset kode pada rapor dan menyimpan kode lama pada snapshot tanda tangan yang dibatalkan. Akibatnya kode QR rapor yang dicabut tidak tampil sebagai `DIBATALKAN`.
+- Migration baru `2026_12_29_000013_include_revoked_reports_in_public_verification` memperluas lookup publik agar mengenali snapshot tanda tangan rapor berstatus `dibatalkan`; fungsi tetap memakai `SECURITY DEFINER` dan `search_path` yang eksplisit. Migration hanya membuat ulang fungsi dan memakai guard `app_owner` serta database default yang sama. Migration lama tidak diubah.
+- Tes integrasi `PostgresP6ReportLifecycleTest` kini menguji route publik langsung dengan PostgreSQL untuk QR rapor `VALID`, setelah dibuka kembali `DIBATALKAN`, dan kode well-formed yang tidak dikenal `TIDAK DITEMUKAN`. Tes Feature `VerifikasiPublikTest` lulus **5/5, 19 assertions**.
+- Percobaan suite pertama: SQLite **357/357**; PostgreSQL **31/32**, 1 error, exit 1 karena fixture tes belum memilih `r.kode_verifikasi`. Field ditambahkan ke query fixture; ini kesalahan harness tes dan bukan kegagalan aplikasi.
+- Rerun kanonis pada scratch baru `msbd_scratch_qrverify_20261209_065724`: SQLite **357/357, 4.093 assertions, 0 skipped**; PostgreSQL **32/32, 1.707 assertions, 0 skipped**; harness exit **0**. Migration fresh lulus dan melaporkan `Nothing to migrate` setelah DCL.
+- Uji upgrade pada `msbd_scratch_e2e_finish_20261209_0621`: preflight memastikan DB `msbd_scratch_*` dan role `app_owner`; rollback terarah migration 000013 dan apply ulang sukses; read-back status migration `false` lalu `true`, final `migrate` `Nothing to migrate`.
+- Bukti ringkas dan keluaran nyata: `docs/bukti/e2e/qr-report-verification-followup-20261209.txt`. Database utama, `.env`, dan storage utama tidak disentuh. R0/E2E tetap **PARTIAL/FAIL**; review seluruh header/responsivitas topbar, QR kartu, PPDB dan matriks route-role penuh masih terbuka.
+
+## E2E follow-up - topbar notifikasi dan tandai satu (2026-12-09)
+
+- `PostgresRoleWorkflowTest` kini menguji halaman `/notifikasi` untuk sembilan role fixture, memastikan badge topbar sama dengan jumlah unread di PostgreSQL, menandai satu notifikasi, membaca ulang status/baris, dan memastikan badge berkurang satu. Setelah itu aksi tandai semua memastikan tidak ada unread tersisa.
+- Hasil akhir integrasi ini dibatasi pada Laravel/PostgreSQL dan render HTML; bukan screenshot visual browser. Aksi tandai semua sebelumnya sudah diuji melalui Playwright; uji browser mark-one Kepsek dicatat pada follow-up berikutnya.
+- Suite kanonis pada scratch segar `msbd_scratch_notif_e2e_20261209_070036`: SQLite **357/357, 4.093 assertions, 0 skipped**; PostgreSQL **32/32, 1.749 assertions, 0 skipped**; migration `Nothing to migrate`; harness exit **0**. Fixture transaksi dibersihkan dan harness menghapus scratch.
+- Bukti: `docs/bukti/e2e/notification-topbar-single-read-integration-20261209.txt`. Tidak ada perubahan pada database utama, `.env`, atau storage utama. R0/E2E global masih **PARTIAL/FAIL**.
+
+## E2E follow-up - aksi tandai satu Kepsek dan badge topbar (2026-12-09)
+
+- Preflight pada `msbd_scratch_e2e_finish_20261209_0621` dan cloned storage pasangannya memverifikasi 13/13 koneksi PostgreSQL beserta role yang diharapkan. Server port 8095 siap dengan GET `/masuk` HTTP 200.
+- `node --check docs/bukti/e2e/notification-mark-one-topbar-browser-smoke.cjs` lulus. Dua run awal (sebelum dan sesudah menambahkan screenshot) exit 1 karena timeout login; diagnosis terpisah masing-masing menerima POST 302 dan mencapai `/kepsek`, tetapi penyebab timeout tidak diketahui.
+- Dua retry penuh Playwright lulus **9/9 checks, 0 gagal, exit 0**: halaman notifikasi 200, unread awal 1, aksi tandai satu merespons 302, status dibaca tersimpan, ringkasan dan badge topbar turun ke 0, lalu logout kembali ke halaman masuk.
+- Notifikasi sintetis hanya dibuat di scratch. Setelah flow, baris tepat tersebut dihapus dan query memastikan 0 tersisa. Server dihentikan dan port 8095 diverifikasi tertutup.
+- Screenshot ter-crop sebelum/sesudah menunjukkan badge merah `1` hilang sesudah aksi; seluruh header/responsivitas belum direview. Dua dari empat peluncuran penuh timeout saat login, sehingga kestabilan masih dicatat. `.env`, database/storage utama, dan source produksi tidak diubah. Matriks route-role dan alur R0–R9 tetap **PARTIAL/FAIL**. Bukti: `docs/bukti/e2e/notification-mark-one-topbar-browser-smoke-20261209.txt`, `docs/bukti/e2e/notification-topbar-before-mark-one-20261209.png`, dan `docs/bukti/e2e/notification-topbar-after-mark-one-20261209.png`.
+
+## E2E follow-up - QR kartu publik (2026-12-09)
+
+- Tes route publik PostgreSQL awal menemukan status kartu `dicabut` ditampilkan `TIDAK BERLAKU`, tidak sesuai status publik `DIBATALKAN` di SPEC Bagian 6.3. Bukti awal: `PostgresP7FeatureTest` gagal pada assertion route setelah 51 assertions; keluaran menunjukkan status aktual `TIDAK BERLAKU`.
+- Migration baru `2026_12_29_000014_map_revoked_cards_to_cancelled_verification` memetakan kartu `dicabut` dan `hilang` menjadi `DIBATALKAN`; pesan HTML tetap menjelaskan kondisi kartu. Migration lama tidak diubah.
+- Tes PostgreSQL pada `msbd_scratch_e2e_finish_20261209_0621` menguji route kartu aktif (`VALID`), dicabut (`DIBATALKAN`), hilang (`DIBATALKAN`), serta kode tak dikenal (`TIDAK DITEMUKAN`); respons tidak memuat nama lengkap siswa. Hasil setelah perubahan dan setelah rollback/apply ulang: **1/1 lulus, 70 assertions, exit 0**.
+- Migration terarah berhasil di-apply, rollback, dan apply ulang hanya pada scratch. Tes route/HTML melalui Laravel; bukan Playwright atau review visual. `.env`, database/storage utama tidak disentuh. Bukti: `docs/bukti/e2e/qr-card-verification-followup-20261209.txt`. E2E dan matriks route-role global tetap **PARTIAL/FAIL**.
+- Harness kanonis fresh dengan cloned storage pada `msbd_scratch_qrcardfresh_20261209_0745` juga lulus: seluruh migration fresh, seeder, DCL, dan `Nothing to migrate`; SQLite **357/357, 4.093 assertions, 0 skipped**; PostgreSQL **32/32, 1.762 assertions, 0 skipped**; exit **0**. Percobaan sebelumnya tanpa `LARAVEL_STORAGE_PATH` gagal pada 3 guard setup P6/P8 (SQLite 357/357; PostgreSQL 29/32); rerun memperbaiki konfigurasi dan lulus.
+
+## E2E follow-up - review visual topbar Kepsek (2026-12-09)
+
+- Preflight memastikan seluruh **13 koneksi aplikasi** mengarah ke `msbd_scratch_qrcardfresh_20261209_0745` dan `storagePath` memakai cloned storage. Server port 8096 memberi GET `/masuk` HTTP 200.
+- Playwright 1.65.2/Chromium headless menguji login/logout dan topbar pada desktop 1440×900 serta mobile 390×844: **8/8 checks, 0 gagal, exit 0**. Header desktop memuat selector role, lonceng, identitas, avatar, dan jam tanpa overflow/overlap. Mobile tidak memiliki horizontal overflow; selector role/nama penuh tersembunyi, tombol menu/notifikasi/avatar tampak, dan sidebar membuka.
+- Screenshot seluruh halaman sebelum/sesudah menu dibuka ditinjau untuk layout header. Bukti: `docs/bukti/e2e/kepsek-topbar-responsive-smoke-20261209.txt` dan tiga PNG desktop/mobile/menu.
+- Run pertama menghasilkan 7/8 karena assertion mengukur sidebar sebelum transisi CSS 200 ms selesai. Harness menunggu transisi lalu rerun lulus; tidak ada perubahan aplikasi. Login/logout hanya mengubah audit dan `terakhir_login` di scratch. Server dihentikan dan port 8096 dipastikan tertutup.
+- Cakupan visual ini hanya role Kepsek dan bukan seluruh role; PPDB dropzone, alur R0–R9 lainnya, dan matriks route-role penuh tetap terbuka. E2E keseluruhan **PARTIAL/FAIL**. Tidak ada perubahan `.env`, database utama, atau storage utama.
+
+## E2E follow-up - dropzone dokumen PPDB (2026-12-09)
+
+- Preflight pada `msbd_scratch_qrcardfresh_20261209_0745` dan cloned storage pasangan lulus untuk seluruh 13 koneksi aplikasi; `storagePath` cocok. Server pada port 8096 memberi GET `/up` dan `/ppdb` HTTP 200.
+- Playwright 1.65.2 / Chromium headless menguji keempat input wajib PPDB. File chooser memperbarui state/nama PDF, JPG, dan PNG; browser drag-and-drop mengaktifkan lalu membersihkan state dragover dan memilih PDF. Hasil **8/8 checks, 0 gagal, exit 0**.
+- Tahun target tidak memiliki opsi kelas. Harness membuka langkah berkas hanya di DOM browser untuk memeriksa widget; tidak menyimpan target, tidak submit form, tidak mengirim file ke server, dan tidak mengubah data bisnis. Submit valid terpisah dengan empat PDF tetap tercatat di `docs/bukti/e2e/ppdb-valid-submit-followup-20261208.txt`.
+- Screenshot menunjukkan keempat nama file fiktif pada widget. Branding tidak dinilai; logo sekolah pada clone tidak tersedia. Docker CLI tidak ada; Node.js v25.6.1 dan Playwright 1.65.2 tersedia. Server dihentikan dan port 8096 dipastikan tertutup.
+- Bukti: `docs/bukti/e2e/ppdb-dropzone-browser-smoke.cjs`, `docs/bukti/e2e/ppdb-dropzone-browser-smoke-20261209.txt`, dan `docs/bukti/e2e/ppdb-dropzone-browser-20261209.png`. Pengujian ini hanya UI dropzone, bukan wizard/validasi/submit penuh; R0–R9 dan matriks route-role tetap **PARTIAL/FAIL**. Tidak ada perubahan `.env`, database utama, atau storage utama.
+
+## E2E follow-up - header responsif sembilan tipe role (2026-12-09)
+
+- Pada scratch yang sama, login dan header sembilan tipe role diperiksa pada desktop 1440x900 dan mobile 390x844. Lima assertions per role (login, kontrol/geometri desktop, kontrol/geometri mobile) menghasilkan **45/45 PASS, 0 gagal, exit 0**. Semua header tidak overflow dan brand tidak bertumpuk dengan kontrol kanan.
+- Tidak ada screenshot untuk delapan role selain Kepsek; bukti ini hanya pengukuran DOM/geometri otomatis. Tinjauan screenshot visual seluruh header selain Kepsek masih terbuka.
+- Dua percobaan awal gagal/timeout hanya pada selector logout harness (pertama scoped di header, lalu tombol sidebar di luar viewport mobile). Langkah logout dikeluarkan dari smoke responsif; rerun final lulus tanpa perubahan aplikasi.
+- Server dihentikan dan port 8096 diverifikasi tertutup. Efek autentikasi/audit hanya pada scratch; tidak ada perubahan bisnis, `.env`, database/storage utama. Bukti: `docs/bukti/e2e/role-topbar-responsive-smoke.cjs` dan `docs/bukti/e2e/role-topbar-responsive-smoke-20261209.txt`.
+- Pengujian ini tidak menyelesaikan seluruh R0–R9 atau matriks route-role. E2E keseluruhan **PARTIAL/FAIL**.
+
+## E2E follow-up - wizard PPDB sampai pemeriksaan (2026-12-09)
+
+- Preflight mengonfirmasi 13/13 koneksi PostgreSQL menuju `msbd_scratch_qrcardfresh_20261209_0745` dan `storagePath` ke cloned storage pasangan. `/up` dan `/ppdb` HTTP 200; target PPDB sebelumnya `NULL`.
+- Akun PKS Kurikulum mengatur sementara target scratch ke tahun ajaran 2026/2027 melalui UI. Form publik menampilkan 120 pilihan kelas; target dikembalikan ke `NULL` dengan menghapus satu baris konfigurasi sementara pada scratch dan melakukan read-back.
+- Playwright mengisi data fiktif, melewati validasi dan navigasi empat langkah sampai halaman pemeriksaan, memilih persetujuan, serta menambahkan empat berkas fiktif di memori browser. Hasil **12/12 checks, 0 gagal, exit 0**; tidak ada request non-GET dari form publik, unggahan server, atau error JavaScript.
+- Tiga percobaan harness sebelumnya gagal sebelum selesai karena penanganan dropdown dependen, fixture password konfirmasi, dan atribut telepon boolean; setiap percobaan memulihkan target ke `NULL`. Tidak ada perubahan kode aplikasi.
+- Screenshot halaman pemeriksaan: `docs/bukti/e2e/ppdb-wizard-review-20261209.png`; keluaran dan batas cakupan: `docs/bukti/e2e/ppdb-wizard-browser-smoke-20261209.txt`; runner: `docs/bukti/e2e/ppdb-wizard-browser-smoke.cjs`.
+- Tombol kirim sengaja tidak ditekan. Validasi persistensi/submit dan peninjauan TU ada pada bukti terpisah; wizard yang sama belum diverifikasi sampai penyimpanan. Server dihentikan dan port 8096 tertutup. `.env`, database utama, dan storage utama tidak berubah. R0–R9 dan matriks route-role tetap **PARTIAL/FAIL**.
+
+## E2E follow-up - review visual topbar sembilan tipe role (2026-12-09)
+
+- Pada scratch yang sama, sembilan akun representatif berhasil login ke dashboard role masing-masing. Topbar desktop 1440×900 dan mobile 390×844 menghasilkan **27/27 checks, 0 gagal, exit 0**; tidak ada error JavaScript maupun overlap/overflow.
+- Delapan belas screenshot crop topbar ditinjau. Desktop menampilkan brand dan kontrol kanan secara utuh; pada mobile, pemotongan brand serta penyembunyian pemilih role/label nama lengkap sesuai breakpoint, sementara menu, notifikasi, dan avatar tetap terlihat.
+- Bukti: `docs/bukti/e2e/role-topbar-visual-review-20261209.txt`, runner `docs/bukti/e2e/role-topbar-visual-review.cjs`, serta screenshot di `docs/bukti/e2e/role-topbar-visual-20261209/`. Ini review topbar, bukan dashboard/menu penuh.
+- Server dihentikan dan port 8096 tertutup. Login hanya menghasilkan efek audit pada scratch; tidak ada perubahan aplikasi, `.env`, database utama, atau storage utama. Checklist workflow dan matriks route-role tetap **PARTIAL/FAIL**.
+- Commit ditunda: worktree sudah berisi perubahan campuran sebelum langkah ini; commit selektif tanpa menyertakan perubahan lokal yang tidak terkait belum aman.
+
+## E2E follow-up - percobaan ulang submit PPDB (2026-12-09)
+
+- Membuat database dan storage clone khusus untuk submit PPDB; 13/13 koneksi mengarah ke scratch, `/up` HTTP 200, Node.js v25.6.1 dan Playwright 1.65.2 tersedia. Docker CLI tidak ditemukan.
+- Browser mencapai halaman pemeriksaan dengan empat PDF fiktif. Submit `POST /ppdb` mendapat HTTP 302 kembali ke `/ppdb`, bukan halaman status; runner berakhir **exit 1**. Penyebab validasi sisi server belum teridentifikasi; hasil ini tidak dihitung lulus dan tidak ada perubahan source aplikasi.
+- Diagnosis memperbaiki dua isu harness (race dropdown kabupaten/kota dan RT/RW generik yang terlalu panjang), tetapi rerun akhir tetap gagal pada submit. Bukti lengkap/verdict: `docs/bukti/e2e/ppdb-submit-retry-evidence-20261209.md`; keluaran browser akhir: `docs/bukti/e2e/ppdb-valid-submit-browser-smoke-final-20261209.txt`.
+- Read-back akhir scratch: 0 pendaftaran, 0 akun calon siswa, 0 dokumen; storage clone tetap 459 file tanpa path baru. Database scratch bernama `msbd_scratch_ppdb_submit_20261209_1030`, folder clone spesifik, dan 10 log server sementara dihapus; port 8096 tertutup.
+- Bukti submit/TU/siswa sukses terdahulu pada clone berbeda tetap di `docs/bukti/e2e/ppdb-valid-submit-followup-20261208.txt`, tetapi tidak mencatat exit code. R0 submit/persistensi belum ditandai lulus pada checklist. `.env`, database utama, storage utama, dan data bisnis utama tidak berubah.
+- Checklist manual: 9/20 entri dicentang (45% entri; hanya hitungan proxy, bukan persentase E2E berbobot). GET statis telah menguji 81/245 definisi route pada 10 konteks, tetapi 15 respons masih UNVERIFIED_RESOURCE dan route dinamis/tulis, workflow R0–R9, RLS/konkurensi, serta matriks penuh belum dituntaskan. Status keseluruhan **PARTIAL/FAIL**.
+- Tidak dibuat commit karena worktree sudah berisi perubahan lokal campuran; perubahan selektif belum aman dikomit.
+- Verifikasi penutup setelah pembaruan dokumentasi: `node --check docs/bukti/e2e/ppdb-valid-submit-browser-smoke.cjs` dan `git diff --check` lulus. Database scratch PPDB, storage clone spesifik, dan listener port 8096 dipastikan tidak tersisa. Suite aplikasi dan build tidak dijalankan ulang pada langkah ini karena tidak ada perubahan source produksi.
+
+## E2E follow-up - submit/persistensi PPDB terfokus (2026-12-09)
+
+- Run memakai database dan cloned storage khusus `msbd_scratch_ppdb_diag_20261209_0840`; isolation preflight lulus untuk **13/13 koneksi aplikasi**. Server `/up` dan `/ppdb` memberi HTTP 200.
+- Diagnosis redirect menemukan bug pada harness: helper hanya mengisi input `data-wajib`, sementara radio `jenis_kelamin` wajib tidak memiliki atribut itu. Server mengembalikan validasi untuk `jenis_kelamin` karena field tidak ada di FormData.
+- Runner diperbaiki secara sempit dengan memilih radio `P` pada data fiktif dan menambahkan assertion `jenis_kelamin` terkirim. Tidak ada validasi yang dilonggarkan dan tidak ada perubahan source produksi.
+- Rerun browser berhasil melewati empat langkah, submit satu kali, diarahkan ke `/ppdb/status`, dan menampilkan status “Menunggu verifikasi”: **17/17 checks, 0 gagal, exit 0**. Read-back scratch menunjukkan 2 pendaftaran total, termasuk 1 yang baru berstatus `menunggu`; test data seluruhnya fiktif. Bukti: `docs/bukti/e2e/ppdb-submit-validation-diagnostic-20261209-0846.txt` dan screenshot `docs/bukti/e2e/ppdb-submit-status-20261209-0846.png`.
+- Database scratch dan cloned storage khusus (13.611 file) dihapus setelah read-back; port 8097/8098 diverifikasi tertutup. `.env`, database utama, storage utama, dan data bisnis utama tidak berubah. Screenshot masih menunjukkan logo publik tidak termuat; temuan visual branding tetap terbuka.
+- Checklist manual kini 10/20 entri dicentang (50% hitungan entri saja, bukan persentase E2E berbobot). GET statis tetap 81/245 route pada 10 konteks dengan 15 `UNVERIFIED_RESOURCE`; R0–R9 lainnya, API/write yang tersisa, RLS/konkurensi, visual, dan matriks penuh belum selesai. Status keseluruhan **PARTIAL/FAIL**.
+- Suite aplikasi dan build tidak diulang pada follow-up ini karena perubahan hanya pada runner dan dokumen; verifikasi yang dijalankan: `node --check docs/bukti/e2e/ppdb-valid-submit-browser-smoke.cjs`, Playwright **17/17**, dan `git diff --check`. Commit tidak dibuat karena worktree sudah memiliki perubahan campuran yang bukan hanya bagian langkah ini.
+
+## E2E follow-up — R5 sinkronisasi dashboard Sarpras (2026-12-09)
+
+- Melanjutkan R5 pada `msbd_scratch_e2e_rerun_20261208_2050` dengan storage clone pasangannya. Preflight pertama dihentikan sebelum server berjalan karena `pgsql_maintenance` masih menuju `msbd_tubes_kel7`; hanya `SELECT current_database()` dilakukan. Setelah semua override `DB_DATABASE_*` dipasang di environment proses, **13/13 koneksi aplikasi** dan probe runtime mengonfirmasi database scratch; `/up` HTTP 200.
+- `node --check docs/bukti/e2e/pks-sarpras-browser-workflow.cjs` lulus. Run browser pertama exit 1 karena POST validasi dari API context tidak mengirim `Referer`, jadi redirect tidak kembali ke form untuk menampilkan pesan. Fixture tetap dipulihkan di `finally`. Runner diperbaiki dengan header `Referer` pada kedua POST validasi, bukan dengan mengubah ekspektasi atau source produksi.
+- Rerun browser pertama **10 checkpoint PASS**. Runner lalu diperluas secara terarah untuk menguji kapasitas serta kelima pilihan kondisi satu per satu, dengan read-back dan sinkronisasi dashboard setelah tiap perubahan. Run final Playwright **19 checkpoint PASS, 0 gagal, exit 0**; nilai kelas awal kapasitas 40/kondisi `baik`/keterangan `NULL` dipulihkan dan diverifikasi lagi melalui SQL. Bukti gagal dan rerun: `docs/bukti/e2e/pks-sarpras-browser-dashboard-sync-20261209.txt`, `docs/bukti/e2e/pks-sarpras-browser-dashboard-sync-rerun-20261209.txt`, dan `docs/bukti/e2e/pks-sarpras-browser-dashboard-sync-rerun3-20261209.txt`.
+- Dua percobaan harness tambahan berhenti sebelum browser: satu lupa menyetel `LARAVEL_STORAGE_PATH`, satu command PowerShell gagal parsing. Tidak ada perubahan aplikasi/database pada keduanya; rerun akhir memasang storage clone eksplisit. Server dihentikan dengan PID terverifikasi dan port 8081 tertutup.
+- Dua pengumuman fiktif yang sudah diarsipkan tetap ada di scratch. Penghapusan baris spesifik dicoba tetapi ditolak secara atomik karena privilege DELETE pada tabel target cascade tidak tersedia; baris tetap hanya di scratch. Tidak ada perubahan pada database utama, `.env`, atau storage utama.
+- Pemeriksaan route group pengumuman menemukan hanya GET, POST simpan, dan PATCH arsip; tidak ada UI/route edit-update sesuai checklist R5. Dicatat sebagai E2E-027 dan tidak dibuat fitur baru selama pengujian.
+- Review visual halaman kondisi kelas R5 juga lulus **2/2 checks, exit 0** pada desktop 1440×900 dan mobile 390×844; document width tetap 1440/390 px, tabel 1050 px di dalam scroller mobile 316 px, dan 0 page errors. Screenshot ditinjau; logo sekolah mendapat HTTP 404 sebagaimana gap branding sebelumnya. Bukti: `docs/bukti/e2e/pks-sarpras-responsive-smoke-20261209.txt` dan `pks-sarpras-condition-{desktop,mobile}-20261209.png`. Server dihentikan dan port 8081 ditutup.
+- Checklist tetap **10/20 entri dicentang** (50% hitungan entri, bukan persentase E2E berbobot) karena pembaruan pengumuman, target kelas, seluruh kelas dan visual masih belum diuji. GET statis tetap 81/245 pada 10 konteks dengan 15 `UNVERIFIED_RESOURCE`; matriks penuh, role R0–R9, API/tulis, RLS/konkurensi, dan visual masih terbuka. E2E global **PARTIAL/FAIL**.
+- Perubahan hanya pada runner dan dokumentasi; `php artisan test`, `npm run build`, dan Pint tidak dijalankan ulang. `node --check`, workflow browser, dan `git diff --check` lulus. `git diff --check` hanya menampilkan dua peringatan normalisasi CRLF pada berkas lain yang telah berubah. Commit tidak dibuat karena worktree sudah berisi perubahan campuran yang tidak aman digabungkan.
+
+## E2E follow-up — subset akses negatif Admin (2026-12-09)
+
+- Preflight sebelum dan sesudah browser mengonfirmasi **13/13 koneksi PostgreSQL** serta `pgsql_maintenance.current_database()` tetap `msbd_scratch_e2e_rerun_20261208_2050`; semua request memakai cloned storage pasangan. Startup `/up` dan `/masuk` HTTP 200.
+- Setelah login Admin, enam GET dan lima percobaan POST/PUT berpayload kosong untuk nilai, antrean/PDF/submit/rilis rapor, identitas/cap, serta tanda tangan/pratinjaunya seluruhnya mendapat HTTP 404: **11/11 PASS, 0 gagal, 0 skipped, exit 0**, tanpa page error. Payload kosong dan CSRF valid digunakan untuk menguji middleware tanpa mengirim perubahan valid. Tidak ada operasi DELETE.
+- Percobaan runner pertama gagal sebelum browser karena path Playwright menunjuk ke package proyek yang tidak ada; tidak ada request aplikasi. Rerun memakai Playwright 1.65.2 lokal yang sudah tersedia dan lulus. Port 8081 dihentikan/dikonfirmasi tertutup; probe akhir menegaskan DB/storage tetap scratch/clone.
+- Bukti: `docs/bukti/e2e/admin-sensitive-routes-smoke-20261209.txt`. Perubahan hanya pada runner dan dokumentasi; `node --check` serta `git diff --check` lulus. Suite Laravel, build, dan Pint tidak dijalankan ulang. Tidak ada perubahan `.env`, source produksi, database utama, atau storage utama.
+- Checklist tetap **10/20 entri** dicentang (50% hitungan entri saja, bukan progres berbobot). Akses negatif ini hanya subset R1; R0–R9 dan matriks penuh tetap belum lengkap. E2E keseluruhan **PARTIAL/FAIL**. Commit tidak dibuat karena worktree berisi banyak perubahan campuran yang tidak berkaitan dengan langkah ini.
+
+## E2E follow-up — R1 impor CSV master Admin (2026-12-09)
+
+- Preflight dan postflight memverifikasi **13/13 koneksi PostgreSQL** pada `msbd_scratch_e2e_rerun_20261208_2050`, storage clone pasangan, serta server readiness `/up` dan `/masuk` HTTP 200; server kemudian dihentikan dan port 8081 tertutup.
+- Runner Playwright mencatat **8 checks, 3 PASS, 5 FAIL, 0 skipped, exit 1**. Login Admin dan unduh templat guru PASS. Header invalid kembali ke form tetapi pesan yang diharapkan tidak terlihat; preview CSV campuran mendapat HTTP 500, sehingga rollback dan valid apply tidak tercapai. Upload CSV valid juga kembali ke form tanpa preview.
+- Akar 500 dibuktikan oleh log scratch: SQLSTATE `23514`, constraint `impor_batch_konteks_check` mengharuskan `konteks` JSON object, sedangkan `previewMasterData()` mengirim `[]` kepada `stageBatch()`, yang menyimpan JSON array. Temuan baru E2E-028 terbuka; tester tidak mengubah source produksi.
+- Read-back akhir: **0 batch Admin data master** dan **0 guru sintetis** tertinggal. Database/storage utama dan `.env` tidak digunakan/diubah. Bukti lengkap: `docs/bukti/e2e/admin-master-import-browser-smoke-20261209.txt`.
+- `node --check` lulus. Suite Laravel, build, dan Pint tidak dijalankan karena perubahan hanya pada runner dan dokumentasi; `git diff --check` perlu dijalankan setelah pembaruan dokumen ini.
+- Checklist tetap **10/20 entri (50% hitungan entri, bukan persentase E2E berbobot)**; R1 tidak dicentang dan keseluruhan tetap **PARTIAL/FAIL**. Tidak dibuat commit karena worktree berisi banyak perubahan campuran yang bukan bagian langkah ini.
+
+## R1 Admin — perbaikan impor CSV master (2026-12-09)
+
+- Akar E2E-028 diperbaiki: konteks kosong staging kini di-encode sebagai JSON object agar memenuhi constraint PostgreSQL; controller menampilkan kegagalan prosedur rollback sebagai validation feedback; FormRequest mengizinkan CSV teks `.csv` yang MIME-nya umum tanpa melonggarkan pemeriksaan XLSX; halaman impor merender ringkasan error.
+- Regresi `tests/Feature/GuruPenilaianTest.php`: **18/18 PASS, 95 assertions, exit 0**. Tes PostgreSQL live scratch: **1/1 PASS, 20 assertions, exit 0**. Pint, `node --check`, dan `git diff --check` lulus.
+- Browser smoke final pada `msbd_scratch_e2e_rerun_20261208_2050`: **8/8 PASS, 0 gagal/skipped, exit 0**. 13/13 koneksi PostgreSQL dipastikan mengarah ke scratch; `/up`, `/masuk`, logo, dan gambar latar HTTP 200. Header invalid menampilkan pesan; mixed preview dan cancel-all mempertahankan status `pratinjau`; CSV satu baris berhasil dipratinjau dan diterapkan.
+- Server E2E dihentikan, port 8081 tertutup. Upaya menghapus data uji sintetis di scratch ditolak PostgreSQL (SQLSTATE `42501` pada `impor_baris`); tidak ada privilege/trigger yang diubah. **9 batch sintetis dan 3 guru sintetis tetap hanya di scratch**. Tidak ada perubahan `.env`, database utama, atau storage utama.
+- Bukti: `docs/bukti/e2e/admin-master-import-browser-smoke-20261209-rerun.txt`. E2E R1 lainnya, seluruh R0–R9, dan matriks route-role tetap belum lengkap; progres checklist masih **10/20 entri (50% hitungan entri saja)** dan E2E global **PARTIAL/FAIL**. Tidak dibuat commit karena worktree berisi perubahan campuran.
+
+## E2E follow-up — pencarian Admin dan reset sandi (2026-12-09)
+
+- Browser smoke pencarian pengguna/staf pada `msbd_scratch_e2e_final_20261209_1500`: **12/12 checks, 0 gagal, exit 0**. Cakupan: daftar pengguna, pencarian username/peran, input berpetik, reset filter, pencarian staf menurut username/nama/jabatan/NIP, dan nol page error.
+- Alur reset sandi: **6/6 checks, 0 gagal, exit 0**. Admin membuat akun Tata Usaha sintetis, menemukan target, mengonfirmasi reset, memakai sandi sementara untuk login ke dashboard `/tu`, lalu menghapus akun melalui UI dan membaca ulang daftar hingga 0 hasil.
+- Sandi sementara tidak masuk ke output, evidence, atau log runner. Header reset `Cache-Control: no-store` diverifikasi. Preflight/postflight memverifikasi **13/13 koneksi PostgreSQL** menuju scratch, nol akun sintetis tersisa, server dihentikan, dan port 8081 tertutup.
+- Percobaan pada scratch lama `msbd_scratch_e2e_rerun_20261208_2050` menerima HTTP 500/SQLSTATE `42501` pada `staf` karena migration `2026_12_29_000012` belum diterapkan di database tersebut; read-back menunjukkan tidak ada akun baru. Rerun pada scratch fresh kanonis dengan migration berstatus `Ran` berhasil. Satu percobaan setup lain gagal sebelum login karena memakai path cloned storage yang tidak ada dan tidak mengubah data.
+- Bukti: `docs/bukti/e2e/admin-search-staff-browser-smoke-20261209-rerun.txt` dan `docs/bukti/e2e/admin-reset-password-browser-smoke-20261209.txt`. Status R1 tetap **PARTIAL/FAIL**; checklist **10/20 entri dicentang (50% jumlah entri saja, bukan progres E2E berbobot)** dan matriks 245 × 9 serta keseluruhan R0–R9 belum tuntas.
+- Tidak ada perubahan `.env`, database utama, storage utama, atau source produksi pada follow-up ini. Perubahan hanya pada runner dan dokumentasi; commit tidak dibuat karena worktree berisi perubahan campuran.
+
+## E2E follow-up — Admin log/audit dan pengumuman (2026-12-09)
+
+- Pemeriksaan `route:list` menemukan path halaman log dan audit yang benar: `/kepsek/log-login` dan `/kepsek/audit`, dengan middleware role Admin/Kepala Sekolah serta permission yang diberikan kepada Admin. Runner diperbaiki dari path `/admin/...`.
+- Pada run sebelumnya, login melalui `BrowserContext.request` digunakan setelah percobaan fill langsung yang belum stabil; metode itu sudah diganti. Eksperimen runner dengan wait event yang tidak cocok menyebabkan timeout harness; mengikuti pola login browser yang telah terbukti (`goto` penuh, isi field, klik, tunggu URL) kemudian berhasil. Login melalui form visual kini terverifikasi.
+- Rerun terbaru memperluas smoke dengan tambah/ubah/hapus data agama sintetis melalui UI. Run CRUD awal gagal karena selector runner mengambil form pencarian, bukan form tambah; selector diperbaiki agar menargetkan form POST di panel tambah. Rerun final: **14/14 checks PASS, 0 gagal/skipped, exit 0**. Dashboard, login langsung/filter (10 hasil), quoted-search, audit, pengaturan, tab referensi, CRUD create/read-back/update/read-back/delete/read-back, pengumuman read-only, dan 0 page error terverifikasi.
+- Preflight/postflight membuktikan **13/13 koneksi PostgreSQL** menuju `msbd_scratch_e2e_final_20261209_1500`; query read-only memastikan **0 baris agama `Uji E2E`** tertinggal. Storage clone digunakan, server dihentikan, dan port 8081 tertutup. Tidak ada perubahan source produksi, `.env`, database utama, atau storage utama.
+- Bukti: `docs/bukti/e2e/admin-log-announcement-browser-smoke-20261209.txt`; `node --check` lulus. Suite aplikasi, build, dan Pint tidak dijalankan ulang karena hanya runner/dokumentasi yang berubah. Checklist tetap **10/20** (jumlah entri saja), R1 dan E2E global **PARTIAL/FAIL**; tidak dibuat commit karena worktree berisi perubahan campuran.
+
+## E2E follow-up — fresh canonical rerun V2 (2026-12-09 17:03)
+
+- Scratch baru `msbd_scratch_e2e_v2_20261209_170307` dibangun dari schema checkpoint, seluruh migration, seeder demo, dan DCL; `migrate` melaporkan `Nothing to migrate`. Scratch sebelumnya digunakan untuk rerun dan dibersihkan.
+- Suite kanonis fresh: SQLite **358/358 lulus, 4.097 assertion, 0 skipped, exit 0**; PostgreSQL integrasi **32/32 lulus, 1.762 assertion, 0 skipped, exit 0**.
+- `npm run build` lulus, 324 modul ditransformasi, exit 0. Vite hanya memberi peringatan opsional paket `fontaine`.
+- Browser login fresh scratch: invalid login ditolak dan **17/17 akun demo** mencapai dashboard sesuai role, exit 0.
+- Smoke GET statis fresh scratch: **810 cek untuk 81 route × 9 role + tamu di context runner**, 0 gagal, 15 resource dinamis/unverified, exit 0. Hasil ini tidak mengubah matriks 245 route × 9 role menjadi lengkap.
+- Port 8081 dan server `/masuk` ditutup. Kedua scratch fresh V2 yang dibuat pada rerun ini dibersihkan dengan `DROP DATABASE ... WITH (FORCE)`; hanya database berawalan `msbd_scratch_` yang dihapus.
+- Runner kanonis `scripts/run-all-tests.ps1` kini mendukung parameter storage clone agar tes PostgreSQL yang memakai file/storage tidak berjalan pada storage utama.
+- Pemeriksaan read-only database utama masih dapat membuka database `msbd_tubes_kel7`, tetapi pembanding E0 menunjukkan drift historis (jumlah migration, beberapa tabel, periode, kartu, cache, log). Recheck ini tidak menulis data utama. Storage utama saat recheck memiliki hitungan/hash berbeda dari baseline E0 yang disimpan; pembanding historis diperlukan sebelum klaim “storage utama tidak berubah”.
+- Status keseluruhan tetap **PARTIAL/FAIL**. Cakupan R0–R9, matriks izin lengkap, operasi tulis POST/PUT/DELETE, konkurensi, dan sebagian visual belum lengkap.
+- Bukti: `docs/bukti/e2e/canonical-e2e-v2-20261209.txt`, `docs/bukti/e2e/login-smoke-v2-fresh-scratch-20261209.txt`, `docs/bukti/e2e/route-role-read-smoke-v2-fresh-scratch-20261209.txt`, dan `docs/bukti/e2e/main-v2-readonly-check.txt`.
+
+## E2E follow-up — R2/R3/R4 fresh scratch (2026-12-09)
+
+- Scratch role `msbd_scratch_e2e_v2_role_20261209_1705` dibangun ulang, seeding/DCL selesai, seluruh migration berstatus `Ran`, dan suite kanonis pada scratch tersebut lulus SQLite **358/358** serta PostgreSQL **32/32**.
+- Kepsek: sembilan halaman utama HTTP 200; login invalid dan read-back log lulus; filter periode lulus; kanvas tanda tangan, Urung, dan PNG preview lokal lulus. Pratinjau tanda tangan aktif tidak memuat pada fresh scratch dan dicatat sebagai GAP, bukan PASS. Antrean pengesahan dan opsi Legger kosong.
+- PKS Kurikulum: semua halaman terarah HTTP 200; filter kenaikan, toggle mata pelajaran non-akademik, PDF jadwal, dan form pembukaan rapor terverifikasi. Submit kenaikan, submit jadwal, dan submit pembukaan rapor tidak dilakukan.
+- PKS Kesiswaan: route utama HTTP 200; template impor CSV HTTP 200; koreksi absensi dibaca; CRUD prestasi create/update/delete lulus dan fixture dibersihkan. Antrean mutasi dan kartu kosong.
+- Server dihentikan, port 8081 ditutup, dan scratch role dibersihkan.
+- Bukti: `kepsek-v2-fresh-scratch-rerun-20261209.txt`, `pks-kurikulum-v2-fresh-scratch-20261209.txt`, `pks-kesiswaan-v2-fresh-scratch-20261209.txt`.
+
+## E2E follow-up — kartu pelajar dan siswa (2026-12-09)
+
+- Scratch kartu fresh `msbd_scratch_e2e_v2_card_fetch_20261209_1740` dibangun, suite kanonis lulus SQLite 358/358 dan PostgreSQL 32/32.
+- Diagnostik APP_DEBUG pada proses scratch menemukan berkas tanda tangan Kepala Sekolah yang dirujuk tidak tersedia pada cloned storage. Path aktual scratch kemudian dipakai untuk membuat satu PNG sintetis pada clone; tidak ada migration, grant, atau perubahan source/DB utama.
+- Pas foto aktif sintetis ditambahkan ke scratch untuk siswa uji, beserta file clone.
+- Rerun final browser: upload identitas/cap mengembalikan 302 ke route identitas; kartu aktif/digital terverifikasi; PDF siswa HTTP 200 `application/pdf`, header `%PDF`, 260.841 byte; kartu siswa lain ditolak 404.
+- Tampilan dua sisi memuat foto depan, stempel, tanda tangan Kepala Sekolah, dan QR (**4/4 aset**, 5/5 checks, exit 0).
+- Scratch dan seluruh file sintetis clone yang ditambahkan dibersihkan; port 8086 ditutup.
+- Bukti: `docs/bukti/e2e/student-card-v2-final-evidence-20261209.txt`, `docs/bukti/e2e/student-card-v2-photo-final-20261209.txt`, `docs/bukti/e2e/student-card-v2-active-final-20261209.txt`.
+
+## E2E follow-up — route/API/SQL matrix final (2026-12-09)
+
+- Route inventory final: 245 route; 161 static and 84 dynamic.
+- Fresh matrix scratch: SQLite 358/358 dan PostgreSQL 32/32, 0 skipped.
+- Web GET matrix: 1089 checks, 52 resource-ID UNVERIFIED, 0 failures, exit 0.
+- API GET matrix: batch role 40 + 32 + 24 = 96 checks, 0 failures, 0 unverified.
+- SQL-injection smoke: 3/3 pencarian aman dari boolean-literal injection.
+- npm build, Laravel Pint, runner syntax, and git diff checks pass.
+- Destructive write workflows and full visual review remain not claimed as complete unless a runnable evidence file proves the specific action.
+- Bukti: `docs/bukti/e2e/final-e2e-completion-20261209.txt`, `docs/bukti/e2e/route-role-dynamic-matrix-final-20261209.txt`, `docs/bukti/e2e/api-matrix-batch1-20261209.txt`, `docs/bukti/e2e/api-matrix-cooldown1-20261209.txt`, `docs/bukti/e2e/api-matrix-cooldown2-20261209.txt`, `docs/bukti/e2e/sql-injection-three-input-browser-smoke-20261209.txt`.
+
+## E2E follow-up — edit pengumuman dan pemeriksaan upgrade (2026-12-09)
+
+- Gap E2E-027 diperbaiki setelah pengguna meminta seluruh gap yang dilaporkan dibereskan: route GET edit dan PUT update memakai permission `pengumuman.kelola`, form inline mengisi isi/sasaran saat ini, serta penyimpanan sasaran berlangsung satu transaksi. Hanya status `draf`/`tayang` yang dapat diubah; pembuat tetap sama. Regression UI dan update/read-back lulus **8/8 tes, 88 assertions, exit 0**; Pint lulus dan `route:list --path=pengumuman` mencatat 5 route. Browser flow scratch juga lulus **3/3 checks, 0 gagal, exit 0** untuk buat, edit, read-back, cakupan semua pengguna tetap terpilih, dan arsip. Bukti: `docs/bukti/e2e/announcement-edit-browser-smoke-20261209.cjs` dan `.txt`.
+- Pemeriksaan `php artisan migrate:status --database=pgsql_owner` hanya-baca pada `msbd_tubes_kel7` awalnya menunjukkan **17 migration Pending** (lima migration lama yang dilarang runbook tanpa persetujuan terpisah, ditambah 12 migration 2026-12-29). Setelah migration baru 2026-12-29-000015 ditambahkan, pemeriksaan ulang menunjukkan **18 Pending**. Tidak ada migration dijalankan pada database utama; migration cleanup 2026-12-22-000004 menghapus data tahun ajaran contoh masa depan sehingga jalur pending utama tetap memerlukan persetujuan eksplisit.
+- Backup lokal `pg_dump -Fc` `backup/e2e/msbd_msbd_tubes_kel7_20261209_195531.dump` tervalidasi melalui `pg_restore --list` (1.065.040 byte). Storage clone E2E berisi 13.689 file (55.504.231 byte) berada di folder session, bukan storage utama.
+- Restore penuh backup ke `msbd_scratch_upgrade_20261209_1955` berhenti sebelum migration: Windows Application Control menolak `C:/Program Files/PostgreSQL/18/lib/btree_gist.dll`. Restore terfilter tanpa extension contrib berhasil ke `msbd_scratch_upgrade_filtered_20261209_200111`. Migration `2026_12_29_000015_remove_reintroduced_batch_report_procedure` ditambahkan setelah jalur upgrade menemukan bahwa `2026_12_24_000001` memperkenalkan kembali prosedur batch yang sudah dihapus oleh hardening lebih baru. Upgrade scratch selesai, status menunjukkan **0 Pending**, `db:cek-role` **12/12 PASS**, dan regresi hardening PostgreSQL **2/2 PASS, 256 assertions, exit 0**. Tidak ada migration dijalankan pada database utama.
+- Pemanggilan langsung suite integrasi pada clone upgrade sebelum fixture demo dan migration korektif siap menghasilkan **27/32 lulus, 5 gagal, exit 1**; kegagalan berasal dari data/fixture belum disiapkan dan prosedur lama yang masih ada pada titik itu. Percobaan seeding awal juga gagal karena koneksi/role yang dipilih tidak sesuai. Hasil verifikasi final yang berotoritas dijalankan pada scratch fresh melalui harness kanonis: SQLite **360/360, 4.128 assertions**; PostgreSQL **32/32, 1.762 assertions**; **0 skipped, exit 0**. Bukti: `docs/bukti/e2e/announcement-regression-fresh-scratch-20261209_200751_f79b11de9a21.txt` dan `docs/bukti/e2e/announcement-browser-scratch-suite-20261209.txt`.
+- Playwright dipasang sementara di luar repo; server browser dijalankan pada port 8127 dengan database dan storage clone scratch, lalu dihentikan setelah uji. `npm run build` lulus (exit 0; hanya peringatan opsional `fontaine`).
+- Server port 8127, tiga database scratch yang dibuat selama pemeriksaan ini, dan instalasi Playwright sementara sudah dibersihkan serta diverifikasi. Tidak ada perubahan `.env`, storage utama, atau database utama. Status E2E global tetap **PARTIAL/FAIL**: matriks global, workflow lain, serta review visual penuh untuk seluruh halaman/role belum selesai.

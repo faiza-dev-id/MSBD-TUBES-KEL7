@@ -1,0 +1,8 @@
+﻿database=msbd_scratch_e2e_route_matrix_20261208_2310
+storage=paired scratch clone
+route=/api/kabupaten/{provinsi}
+case=existing_province status=200 items=23 shape=true result=PASS
+case=unknown_numeric_province status=200 items=0 shape=true result=PASS
+case=non_numeric_province status=404 items=n/a shape=n/a result=PASS
+checks=3 failures=0 exit_code=0
+harness_note=initial PowerShell wrapper miscounted JSON arrays and used an incorrect fixed row-count expectation; app behavior was not treated as passing until the native JSON rerun

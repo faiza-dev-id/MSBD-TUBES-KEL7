@@ -1,0 +1,43 @@
+PPDB dropzone browser smoke — 2026-12-09
+
+Isolation and startup
+- Scratch database: msbd_scratch_qrcardfresh_20261209_0745.
+- Cloned storage: C:\Users\hanna\AppData\Local\Temp\msbd-e2e-runall-finish-storage-20261209-0621.
+- Preflight verified all 13 PostgreSQL application connections and expected roles against the scratch database; Laravel storagePath matched the clone.
+- Server: http://127.0.0.1:8096. GET /up and GET /ppdb each returned HTTP 200.
+- Environment: Node.js v25.6.1; Playwright 1.65.2; Chromium headless launched successfully. Docker CLI was unavailable.
+- No .env change, primary database/storage access, or form submission occurred.
+
+Browser output
+--------------
+ppdb_form_loads=PASS http=200
+four_document_dropzones=PASS [{"name":"Kartu Keluarga","accept":".pdf,.jpg,.jpeg,.png","required":true},{"name":"Akta Kelahiran","accept":".pdf,.jpg,.jpeg,.png","required":true},{"name":"Ijazah / SKL","accept":".pdf,.jpg,.jpeg,.png","required":true},{"name":"Pas Foto 3x4","accept":".pdf,.jpg,.jpeg,.png","required":true}]
+empty_target_not_silently_substituted=PASS
+chooser_updates_file_name_and_state=PASS
+drag_and_drop_updates_file=PASS {"isDragover":true,"clearedAfterDrop":true,"fileName":"akta-e2e-fiktif.pdf","emptyHidden":true}
+chooser_accepts_jpg=PASS ijazah-e2e-fiktif.jpg
+chooser_accepts_png=PASS pas-foto-e2e-fiktif.png
+form_not_submitted=PASS non_get_requests=0
+checks=8 failures=0
+test_exit_code=0
+
+Scope and limitations
+- Verified four required inputs and their allowed PDF/JPG/PNG accept values.
+- In-memory fictitious files exercised file selection, visible filename/selected states, dragover state, drop-state clearing, and JPEG/PNG names. No file was uploaded to the server.
+- The target year had no active class option. The test exposed the upload step in the browser DOM only, to test the widget without altering configuration or submitting the form.
+- This is a focused UI check, not a complete PPDB wizard, validation, persistence, or end-to-end submission test. A successful PPDB submission with four PDF documents is separately recorded in ppdb-valid-submit-followup-20261208.txt.
+- The screenshot shows the four selected fictitious files. Branding assets are not assessed; the clone's school logo image is unavailable.
+- Server was stopped and port 8096 was verified closed.
+
+Verdict
+-------
+environment:
+  docker: UNAVAILABLE — Docker CLI missing; no daemon probe was possible
+  node: AVAILABLE — v25.6.1
+  playwright: AVAILABLE — 1.65.2; Chromium headless launched
+  infra-tier: PRIMARY — local PostgreSQL scratch; 13/13 connections verified
+  browser-tier: PRIMARY — Playwright
+startup: PASS — PHP built-in server; /up and /ppdb returned HTTP 200
+integration: UNVERIFIED — no integration test was run for this focused widget check
+e2e: PASS (focused) — exit_code: 0, passed: 8, failed: 0; upload-widget selection and drag/drop only
+overall: PARTIAL/FAIL — this focused check passed; full R0-R9 workflows and route-role coverage remain incomplete

@@ -1,0 +1,173 @@
+Validasi lanjutan E2E — 2026-12-08
+
+Semua pengujian memakai database bernama msbd_scratch_* dan storage clone.
+Tidak ada perubahan pada database utama, storage utama, .env, atau password role.
+
+HASIL LULUS
+
+1. R6/P6 rapor — database msbd_scratch_tclfinal_20261208_203726,
+   storage clone e2e-storage-tclfinal-20261208_203726.
+   Perintah: php artisan test tests\Integration\PostgresP6ReportLifecycleTest.php --compact
+   Output Pest: passed; tests=2; passed=2; assertions=267; duration_ms=1019.
+   Exit code: 0.
+
+2. R7/P7 kartu, pengumuman, RLS, dan Legger — database dan storage clone sama
+   dengan butir 1.
+   Perintah: php artisan test tests\Integration\PostgresP7FeatureTest.php --compact
+   Output Pest: passed; tests=1; passed=1; assertions=57; duration_ms=1648.
+   Exit code: 0.
+
+3. R8/P8 dashboard role, akses, dan sumber PostgreSQL — database
+   msbd_scratch_e2e_all_20261208_2025 dan storage clone
+   e2e-storage-all-20261208-2025.
+   Preflight: preflight_database=msbd_scratch_e2e_all_20261208_2025.
+   Perintah: php artisan test tests\Integration\PostgresP8DashboardTest.php --compact
+   Output Pest: passed; tests=10; passed=10; assertions=497; duration_ms=7975.
+   Exit code: 0.
+
+HASIL GAGAL / KETERBATASAN FIXTURE
+
+1. PostgresP6ReportLifecycleTest pernah dijalankan pada database
+   msbd_scratch_tclfinal_20261208_203726 dengan storage clone dari database lain.
+   Output: tests=2; passed=1; failed=1; assertions=221; exit code=1.
+   Kegagalan di baris 622 karena berkas tanda tangan demo tidak ditemukan di
+   storage tersebut. Pengulangan dengan storage clone tclfinal yang berpasangan
+   menghasilkan 2/2 lulus seperti tercatat di atas.
+
+2. PostgresP8DashboardTest pada msbd_scratch_e2e_rerun_20261208_2050 tanpa
+   LARAVEL_STORAGE_PATH gagal dengan exit code 2: 8 lulus, 1 gagal, 1 error.
+   Assertion gagal karena kelas wali demo sudah tidak memiliki periode penilaian
+   kosong; satu error meminta LARAVEL_STORAGE_PATH clone.
+   Pengulangan pada msbd_scratch_tclfinal_20261208_203726 setelah tes sebelumnya
+   mengonsumsi periode kosong menghasilkan 9 lulus, 1 gagal, exit code 1.
+   Run pada fixture baru yang dipasangkan dengan storage clone (butir 3) lulus.
+
+3. PostgresDemoCompleteGradesTest pada msbd_scratch_e2e_grade_20261208_2210
+   gagal: 1 tes gagal, 2 assertions, exit code 1. PostgreSQL mengembalikan
+   SQLSTATE P0001: "Nilai tidak dapat diubah karena rapor semester telah dikunci".
+   Database ini telah dipakai oleh alur siklus rapor sebelumnya; hasil ini tidak
+   membuktikan kegagalan pada fixture bersih.
+
+4. Pada msbd_scratch_e2e_reportflow_20261208_2222, inspeksi periode yang dipakai
+   alur rapor menunjukkan:
+   database=msbd_scratch_e2e_reportflow_20261208_2222
+   period_type=harian period_label=Harian 2 report_status=dirilis
+   Halaman siswa membatasi pemilihan ke jenis standar sumatif_1, sumatif_2,
+   dan uas, sehingga assertion halaman siswa HTTP 200 pada alur tersebut
+   menerima 404. Ini merupakan fixture periode legacy, bukan bukti kegagalan
+   pada periode standar. Run PostgresP6 pada clone ini juga gagal karena
+   fixture hanya menyediakan satu periode standar, bukan tiga.
+
+5. Pemindaian baca-saja mencakup 112 database scratch dengan kriteria ketat:
+   kelas XII MIA 3 pada semester aktif 2026/2027 Ganjil, periode urutan 2
+   berjenis sumatif_2, anggota aktif, penugasan mengajar, tanpa rapor terkunci
+   maupun rapor target, serta rapor rilis kelas XII MIA 7 dan empat akun demo.
+   Tidak ditemukan kandidat yang memenuhi semua kriteria; siklus penuh belum
+   dapat dinyatakan lulus pada fixture kanonis dalam kelanjutan saat temuan ini
+   pertama kali dicatat.
+
+HASIL FOLLOW-UP — SIKLUS RAPOR PERIODE STANDAR
+
+1. Preflight target:
+   source_database=msbd_scratch_fresh
+   target_database_exists=false
+   storage_clone_exists=false
+
+2. Backup dan restore:
+   scripts\backup.ps1 membuat backup custom-format terverifikasi:
+   C:\Users\hanna\.copilot\session-state\689b6585-238c-4af1-9e76-05a9fd971151\files\e2e-dumps\reportflow-standard-followup-20261208\msbd_msbd_scratch_fresh_20261208_222730.dump
+   scripts\restore.ps1 memulihkan backup ke:
+   msbd_scratch_e2e_reportflow_standard_followup_20261208
+   Output restore: "Restore tervalidasi pada database scratch"; 89 tabel dasar.
+   Storage pasangan disalin ke direktori clone baru di session files.
+
+3. Migration:
+   Preflight database=msbd_scratch_e2e_reportflow_standard_followup_20261208
+   migration_status=Pending
+   Perintah:
+   php artisan migrate --database=pgsql_owner --path=database/migrations/2026_12_29_000002_align_assessment_periods_and_report_phases.php --force
+   Output: migration DONE; exit code 0.
+   Postflight pada clone mengonfirmasi periode aktif Ganjil dan Genap:
+   sumatif_1 (urutan 1), sumatif_2 (urutan 2), uas (urutan 3).
+   Periode legacy menjadi arsip sesuai hasil query postflight.
+
+4. Signature fixture:
+   Signature Kepsek sintetis dibuat lewat TandaTanganService pada DB clone.
+   Verifikasi: database=msbd_scratch_e2e_reportflow_standard_followup_20261208,
+   synthetic_kepsek_signature_created=true, storage_file_exists=true.
+   File hanya dibuat pada storage clone.
+
+5. Tes siklus standar:
+   Database: msbd_scratch_e2e_reportflow_standard_followup_20261208
+   Storage: pasangan clone e2e-storage-reportflow-standard-followup-20261208
+   Perintah: php artisan test tests/Integration/PostgresZDemoReportLifecycleTest.php --display-skipped
+   Environment proses menetapkan LIVE_PGSQL_DATABASE ke target scratch,
+   RUN_LIVE_PGSQL_DEMO_GRADES_TEST=1, LARAVEL_STORAGE_PATH ke clone storage,
+   serta semua DB_DATABASE_* aplikasi ke target tersebut.
+   Output Pest: passed; tests=1; passed=1; assertions=20; duration_ms=1318.
+   Exit code: 0.
+   Alur yang diverifikasi: rapor XII MIA 3 periode urutan 2 dapat diisi,
+   difinalisasi wali, diajukan TU, disahkan Kepsek, dicetak sebagai PDF dengan
+   catatan cetak, dirilis, ditolak dari halaman siswa sebelum rilis, dan
+   ditampilkan kepada siswa sesudah rilis.
+
+Tidak ada perubahan source code atau migration file. Migration hanya diterapkan
+pada target scratch yang baru. Database utama, storage utama, .env, dan password
+role tidak disentuh. E2E keseluruhan tetap PARTIAL/FAIL karena matriks route ×
+role, seluruh R0–R9, API, izin negatif, dan pemeriksaan visual belum lengkap.
+
+Status keseluruhan E2E tetap PARTIAL/FAIL. Daftar hasil ini tidak menggantikan
+matriks route × role, checklist R0–R9, maupun validasi browser yang belum selesai.
+
+SUPPLEMENTARY ROLE WORKFLOW RUNS
+
+Semua perintah berikut dijalankan pada msbd_scratch_e2e_reportflow_standard_followup_20261208,
+dengan LIVE_PGSQL_DATABASE dan seluruh DB_DATABASE_* proses diarahkan ke clone.
+Tes yang melakukan mutasi fixture memakai transaksi dan rollback sesuai test.
+
+1. php artisan test tests/Integration/PostgresRoleWorkflowTest.php --display-skipped
+   Output Pest: passed; tests=1; passed=1; assertions=397; duration_ms=2868.
+   Exit code: 0.
+   Cakupan: menu lintas role, perubahan data siswa yang disetujui wali, catatan,
+   absensi sesi, periode update/pengingat, verifikasi PPDB, reset sandi,
+   pembaruan data induk, kenaikan kelas, mutasi TU→PKS→Kepsek, notifikasi,
+   pengaturan dokumen, pengelolaan referensi, dan penolakan route lintas role.
+
+2. php artisan test tests/Integration/PostgresDraftReportPreviewTest.php --display-skipped
+   Output Pest: passed; tests=1; passed=1; assertions=12; duration_ms=613.
+   Exit code: 0. Pratinjau PDF draft memuat kepribadian dan rekap kehadiran.
+
+3. php artisan test tests/Integration/PostgresAssessmentImportTest.php --display-skipped
+   Output Pest: passed; tests=1; passed=1; assertions=20; duration_ms=405.
+   Exit code: 0. Impor data master PostgreSQL dan pembaruan data diverifikasi,
+   dengan transaksi fixture di-rollback.
+
+4. php artisan test tests/Integration/PostgresReportWorkflowTest.php --display-skipped
+   Output Pest: passed; tests=1; passed=1; assertions=6; duration_ms=385.
+   Exit code: 0. Route rapor legacy diarahkan ke lifecycle baru.
+
+5. php artisan test tests/Integration/PostgresRoutineExecutionHardeningTest.php
+   --filter=student_cannot_read_another_students_report_or_document_path --display-skipped
+   Output Pest: passed; tests=1; passed=1; assertions=13; duration_ms=582.
+   Exit code: 0. Siswa lain tidak dapat membaca konten rapor, rekap kehadiran,
+   foto, atau path dokumen privat.
+
+6. Pada scratch role baru msbd_scratch_e2e_role_validation_20261208, setelah
+   migration penyelarasan periode dan pemeriksaan 3 periode standar:
+   php artisan test tests/Integration/PostgresP8DashboardTest.php --display-skipped
+   Output Pest: passed; tests=10; passed=10; assertions=501; duration_ms=7481.
+   Exit code: 0. Storage pasangan: e2e-storage-role-validation-20261208.
+
+7. Pada scratch demo nilai baru msbd_scratch_e2e_demo_grades_followup_20261208,
+   setelah migration penyelarasan periode:
+   php artisan test tests/Integration/PostgresDemoCompleteGradesTest.php --display-skipped
+   Output Pest: passed; tests=1; passed=1; assertions=9; duration_ms=523.
+   Exit code: 0. Demo nilai periode terbuka lengkap/idempoten; nilai periode yang
+   sudah dirilis tidak berubah. Kegagalan terdahulu pada clone termutasi tidak
+   tereproduksi pada fixture bersih.
+
+Preflight PPDB read-only pada clone demo nilai menunjukkan pengaturan target
+belum ada, tahun 2027/2028 tidak memiliki kelas aktif, sementara 2026/2027 aktif
+memiliki kelas fiktif yang dapat dipilih. Tidak ada tahun target yang dipilih
+atau disimpan dalam validasi ini karena nilai target resmi harus dipilih eksplisit
+oleh TU/PKS 1; valid submission PPDB tetap ditunda, bukan diasumsikan.

@@ -1,0 +1,17 @@
+route-role-read-smoke=FAIL reason=API login failed for tu: HTTP 429
+uri":"/api/absensi/rekap","name":null,"expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/akademik/kelas","name":"kelas.index","expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/akademik/komponen-penilaian","name":null,"expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/akademik/mata-pelajaran","name":"mata-pelajaran.index","expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/akademik/skala-predikat","name":null,"expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/akademik/tahun-ajaran","name":"tahun-ajaran.index","expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/kabupaten/{provinsi}","name":"wilayah.kabupaten","expected":"ALLOW","actual":200,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/ppdb","name":null,"expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"role","role":"pks_sarpras","activeRole":"pks_sarpras","method":"GET","uri":"/api/absensi/rekap","name":null,"expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"pks_sarpras","activeRole":"pks_sarpras","method":"GET","uri":"/api/akademik/kelas","name":"kelas.index","expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"pks_sarpras","activeRole":"pks_sarpras","method":"GET","uri":"/api/akademik/komponen-penilaian","name":null,"expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"pks_sarpras","activeRole":"pks_sarpras","method":"GET","uri":"/api/akademik/mata-pelajaran","name":"mata-pelajaran.index","expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"pks_sarpras","activeRole":"pks_sarpras","method":"GET","uri":"/api/akademik/skala-predikat","name":null,"expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"pks_sarpras","activeRole":"pks_sarpras","method":"GET","uri":"/api/akademik/tahun-ajaran","name":"tahun-ajaran.index","expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"pks_sarpras","activeRole":"pks_sarpras","method":"GET","uri":"/api/kabupaten/{provinsi}","name":"wilayah.kabupaten","expected":"ALLOW","actual":200,"result":"PASS"}
+{"kind":"role","role":"pks_sarpras","activeRole":"pks_sarpras","method":"GET","uri":"/api/ppdb","name":null,"expected":"DENY","actual":404,"result":"PASS"}

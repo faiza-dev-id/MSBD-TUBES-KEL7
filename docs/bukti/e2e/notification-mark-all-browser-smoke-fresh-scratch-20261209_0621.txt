@@ -1,0 +1,33 @@
+environment:
+  app: Laravel on PHP built-in server
+  database: msbd_scratch_e2e_finish_20261209_0621
+  storage: paired cloned storage
+  base_url: http://127.0.0.1:8094
+  credential: loaded from local dotenv; value not logged
+  startup: /masuk=200
+
+Initial notification-page state:
+  unread=1
+  mark_all_button=visible
+
+Browser action and read-back:
+notifications_page=PASS
+unread_notification_available=PASS unread=1
+mark_all_available=PASS
+mark_all_post_redirects=PASS status=302
+read_state_persisted=PASS
+read_badges_match_items=PASS
+mark_all_button_removed=PASS
+checks=7 failures=0
+exit_code=0
+
+Follow-up GET:
+login_kepsek=PASS
+notifications_page=PASS
+notification_state_present=PASS
+all_read_state_matches_items=PASS
+mark_all_unavailable_after_read=PASS
+checks=5 failures=0
+exit_code=0
+
+One unread notification belonging to the demo Kepsek account was marked read in the scratch database. No notification was changed outside this account or database. No password, APP_KEY, or token was written to this evidence.

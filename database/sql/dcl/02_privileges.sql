@@ -142,6 +142,20 @@ GRANT SELECT (id_pengguna, is_aktif) ON TABLE public.pengguna TO app_owner;
 GRANT SELECT (id_pengguna, id_role) ON TABLE public.pengguna_role TO app_owner;
 GRANT SELECT (id_role, nama_role) ON TABLE public.role TO app_owner;
 GRANT SELECT (id_pengguna, is_aktif, nama_staf) ON TABLE public.staf TO app_owner;
+GRANT SELECT (id_pengaju, id_penyetuju) ON TABLE public.kartu_cetak_ulang TO app_owner;
+GRANT SELECT (id_pengaju, id_perekomendasi) ON TABLE public.mutasi_siswa TO app_owner;
+GRANT SELECT (id_penginput) ON TABLE public.nilai_siswa TO app_owner;
+GRANT SELECT (id_pengguna) ON TABLE public.notifikasi TO app_owner;
+GRANT SELECT (id_petugas) ON TABLE public.verifikasi_pendaftaran TO app_owner;
+GRANT UPDATE (id_pencetak) ON TABLE public.cetak_dokumen TO app_owner;
+GRANT UPDATE (id_pengaju, id_penyetuju) ON TABLE public.kartu_cetak_ulang TO app_owner;
+GRANT UPDATE (id_pemutus, id_pengaju) ON TABLE public.koreksi_nilai TO app_owner;
+GRANT UPDATE (id_pengaju, id_perekomendasi) ON TABLE public.mutasi_siswa TO app_owner;
+GRANT UPDATE (id_penginput) ON TABLE public.nilai_siswa TO app_owner;
+GRANT UPDATE (id_pengguna) ON TABLE public.notifikasi, public.pengguna_role TO app_owner;
+GRANT DELETE ON TABLE public.notifikasi TO app_owner;
+GRANT UPDATE (id_pencatat) ON TABLE public.prestasi_siswa TO app_owner;
+GRANT UPDATE (id_petugas) ON TABLE public.verifikasi_pendaftaran TO app_owner;
 GRANT SELECT (id_pengguna, is_aktif, path_berkas, dibuat_pada)
     ON TABLE public.tanda_tangan_pengguna TO app_owner;
 GRANT SELECT (id_kartu, id_siswa, kode_verifikasi, status, berlaku_sampai)
@@ -306,6 +320,18 @@ GRANT INSERT (id_tahun_ajaran, nama_periode, tanggal_mulai, tanggal_selesai, sta
 GRANT UPDATE (status) ON TABLE public.periode_update TO role_tu;
 GRANT SELECT ON TABLE public.periode_update TO role_wali_kelas;
 GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE public.personal_access_tokens TO app_login;
+REVOKE DELETE, SELECT (tokenable_type, tokenable_id) ON TABLE public.personal_access_tokens FROM role_admin;
+REVOKE DELETE ON TABLE public.pengguna FROM role_admin;
+GRANT DELETE, SELECT (tokenable_type, tokenable_id) ON TABLE public.personal_access_tokens TO app_owner;
+GRANT SELECT (id_pengguna), UPDATE (id_pengguna) ON TABLE public.guru, public.siswa, public.staf TO app_owner;
+GRANT SELECT (id_pengguna_pengubah), UPDATE (id_pengguna_pengubah) ON TABLE public.log_audit, public.pengaturan_sistem TO app_owner;
+GRANT SELECT (id_pengguna), UPDATE (id_pengguna) ON TABLE public.log_login TO app_owner;
+GRANT SELECT (id_penyetuju), UPDATE (id_penyetuju) ON TABLE public.mutasi_siswa TO app_owner;
+GRANT SELECT (id_pengguna_pemeriksa), UPDATE (id_pengguna_pemeriksa) ON TABLE public.pendaftaran_ppdb TO app_owner;
+GRANT SELECT (id_pemeriksa), UPDATE (id_pemeriksa) ON TABLE public.pengajuan_perubahan TO app_owner;
+GRANT SELECT (dibuat_oleh), UPDATE (dibuat_oleh) ON TABLE public.periode_update TO app_owner;
+REVOKE ALL ON FUNCTION public.sp_hapus_pengguna(bigint) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.sp_hapus_pengguna(bigint) TO role_admin;
 GRANT INSERT, SELECT, UPDATE ON TABLE public.ppdb_alamat TO app_login;
 GRANT SELECT (id_pendaftaran, provinsi, kota) ON TABLE public.ppdb_alamat TO role_kepsek;
 GRANT SELECT ON TABLE public.ppdb_alamat TO role_siswa;
@@ -748,6 +774,8 @@ GRANT EXECUTE ON PROCEDURE public.sp_tandai_draf_rapor_diperbarui(bigint, bigint
     TO role_wali_kelas, role_pks_kurikulum;
 GRANT EXECUTE ON PROCEDURE public.sp_finalisasi_rapor(bigint, bigint, bigint) TO role_wali_kelas;
 GRANT EXECUTE ON PROCEDURE public.sp_ajukan_rapor(bigint, bigint, bigint) TO role_tu;
+-- Pengecualian minimum untuk alur rapor: Kepsek mengesahkan dan mengikat hash dokumen.
+-- Kedua procedure SECURITY DEFINER memeriksa identitas serta role aktif dari konteks aplikasi.
 GRANT EXECUTE ON PROCEDURE public.sp_sahkan_rapor(bigint, bigint, bigint) TO role_kepsek;
 GRANT EXECUTE ON FUNCTION public.fn_id_guru_pengguna(bigint)
     TO role_guru_mapel, role_wali_kelas, role_pks_kurikulum, role_pks_kesiswaan;
@@ -897,6 +925,10 @@ GRANT SELECT (id_agama, id_status_siswa, id_sekolah_asal) ON public.siswa
 GRANT SELECT (id_pekerjaan) ON public.orang_tua_wali TO role_admin;
 GRANT SELECT (id_sekolah_asal, id_sekolah_tujuan) ON public.mutasi_siswa
     TO role_admin;
+GRANT SELECT (id_pengaju) ON public.mutasi_siswa TO role_admin;
+GRANT SELECT (id_penginput) ON public.nilai_siswa TO role_admin;
+GRANT SELECT (id_penyusun) ON public.rapor TO role_admin;
+GRANT SELECT (id_petugas) ON public.verifikasi_pendaftaran TO role_admin;
 GRANT SELECT (id_jenis_dokumen_bukti) ON public.ref_field_data TO role_admin;
 GRANT SELECT (id_mata_pelajaran, nama_mapel) ON public.mata_pelajaran
     TO role_pks_kesiswaan;

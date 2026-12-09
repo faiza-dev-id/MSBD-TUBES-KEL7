@@ -1,0 +1,25 @@
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/absensi/rekap","name":null,"expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/akademik/kelas","name":"kelas.index","expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/akademik/komponen-penilaian","name":null,"expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/akademik/mata-pelajaran","name":"mata-pelajaran.index","expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/akademik/skala-predikat","name":null,"expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/akademik/tahun-ajaran","name":"tahun-ajaran.index","expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/kabupaten/{provinsi}","name":"wilayah.kabupaten","expected":"ALLOW","actual":200,"result":"PASS"}
+{"kind":"guest","role":"guest","activeRole":"guest","method":"GET","uri":"/api/ppdb","name":null,"expected":"DENY","actual":401,"result":"PASS"}
+{"kind":"role","role":"guru_mapel","activeRole":"guru_mapel","method":"GET","uri":"/api/absensi/rekap","name":null,"expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"guru_mapel","activeRole":"guru_mapel","method":"GET","uri":"/api/akademik/kelas","name":"kelas.index","expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"guru_mapel","activeRole":"guru_mapel","method":"GET","uri":"/api/akademik/komponen-penilaian","name":null,"expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"guru_mapel","activeRole":"guru_mapel","method":"GET","uri":"/api/akademik/mata-pelajaran","name":"mata-pelajaran.index","expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"guru_mapel","activeRole":"guru_mapel","method":"GET","uri":"/api/akademik/skala-predikat","name":null,"expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"guru_mapel","activeRole":"guru_mapel","method":"GET","uri":"/api/akademik/tahun-ajaran","name":"tahun-ajaran.index","expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"guru_mapel","activeRole":"guru_mapel","method":"GET","uri":"/api/kabupaten/{provinsi}","name":"wilayah.kabupaten","expected":"ALLOW","actual":200,"result":"PASS"}
+{"kind":"role","role":"guru_mapel","activeRole":"guru_mapel","method":"GET","uri":"/api/ppdb","name":null,"expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"siswa","activeRole":"siswa","method":"GET","uri":"/api/absensi/rekap","name":null,"expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"siswa","activeRole":"siswa","method":"GET","uri":"/api/akademik/kelas","name":"kelas.index","expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"siswa","activeRole":"siswa","method":"GET","uri":"/api/akademik/komponen-penilaian","name":null,"expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"siswa","activeRole":"siswa","method":"GET","uri":"/api/akademik/mata-pelajaran","name":"mata-pelajaran.index","expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"siswa","activeRole":"siswa","method":"GET","uri":"/api/akademik/skala-predikat","name":null,"expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"siswa","activeRole":"siswa","method":"GET","uri":"/api/akademik/tahun-ajaran","name":"tahun-ajaran.index","expected":"DENY","actual":404,"result":"PASS"}
+{"kind":"role","role":"siswa","activeRole":"siswa","method":"GET","uri":"/api/kabupaten/{provinsi}","name":"wilayah.kabupaten","expected":"ALLOW","actual":200,"result":"PASS"}
+{"kind":"role","role":"siswa","activeRole":"siswa","method":"GET","uri":"/api/ppdb","name":null,"expected":"DENY","actual":404,"result":"PASS"}
+{"summary":true,"scope":"static API GET routes only; dynamic routes and writes excluded","routes":8,"apiRoutes":8,"apiTokensIssued":2,"apiTokensRevoked":2,"accounts":2,"accountRoles":["guru_mapel","siswa"],"checks":24,"unverified":0,"failures":0}

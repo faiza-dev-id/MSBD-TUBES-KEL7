@@ -3,6 +3,11 @@
 @section('heading', 'Reset Sandi Akun')
 @section('sub', 'Hanya untuk akun Siswa, Guru, dan Wali Kelas. Sandi sementara tampil satu kali, serahkan langsung ke pemilik akun.')
 @section('content')
+@php
+    $routeAdmin = request()->routeIs('admin.reset-sandi*');
+    $routeDaftarReset = $routeAdmin ? 'admin.reset-sandi' : 'tu.reset';
+    $routeProsesReset = $routeAdmin ? 'admin.reset-sandi.proses' : 'tu.reset.proses';
+@endphp
 @if (isset($hasil))
     <div class="card mb-4 bg-white !border-ok/40 text-sm text-ok">
         Sandi sementara untuk <b>{{ $hasil['nama'] }}</b> ({{ $hasil['username'] }}):
@@ -11,9 +16,9 @@
     </div>
 @endif
 <div class="card">
-    <form method="GET" action="{{ route('tu.reset') }}" class="mb-3 flex flex-wrap gap-2" data-auto-filter>
+    <form method="GET" action="{{ route($routeDaftarReset) }}" class="mb-3 flex flex-wrap gap-2" data-auto-filter>
         <input name="cari" value="{{ $cari }}" class="input !w-64" placeholder="Cari nama / username">
-        @if ($cari !== '') <a href="{{ route('tu.reset') }}" class="btn btn-ghost">Reset</a> @endif
+        @if ($cari !== '') <a href="{{ route($routeDaftarReset) }}" class="btn btn-ghost">Reset</a> @endif
     </form>
     <div class="overflow-x-auto">
         <table class="w-full text-sm min-w-[600px]">
@@ -31,7 +36,7 @@
                     <td class="p-2.5"><span class="text-xs font-semibold {{ $u->is_aktif ? 'text-ok' : 'text-mute' }}">{{ $u->is_aktif ? 'Aktif' : 'Nonaktif' }}</span></td>
                     <td class="p-2.5 text-right">
                         @if ($u->is_aktif)
-                            <form method="POST" action="{{ route('tu.reset.proses', $u->id_pengguna) }}"
+                            <form method="POST" action="{{ route($routeProsesReset, $u->id_pengguna) }}"
                                   onsubmit="return confirm('Reset sandi untuk {{ e($u->nama) }}?')">
                                 @csrf
                                 <button class="btn btn-ghost !py-1.5">Reset sandi</button>

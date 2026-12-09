@@ -1,0 +1,45 @@
+﻿node --check: PASS; /up: HTTP 200
+=== connection isolation ===
+connection=pgsql database=msbd_scratch_e2e_rerun_20261208_2050 role=app_login result=PASS
+connection=pgsql_login database=msbd_scratch_e2e_rerun_20261208_2050 role=app_login result=PASS
+connection=pgsql_owner database=msbd_scratch_e2e_rerun_20261208_2050 role=app_owner result=PASS
+connection=pgsql_maintenance database=msbd_scratch_e2e_rerun_20261208_2050 role=postgres result=PASS
+connection=pgsql_admin database=msbd_scratch_e2e_rerun_20261208_2050 role=app_login result=PASS
+connection=pgsql_pks_kurikulum database=msbd_scratch_e2e_rerun_20261208_2050 role=app_login result=PASS
+connection=pgsql_pks_kesiswaan database=msbd_scratch_e2e_rerun_20261208_2050 role=app_login result=PASS
+connection=pgsql_pks_sarpras database=msbd_scratch_e2e_rerun_20261208_2050 role=app_login result=PASS
+connection=pgsql_guru_mapel database=msbd_scratch_e2e_rerun_20261208_2050 role=app_login result=PASS
+connection=pgsql_siswa database=msbd_scratch_e2e_rerun_20261208_2050 role=role_siswa result=PASS
+connection=pgsql_tu database=msbd_scratch_e2e_rerun_20261208_2050 role=role_tu result=PASS
+connection=pgsql_kepsek database=msbd_scratch_e2e_rerun_20261208_2050 role=role_kepsek result=PASS
+connection=pgsql_wali_kelas database=msbd_scratch_e2e_rerun_20261208_2050 role=role_wali_kelas result=PASS
+connections_verified=13
+storage_path=C:\Users\hanna\.copilot\session-state\689b6585-238c-4af1-9e76-05a9fd971151\files\e2e-storage-rerun-20261208-2050
+=== runtime isolation ===
+DB_DATABASE=msbd_scratch_e2e_rerun_20261208_2050
+connection=pgsql_maintenance
+configured_database=msbd_scratch_e2e_rerun_20261208_2050
+current_database=msbd_scratch_e2e_rerun_20261208_2050
+storage_path=C:\Users\hanna\.copilot\session-state\689b6585-238c-4af1-9e76-05a9fd971151\files\e2e-storage-rerun-20261208-2050
+=== stdout ===
+sarpras_condition_invalid_note=PASS status=200 validation=PASS
+sarpras_capacity_write_readback=PASS class_id=129
+sarpras_condition_write_readback=baik=PASS class_id=129
+sarpras_dashboard_condition_sync=baik=PASS
+sarpras_condition_write_readback=kerusakan=PASS class_id=129
+sarpras_dashboard_condition_sync=kerusakan=PASS
+sarpras_condition_write_readback=penambahan_fasilitas=PASS class_id=129
+sarpras_dashboard_condition_sync=penambahan_fasilitas=PASS
+sarpras_condition_write_readback=perbaikan=PASS class_id=129
+sarpras_dashboard_condition_sync=perbaikan=PASS
+sarpras_condition_write_readback=kebersihan=PASS class_id=129
+sarpras_dashboard_condition_sync=kebersihan=PASS
+sarpras_announcement_missing_target=PASS validation=PASS
+sarpras_announcement_target_student=PASS create_readback=PASS
+sarpras_announcement_teacher_scope=PASS unauthorized_archive=403
+sarpras_announcement_student_scope=PASS
+sarpras_announcement_archive_scope=PASS archived_hidden_from_student=PASS
+sarpras_condition_fixture_restored_readback=PASS
+sarpras_dashboard_condition_restore=PASS
+=== stderr ===
+runner_exit_code=0

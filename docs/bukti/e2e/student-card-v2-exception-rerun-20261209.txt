@@ -1,0 +1,4 @@
+student-card-pdf-browser-smoke=FAIL reason=tu-printed-card-pdf failed.
+ly":true,"status":302,"successVisible":true,"validationVisible":false}
+{"name":"tu-issued-student-card","result":"PASS","queueItems":1}
+{"name":"tu-printed-card-pdf","result":"FAIL","status":500,"contentType":"text/html; charset=utf-8","bytes":18722,"pdfHeader":"<!DO","bodySnippet":"<!DOCTYPE html> <html lang=\"id\"> <head> <meta charset=\"utf-8\"> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"> <title>Terjadi Kesalahan · SMA SWASTA METHODIST - 2</title> <link rel=\"icon\" href=\"http://127.0.0.1:8086/images/logo.png\"> <link rel=\"preload\" as=\"font\" href=\"http://127.0.0.1:8086/build/assets/poppins-500-normal-C8OXljZJ.woff2\" type=\"font/woff2\" crossorigin=\"anonymous\" /> <link rel=\"preload\" as=\"font\" href=\"http://127.0.0.1:8086/build/assets/po"}

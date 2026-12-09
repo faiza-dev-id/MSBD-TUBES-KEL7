@@ -104,9 +104,11 @@ async function verifySignatureEditor(page) {
   await page.goto(`${baseUrl}/kepsek/tanda-tangan`);
   const activePreview = page.locator('img[alt="Pratinjau tanda tangan aktif"]');
   if (await activePreview.count()) {
-    await activePreview.waitFor({ state: 'visible' });
-    await page.waitForFunction((image) => image.complete && image.naturalWidth > 0, await activePreview.elementHandle());
-    console.log('active-signature-preview=PASS');
+    await activePreview.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    const activePreviewLoaded = await activePreview.evaluate((image) =>
+      image.complete && image.naturalWidth > 0
+    ).catch(() => false);
+    console.log(`active-signature-preview=${activePreviewLoaded ? 'PASS' : 'FAIL not-loaded'}`);
   } else {
     console.log('active-signature-preview=NONE');
   }

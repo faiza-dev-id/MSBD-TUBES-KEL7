@@ -1,0 +1,2 @@
+student-card-pdf-browser-smoke=FAIL reason=tu-uploaded-synthetic-school-stamp failed.
+s":500,"successVisible":false,"validationVisible":false}

@@ -10,6 +10,26 @@ use Illuminate\Support\Facades\Storage;
 
 class PostgresP6ReportLifecycleTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (getenv('RUN_LIVE_PGSQL_P6_TEST') !== '1') {
+            return;
+        }
+
+        $storagePath = getenv('LARAVEL_STORAGE_PATH');
+        if (! is_string($storagePath) || ! is_dir($storagePath)) {
+            throw new \RuntimeException('LARAVEL_STORAGE_PATH must point to a cloned storage directory.');
+        }
+
+        $this->app->useStoragePath($storagePath);
+        config([
+            'filesystems.disks.private.root' => $storagePath.DIRECTORY_SEPARATOR.'app'.DIRECTORY_SEPARATOR.'private',
+            'filesystems.disks.public.root' => $storagePath.DIRECTORY_SEPARATOR.'app'.DIRECTORY_SEPARATOR.'public',
+        ]);
+    }
+
     public function test_released_demo_report_is_verifiable_and_source_scores_are_locked(): void
     {
         if (getenv('RUN_LIVE_PGSQL_P6_TEST') !== '1') {
@@ -191,6 +211,10 @@ class PostgresP6ReportLifecycleTest extends TestCase
                 [$report->kode_verifikasi]
             )->status
         );
+        $this->get(route('dokumen.verifikasi', $report->kode_verifikasi))
+            ->assertOk()
+            ->assertSeeText('VALID')
+            ->assertSeeText('Dokumen memiliki nomor dan tanda tangan digital yang masih berlaku.');
         $this->assertSame(
             'TIDAK DITEMUKAN',
             $connection->selectOne(
@@ -587,6 +611,7 @@ class PostgresP6ReportLifecycleTest extends TestCase
             ->first([
                 'r.id_rapor',
                 'r.id_periode_penilaian',
+                'r.kode_verifikasi',
                 'kk.id_kelas',
                 'kk.id_semester',
             ]);
@@ -669,6 +694,14 @@ class PostgresP6ReportLifecycleTest extends TestCase
                 [(int) $report->id_kelas, (int) $report->id_periode_penilaian, 'Fixture uji finalisasi ulang.', $pksId]
             );
             $connection->statement('RESET ROLE');
+            $this->get(route('dokumen.verifikasi', $report->kode_verifikasi))
+                ->assertOk()
+                ->assertSeeText('DIBATALKAN')
+                ->assertSeeText('Dokumen ini telah dibatalkan dan tidak lagi berlaku.');
+            $this->get(route('dokumen.verifikasi', str_repeat('0', 32)))
+                ->assertOk()
+                ->assertSeeText('TIDAK DITEMUKAN')
+                ->assertSeeText('Kode verifikasi tidak ditemukan.');
             $connection->table('periode_penilaian')
                 ->where('id_periode_penilaian', $report->id_periode_penilaian)
                 ->update([

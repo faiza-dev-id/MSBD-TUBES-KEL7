@@ -251,6 +251,57 @@ class PostgresP7FeatureTest extends TestCase
             $this->assertStringStartsWith('%PDF', $pdfResponse->getContent());
 
             $connection->statement('RESET ROLE');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
+            );
+            $verificationUrl = route('dokumen.verifikasi', ['kode' => $card->kode_verifikasi]);
+            $this->get($verificationUrl)
+                ->assertOk()
+                ->assertSeeText(['Kartu pelajar', 'VALID'])
+                ->assertDontSeeText('Siswa Rapor');
+
+            $connection->statement('SET LOCAL ROLE role_tu');
+            $this->setContext($connection, (int) $tu->id_pengguna, 'tu');
+            $connection->table('kartu_pelajar')
+                ->where('id_kartu', $card->id_kartu)
+                ->update(['status' => 'dicabut']);
+            $connection->statement('RESET ROLE');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
+            );
+            $this->get($verificationUrl)
+                ->assertOk()
+                ->assertSeeText(['Kartu pelajar', 'DIBATALKAN'])
+                ->assertSeeText('telah dicabut atau dilaporkan hilang')
+                ->assertDontSeeText('Siswa Rapor');
+            $connection->statement('SET LOCAL ROLE role_tu');
+            $this->setContext($connection, (int) $tu->id_pengguna, 'tu');
+            $connection->table('kartu_pelajar')
+                ->where('id_kartu', $card->id_kartu)
+                ->update(['status' => 'hilang']);
+            $connection->statement('RESET ROLE');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
+            );
+            $this->get($verificationUrl)
+                ->assertOk()
+                ->assertSeeText(['Kartu pelajar', 'DIBATALKAN'])
+                ->assertSeeText('telah dicabut atau dilaporkan hilang')
+                ->assertDontSeeText('Siswa Rapor');
+            $this->get(route('dokumen.verifikasi', ['kode' => str_repeat('f', 32)]))
+                ->assertOk()
+                ->assertSeeText('TIDAK DITEMUKAN');
+
+            $connection->statement('SET LOCAL ROLE role_tu');
+            $this->setContext($connection, (int) $tu->id_pengguna, 'tu');
+            $connection->table('kartu_pelajar')
+                ->where('id_kartu', $card->id_kartu)
+                ->update(['status' => 'aktif']);
+            $connection->statement('RESET ROLE');
+            $connection->selectOne(
+                "SELECT set_config('app.user_id', '', false), set_config('app.username', '', false), set_config('app.role', '', false)"
+            );
+
             $pksKurikulum = $owner->table('pengguna')->where('username', 'demo_pks_kurikulum')->first(['id_pengguna']);
             $connection->statement('SET LOCAL ROLE role_pks_kurikulum');
             $this->setContext($connection, (int) $pksKurikulum->id_pengguna, 'pks_kurikulum');

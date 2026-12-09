@@ -82,6 +82,20 @@ echo base64_encode(json_encode(config('database.connections.'.$name)));
         throw 'pg_restore --list gagal; backup tidak dianggap valid.'
     }
 
+    $backupItem = Get-Item -LiteralPath $backupPath
+    $storageBase = if ($env:LARAVEL_STORAGE_PATH) { $env:LARAVEL_STORAGE_PATH } else { Join-Path $projectRoot 'storage' }
+    $metadataDir = Join-Path $storageBase 'app\private\backups'
+    New-Item -ItemType Directory -Path $metadataDir -Force | Out-Null
+    $metadataPath = Join-Path $metadataDir 'latest.json'
+    $metadataJson = @{
+        status       = 'sukses'
+        completed_at = (Get-Date).ToString('o')
+        size_bytes   = [int64]$backupItem.Length
+        database     = $Database
+        file         = $backupItem.Name
+    } | ConvertTo-Json -Compress
+    [System.IO.File]::WriteAllText($metadataPath, $metadataJson, [System.Text.UTF8Encoding]::new($false))
+
     $backups = Get-ChildItem -LiteralPath $backupDirectoryPath -File -Filter "msbd_${safeDatabase}_*.dump" |
         Sort-Object LastWriteTime -Descending
     if ($backups.Count -gt $RetainCount) {
@@ -91,7 +105,8 @@ echo base64_encode(json_encode(config('database.connections.'.$name)));
     }
 
     Write-Output "Backup tervalidasi: $backupPath"
-    Write-Output "Ukuran: $((Get-Item -LiteralPath $backupPath).Length) byte; retensi: $RetainCount file."
+    Write-Output "Ukuran: $($backupItem.Length) byte; retensi: $RetainCount file."
+    Write-Output "Metadata cadangan diperbarui: $metadataPath"
 }
 finally {
     if ($null -eq $originalPassword) {

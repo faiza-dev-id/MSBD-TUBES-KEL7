@@ -1,0 +1,31 @@
+﻿Pager usage is off.
+Database identity
+BEGIN
+    database     | session_user | current_user 
+-----------------+--------------+--------------
+ msbd_tubes_kel7 | postgres     | postgres
+(1 row)
+
+Assessment period kinds and statuses
+   jenis   | total | open_periods 
+-----------+-------+--------------
+ arsip     |     3 |            0
+ sumatif_1 |     2 |            1
+ sumatif_2 |     2 |            0
+ uas       |     2 |            0
+(4 rows)
+
+Standard periods per semester
+ id_semester | nama_semester | sumatif_1 | sumatif_2 | uas | active_legacy_types 
+-------------+---------------+-----------+-----------+-----+---------------------
+           1 | Ganjil        |         1 |         1 |   1 |                   0
+          34 | Ganjil        |         1 |         1 |   1 |                   0
+(2 rows)
+
+UAS label consistency
+ total_uas | correctly_labeled_uas 
+-----------+-----------------------
+         2 |                     2
+(1 row)
+
+ROLLBACK

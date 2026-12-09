@@ -777,7 +777,7 @@ class AssessmentImportService
                 'baris_valid' => $validCount,
                 'baris_gagal' => $failedCount,
                 'status' => 'pratinjau',
-                'konteks' => json_encode($context, JSON_THROW_ON_ERROR),
+                'konteks' => json_encode((object) $context, JSON_THROW_ON_ERROR),
             ], 'id_impor_batch');
 
             foreach (array_chunk($rows, 250) as $chunk) {

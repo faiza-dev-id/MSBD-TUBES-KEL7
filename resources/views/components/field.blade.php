@@ -1,12 +1,12 @@
 @props(['label', 'name', 'type' => 'text', 'hint' => null, 'placeholder' => '',
         'wajib' => false, 'digit' => null, 'hp' => false, 'min' => null, 'sandi' => false,
         'cocok' => null, 'beda' => null, 'setelah' => null, 'pola' => null, 'pesan' => null,
-        'rentang' => null, 'autocomplete' => null])
+        'rentang' => null, 'autocomplete' => null, 'value' => null])
 @php $pw = $type === 'password'; @endphp
 <div>
     <label class="label" for="{{ $name }}">{{ $label }}</label>
     <div class="{{ $pw ? 'relative' : '' }}">
-        <input class="input {{ $pw ? 'pr-12' : '' }} @error($name) !border-bad @enderror" id="{{ $name }}" name="{{ $name }}" type="{{ $type }}" placeholder="{{ $placeholder }}" value="{{ old($name) }}"
+        <input class="input {{ $pw ? 'pr-12' : '' }} @error($name) !border-bad @enderror" id="{{ $name }}" name="{{ $name }}" type="{{ $type }}" placeholder="{{ $placeholder }}" value="{{ old($name, $value) }}"
             @if ($autocomplete) autocomplete="{{ $autocomplete }}" @endif
             @if ($wajib) data-wajib @endif
             @if ($digit) data-digit="{{ $digit }}" inputmode="numeric" maxlength="{{ $digit }}" @endif

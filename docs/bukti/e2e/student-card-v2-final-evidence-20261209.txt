@@ -1,0 +1,30 @@
+Student card browser final evidence - 2026-12-09
+
+Scratch: msbd_scratch_e2e_v2_card_fetch_20261209_1740
+Storage: isolated cloned storage
+Port: 8086
+
+Diagnostic findings before final pass:
+- The first real PNG upload returned HTTP 302 to /tu/identitas-dokumen.
+- The initial PDF runner reached 500 because the fresh storage clone lacked the
+  signature PNG referenced by fn_data_pengesahan_kartu().
+- APP_DEBUG process-only identified: "Berkas tanda tangan Kepala Sekolah tidak ditemukan."
+- The signature path was discovered from the actual scratch and a synthetic PNG
+  was placed at that exact private-storage path in the clone.
+- The PDF rerun returned HTTP 200, application/pdf, header %PDF, 260936 bytes.
+
+Final rerun:
+- tu-uploaded-synthetic-school-stamp: PASS
+- tu-card-already-active-in-rerun: PASS
+- student-digital-card-renders-two-sides: PASS
+  frontPhoto=1, schoolStamp=1, principalSignature=1, verificationQr=1
+- student-downloads-own-card-pdf: PASS
+  status=200, contentType=application/pdf, bytes=260841, header=%PDF
+- student-without-card-cannot-download-another-card: PASS, status=404
+- Browser summary: 5 checks, 0 failures, exit 0
+
+Synthetic fixture cleanup:
+- Card scratch dropped after testing.
+- Exact synthetic photo and signature files added to the cloned storage were removed.
+- Port 8086 closed.
+- No primary database or primary storage changes were made for this card test.

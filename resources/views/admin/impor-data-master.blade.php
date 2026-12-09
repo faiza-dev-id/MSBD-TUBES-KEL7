@@ -3,6 +3,7 @@
 @section('heading', 'Impor Data Master')
 @section('sub', 'Impor data guru dan siswa melalui staging dan pratinjau. Akun login dan penempatan kelas tidak dibuat atau diubah.')
 @section('content')
+<x-pesan class="mb-4" />
 <div class="grid gap-5 lg:grid-cols-2">
     @foreach ([
         'data_guru' => ['Guru', 'Kolom: NIP, Nama, Email, Telepon, Rumpun. Rumpun harus sudah tersedia. NIP menjadi kunci pencocokan.'],
